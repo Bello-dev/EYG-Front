@@ -1,0 +1,100 @@
+/// API Exception Classes
+///
+/// Custom exceptions for handling API errors from Django backend.
+class ApiException implements Exception {
+  final String message;
+  final int? statusCode;
+  final dynamic data;
+
+  const ApiException({
+    required this.message,
+    this.statusCode,
+    this.data,
+  });
+
+  @override
+  String toString() => 'ApiException: $message (status: $statusCode)';
+}
+
+/// Network error (no internet connection)
+class NetworkException extends ApiException {
+  const NetworkException({
+    super.message = 'No internet connection. Please check your network.',
+    super.statusCode,
+  });
+}
+
+/// Server error (500, 502, 503, etc.)
+class ServerException extends ApiException {
+  const ServerException({
+    super.message = 'Server error. Please try again later.',
+    super.statusCode,
+  });
+}
+
+/// Authentication error (401)
+class UnauthorizedException extends ApiException {
+  const UnauthorizedException({
+    super.message = 'Session expired. Please log in again.',
+    super.statusCode = 401,
+  });
+}
+
+/// Forbidden error (403)
+class ForbiddenException extends ApiException {
+  const ForbiddenException({
+    super.message = 'You don\'t have permission to perform this action.',
+    super.statusCode = 403,
+  });
+}
+
+/// Not found error (404)
+class NotFoundException extends ApiException {
+  const NotFoundException({
+    super.message = 'The requested resource was not found.',
+    super.statusCode = 404,
+  });
+}
+
+/// Validation error (400) - typically from Django serializer
+class ValidationException extends ApiException {
+  final Map<String, List<String>>? fieldErrors;
+
+  const ValidationException({
+    super.message = 'Validation error. Please check your input.',
+    super.statusCode = 400,
+    this.fieldErrors,
+    super.data,
+  });
+
+  /// Get error message for a specific field
+  String? getFieldError(String field) {
+    return fieldErrors?[field]?.first;
+  }
+
+  /// Get all field errors as a single string
+  String get allErrors {
+    if (fieldErrors == null || fieldErrors!.isEmpty) return message;
+    return fieldErrors!.entries
+        .map((e) => '${e.key}: ${e.value.join(", ")}')
+        .join('\n');
+  }
+}
+
+/// Timeout error
+class TimeoutException extends ApiException {
+  const TimeoutException({
+    super.message = 'Request timed out. Please try again.',
+  });
+}
+
+/// Rate limit error (429)
+class RateLimitException extends ApiException {
+  final int? retryAfterSeconds;
+
+  const RateLimitException({
+    super.message = 'Too many requests. Please wait and try again.',
+    super.statusCode = 429,
+    this.retryAfterSeconds,
+  });
+}
