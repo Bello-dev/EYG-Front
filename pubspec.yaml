@@ -54,6 +54,21 @@ dependencies:
   # Connectivity check
   connectivity_plus: ^5.0.2
 
+  # SVG rendering
+  flutter_svg: ^2.0.5
+
+  # Phone number validation
+  phone_number: ^0.12.0
+
+  # Easy localization
+  easy_localization: ^3.0.0
+
+  # Provider for managing state
+  provider: ^6.0.5
+
+  # Robust phone number and country code handling
+  intl_phone_field: ^3.2.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

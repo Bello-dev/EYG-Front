@@ -1,0 +1,15 @@
+{
+  "onboarding": {
+    "title": "MentorHer",
+    "description": "Empowering girls through education and global mentorship.",
+    "get_started": "Get Started",
+    "login_link": "Already have an account? Log in"
+  },
+  "registration": {
+    "title": "Let’s get started",
+    "subtitle": "Enter your phone number to create an account or log in.",
+    "phone_hint": "Phone Number",
+    "info": "By continuing, you agree to receive SMS for verification. Standard message and data rates may apply.",
+    "send_code": "Send Verification Code"
+  }
+}

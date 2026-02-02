@@ -29,10 +29,7 @@ class AppRouter {
         );
 
       case AppRoutes.onboarding:
-        return _buildRoute(
-          const Scaffold(body: Center(child: Text('Onboarding'))),
-          settings,
-        );
+        return _buildRoute(const OnboardingView(), settings);
 
       // ============================================
       // AUTH ROUTES
@@ -158,8 +155,7 @@ class AppRouter {
           final uri = Uri.parse(settings.name!);
 
           // Mentor detail route: /mentor/:id
-          if (uri.pathSegments.length == 2 &&
-              uri.pathSegments[0] == 'mentor') {
+          if (uri.pathSegments.length == 2 && uri.pathSegments[0] == 'mentor') {
             final mentorId = uri.pathSegments[1];
             return _buildRoute(
               Scaffold(body: Center(child: Text('Mentor Detail: $mentorId'))),
@@ -192,7 +188,8 @@ class AppRouter {
             final resourceId = uri.pathSegments[1];
             return _buildRoute(
               Scaffold(
-                  body: Center(child: Text('Resource Detail: $resourceId'))),
+                body: Center(child: Text('Resource Detail: $resourceId')),
+              ),
               settings,
             );
           }
@@ -235,10 +232,7 @@ class AppRouter {
     Widget page,
     RouteSettings settings,
   ) {
-    return MaterialPageRoute<dynamic>(
-      builder: (_) => page,
-      settings: settings,
-    );
+    return MaterialPageRoute<dynamic>(builder: (_) => page, settings: settings);
   }
 
   /// Build a route with fade transition

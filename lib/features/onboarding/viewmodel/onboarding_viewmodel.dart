@@ -34,7 +34,8 @@ class OnboardingViewModel extends ChangeNotifier {
   bool get isFirstPage => _currentPage == 0;
 
   /// Get progress as fraction (0.0 - 1.0)
-  double get progress => _items.isEmpty ? 0 : (_currentPage + 1) / _items.length;
+  double get progress =>
+      _items.isEmpty ? 0 : (_currentPage + 1) / _items.length;
 
   // ============================================
   // INITIALIZATION
@@ -42,25 +43,25 @@ class OnboardingViewModel extends ChangeNotifier {
 
   /// Initialize onboarding items
   void initialize() {
-    // TODO: Load items from repository or use static data
     _items = const [
       OnboardingItem(
         id: '1',
-        title: 'Welcome to MentorHer',
-        description: 'Your journey to excellence starts here.',
-        imagePath: 'assets/images/onboarding/onboarding_1.png',
+        title: 'Empowering Girls',
+        description:
+            'Empowering girls through education and global mentorship.',
+        imagePath: 'assets/images/onboarding1.png',
       ),
       OnboardingItem(
         id: '2',
-        title: 'Find Your Mentor',
-        description: 'Connect with experienced mentors who will guide you.',
-        imagePath: 'assets/images/onboarding/onboarding_2.png',
+        title: 'Global Mentorship',
+        description: 'Connect with mentors worldwide to achieve your goals.',
+        imagePath: 'assets/images/onboarding2.png',
       ),
       OnboardingItem(
         id: '3',
-        title: 'Achieve Your Goals',
-        description: 'Set goals, track progress, and grow in leadership.',
-        imagePath: 'assets/images/onboarding/onboarding_3.png',
+        title: 'Achieve Your Dreams',
+        description: 'Unlock your potential and achieve your dreams.',
+        imagePath: 'assets/images/onboarding3.png',
       ),
     ];
     notifyListeners();
@@ -99,7 +100,6 @@ class OnboardingViewModel extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    // TODO: Mark onboarding as complete in local storage
     await Future.delayed(const Duration(milliseconds: 300));
 
     _isLoading = false;
@@ -111,7 +111,6 @@ class OnboardingViewModel extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    // TODO: Mark onboarding as complete in local storage
     await Future.delayed(const Duration(milliseconds: 300));
 
     _isLoading = false;
@@ -124,7 +123,6 @@ class OnboardingViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
-    // Cleanup resources if needed
     super.dispose();
   }
 }
