@@ -73,13 +73,4 @@ class HomeViewModel extends ChangeNotifier {
   Future<void> refresh() async {
     await loadDashboard();
   }
-
-  // ============================================
-  // CLEANUP
-  // ============================================
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
 }

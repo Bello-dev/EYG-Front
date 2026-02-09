@@ -194,10 +194,10 @@ abstract class AppTheme {
 
       // Color Scheme
       colorScheme: const ColorScheme.dark(
-        primary: AppColors.empowermentLight,
+        primary: AppColors.primaryLight,
         onPrimary: AppColors.empowermentDark,
         primaryContainer: AppColors.empowermentDark,
-        onPrimaryContainer: AppColors.empowermentLight,
+        onPrimaryContainer: AppColors.primaryLight,
         secondary: AppColors.equalityLight,
         onSecondary: AppColors.equalityDark,
         secondaryContainer: AppColors.equalityDark,
@@ -240,7 +240,7 @@ abstract class AppTheme {
       // Bottom Navigation Bar
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: AppColors.surfaceDark,
-        selectedItemColor: AppColors.empowermentLight,
+        selectedItemColor: AppColors.primaryLight,
         unselectedItemColor: AppColors.textSecondaryDark,
         type: BottomNavigationBarType.fixed,
         elevation: 8,
@@ -256,8 +256,8 @@ abstract class AppTheme {
       // Elevated Button
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.empowermentLight,
-          foregroundColor: AppColors.empowermentDark,
+          backgroundColor: AppColors.primaryLight,
+          foregroundColor: AppColors.primaryDark,
           elevation: 2,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -268,8 +268,8 @@ abstract class AppTheme {
       // Outlined Button
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.empowermentLight,
-          side: const BorderSide(color: AppColors.empowermentLight),
+          foregroundColor: AppColors.primaryLight,
+          side: const BorderSide(color: AppColors.primaryLight),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: AppTextStyles.button,
@@ -279,7 +279,7 @@ abstract class AppTheme {
       // Text Button
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.empowermentLight,
+          foregroundColor: AppColors.primaryLight,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           textStyle: AppTextStyles.button,
         ),
@@ -304,7 +304,7 @@ abstract class AppTheme {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(
-            color: AppColors.empowermentLight,
+            color: AppColors.primaryLight,
             width: 2,
           ),
         ),
@@ -350,7 +350,7 @@ abstract class AppTheme {
 
       // Progress Indicator
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.empowermentLight,
+        color: AppColors.primaryLight,
         linearTrackColor: AppColors.grey800,
       ),
 

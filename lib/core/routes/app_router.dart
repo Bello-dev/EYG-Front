@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:mentor_her/features/onboarding/viewmodel/onboarding_viewmodel.dart';
+import 'package:mentor_her/features/onboarding/view/onboarding_view.dart';
+import 'package:mentor_her/features/auth/view/registration_view.dart';
+import 'package:mentor_her/features/auth/view/otp_verification_view.dart';
+import 'package:mentor_her/features/auth/view/profile_setup_view.dart';
+import 'package:mentor_her/features/auth/view/login_view.dart';
+import 'package:mentor_her/features/auth/view/additional_details_view.dart';
+import 'package:mentor_her/features/home/view/home_view.dart';
 
 import 'app_routes.dart';
 
-// Import feature views (to be implemented)
-// import '../../features/splash/view/splash_view.dart';
-// import '../../features/onboarding/view/onboarding_view.dart';
-// import '../../features/auth/view/login_view.dart';
-// import '../../features/auth/view/register_view.dart';
-// import '../../features/auth/view/forgot_password_view.dart';
-// import '../../features/home/view/home_view.dart';
-// ... etc
+// ... (omitted comments)
 
-/// MentorHer Route Generator
-///
-/// Handles route generation and navigation logic.
 class AppRouter {
   /// Generate route based on settings
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -29,23 +28,34 @@ class AppRouter {
         );
 
       case AppRoutes.onboarding:
-        return _buildRoute(const OnboardingView(), settings);
+        return _buildRoute(
+          ChangeNotifierProvider(
+            create: (_) => OnboardingViewModel(),
+            child: const OnboardingView(),
+          ),
+          settings,
+        );
 
       // ============================================
       // AUTH ROUTES
       // ============================================
 
       case AppRoutes.login:
-        return _buildRoute(
-          const Scaffold(body: Center(child: Text('Login'))),
-          settings,
-        );
+        return _buildRoute(const LoginView(), settings);
 
       case AppRoutes.register:
-        return _buildRoute(
-          const Scaffold(body: Center(child: Text('Register'))),
-          settings,
-        );
+        // Although used as BottomSheet, keeping route just in case or for deep linking
+        return _buildRoute(const RegistrationView(), settings);
+
+      case AppRoutes.verifyEmail:
+      case AppRoutes.verifyPhone:
+        return _buildRoute(const OTPVerificationView(), settings);
+
+      case AppRoutes.profile:
+        return _buildRoute(const ProfileSetupView(), settings);
+
+      case AppRoutes.additionalDetails:
+        return _buildRoute(const AdditionalDetailsView(), settings);
 
       case AppRoutes.forgotPassword:
         return _buildRoute(
@@ -58,10 +68,7 @@ class AppRouter {
       // ============================================
 
       case AppRoutes.home:
-        return _buildRoute(
-          const Scaffold(body: Center(child: Text('Home'))),
-          settings,
-        );
+        return _buildRoute(const HomeView(), settings);
 
       // ============================================
       // MENTORSHIP ROUTES
@@ -76,12 +83,6 @@ class AppRouter {
       // ============================================
       // PROFILE ROUTES
       // ============================================
-
-      case AppRoutes.profile:
-        return _buildRoute(
-          const Scaffold(body: Center(child: Text('Profile'))),
-          settings,
-        );
 
       case AppRoutes.editProfile:
         return _buildRoute(
@@ -233,42 +234,5 @@ class AppRouter {
     RouteSettings settings,
   ) {
     return MaterialPageRoute<dynamic>(builder: (_) => page, settings: settings);
-  }
-
-  /// Build a route with fade transition
-  static PageRouteBuilder<dynamic> _buildFadeRoute(
-    Widget page,
-    RouteSettings settings,
-  ) {
-    return PageRouteBuilder<dynamic>(
-      settings: settings,
-      pageBuilder: (context, animation, secondaryAnimation) => page,
-      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        return FadeTransition(opacity: animation, child: child);
-      },
-    );
-  }
-
-  /// Build a route with slide transition
-  static PageRouteBuilder<dynamic> _buildSlideRoute(
-    Widget page,
-    RouteSettings settings, {
-    Offset beginOffset = const Offset(1.0, 0.0),
-  }) {
-    return PageRouteBuilder<dynamic>(
-      settings: settings,
-      pageBuilder: (context, animation, secondaryAnimation) => page,
-      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final tween = Tween<Offset>(begin: beginOffset, end: Offset.zero);
-        final curvedAnimation = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeInOut,
-        );
-        return SlideTransition(
-          position: tween.animate(curvedAnimation),
-          child: child,
-        );
-      },
-    );
   }
 }

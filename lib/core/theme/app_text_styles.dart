@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mentor_her/core/theme/app_colors.dart';
 
 /// MentorHer Typography System
 ///
@@ -176,7 +177,8 @@ abstract class AppTextStyles {
     fontSize: 14,
     fontWeight: FontWeight.w600,
     letterSpacing: 1.25,
-    height: 1.43,
+    height: 1.43, 
+    color: AppColors.white,
   );
 
   /// Link text style
