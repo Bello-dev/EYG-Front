@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mentor_her/core/network/api_client.dart';
+import 'package:mentor_her/repositories/auth_repository.dart';
+import 'package:mentor_her/repositories/mentor_repository.dart';
+import 'package:mentor_her/services/storage_service.dart';
 
-import '../core/network/api_client.dart';
-import '../repositories/auth_repository.dart';
-import '../repositories/mentor_repository.dart';
-import '../services/storage_service.dart';
+ 
 
 /// ============================================
 /// SERVICE PROVIDERS
@@ -31,10 +32,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final apiClient = ref.watch(apiClientProvider);
   final storageService = ref.watch(storageServiceProvider);
-  return AuthRepository(
-    apiClient: apiClient,
-    storageService: storageService,
-  );
+  return AuthRepository(apiClient: apiClient, storageService: storageService);
 });
 
 /// Mentor repository provider
@@ -64,9 +62,9 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
   AuthStateNotifier({
     required AuthRepository authRepository,
     required StorageService storageService,
-  })  : _authRepository = authRepository,
-        _storageService = storageService,
-        super(AppAuthState.initial);
+  }) : _authRepository = authRepository,
+       _storageService = storageService,
+       super(AppAuthState.initial);
 
   /// Initialize auth state on app start
   Future<void> initialize() async {
@@ -121,8 +119,8 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
 /// Auth state notifier provider
 final authStateProvider =
     StateNotifierProvider<AuthStateNotifier, AppAuthState>((ref) {
-  return AuthStateNotifier(
-    authRepository: ref.watch(authRepositoryProvider),
-    storageService: ref.watch(storageServiceProvider),
-  );
-});
+      return AuthStateNotifier(
+        authRepository: ref.watch(authRepositoryProvider),
+        storageService: ref.watch(storageServiceProvider),
+      );
+    });

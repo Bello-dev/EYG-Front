@@ -1,0 +1,15 @@
+{
+  "onboarding": {
+    "title": "MentorHer",
+    "description": "Autonomiser les filles grâce à l'éducation et au mentorat mondial.",
+    "get_started": "Commencer",
+    "login_link": "Vous avez déjà un compte ? Connectez-vous"
+  },
+  "registration": {
+    "title": "Commençons",
+    "subtitle": "Entrez votre numéro de téléphone pour créer un compte ou vous connecter.",
+    "phone_hint": "Numéro de téléphone",
+    "info": "En continuant, vous acceptez de recevoir des SMS pour la vérification. Des frais de message et de données standard peuvent s'appliquer.",
+    "send_code": "Envoyer le code de vérification"
+  }
+}

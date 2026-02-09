@@ -1,0 +1,69 @@
+{
+  "onboarding": {
+    "title": "MentorHer",
+    "description": "Empowering girls through education and global mentorship.",
+    "get_started": "Get Started",
+    "login_link": "Already have an account? Log in"
+  },
+  "registration": {
+    "title": "Let's get started",
+    "subtitle": "Enter your phone number to create an account or log in.",
+    "phone_hint": "Phone Number",
+    "info": "By continuing, you agree to receive SMS for verification. Standard message and data rates may apply.",
+    "send_code": "Send Verification Code",
+    "invalid_phone": "Please enter a valid phone number"
+  },
+  "otp_verification": {
+    "title": "Verify your number",
+    "subtitle_prefix": "We sent a 4-digit code to ",
+    "resend_prefix": "Didn't receive the code? ",
+    "resend_timer": "Resend in {seconds}s",
+    "resend": "Resend",
+    "verify": "Verify",
+    "invalid_code": "Please enter a valid 4-digit code"
+  },
+  "profile_setup": {
+    "app_title": "Before we move on...",
+    "title": "Tell us about yourself",
+    "subtitle": "Help us personalize your mentorship journey.",
+    "full_name_label": "FULL NAME",
+    "full_name_hint": "Jane Doe",
+    "location_label": "LOCATION",
+    "location_detected": "Detected automatically",
+    "language_label": "PREFERRED LANGUAGE",
+    "continue": "Continue",
+    "image_error": "Failed to pick image",
+    "name_required": "Please enter your name",
+    "location_hint": "Enter your location"
+  },
+  "additional_details": {
+    "title": "A bit more detail",
+    "mentor_question": "Do you have a mentor?",
+    "yes": "Yes",
+    "no": "No",
+    "mentor_name_label": "MENTOR NAME",
+    "mentor_name_hint": "Search for your mentor",
+    "request_mentor_title": "Request a Mentor",
+    "request_mentor_info": "We can help you find a mentor based on your needs.",
+    "needs_label": "WHAT DO YOU NEED HELP WITH?",
+    "needs_hint": "Tell us what you need help with...",
+    "submit": "Continue",
+    "mentor_sheet_title": "Mentor Details"
+  },
+  "home": {
+    "greeting_morning": "Good Morning",
+    "greeting_afternoon": "Good Afternoon",
+    "greeting_evening": "Good Evening",
+    "greeting_subtitle": "Let's get you ready to make an impact.",
+    "module_info": "Module {current} of {total}",
+    "time_left": "~{minutes} min left",
+    "resume_module": "Resume Module {module}",
+    "locked": "LOCKED"
+  },
+  "nav": {
+    "home": "Home",
+    "training": "Training",
+    "mentees": "Mentees",
+    "settings": "Settings"
+  }
+}
