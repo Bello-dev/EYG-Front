@@ -1,0 +1,325 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/auth/view/additional_details_view.dart';
+import '../../features/auth/view/login_view.dart';
+import '../../features/auth/view/otp_verification_view.dart';
+import '../../features/auth/view/profile_setup_view.dart';
+import '../../features/auth/view/registration_view.dart';
+import '../../features/home/view/home_view.dart';
+import '../../features/mentees/view/add_mentee_view.dart';
+import '../../features/mentees/view/mentee_detail_view.dart';
+import '../../features/mentees/view/mentees_screen.dart';
+import '../../features/notifications/view/notifications_view.dart';
+import '../../features/onboarding/view/onboarding_view.dart';
+import '../../features/profile/view/edit_profile_view.dart';
+import '../../features/reporting/view/reports_view.dart';
+import '../../features/reporting/view/risks_view.dart';
+import '../../features/reporting/view/submit_report_view.dart';
+import '../../features/settings/view/settings_view.dart';
+import '../../features/shop/view/event_detail_view.dart';
+import '../../features/shop/view/events_view.dart';
+import '../../features/shop/view/shop_view.dart';
+import '../../features/training/view/certificates_view.dart';
+import '../../features/training/view/course_detail_view.dart';
+import '../../features/training/view/courses_view.dart';
+import '../../features/training/view/quiz_view.dart';
+import '../di/service_locator.dart';
+
+/// GoRouter route path constants
+abstract class RoutePaths {
+  // Initial
+  static const String splash = '/';
+  static const String onboarding = '/onboarding';
+
+  // Auth
+  static const String login = '/login';
+  static const String register = '/register';
+  static const String verifyPhone = '/verify-phone';
+  static const String profile = '/profile-setup';
+  static const String additionalDetails = '/additional-details';
+
+  // Main
+  static const String home = '/home';
+
+  // Mentees
+  static const String mentees = '/mentees';
+  static const String menteeDetail = '/mentees/:id';
+  static const String addMentee = '/mentees/add';
+
+  // Profile
+  static const String editProfile = '/profile/edit';
+
+  // Training / LMS
+  static const String courses = '/courses';
+  static const String courseDetail = '/courses/:id';
+  static const String quiz = '/courses/:id/quiz';
+  static const String certificates = '/certificates';
+
+  // Reporting
+  static const String reports = '/reports';
+  static const String submitReport = '/reports/submit';
+  static const String risks = '/reports/risks';
+
+  // Shop / Economy
+  static const String shop = '/shop';
+  static const String events = '/events';
+  static const String eventDetail = '/events/:id';
+
+  // Notifications
+  static const String notifications = '/notifications';
+
+  // Settings
+  static const String settings = '/settings';
+
+  // Banned
+  static const String banned = '/banned';
+
+  // Helpers
+  static String menteeDetailPath(String id) => '/mentees/$id';
+  static String courseDetailPath(String id) => '/courses/$id';
+  static String quizPath(String courseId) => '/courses/$courseId/quiz';
+  static String eventDetailPath(String id) => '/events/$id';
+}
+
+/// GoRouter provider
+final routerProvider = Provider<GoRouter>((ref) {
+  final authState = ref.watch(authStateProvider);
+
+  return GoRouter(
+    initialLocation: RoutePaths.onboarding,
+    debugLogDiagnostics: true,
+    redirect: (context, state) {
+      final isAuthenticated = authState == AppAuthState.authenticated;
+      final isBanned = authState == AppAuthState.banned;
+      final isOnAuthRoute = state.matchedLocation == RoutePaths.login ||
+          state.matchedLocation == RoutePaths.register ||
+          state.matchedLocation == RoutePaths.verifyPhone ||
+          state.matchedLocation == RoutePaths.onboarding;
+
+      // Banned users always see the banned screen
+      if (isBanned && state.matchedLocation != RoutePaths.banned) {
+        return RoutePaths.banned;
+      }
+
+      // If authenticated and on auth route, redirect to home
+      if (isAuthenticated && isOnAuthRoute) {
+        return RoutePaths.home;
+      }
+
+      // If needs profile setup
+      if (authState == AppAuthState.needsProfileSetup &&
+          state.matchedLocation != RoutePaths.profile &&
+          state.matchedLocation != RoutePaths.additionalDetails) {
+        return RoutePaths.profile;
+      }
+
+      return null;
+    },
+    routes: [
+      // ============================================
+      // INITIAL ROUTES
+      // ============================================
+      GoRoute(
+        path: RoutePaths.splash,
+        builder: (context, state) => const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.onboarding,
+        builder: (context, state) => const OnboardingView(),
+      ),
+
+      // ============================================
+      // AUTH ROUTES
+      // ============================================
+      GoRoute(
+        path: RoutePaths.login,
+        builder: (context, state) => const LoginView(),
+      ),
+      GoRoute(
+        path: RoutePaths.register,
+        builder: (context, state) => const RegistrationView(),
+      ),
+      GoRoute(
+        path: RoutePaths.verifyPhone,
+        builder: (context, state) => const OTPVerificationView(),
+      ),
+      GoRoute(
+        path: RoutePaths.profile,
+        builder: (context, state) => const ProfileSetupView(),
+      ),
+      GoRoute(
+        path: RoutePaths.additionalDetails,
+        builder: (context, state) => const AdditionalDetailsView(),
+      ),
+
+      // ============================================
+      // BANNED
+      // ============================================
+      GoRoute(
+        path: RoutePaths.banned,
+        builder: (context, state) => const Scaffold(
+          body: Center(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.block, size: 80, color: Colors.red),
+                  SizedBox(height: 24),
+                  Text(
+                    'Account Suspended',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 12),
+                  Text(
+                    'Your account has been suspended. '
+                    'Please contact support for more information.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16, color: Colors.grey),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+
+      // ============================================
+      // MAIN ROUTES
+      // ============================================
+      GoRoute(
+        path: RoutePaths.home,
+        builder: (context, state) => const HomeView(),
+      ),
+
+      // ============================================
+      // MENTEES ROUTES
+      // ============================================
+      GoRoute(
+        path: RoutePaths.mentees,
+        builder: (context, state) => const MenteesScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.addMentee,
+        builder: (context, state) => const AddMenteeView(),
+      ),
+      GoRoute(
+        path: RoutePaths.menteeDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return MenteeDetailView(menteeId: id);
+        },
+      ),
+
+      // ============================================
+      // TRAINING / LMS ROUTES
+      // ============================================
+      GoRoute(
+        path: RoutePaths.courses,
+        builder: (context, state) => const CoursesView(),
+      ),
+      GoRoute(
+        path: RoutePaths.courseDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return CourseDetailView(courseId: id);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.quiz,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return QuizView(courseId: id);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.certificates,
+        builder: (context, state) => const CertificatesView(),
+      ),
+
+      // ============================================
+      // REPORTING ROUTES
+      // ============================================
+      GoRoute(
+        path: RoutePaths.reports,
+        builder: (context, state) => const ReportsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.submitReport,
+        builder: (context, state) => const SubmitReportView(),
+      ),
+      GoRoute(
+        path: RoutePaths.risks,
+        builder: (context, state) => const RisksView(),
+      ),
+
+      // ============================================
+      // SHOP / ECONOMY ROUTES
+      // ============================================
+      GoRoute(
+        path: RoutePaths.shop,
+        builder: (context, state) => const ShopView(),
+      ),
+      GoRoute(
+        path: RoutePaths.events,
+        builder: (context, state) => const EventsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.eventDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return EventDetailView(eventId: id);
+        },
+      ),
+
+      // ============================================
+      // NOTIFICATIONS
+      // ============================================
+      GoRoute(
+        path: RoutePaths.notifications,
+        builder: (context, state) => const NotificationsView(),
+      ),
+
+      // ============================================
+      // SETTINGS
+      // ============================================
+      GoRoute(
+        path: RoutePaths.settings,
+        builder: (context, state) => const SettingsView(),
+      ),
+
+      // ============================================
+      // PROFILE
+      // ============================================
+      GoRoute(
+        path: RoutePaths.editProfile,
+        builder: (context, state) => const EditProfileView(),
+      ),
+    ],
+
+    // 404 page
+    errorBuilder: (context, state) => Scaffold(
+      appBar: AppBar(title: const Text('Page Not Found')),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 64, color: Colors.grey),
+            const SizedBox(height: 16),
+            Text(
+              'Route "${state.uri}" not found',
+              style: const TextStyle(fontSize: 16),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+});

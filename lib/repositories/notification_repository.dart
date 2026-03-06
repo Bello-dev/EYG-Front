@@ -1,0 +1,97 @@
+import 'package:dio/dio.dart';
+
+import '../core/models/paginated_result.dart';
+import '../core/network/api_client.dart';
+import '../core/network/api_endpoints.dart';
+import '../core/network/api_exceptions.dart';
+import '../features/notifications/model/notification_model.dart';
+
+/// Notification Repository
+///
+/// Handles notification endpoints against `/notifications/`.
+class NotificationRepository {
+  final ApiClient _apiClient;
+
+  NotificationRepository({required ApiClient apiClient})
+      : _apiClient = apiClient;
+
+  /// List my notifications (GET /notifications/)
+  Future<PaginatedResult<NotificationModel>> getNotifications({
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    try {
+      final response = await _apiClient.get(
+        ApiEndpoints.notifications,
+        queryParameters: {'page': page, 'page_size': pageSize},
+      );
+
+      final data = response.data as Map<String, dynamic>;
+      return PaginatedResult.fromJson(data, NotificationModel.fromJson);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Get unread notification count (GET /notifications/unread-count/)
+  Future<int> getUnreadCount() async {
+    try {
+      final response = await _apiClient.get(ApiEndpoints.unreadCount);
+      final data = response.data;
+
+      if (data is Map<String, dynamic>) {
+        return data['count'] as int? ??
+            data['unreadCount'] as int? ??
+            0;
+      }
+      if (data is int) return data;
+      return 0;
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Mark a notification as read (POST /notifications/{id}/read/)
+  Future<void> markAsRead(String notificationId) async {
+    try {
+      await _apiClient.post(
+        ApiEndpoints.markNotificationRead(notificationId),
+      );
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Mark all notifications as read (POST /notifications/read-all/)
+  Future<void> markAllAsRead() async {
+    try {
+      await _apiClient.post(ApiEndpoints.markAllRead);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+}

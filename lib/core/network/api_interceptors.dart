@@ -26,6 +26,9 @@ class AuthInterceptor extends Interceptor {
     final publicEndpoints = [
       ApiEndpoints.sendOtp,
       ApiEndpoints.verifyOtp,
+      ApiEndpoints.refreshToken,
+      ApiEndpoints.health,
+      ApiEndpoints.versionCheck,
     ];
 
     if (publicEndpoints.any((e) => options.path.contains(e))) {
@@ -199,7 +202,14 @@ class ErrorHandlerInterceptor extends Interceptor {
         return const UnauthorizedException();
 
       case 403:
-        final message = data is Map ? data['detail'] : null;
+        final message = data is Map ? data['detail'] as String? : null;
+        // Detect banned/suspended account
+        if (message != null &&
+            (message.contains('suspendu') ||
+                message.contains('banned') ||
+                message.contains('suspended'))) {
+          return BannedException(message: message);
+        }
         return ForbiddenException(
           message: message ?? 'You don\'t have permission to perform this action.',
         );

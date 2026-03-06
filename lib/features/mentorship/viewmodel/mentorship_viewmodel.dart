@@ -1,11 +1,12 @@
 import 'package:flutter/foundation.dart';
 
-import '../model/mentor_model.dart';
-import '../model/session_model.dart';
+import '../../mentees/model/mentee_model.dart';
+import '../model/supervision_link_model.dart';
 
-/// Mentorship ViewModel
+/// Mentorship ViewModel (Legacy ChangeNotifier)
 ///
-/// Manages mentorship-related state and interactions.
+/// Manages mentorship-related state for mentees and supervision links.
+/// Prefer using the Riverpod [mentorshipProvider] instead.
 class MentorshipViewModel extends ChangeNotifier {
   // ============================================
   // STATE
@@ -13,15 +14,12 @@ class MentorshipViewModel extends ChangeNotifier {
 
   bool _isLoading = false;
   String? _errorMessage;
-  List<MentorModel> _mentors = [];
-  List<SessionModel> _sessions = [];
-  MentorModel? _selectedMentor;
-  SessionModel? _selectedSession;
+  List<MenteeModel> _mentees = [];
+  List<SupervisionLinkModel> _supervisionLinks = [];
+  MenteeModel? _selectedMentee;
 
   // Filter state
   String _searchQuery = '';
-  List<String> _selectedExpertise = [];
-  bool _availableOnly = false;
 
   // ============================================
   // GETTERS
@@ -29,51 +27,21 @@ class MentorshipViewModel extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
-  List<MentorModel> get mentors => _filteredMentors;
-  List<SessionModel> get sessions => _sessions;
-  MentorModel? get selectedMentor => _selectedMentor;
-  SessionModel? get selectedSession => _selectedSession;
+  List<MenteeModel> get mentees => _filteredMentees;
+  List<SupervisionLinkModel> get supervisionLinks => _supervisionLinks;
+  MenteeModel? get selectedMentee => _selectedMentee;
   String get searchQuery => _searchQuery;
-  List<String> get selectedExpertise => _selectedExpertise;
-  bool get availableOnly => _availableOnly;
 
-  /// Get filtered mentors based on search and filters
-  List<MentorModel> get _filteredMentors {
-    var result = _mentors;
+  /// Get filtered mentees based on search query
+  List<MenteeModel> get _filteredMentees {
+    if (_searchQuery.isEmpty) return _mentees;
 
-    // Apply search filter
-    if (_searchQuery.isNotEmpty) {
-      final query = _searchQuery.toLowerCase();
-      result = result.where((mentor) {
-        return mentor.user.displayName.toLowerCase().contains(query) ||
-            mentor.expertise.any((e) => e.toLowerCase().contains(query)) ||
-            (mentor.tagline?.toLowerCase().contains(query) ?? false);
-      }).toList();
-    }
-
-    // Apply expertise filter
-    if (_selectedExpertise.isNotEmpty) {
-      result = result.where((mentor) {
-        return mentor.expertise.any((e) => _selectedExpertise.contains(e));
-      }).toList();
-    }
-
-    // Apply availability filter
-    if (_availableOnly) {
-      result = result.where((mentor) => mentor.canAcceptMentees).toList();
-    }
-
-    return result;
+    final query = _searchQuery.toLowerCase();
+    return _mentees.where((mentee) {
+      return mentee.fullName.toLowerCase().contains(query) ||
+          (mentee.schoolName?.toLowerCase().contains(query) ?? false);
+    }).toList();
   }
-
-  /// Get upcoming sessions
-  List<SessionModel> get upcomingSessions =>
-      _sessions.where((s) => s.isUpcoming).toList()
-        ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
-
-  /// Get completed sessions
-  List<SessionModel> get completedSessions =>
-      _sessions.where((s) => s.status == SessionStatus.completed).toList();
 
   // ============================================
   // FILTER ACTIONS
@@ -84,138 +52,65 @@ class MentorshipViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleExpertise(String expertise) {
-    if (_selectedExpertise.contains(expertise)) {
-      _selectedExpertise.remove(expertise);
-    } else {
-      _selectedExpertise.add(expertise);
-    }
-    notifyListeners();
-  }
-
-  void setAvailableOnly(bool value) {
-    _availableOnly = value;
-    notifyListeners();
-  }
-
   void clearFilters() {
     _searchQuery = '';
-    _selectedExpertise = [];
-    _availableOnly = false;
     notifyListeners();
   }
 
   // ============================================
-  // MENTOR ACTIONS
+  // MENTEE ACTIONS
   // ============================================
 
-  /// Load all mentors
-  Future<void> loadMentors() async {
+  /// Load all mentees
+  Future<void> loadMentees() async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      // TODO: Fetch mentors from repository
+      // TODO: Fetch mentees from mentor repository
       await Future.delayed(const Duration(seconds: 1));
-      _mentors = []; // Populate from API
+      _mentees = []; // Populate from API
     } catch (e) {
-      _errorMessage = 'Failed to load mentors';
+      _errorMessage = 'Failed to load mentees';
     }
 
     _isLoading = false;
     notifyListeners();
   }
 
-  /// Select a mentor
-  void selectMentor(MentorModel mentor) {
-    _selectedMentor = mentor;
+  /// Select a mentee
+  void selectMentee(MenteeModel mentee) {
+    _selectedMentee = mentee;
     notifyListeners();
   }
 
-  /// Clear selected mentor
-  void clearSelectedMentor() {
-    _selectedMentor = null;
+  /// Clear selected mentee
+  void clearSelectedMentee() {
+    _selectedMentee = null;
     notifyListeners();
   }
 
   // ============================================
-  // SESSION ACTIONS
+  // SUPERVISION LINK ACTIONS
   // ============================================
 
-  /// Load user's sessions
-  Future<void> loadSessions() async {
+  /// Load supervision links
+  Future<void> loadSupervisionLinks() async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      // TODO: Fetch sessions from repository
+      // TODO: Fetch links from mentor repository
       await Future.delayed(const Duration(seconds: 1));
-      _sessions = []; // Populate from API
+      _supervisionLinks = [];
     } catch (e) {
-      _errorMessage = 'Failed to load sessions';
+      _errorMessage = 'Failed to load supervision links';
     }
 
     _isLoading = false;
     notifyListeners();
-  }
-
-  /// Book a session with a mentor
-  Future<bool> bookSession({
-    required String mentorId,
-    required String title,
-    required DateTime scheduledAt,
-    int durationMinutes = 60,
-    String? description,
-  }) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      // TODO: Create session via repository
-      await Future.delayed(const Duration(seconds: 1));
-      await loadSessions(); // Refresh sessions
-      return true;
-    } catch (e) {
-      _errorMessage = 'Failed to book session';
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    }
-  }
-
-  /// Cancel a session
-  Future<bool> cancelSession(String sessionId) async {
-    _isLoading = true;
-    notifyListeners();
-
-    try {
-      // TODO: Cancel session via repository
-      await Future.delayed(const Duration(milliseconds: 500));
-      await loadSessions();
-      return true;
-    } catch (e) {
-      _errorMessage = 'Failed to cancel session';
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    }
-  }
-
-  /// Rate a completed session
-  Future<bool> rateSession(String sessionId, int rating, String? feedback) async {
-    try {
-      // TODO: Submit rating via repository
-      await Future.delayed(const Duration(milliseconds: 500));
-      await loadSessions();
-      return true;
-    } catch (e) {
-      _errorMessage = 'Failed to submit rating';
-      notifyListeners();
-      return false;
-    }
   }
 
   // ============================================

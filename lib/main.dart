@@ -1,45 +1,66 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 import 'app.dart';
+import 'core/config/env_config.dart';
+import 'core/logging/app_logger.dart';
 
 /// MentorHer App Entry Point
 ///
-/// Initializes necessary services and runs the app.
+/// Initializes necessary services and runs the app with
+/// Riverpod as the single state management solution.
+void main() {
+  // Run everything inside runZonedGuarded so bindings and runApp
+  // share the same zone (avoids zone mismatch warning).
+  runZonedGuarded(
+    () async {
+      // Ensure Flutter bindings are initialized
+      WidgetsFlutterBinding.ensureInitialized();
+      await EasyLocalization.ensureInitialized();
 
-// ... (omitted imports)
+      // Set preferred orientations (portrait only for mobile-first)
+      await SystemChrome.setPreferredOrientations([
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.portraitDown,
+      ]);
 
-void main() async {
-  // Ensure Flutter bindings are initialized
-  WidgetsFlutterBinding.ensureInitialized();
-  await EasyLocalization.ensureInitialized();
+      // Set system UI overlay style
+      SystemChrome.setSystemUIOverlayStyle(
+        const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+        ),
+      );
 
-  // Set preferred orientations (portrait only for mobile-first)
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
+      AppLogger.i('Starting MentorHer [${EnvConfig.flavor}]');
 
-  // Set system UI overlay style
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
-    ),
-  );
+      // Global error handling
+      FlutterError.onError = (details) {
+        AppLogger.e(
+          'Flutter Error',
+          details.exception,
+          details.stack,
+        );
+      };
 
-  // Run the app with Riverpod and EasyLocalization
-  runApp(
-    EasyLocalization(
-      supportedLocales: const [Locale('en'), Locale('fr')],
-      path: 'assets/translations', // Path to translations
-      fallbackLocale: const Locale('en'),
-      child: const ProviderScope(
-        child: MentorHerApp(),
-      ),
-    ),
+      runApp(
+        EasyLocalization(
+          supportedLocales: const [Locale('en'), Locale('fr')],
+          path: 'assets/translations',
+          fallbackLocale: const Locale('en'),
+          child: const ProviderScope(
+            child: MentorHerApp(),
+          ),
+        ),
+      );
+    },
+    (error, stackTrace) {
+      AppLogger.e('Uncaught error', error, stackTrace);
+    },
   );
 }

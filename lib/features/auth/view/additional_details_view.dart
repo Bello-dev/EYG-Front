@@ -1,23 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:mentor_her/core/routes/app_routes.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mentor_her/core/di/service_locator.dart';
+import 'package:mentor_her/core/router/app_router.dart';
+import 'package:mentor_her/features/auth/providers/profile_setup_provider.dart';
 
 /// Additional Details View
 ///
-/// "A bit more detail" screen.
-/// Uses a bottom sheet to collect mentor preference details.
-class AdditionalDetailsView extends StatefulWidget {
+/// Collects bio and optional mentor info, then calls
+/// POST /auth/complete-profile/ to finalize signup.
+class AdditionalDetailsView extends ConsumerStatefulWidget {
   const AdditionalDetailsView({super.key});
 
   @override
-  State<AdditionalDetailsView> createState() => _AdditionalDetailsViewState();
+  ConsumerState<AdditionalDetailsView> createState() =>
+      _AdditionalDetailsViewState();
 }
 
-class _AdditionalDetailsViewState extends State<AdditionalDetailsView> {
-  final TextEditingController _emailController = TextEditingController();
+class _AdditionalDetailsViewState
+    extends ConsumerState<AdditionalDetailsView> {
+  final TextEditingController _bioController = TextEditingController();
   final TextEditingController _needsController = TextEditingController();
   bool? _hasMentor;
   String? _selectedMentor;
+
+  @override
+  void initState() {
+    super.initState();
+    _bioController.addListener(() {
+      ref.read(profileSetupProvider.notifier).setBio(
+            _bioController.text.trim(),
+          );
+    });
+  }
+
+  /// Complete profile via the real backend
+  Future<void> _submitProfile() async {
+    final success =
+        await ref.read(profileSetupProvider.notifier).completeSetup();
+
+    if (!mounted) return;
+
+    if (success) {
+      // Mark auth as complete
+      ref.read(authStateProvider.notifier).setAuthenticated();
+      context.go(RoutePaths.home);
+    } else {
+      final error = ref.read(profileSetupProvider).errorMessage;
+      if (error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
 
   void _showMentorDetailsSheet(bool hasMentor) {
     setState(() {
@@ -57,15 +94,12 @@ class _AdditionalDetailsViewState extends State<AdditionalDetailsView> {
 
               if (hasMentor) ...[
                 Text(
-                  tr(
-                    'additional_details.mentor_name_hint',
-                  ), // "Enter Mentor Name" or "Select Your Mentor"
+                  tr('additional_details.mentor_name_hint'),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
                 const SizedBox(height: 16),
-                // Mentor Search
                 Container(
                   decoration: BoxDecoration(
                     color: Colors.grey.shade50,
@@ -87,7 +121,6 @@ class _AdditionalDetailsViewState extends State<AdditionalDetailsView> {
                     ),
                     onChanged: (val) {
                       _selectedMentor = val;
-                      debugPrint("Selected Mentor: $_selectedMentor");
                     },
                   ),
                 ),
@@ -131,13 +164,12 @@ class _AdditionalDetailsViewState extends State<AdditionalDetailsView> {
                   style: const TextStyle(color: Colors.grey),
                 ),
                 const SizedBox(height: 24),
-
                 Text(
                   tr('additional_details.needs_label'),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.blueGrey,
-                  ),
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blueGrey,
+                      ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -162,27 +194,41 @@ class _AdditionalDetailsViewState extends State<AdditionalDetailsView> {
 
               const SizedBox(height: 32),
 
-              // Submit Button inside Sheet
+              // Submit inside sheet — calls the real API
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(context); // Close sheet
-                    Navigator.pushNamedAndRemoveUntil(
-                      context,
-                      AppRoutes.home,
-                      (route) => false,
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    final isLoading =
+                        ref.watch(profileSetupProvider).isLoading;
+                    return ElevatedButton(
+                      onPressed: isLoading
+                          ? null
+                          : () {
+                              Navigator.pop(context); // Close sheet
+                              _submitProfile(); // Call API
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF2CB5EA),
+                        foregroundColor: Colors.white,
+                        padding:
+                            const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(tr('additional_details.submit')),
                     );
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2CB5EA),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(tr('additional_details.submit')),
                 ),
               ),
             ],
@@ -194,14 +240,15 @@ class _AdditionalDetailsViewState extends State<AdditionalDetailsView> {
 
   @override
   Widget build(BuildContext context) {
+    final profileState = ref.watch(profileSetupProvider);
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => context.pop(),
         ),
         actions: [
-          // Progress dots (simplified)
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
             child: Row(
@@ -225,40 +272,45 @@ class _AdditionalDetailsViewState extends State<AdditionalDetailsView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Title
               Text(
                 tr('additional_details.title'),
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
+                style: Theme.of(context)
+                    .textTheme
+                    .headlineMedium
+                    ?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
               ),
               const SizedBox(height: 8),
-              // Subtitle
               Text(
-                "Help us connect you with your community.",
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
+                'Help us connect you with your community.',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyLarge
+                    ?.copyWith(color: Colors.blueGrey),
               ),
 
               const SizedBox(height: 32),
 
-              // Email Input
+              // Bio Input (maps to backend "bio" field)
               Text(
-                "EMAIL ADDRESS (OPTIONAL)",
+                'BIO (OPTIONAL)',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blueGrey,
-                ),
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blueGrey,
+                    ),
               ),
               const SizedBox(height: 8),
               TextField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
+                controller: _bioController,
+                maxLines: 3,
                 decoration: InputDecoration(
-                  hintText: "example@email.com",
-                  prefixIcon: const Icon(Icons.mail_outline),
+                  hintText: 'Tell us a little about yourself...',
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.only(bottom: 48),
+                    child: Icon(Icons.edit_note_outlined),
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
@@ -278,9 +330,9 @@ class _AdditionalDetailsViewState extends State<AdditionalDetailsView> {
               Text(
                 tr('additional_details.mentor_question'),
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blueGrey,
-                ),
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blueGrey,
+                    ),
               ),
               const SizedBox(height: 16),
               Row(
@@ -299,6 +351,66 @@ class _AdditionalDetailsViewState extends State<AdditionalDetailsView> {
                     ),
                   ),
                 ],
+              ),
+
+              const SizedBox(height: 32),
+
+              // Error message
+              if (profileState.errorMessage != null)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.red.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.error_outline,
+                          color: Colors.red.shade700, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          profileState.errorMessage!,
+                          style:
+                              TextStyle(color: Colors.red.shade700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              // Direct submit button (without mentor bottom sheet)
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: profileState.isLoading
+                      ? null
+                      : _submitProfile,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2CB5EA),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  child: profileState.isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(tr('additional_details.submit')),
+                ),
               ),
             ],
           ),
@@ -321,17 +433,21 @@ class _AdditionalDetailsViewState extends State<AdditionalDetailsView> {
   }
 
   Widget _buildOptionButton(String label, bool value) {
-    bool isSelected = _hasMentor == value;
+    final isSelected = _hasMentor == value;
     return InkWell(
       onTap: () => _showMentorDetailsSheet(value),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF2CB5EA) : Colors.transparent,
+          color: isSelected
+              ? const Color(0xFF2CB5EA)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2CB5EA) : Colors.grey.shade300,
+            color: isSelected
+                ? const Color(0xFF2CB5EA)
+                : Colors.grey.shade300,
           ),
         ),
         child: Text(
@@ -348,7 +464,7 @@ class _AdditionalDetailsViewState extends State<AdditionalDetailsView> {
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _bioController.dispose();
     _needsController.dispose();
     super.dispose();
   }

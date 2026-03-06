@@ -131,12 +131,12 @@ class AuthViewModel extends ChangeNotifier {
       // Simulate successful login
       _user = UserModel(
         id: 'user_123',
-        email: _email,
+        phone: '',
+        email: _email.isNotEmpty ? _email : null,
         displayName: _displayName.isNotEmpty ? _displayName : _email.split('@').first,
-        userType: UserType.mentee,
+        role: UserRole.mentor,
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
-        emailVerified: true,
       );
       _state = AuthState.authenticated;
       _isLoading = false;
@@ -172,12 +172,12 @@ class AuthViewModel extends ChangeNotifier {
       // Simulate successful registration
       _user = UserModel(
         id: 'user_123',
-        email: _email,
+        phone: '',
+        email: _email.isNotEmpty ? _email : null,
         displayName: _displayName,
-        userType: UserType.mentee,
+        role: UserRole.mentor,
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
-        emailVerified: false,
       );
       _state = AuthState.authenticated;
       _isLoading = false;

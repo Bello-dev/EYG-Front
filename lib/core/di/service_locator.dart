@@ -1,26 +1,32 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mentor_her/core/network/api_client.dart';
-import 'package:mentor_her/repositories/auth_repository.dart';
-import 'package:mentor_her/repositories/mentor_repository.dart';
-import 'package:mentor_her/services/storage_service.dart';
 
- 
+import '../../repositories/auth_repository.dart';
+import '../../repositories/core_repository.dart';
+import '../../repositories/mentor_repository.dart';
+import '../../repositories/notification_repository.dart';
+import '../../repositories/report_repository.dart';
+import '../../repositories/shop_repository.dart';
+import '../../repositories/training_repository.dart';
+import '../../services/storage_service.dart';
+import '../config/env_config.dart';
+import '../network/api_client.dart';
 
 /// ============================================
 /// SERVICE PROVIDERS
 /// ============================================
 
-/// Storage service provider
+/// Storage service provider (singleton)
 final storageServiceProvider = Provider<StorageService>((ref) {
   return StorageService();
 });
 
-/// API client provider
+/// API client provider (singleton, depends on storage)
 final apiClientProvider = Provider<ApiClient>((ref) {
   final storageService = ref.watch(storageServiceProvider);
   return ApiClient(
     storageService: storageService,
-    enableLogging: true, // Set to false in production
+    baseUrl: EnvConfig.apiBaseUrl,
+    enableLogging: EnvConfig.enableLogging,
   );
 });
 
@@ -41,6 +47,36 @@ final mentorRepositoryProvider = Provider<MentorRepository>((ref) {
   return MentorRepository(apiClient: apiClient);
 });
 
+/// Training repository provider
+final trainingRepositoryProvider = Provider<TrainingRepository>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return TrainingRepository(apiClient: apiClient);
+});
+
+/// Report repository provider
+final reportRepositoryProvider = Provider<ReportRepository>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return ReportRepository(apiClient: apiClient);
+});
+
+/// Shop repository provider
+final shopRepositoryProvider = Provider<ShopRepository>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return ShopRepository(apiClient: apiClient);
+});
+
+/// Notification repository provider
+final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return NotificationRepository(apiClient: apiClient);
+});
+
+/// Core repository provider (health check, version, quote)
+final coreRepositoryProvider = Provider<CoreRepository>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return CoreRepository(apiClient: apiClient);
+});
+
 /// ============================================
 /// AUTH STATE
 /// ============================================
@@ -52,9 +88,10 @@ enum AppAuthState {
   authenticated,
   unauthenticated,
   needsProfileSetup,
+  banned,
 }
 
-/// Auth state notifier
+/// Auth state notifier — manages global auth state
 class AuthStateNotifier extends StateNotifier<AppAuthState> {
   final AuthRepository _authRepository;
   final StorageService _storageService;
@@ -62,33 +99,32 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
   AuthStateNotifier({
     required AuthRepository authRepository,
     required StorageService storageService,
-  }) : _authRepository = authRepository,
-       _storageService = storageService,
-       super(AppAuthState.initial);
+  })  : _authRepository = authRepository,
+        _storageService = storageService,
+        super(AppAuthState.initial);
 
   /// Initialize auth state on app start
   Future<void> initialize() async {
     state = AppAuthState.loading;
 
     try {
-      // Check if onboarding is complete
       final onboardingComplete = await _storageService.isOnboardingComplete();
       if (!onboardingComplete) {
         state = AppAuthState.unauthenticated;
         return;
       }
 
-      // Check if authenticated
       final isAuthenticated = await _authRepository.isAuthenticated();
       if (!isAuthenticated) {
         state = AppAuthState.unauthenticated;
         return;
       }
 
-      // Verify with backend
       final user = await _authRepository.getCurrentUser();
       if (user == null) {
         state = AppAuthState.unauthenticated;
+      } else if (user.isBanned) {
+        state = AppAuthState.banned;
       } else if (!user.profileComplete) {
         state = AppAuthState.needsProfileSetup;
       } else {
@@ -109,6 +145,11 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
     state = AppAuthState.needsProfileSetup;
   }
 
+  /// Mark as banned
+  void setBanned() {
+    state = AppAuthState.banned;
+  }
+
   /// Logout
   Future<void> logout() async {
     await _authRepository.logout();
@@ -119,8 +160,8 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
 /// Auth state notifier provider
 final authStateProvider =
     StateNotifierProvider<AuthStateNotifier, AppAuthState>((ref) {
-      return AuthStateNotifier(
-        authRepository: ref.watch(authRepositoryProvider),
-        storageService: ref.watch(storageServiceProvider),
-      );
-    });
+  return AuthStateNotifier(
+    authRepository: ref.watch(authRepositoryProvider),
+    storageService: ref.watch(storageServiceProvider),
+  );
+});
