@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import '../core/network/api_client.dart';
 import '../core/network/api_endpoints.dart';
 import '../core/network/api_exceptions.dart';
@@ -6,7 +8,13 @@ import '../services/storage_service.dart';
 
 /// Auth Repository
 ///
-/// Handles authentication operations with Django backend.
+/// Handles authentication operations against the Django backend.
+///
+/// Auth flow:
+///   1. `sendOtp(phone, channel)` → sends OTP via SMS or email
+///   2. `verifyOtp(phone, otpCode)` → returns JWT tokens + user data
+///   3. (if new user) `completeProfile(...)` → finishes onboarding
+///   4. `getCurrentUser()` → GET /auth/me/
 class AuthRepository {
   final ApiClient _apiClient;
   final StorageService _storageService;
@@ -21,25 +29,41 @@ class AuthRepository {
   // OTP AUTHENTICATION
   // ============================================
 
-  /// Send OTP to phone number
+  /// Send OTP to phone number or email.
   ///
-  /// Returns true if OTP was sent successfully.
-  Future<bool> sendOtp(String phoneNumber) async {
+  /// [identifier] – phone number (e.g. "+237600000001") or email address.
+  /// [channel] – "sms" (default) or "email".
+  /// Returns `true` if OTP was dispatched successfully.
+  Future<bool> sendOtp(String identifier, {String channel = 'sms'}) async {
     try {
+      final body = <String, dynamic>{'channel': channel};
+
+      // If channel is email, send email; otherwise send phone
+      if (channel == 'email') {
+        body['email'] = identifier;
+      } else {
+        body['phone'] = identifier;
+      }
+
       final response = await _apiClient.post(
         ApiEndpoints.sendOtp,
-        data: {'phone': phoneNumber},
+        data: body,
       );
 
       return response.statusCode == 200 || response.statusCode == 201;
-    } on ApiException {
-      rethrow;
+    } on DioException catch (e) {
+      if (e.error is ApiException) throw e.error as ApiException;
+      throw ApiException(message: e.message ?? 'Failed to send OTP');
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      throw ApiException(message: e.toString());
     }
   }
 
-  /// Verify OTP code
+  /// Verify OTP code and obtain JWT tokens.
   ///
-  /// Returns AuthResult with tokens and user data on success.
+  /// Backend expects `otp_code`, not `otp`.
+  /// Returns [AuthResult] with access/refresh tokens and user data.
   Future<AuthResult> verifyOtp({
     required String phoneNumber,
     required String otpCode,
@@ -49,22 +73,22 @@ class AuthRepository {
         ApiEndpoints.verifyOtp,
         data: {
           'phone': phoneNumber,
-          'otp': otpCode,
+          'otp_code': otpCode,
         },
       );
 
       final data = response.data as Map<String, dynamic>;
 
-      // Save tokens
+      // Save JWT tokens
       await _storageService.saveTokens(
         accessToken: data['access'] as String,
         refreshToken: data['refresh'] as String,
       );
 
-      // Save phone number
+      // Save phone number for future reference
       await _storageService.savePhoneNumber(phoneNumber);
 
-      // Parse user if available
+      // Parse user if present in response
       UserModel? user;
       if (data['user'] != null) {
         user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
@@ -72,11 +96,17 @@ class AuthRepository {
       }
 
       return AuthResult(
-        isNewUser: data['is_new_user'] as bool? ?? false,
+        isNewUser: data['isNewUser'] as bool? ??
+            data['is_new_user'] as bool? ??
+            false,
         user: user,
       );
-    } on ApiException {
-      rethrow;
+    } on DioException catch (e) {
+      if (e.error is ApiException) throw e.error as ApiException;
+      throw ApiException(message: e.message ?? 'Failed to verify OTP');
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      throw ApiException(message: e.toString());
     }
   }
 
@@ -84,38 +114,38 @@ class AuthRepository {
   // PROFILE SETUP
   // ============================================
 
-  /// Complete profile setup after OTP verification
+  /// Complete profile setup after first OTP verification.
+  ///
+  /// Backend fields: display_name (required), first_name, last_name, bio.
   Future<UserModel> completeProfile({
-    required String fullName,
-    required String location,
-    required String educationLevel,
-    required String language,
-    String? email,
-    String? occupation,
-    String? institution,
-    String userType = 'mentee',
+    required String displayName,
+    String? firstName,
+    String? lastName,
+    String? bio,
   }) async {
     try {
+      final body = <String, dynamic>{
+        'display_name': displayName,
+      };
+      if (firstName != null) body['first_name'] = firstName;
+      if (lastName != null) body['last_name'] = lastName;
+      if (bio != null) body['bio'] = bio;
+
       final response = await _apiClient.post(
         ApiEndpoints.completeProfile,
-        data: {
-          'full_name': fullName,
-          'location': location,
-          'education_level': educationLevel,
-          'language': language,
-          'email': email,
-          'occupation': occupation,
-          'institution': institution,
-          'user_type': userType,
-        },
+        data: body,
       );
 
       final user = UserModel.fromJson(response.data as Map<String, dynamic>);
       await _storageService.saveUserId(user.id);
 
       return user;
-    } on ApiException {
-      rethrow;
+    } on DioException catch (e) {
+      if (e.error is ApiException) throw e.error as ApiException;
+      throw ApiException(message: e.message ?? 'Failed to complete profile');
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      throw ApiException(message: e.toString());
     }
   }
 
@@ -123,28 +153,40 @@ class AuthRepository {
   // CURRENT USER
   // ============================================
 
-  /// Get current authenticated user
+  /// Get current authenticated user from GET /auth/me/
   Future<UserModel?> getCurrentUser() async {
     try {
       final response = await _apiClient.get(ApiEndpoints.me);
       return UserModel.fromJson(response.data as Map<String, dynamic>);
     } on UnauthorizedException {
       return null;
+    } on DioException catch (e) {
+      if (e.error is UnauthorizedException) return null;
+      if (e.error is ApiException) throw e.error as ApiException;
+      throw ApiException(message: e.message ?? 'Failed to get user');
     } on ApiException {
       rethrow;
     }
   }
 
-  /// Update current user profile
+  /// Update current user profile via PATCH /auth/profile/
+  ///
+  /// Only sends non-null fields (partial update).
   Future<UserModel> updateProfile({
     String? displayName,
+    String? firstName,
+    String? lastName,
     String? bio,
     String? photoUrl,
+    String? email,
   }) async {
     final data = <String, dynamic>{};
     if (displayName != null) data['display_name'] = displayName;
+    if (firstName != null) data['first_name'] = firstName;
+    if (lastName != null) data['last_name'] = lastName;
     if (bio != null) data['bio'] = bio;
     if (photoUrl != null) data['photo_url'] = photoUrl;
+    if (email != null) data['email'] = email;
 
     final response = await _apiClient.patch(
       ApiEndpoints.updateProfile,
@@ -158,23 +200,23 @@ class AuthRepository {
   // SESSION MANAGEMENT
   // ============================================
 
-  /// Check if user is authenticated (has valid tokens)
+  /// Check if user is authenticated (has valid tokens in storage)
   Future<bool> isAuthenticated() async {
     return await _storageService.hasTokens();
   }
 
-  /// Logout - clear all tokens and data
+  /// Logout — clear all tokens and cached data
   Future<void> logout() async {
     await _storageService.clearAll();
   }
 
-  /// Get stored user ID
+  /// Get stored user ID (for offline reference)
   Future<String?> getStoredUserId() async {
     return await _storageService.getUserId();
   }
 }
 
-/// Authentication result
+/// Authentication result from verify-otp
 class AuthResult {
   final bool isNewUser;
   final UserModel? user;

@@ -1,0 +1,136 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/di/service_locator.dart';
+import '../../../core/logging/app_logger.dart';
+import '../../../core/network/api_exceptions.dart';
+import '../model/notification_model.dart';
+
+/// Notification state
+class NotificationState {
+  final bool isLoading;
+  final String? errorMessage;
+  final List<NotificationModel> notifications;
+  final int unreadCount;
+
+  const NotificationState({
+    this.isLoading = false,
+    this.errorMessage,
+    this.notifications = const [],
+    this.unreadCount = 0,
+  });
+
+  NotificationState copyWith({
+    bool? isLoading,
+    String? errorMessage,
+    List<NotificationModel>? notifications,
+    int? unreadCount,
+  }) {
+    return NotificationState(
+      isLoading: isLoading ?? this.isLoading,
+      errorMessage: errorMessage,
+      notifications: notifications ?? this.notifications,
+      unreadCount: unreadCount ?? this.unreadCount,
+    );
+  }
+}
+
+/// Notification Notifier
+class NotificationNotifier extends StateNotifier<NotificationState> {
+  final Ref _ref;
+
+  NotificationNotifier(this._ref) : super(const NotificationState());
+
+  /// Load notifications
+  Future<void> loadNotifications() async {
+    state = state.copyWith(isLoading: true, errorMessage: null);
+
+    try {
+      final repo = _ref.read(notificationRepositoryProvider);
+      final result = await repo.getNotifications();
+      state = state.copyWith(
+        notifications: result.items,
+        isLoading: false,
+      );
+    } on DioException catch (e) {
+      final apiError = e.error;
+      final msg = apiError is ApiException ? apiError.message : (e.message ?? 'Network error');
+      AppLogger.e('Failed to load notifications', e);
+      state = state.copyWith(errorMessage: msg, isLoading: false);
+    } on ApiException catch (e) {
+      AppLogger.e('Failed to load notifications', e);
+      state = state.copyWith(errorMessage: e.message, isLoading: false);
+    } catch (e) {
+      AppLogger.e('Failed to load notifications', e);
+      state = state.copyWith(errorMessage: e.toString(), isLoading: false);
+    }
+  }
+
+  /// Load unread count
+  Future<void> loadUnreadCount() async {
+    try {
+      final repo = _ref.read(notificationRepositoryProvider);
+      final count = await repo.getUnreadCount();
+      state = state.copyWith(unreadCount: count);
+    } on DioException catch (e) {
+      AppLogger.e('Failed to load unread count', e);
+    } on ApiException catch (e) {
+      AppLogger.e('Failed to load unread count', e);
+    } catch (e) {
+      AppLogger.e('Failed to load unread count', e);
+    }
+  }
+
+  /// Mark a single notification as read
+  Future<void> markAsRead(String notificationId) async {
+    try {
+      final repo = _ref.read(notificationRepositoryProvider);
+      await repo.markAsRead(notificationId);
+
+      // Update local state
+      final updated = state.notifications.map((n) {
+        if (n.id == notificationId) {
+          return n.copyWith(isRead: true);
+        }
+        return n;
+      }).toList();
+
+      state = state.copyWith(
+        notifications: updated,
+        unreadCount: (state.unreadCount - 1).clamp(0, 999),
+      );
+    } on DioException catch (e) {
+      AppLogger.e('Failed to mark notification as read', e);
+    } on ApiException catch (e) {
+      AppLogger.e('Failed to mark notification as read', e);
+    } catch (e) {
+      AppLogger.e('Failed to mark notification as read', e);
+    }
+  }
+
+  /// Mark all notifications as read
+  Future<void> markAllAsRead() async {
+    try {
+      final repo = _ref.read(notificationRepositoryProvider);
+      await repo.markAllAsRead();
+
+      final updated = state.notifications
+          .map((n) => n.copyWith(isRead: true))
+          .toList();
+
+      state = state.copyWith(notifications: updated, unreadCount: 0);
+    } on DioException catch (e) {
+      AppLogger.e('Failed to mark all as read', e);
+    } on ApiException catch (e) {
+      AppLogger.e('Failed to mark all as read', e);
+    } catch (e) {
+      AppLogger.e('Failed to mark all as read', e);
+    }
+  }
+}
+
+/// Notification provider
+final notificationProvider =
+    StateNotifierProvider<NotificationNotifier, NotificationState>((ref) {
+  return NotificationNotifier(ref);
+});

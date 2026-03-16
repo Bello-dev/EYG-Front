@@ -1,22 +1,265 @@
+import 'package:dio/dio.dart';
+
+import '../core/models/paginated_result.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_endpoints.dart';
 import '../core/network/api_exceptions.dart';
+import '../features/auth/model/user_model.dart';
+import '../features/mentees/model/mentee_model.dart';
 import '../features/mentorship/model/mentor_model.dart';
 import '../features/mentorship/model/session_model.dart';
+import '../features/mentorship/model/supervision_link_model.dart';
 
 /// Mentor Repository
 ///
-/// Handles mentor-related operations with Django backend.
+/// Handles mentor profile, mentees, supervision links,
+/// and mock stubs for mentor browsing & sessions (pending backend endpoints).
 class MentorRepository {
   final ApiClient _apiClient;
 
   MentorRepository({required ApiClient apiClient}) : _apiClient = apiClient;
 
   // ============================================
-  // MENTORS
+  // MENTOR PROFILE
   // ============================================
 
-  /// Get list of mentors with optional filters
+  /// Get my mentor profile (GET /mentors/profile/)
+  Future<UserModel> getMyProfile() async {
+    try {
+      final response = await _apiClient.get(ApiEndpoints.mentorProfile);
+      return UserModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Update my mentor profile (PATCH /mentors/profile/update/)
+  Future<UserModel> updateMyProfile(Map<String, dynamic> data) async {
+    try {
+      final response = await _apiClient.patch(
+        ApiEndpoints.updateMentorProfile,
+        data: data,
+      );
+      return UserModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  // ============================================
+  // MENTEES
+  // ============================================
+
+  /// List my mentees (GET /mentors/mentees/)
+  Future<PaginatedResult<MenteeModel>> getMentees({
+    int page = 1,
+    int pageSize = 20,
+    String? search,
+  }) async {
+    try {
+      final queryParams = <String, dynamic>{
+        'page': page,
+        'page_size': pageSize,
+      };
+      if (search != null && search.isNotEmpty) {
+        queryParams['search'] = search;
+      }
+
+      final response = await _apiClient.get(
+        ApiEndpoints.mentees,
+        queryParameters: queryParams,
+      );
+
+      final data = response.data as Map<String, dynamic>;
+      return PaginatedResult.fromJson(data, MenteeModel.fromJson);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Add a new mentee (POST /mentors/mentees/add/)
+  Future<MenteeModel> addMentee({
+    required String fullName,
+    int? age,
+    required String schoolStatus,
+    String? schoolName,
+    String? grade,
+    String? notes,
+  }) async {
+    try {
+      final body = <String, dynamic>{
+        'full_name': fullName,
+        'school_status': schoolStatus,
+      };
+      if (age != null) body['age'] = age;
+      if (schoolName != null) body['school_name'] = schoolName;
+      if (grade != null) body['grade'] = grade;
+      if (notes != null) body['notes'] = notes;
+
+      final response = await _apiClient.post(
+        ApiEndpoints.addMentee,
+        data: body,
+      );
+
+      return MenteeModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Get mentee detail (GET /mentors/mentees/{id}/)
+  Future<MenteeModel> getMenteeDetail(String menteeId) async {
+    try {
+      final response = await _apiClient.get(
+        ApiEndpoints.menteeDetail(menteeId),
+      );
+      return MenteeModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Update mentee (PATCH /mentors/mentees/{id}/update/)
+  Future<MenteeModel> updateMentee(
+    String menteeId,
+    Map<String, dynamic> data,
+  ) async {
+    try {
+      final response = await _apiClient.patch(
+        ApiEndpoints.updateMentee(menteeId),
+        data: data,
+      );
+      return MenteeModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  // ============================================
+  // SUPERVISION LINKS
+  // ============================================
+
+  /// List my supervision links (GET /mentors/links/)
+  Future<List<SupervisionLinkModel>> getSupervisionLinks() async {
+    try {
+      final response = await _apiClient.get(ApiEndpoints.supervisionLinks);
+
+      // Response could be a list or a paginated object
+      if (response.data is List) {
+        return (response.data as List<dynamic>)
+            .map((e) =>
+                SupervisionLinkModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+
+      final data = response.data as Map<String, dynamic>;
+      if (data.containsKey('results')) {
+        return (data['results'] as List<dynamic>)
+            .map((e) =>
+                SupervisionLinkModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+
+      return [];
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Create supervision link (POST /mentors/links/create/)
+  /// Requires SECTOR_CHIEF+ role.
+  Future<SupervisionLinkModel> createSupervisionLink({
+    required String mentorId,
+    required String parentMentorId,
+  }) async {
+    try {
+      final response = await _apiClient.post(
+        ApiEndpoints.createSupervisionLink,
+        data: {
+          'mentor': mentorId,
+          'parent_mentor': parentMentorId,
+        },
+      );
+      return SupervisionLinkModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Delete supervision link (DELETE /mentors/links/{id}/delete/)
+  /// Requires SECTOR_CHIEF+ role.
+  Future<void> deleteSupervisionLink(String linkId) async {
+    try {
+      await _apiClient.delete(ApiEndpoints.deleteSupervisionLink(linkId));
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  // ============================================
+  // MENTOR BROWSING (MOCK — pending backend endpoint)
+  // ============================================
+
+  /// Browse / search all mentors.
+  ///
+  /// TODO: Replace mock with real API call once backend adds
+  /// GET /mentors/ (or equivalent listing endpoint).
   Future<PaginatedResult<MentorModel>> getMentors({
     int page = 1,
     int pageSize = 20,
@@ -24,93 +267,60 @@ class MentorRepository {
     List<String>? expertise,
     bool? availableOnly,
   }) async {
-    try {
-      final queryParams = <String, dynamic>{
-        'page': page,
-        'page_size': pageSize,
-      };
-
-      if (searchQuery != null && searchQuery.isNotEmpty) {
-        queryParams['search'] = searchQuery;
-      }
-      if (expertise != null && expertise.isNotEmpty) {
-        queryParams['expertise'] = expertise.join(',');
-      }
-      if (availableOnly == true) {
-        queryParams['available'] = 'true';
-      }
-
-      final response = await _apiClient.get(
-        ApiEndpoints.mentors,
-        queryParameters: queryParams,
-      );
-
-      final data = response.data as Map<String, dynamic>;
-      final results = (data['results'] as List<dynamic>)
-          .map((e) => MentorModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-
-      return PaginatedResult(
-        items: results,
-        totalCount: data['count'] as int,
-        hasNextPage: data['next'] != null,
-        hasPreviousPage: data['previous'] != null,
-      );
-    } on ApiException {
-      rethrow;
-    }
+    // Mock: return empty paginated result
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    return const PaginatedResult<MentorModel>(
+      items: [],
+      totalCount: 0,
+      hasNextPage: false,
+      hasPreviousPage: false,
+    );
   }
 
-  /// Get mentor detail by ID
+  /// Get a single mentor's public profile by ID.
+  ///
+  /// TODO: Replace mock with real API call once backend adds
+  /// GET /mentors/{id}/ endpoint.
   Future<MentorModel> getMentorDetail(String mentorId) async {
-    try {
-      final response = await _apiClient.get(
-        ApiEndpoints.mentorDetail(mentorId),
-      );
-
-      return MentorModel.fromJson(response.data as Map<String, dynamic>);
-    } on ApiException {
-      rethrow;
-    }
+    // Mock: return a placeholder mentor
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final placeholder = UserModel(
+      id: mentorId,
+      phone: '',
+      displayName: 'Mentor $mentorId',
+      role: UserRole.mentor,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+    return MentorModel(user: placeholder);
   }
 
   // ============================================
-  // SESSIONS
+  // SESSIONS (MOCK — pending backend endpoint)
   // ============================================
 
-  /// Get user's sessions
+  /// List user's mentorship sessions.
+  ///
+  /// TODO: Replace mock with real API call once backend adds
+  /// GET /sessions/ (or equivalent) endpoint.
   Future<PaginatedResult<SessionModel>> getSessions({
     int page = 1,
+    int pageSize = 20,
     SessionStatus? status,
   }) async {
-    try {
-      final queryParams = <String, dynamic>{'page': page};
-      if (status != null) {
-        queryParams['status'] = status.value;
-      }
-
-      final response = await _apiClient.get(
-        ApiEndpoints.sessions,
-        queryParameters: queryParams,
-      );
-
-      final data = response.data as Map<String, dynamic>;
-      final results = (data['results'] as List<dynamic>)
-          .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-
-      return PaginatedResult(
-        items: results,
-        totalCount: data['count'] as int,
-        hasNextPage: data['next'] != null,
-        hasPreviousPage: data['previous'] != null,
-      );
-    } on ApiException {
-      rethrow;
-    }
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    return const PaginatedResult<SessionModel>(
+      items: [],
+      totalCount: 0,
+      hasNextPage: false,
+      hasPreviousPage: false,
+    );
   }
 
-  /// Book a new session
+  /// Book a mentorship session with a mentor.
+  ///
+  /// TODO: Replace mock with real API call once backend adds
+  /// POST /sessions/ (or equivalent) endpoint.
   Future<SessionModel> bookSession({
     required String mentorId,
     required String title,
@@ -118,64 +328,41 @@ class MentorRepository {
     int durationMinutes = 60,
     String? description,
   }) async {
-    try {
-      final response = await _apiClient.post(
-        ApiEndpoints.bookSession,
-        data: {
-          'mentor_id': mentorId,
-          'title': title,
-          'scheduled_at': scheduledAt.toIso8601String(),
-          'duration_minutes': durationMinutes,
-          'description': description,
-        },
-      );
-
-      return SessionModel.fromJson(response.data as Map<String, dynamic>);
-    } on ApiException {
-      rethrow;
-    }
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final now = DateTime.now();
+    return SessionModel(
+      id: 'mock-session-${now.millisecondsSinceEpoch}',
+      mentorId: mentorId,
+      menteeId: 'current-user',
+      title: title,
+      description: description,
+      scheduledAt: scheduledAt,
+      durationMinutes: durationMinutes,
+      status: SessionStatus.scheduled,
+      createdAt: now,
+      updatedAt: now,
+    );
   }
 
-  /// Cancel a session
+  /// Cancel a scheduled session.
+  ///
+  /// TODO: Replace mock with real API call once backend adds
+  /// POST /sessions/{id}/cancel/ (or equivalent) endpoint.
   Future<void> cancelSession(String sessionId) async {
-    try {
-      await _apiClient.post(ApiEndpoints.cancelSession(sessionId));
-    } on ApiException {
-      rethrow;
-    }
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    // Mock: no-op
   }
 
-  /// Rate a completed session
+  /// Rate a completed session.
+  ///
+  /// TODO: Replace mock with real API call once backend adds
+  /// POST /sessions/{id}/rate/ (or equivalent) endpoint.
   Future<void> rateSession({
     required String sessionId,
     required int rating,
     String? feedback,
   }) async {
-    try {
-      await _apiClient.post(
-        ApiEndpoints.rateSession(sessionId),
-        data: {
-          'rating': rating,
-          'feedback': feedback,
-        },
-      );
-    } on ApiException {
-      rethrow;
-    }
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    // Mock: no-op
   }
-}
-
-/// Paginated result wrapper
-class PaginatedResult<T> {
-  final List<T> items;
-  final int totalCount;
-  final bool hasNextPage;
-  final bool hasPreviousPage;
-
-  const PaginatedResult({
-    required this.items,
-    required this.totalCount,
-    required this.hasNextPage,
-    required this.hasPreviousPage,
-  });
 }

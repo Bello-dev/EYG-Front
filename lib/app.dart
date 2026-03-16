@@ -1,20 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'core/routes/app_router.dart';
-import 'core/routes/app_routes.dart';
-import 'core/theme/app_theme.dart';
 import 'core/constants/app_constants.dart';
+import 'core/router/app_router.dart';
+import 'core/theme/app_theme.dart';
 
 /// MentorHer Application Widget
 ///
-/// Root widget that configures MaterialApp with theme, routes, and global settings.
-class MentorHerApp extends StatelessWidget {
+/// Root widget that configures MaterialApp.router with GoRouter,
+/// Riverpod state management, theme, and global settings.
+class MentorHerApp extends ConsumerWidget {
   const MentorHerApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
+
+    return MaterialApp.router(
       // App Info
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
@@ -29,13 +32,11 @@ class MentorHerApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,
 
-      // Route Configuration
-      initialRoute: AppRoutes.onboarding,
-      onGenerateRoute: AppRouter.generateRoute,
+      // GoRouter Configuration
+      routerConfig: router,
 
       // Builder for global configurations
       builder: (context, child) {
-        // Apply global text scaling limits for accessibility
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(

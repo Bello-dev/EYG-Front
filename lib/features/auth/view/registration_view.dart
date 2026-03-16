@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl_phone_field/countries.dart';
-import 'package:mentor_her/core/routes/app_routes.dart';
+import 'package:mentor_her/core/router/app_router.dart';
+import 'package:mentor_her/features/auth/providers/otp_provider.dart';
 import 'package:mentor_her/features/auth/widgets/country_selector_bottom_sheet.dart';
 
 /// Registration View (Phone Number Entry)
 ///
 /// "Let's get started" screen.
-/// Matches design: Separate Code and Phone inputs, BottomSheet for country picker.
-class RegistrationView extends StatefulWidget {
+/// Calls POST /auth/send-otp/ then navigates to OTP verification.
+class RegistrationView extends ConsumerStatefulWidget {
   const RegistrationView({super.key});
 
   @override
-  State<RegistrationView> createState() => _RegistrationViewState();
+  ConsumerState<RegistrationView> createState() => _RegistrationViewState();
 }
 
-class _RegistrationViewState extends State<RegistrationView> {
+class _RegistrationViewState extends ConsumerState<RegistrationView> {
   final TextEditingController _phoneController = TextEditingController();
   late Country _selectedCountry;
   bool _isValidNumber = false;
@@ -23,9 +26,9 @@ class _RegistrationViewState extends State<RegistrationView> {
   @override
   void initState() {
     super.initState();
-    // Initialize with US as default
+    // Default to Cameroon (target audience)
     _selectedCountry = countries.firstWhere(
-      (country) => country.code == 'US',
+      (country) => country.code == 'CM',
       orElse: () => countries.first,
     );
   }
@@ -48,8 +51,40 @@ class _RegistrationViewState extends State<RegistrationView> {
     );
   }
 
+  /// Build the full international phone number
+  String get _fullPhoneNumber {
+    final digits = _phoneController.text.replaceAll(RegExp(r'[^\d]'), '');
+    return '+${_selectedCountry.dialCode}$digits';
+  }
+
+  /// Send OTP via the real backend
+  Future<void> _sendCode() async {
+    final phone = _fullPhoneNumber;
+
+    // Store the phone number in the OTP provider
+    ref.read(otpProvider.notifier).setPhoneNumber(phone);
+
+    // Call the real API
+    final success = await ref.read(otpProvider.notifier).sendOtp();
+
+    if (!mounted) return;
+
+    if (success) {
+      context.push(RoutePaths.verifyPhone);
+    } else {
+      final error = ref.read(otpProvider).errorMessage;
+      if (error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final otpState = ref.watch(otpProvider);
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -57,10 +92,12 @@ class _RegistrationViewState extends State<RegistrationView> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            ref.read(otpProvider.notifier).reset();
+            context.go(RoutePaths.onboarding);
+          },
         ),
         actions: [
-          // Progress dots
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
             child: Row(
@@ -110,38 +147,40 @@ class _RegistrationViewState extends State<RegistrationView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Title
                       Text(
                         tr('registration.title'),
-                        style: Theme.of(context).textTheme.headlineMedium
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineMedium
                             ?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: Colors.black,
                             ),
                       ),
                       const SizedBox(height: 12),
-                      // Subtitle
                       Text(
                         tr('registration.subtitle'),
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyLarge
+                            ?.copyWith(color: Colors.blueGrey),
                       ),
                       const SizedBox(height: 32),
 
-                      // Two Box Layout
+                      // Two Box Layout: CODE + PHONE NUMBER
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // CODE Box
                           Expanded(
                             flex: 3,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  "CODE",
-                                  style: Theme.of(context).textTheme.labelSmall
+                                  'CODE',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
                                       ?.copyWith(
                                         fontWeight: FontWeight.bold,
                                         color: Colors.blueGrey,
@@ -190,15 +229,16 @@ class _RegistrationViewState extends State<RegistrationView> {
                             ),
                           ),
                           const SizedBox(width: 16),
-                          // PHONE NUMBER Box
                           Expanded(
                             flex: 7,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  "PHONE NUMBER",
-                                  style: Theme.of(context).textTheme.labelSmall
+                                  'PHONE NUMBER',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
                                       ?.copyWith(
                                         fontWeight: FontWeight.bold,
                                         color: Colors.blueGrey,
@@ -209,7 +249,7 @@ class _RegistrationViewState extends State<RegistrationView> {
                                   controller: _phoneController,
                                   keyboardType: TextInputType.phone,
                                   decoration: InputDecoration(
-                                    hintText: "555-0123",
+                                    hintText: '6XX XXX XXX',
                                     hintStyle: TextStyle(
                                       color: Colors.grey.shade400,
                                     ),
@@ -241,7 +281,11 @@ class _RegistrationViewState extends State<RegistrationView> {
                                   ),
                                   onChanged: (val) {
                                     setState(() {
-                                      _isValidNumber = val.length >= 7;
+                                      _isValidNumber = val
+                                              .replaceAll(
+                                                  RegExp(r'[^\d]'), '')
+                                              .length >=
+                                          7;
                                     });
                                   },
                                 ),
@@ -253,25 +297,54 @@ class _RegistrationViewState extends State<RegistrationView> {
 
                       const SizedBox(height: 24),
 
+                      // Error message from backend
+                      if (otpState.errorMessage != null)
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.red.shade200),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.error_outline,
+                                  color: Colors.red.shade700, size: 20),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  otpState.errorMessage!,
+                                  style:
+                                      TextStyle(color: Colors.red.shade700),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
                       // Info Box
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.lightBlue.shade50.withValues(
-                            alpha: 0.5,
-                          ),
+                          color: Colors.lightBlue.shade50
+                              .withValues(alpha: 0.5),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.lightBlue.shade100),
+                          border:
+                              Border.all(color: Colors.lightBlue.shade100),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.info_outline, color: Colors.blue),
+                            const Icon(Icons.info_outline,
+                                color: Colors.blue),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
                                 tr('registration.info'),
-                                style: Theme.of(context).textTheme.bodySmall
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
                                     ?.copyWith(color: Colors.blueGrey),
                               ),
                             ),
@@ -279,27 +352,21 @@ class _RegistrationViewState extends State<RegistrationView> {
                         ),
                       ),
 
-                      // Spacer to push button down
                       const Spacer(),
-
                       const SizedBox(height: 24),
 
-                      // Button
+                      // Send Code button — calls real API
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
-                          onPressed: _isValidNumber
-                              ? () {
-                                  Navigator.pushNamed(
-                                    context,
-                                    AppRoutes.verifyPhone,
-                                  );
-                                }
+                          onPressed: _isValidNumber && !otpState.isLoading
+                              ? _sendCode
                               : null,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF2CB5EA),
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            padding:
+                                const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -308,10 +375,40 @@ class _RegistrationViewState extends State<RegistrationView> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          child: Text(tr('registration.send_code')),
+                          child: otpState.isLoading
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(tr('registration.send_code')),
                         ),
                       ),
-                      const SizedBox(height: 24),
+
+                      const SizedBox(height: 16),
+
+                      // Already have account? Login
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'Already have an account?',
+                            style: TextStyle(color: Colors.grey.shade600),
+                          ),
+                          TextButton(
+                            onPressed: () => context.go(RoutePaths.login),
+                            child: const Text(
+                              'Log in',
+                              style:
+                                  TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
                     ],
                   ),
                 ),
