@@ -29,6 +29,16 @@ abstract class AppRoutes {
   static const String dashboard = '/dashboard';
 
   // ============================================
+  // TRAINING ROUTES
+  // ============================================
+
+  static const String training = '/training';
+  static const String allModules = '/training/modules';
+  static const String moduleDetail = '/training/module/:id';
+  static const String lessonPlayer = '/training/lesson/:id';
+  static const String mentees = '/mentees';
+
+  // ============================================
   // MENTORSHIP ROUTES
   // ============================================
 
@@ -87,6 +97,17 @@ abstract class AppRoutes {
   static const String settingsPrivacy = '/settings/privacy';
   static const String settingsHelp = '/settings/help';
   static const String settingsAbout = '/settings/about';
+
+  // ── Settings sub-routes ──
+  static const String profileSetup = '/settings/profile-setup';
+  static const String certificationDetails = '/settings/certification-details';
+  static const String editName = '/settings/edit-name';
+  static const String editPhone = '/settings/edit-phone';
+  static const String editEmail = '/settings/edit-email';
+  static const String editLocation = '/settings/edit-location';
+  static const String changePassword = '/settings/change-password';
+  static const String helpCenter = '/settings/help-center';
+  static const String contactUs = '/settings/contact-us';
 
   // ============================================
   // HELPER METHODS

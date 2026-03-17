@@ -11,5 +11,36 @@
     "phone_hint": "Numéro de téléphone",
     "info": "En continuant, vous acceptez de recevoir des SMS pour la vérification. Des frais de message et de données standard peuvent s'appliquer.",
     "send_code": "Envoyer le code de vérification"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "profile_settings": "Paramètres du profil",
+    "name": "Nom",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "location": "Localisation",
+    "certification": "Certification",
+    "download_certificate": "Télécharger le certificat",
+    "certification_details": "Détails de la certification",
+    "app_preferences": "Préférences de l'application",
+    "dark_mode": "Mode sombre",
+    "push_notifications": "Notifications push",
+    "offline_downloads": "Téléchargements hors ligne",
+    "language": "Langue",
+    "select_language": "Choisir la langue",
+    "account_security": "Compte et sécurité",
+    "change_password": "Changer le mot de passe",
+    "log_out": "Se déconnecter",
+    "support": "Assistance",
+    "help_center": "Centre d'aide",
+    "contact_us": "Nous contacter",
+    "version": "Version 1.0.2",
+    "logout_title": "Se déconnecter",
+    "logout_message": "Êtes-vous sûr de vouloir vous déconnecter ?",
+    "cancel": "Annuler",
+    "logout": "Se déconnecter",
+    "downloading_certificate": "Téléchargement du certificat...",
+    "download_failed": "Échec du téléchargement du certificat"
   }
+
 }

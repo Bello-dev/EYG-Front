@@ -8,6 +8,10 @@ import 'package:mentor_her/features/auth/view/profile_setup_view.dart';
 import 'package:mentor_her/features/auth/view/login_view.dart';
 import 'package:mentor_her/features/auth/view/additional_details_view.dart';
 import 'package:mentor_her/features/home/view/home_view.dart';
+import 'package:mentor_her/features/settings/view/settings_view.dart';
+import 'package:mentor_her/features/settings/viewmodel/settings_viewmodel.dart';
+import 'package:mentor_her/features/trainning/view/trainning_center_view.dart';
+import 'package:mentor_her/features/trainning/viewmodel/training_viewmodel.dart';
 
 import 'app_routes.dart';
 
@@ -69,6 +73,25 @@ class AppRouter {
 
       case AppRoutes.home:
         return _buildRoute(const HomeView(), settings);
+
+      // ============================================
+      // TRAINING ROUTES
+      // ============================================
+
+      case AppRoutes.training:
+        return _buildRoute(
+          ChangeNotifierProvider(
+            create: (_) => TrainingViewModel(),
+            child: const TrainingCenterView(),
+          ),
+          settings,
+        );
+
+      case AppRoutes.allModules:
+        return _buildRoute(
+          const Scaffold(body: Center(child: Text('All Modules'))),
+          settings,
+        );
 
       // ============================================
       // MENTORSHIP ROUTES
@@ -142,7 +165,61 @@ class AppRouter {
 
       case AppRoutes.settings:
         return _buildRoute(
-          const Scaffold(body: Center(child: Text('Settings'))),
+          ChangeNotifierProvider(
+            create: (_) => SettingsViewModel(),
+            child: const SettingsView(),
+          ),
+          settings,
+        );
+
+      case AppRoutes.profileSetup:
+        return _buildRoute(const ProfileSetupView(), settings);
+
+      case AppRoutes.certificationDetails:
+        return _buildRoute(
+          const Scaffold(body: Center(child: Text('Certification Details'))),
+          settings,
+        );
+
+      case AppRoutes.editName:
+        return _buildRoute(
+          const Scaffold(body: Center(child: Text('Edit Name'))),
+          settings,
+        );
+
+      case AppRoutes.editPhone:
+        return _buildRoute(
+          const Scaffold(body: Center(child: Text('Edit Phone'))),
+          settings,
+        );
+
+      case AppRoutes.editEmail:
+        return _buildRoute(
+          const Scaffold(body: Center(child: Text('Edit Email'))),
+          settings,
+        );
+
+      case AppRoutes.editLocation:
+        return _buildRoute(
+          const Scaffold(body: Center(child: Text('Edit Location'))),
+          settings,
+        );
+
+      case AppRoutes.changePassword:
+        return _buildRoute(
+          const Scaffold(body: Center(child: Text('Change Password'))),
+          settings,
+        );
+
+      case AppRoutes.helpCenter:
+        return _buildRoute(
+          const Scaffold(body: Center(child: Text('Help Center'))),
+          settings,
+        );
+
+      case AppRoutes.contactUs:
+        return _buildRoute(
+          const Scaffold(body: Center(child: Text('Contact Us'))),
           settings,
         );
 

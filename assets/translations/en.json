@@ -65,5 +65,32 @@
     "training": "Training",
     "mentees": "Mentees",
     "settings": "Settings"
-  }
+  },
+  "settings": {
+  "title": "Settings",
+  "profile_settings": "Profile Settings",
+  "name": "Name", "phone": "Phone", "email": "Email", "location": "Location",
+  "certification": "Certification",
+  "download_certificate": "Download Certificate",
+  "certification_details": "Certification Details",
+  "app_preferences": "App Preferences",
+  "dark_mode": "Dark Mode",
+  "push_notifications": "Push Notifications",
+  "offline_downloads": "Offline Downloads",
+  "language": "Language",
+  "select_language": "Select Language",
+  "account_security": "Account & Security",
+  "change_password": "Change Password",
+  "log_out": "Log Out",
+  "support": "Support",
+  "help_center": "Help Center",
+  "contact_us": "Contact Us",
+  "version": "Version 1.0.2",
+  "logout_title": "Log Out",
+  "logout_message": "Are you sure you want to log out?",
+  "cancel": "Cancel",
+  "logout": "Log Out",
+  "downloading_certificate": "Downloading certificate...",
+  "download_failed": "Failed to download certificate"
+}
 }

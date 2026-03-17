@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:mentor_her/features/home/widgets/app_header.dart';
 import 'package:mentor_her/features/mentees/view/mentees_view.dart';
 import 'package:mentor_her/features/home/widgets/greeting_section.dart';
@@ -7,6 +8,10 @@ import 'package:mentor_her/features/home/widgets/locked_feature_card.dart';
 import 'package:mentor_her/features/home/widgets/info_card.dart';
 import 'package:mentor_her/features/home/widgets/bottom_nav_bar.dart';
 import 'package:mentor_her/features/home/data/mock_home_data.dart';
+import 'package:mentor_her/features/settings/view/settings_view.dart';
+import 'package:mentor_her/features/settings/viewmodel/settings_viewmodel.dart';
+import 'package:mentor_her/features/trainning/view/trainning_center_view.dart';
+import 'package:mentor_her/features/trainning/viewmodel/training_viewmodel.dart';
 
 /// Home View
 ///
@@ -63,11 +68,17 @@ class _HomeViewState extends State<HomeView> {
       case 0:
         return _buildHomeContent();
       case 1:
-        return const Center(child: Text("Training - Coming Soon"));
+        return ChangeNotifierProvider(
+          create: (_) => TrainingViewModel(),
+          child: const TrainingCenterView(),
+        );
       case 2:
         return const MenteesView();
       case 3:
-        return const Center(child: Text("Settings - Coming Soon"));
+        return ChangeNotifierProvider(
+          create: (_) => SettingsViewModel(),
+          child: const SettingsView(),
+        );
       default:
         return _buildHomeContent();
     }
