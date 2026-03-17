@@ -1,670 +1,266 @@
 import 'package:flutter/material.dart';
-import 'package:easy_localization/easy_localization.dart';
-import 'package:provider/provider.dart';
-import 'package:mentor_her/core/routes/app_routes.dart';
-import 'package:mentor_her/features/settings/viewmodel/settings_viewmodel.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-/// Settings View
-///
-/// Displays user profile settings, certification, app preferences,
-/// account & security, and support options.
-/// Reads state from SettingsViewModel provided above in the widget tree.
-class SettingsView extends StatefulWidget {
+import '../../../core/di/service_locator.dart';
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
+
+/// Settings View — user profile + app settings
+class SettingsView extends ConsumerWidget {
   const SettingsView({super.key});
 
   @override
-  State<SettingsView> createState() => _SettingsViewState();
-}
-
-class _SettingsViewState extends State<SettingsView> {
-  @override
-  void initState() {
-    super.initState();
-    // Load settings on first build
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<SettingsViewModel>().loadSettings();
-    });
-  }
-
-  void _onEditProfile() {
-    Navigator.pushNamed(context, AppRoutes.profileSetup);
-  }
-
-  void _onDownloadCertificate() {
-    final vm = context.read<SettingsViewModel>();
-    vm.downloadCertificate().then((success) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              success
-                  ? tr('settings.downloading_certificate')
-                  : tr('settings.download_failed'),
-            ),
-          ),
-        );
-      }
-    });
-  }
-
-  void _onCertificationDetails() {
-    Navigator.pushNamed(context, AppRoutes.certificationDetails);
-  }
-
-  void _onChangeName() {
-    Navigator.pushNamed(context, AppRoutes.editName);
-  }
-
-  void _onChangePhone() {
-    Navigator.pushNamed(context, AppRoutes.editPhone);
-  }
-
-  void _onChangeEmail() {
-    Navigator.pushNamed(context, AppRoutes.editEmail);
-  }
-
-  void _onChangeLocation() {
-    Navigator.pushNamed(context, AppRoutes.editLocation);
-  }
-
-  void _onChangePassword() {
-    Navigator.pushNamed(context, AppRoutes.changePassword);
-  }
-
-  void _onLogOut() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(tr('settings.logout_title')),
-        content: Text(tr('settings.logout_message')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(
-              tr('settings.cancel'),
-              style: const TextStyle(color: Colors.blueGrey),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              final vm = context.read<SettingsViewModel>();
-              vm.logOut().then((_) {
-                if (mounted) {
-                  Navigator.pushNamedAndRemoveUntil(
-                    context,
-                    AppRoutes.login,
-                    (route) => false,
-                  );
-                }
-              });
-            },
-            child: Text(
-              tr('settings.logout'),
-              style: const TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _onHelpCenter() {
-    Navigator.pushNamed(context, AppRoutes.helpCenter);
-  }
-
-  void _onContactUs() {
-    Navigator.pushNamed(context, AppRoutes.contactUs);
-  }
-
-  void _onLanguageChange() {
-    final vm = context.read<SettingsViewModel>();
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 12),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                tr('settings.select_language'),
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 8),
-              ListTile(
-                title: const Text('English'),
-                trailing: vm.language == 'English'
-                    ? const Icon(Icons.check, color: Color(0xFF2CB5EA))
-                    : null,
-                onTap: () {
-                  vm.setLanguage('English');
-                  Navigator.pop(ctx);
-                },
-              ),
-              ListTile(
-                title: const Text('French'),
-                trailing: vm.language == 'French'
-                    ? const Icon(Icons.check, color: Color(0xFF2CB5EA))
-                    : null,
-                onTap: () {
-                  vm.setLanguage('French');
-                  Navigator.pop(ctx);
-                },
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final vm = context.watch<SettingsViewModel>();
-
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              const SizedBox(height: 16),
-
-              // ── Title ──
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  tr('settings.title'),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
+      backgroundColor: Colors.grey.shade50,
+      appBar: AppBar(
+        title: const Text('Settings'),
+        centerTitle: true,
+        elevation: 0,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Profile header
+            Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: Colors.grey.shade200),
+              ),
+              child: InkWell(
+                onTap: () => context.push(RoutePaths.editProfile),
+                borderRadius: BorderRadius.circular(16),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 32,
+                        backgroundColor:
+                            AppColors.primary.withValues(alpha: 0.12),
+                        child: const Icon(
+                          Icons.person_rounded,
+                          size: 32,
+                          color: AppColors.primary,
+                        ),
                       ),
+                      const SizedBox(width: 16),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Edit Profile',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 16,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Update your name, bio, and photo',
+                              style:
+                                  TextStyle(color: Colors.grey, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.grey,
+                      ),
+                    ],
+                  ),
                 ),
               ),
+            ),
+            const SizedBox(height: 24),
 
-              const SizedBox(height: 16),
+            // Settings groups
+            _SettingsGroup(
+              title: 'APP',
+              items: [
+                _SettingsTile(
+                  icon: Icons.language_rounded,
+                  title: 'Language',
+                  trailing: 'English',
+                  onTap: () {},
+                ),
+                _SettingsTile(
+                  icon: Icons.notifications_outlined,
+                  title: 'Notifications',
+                  onTap: () {},
+                ),
+                _SettingsTile(
+                  icon: Icons.dark_mode_outlined,
+                  title: 'Appearance',
+                  trailing: 'Light',
+                  onTap: () {},
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
 
-              // ── Profile Header ──────────────────────────────────────────
-              _ProfileHeader(
-                name: vm.userName,
-                location: vm.userLocation,
-                isCertified: vm.isCertified,
-                onEdit: _onEditProfile,
-              ),
+            _SettingsGroup(
+              title: 'SUPPORT',
+              items: [
+                _SettingsTile(
+                  icon: Icons.help_outline_rounded,
+                  title: 'Help & FAQ',
+                  onTap: () {},
+                ),
+                _SettingsTile(
+                  icon: Icons.feedback_outlined,
+                  title: 'Send Feedback',
+                  onTap: () {},
+                ),
+                _SettingsTile(
+                  icon: Icons.info_outline_rounded,
+                  title: 'About',
+                  onTap: () {},
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
 
-              const SizedBox(height: 24),
-
-              // ── Profile Settings ────────────────────────────────────────
-              _SectionCard(
-                title: tr('settings.profile_settings'),
-                children: [
-                  _SettingsTile(
-                    icon: Icons.person_outline,
-                    label: tr('settings.name'),
-                    value: vm.userName,
-                    onTap: _onChangeName,
-                  ),
-                  _SettingsDivider(),
-                  _SettingsTile(
-                    icon: Icons.phone_outlined,
-                    label: tr('settings.phone'),
-                    value: vm.userPhone,
-                    onTap: _onChangePhone,
-                  ),
-                  _SettingsDivider(),
-                  _SettingsTile(
-                    icon: Icons.email_outlined,
-                    label: tr('settings.email'),
-                    value: vm.userEmail,
-                    onTap: _onChangeEmail,
-                  ),
-                  _SettingsDivider(),
-                  _SettingsTile(
-                    icon: Icons.location_on_outlined,
-                    label: tr('settings.location'),
-                    value: vm.userRegion,
-                    onTap: _onChangeLocation,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // ── Certification ───────────────────────────────────────────
-              _SectionCard(
-                title: tr('settings.certification'),
-                children: [
-                  _SettingsTile(
-                    icon: Icons.download_outlined,
-                    label: tr('settings.download_certificate'),
-                    onTap: _onDownloadCertificate,
-                  ),
-                  _SettingsDivider(),
-                  _SettingsTile(
-                    icon: Icons.info_outline,
-                    label: tr('settings.certification_details'),
-                    onTap: _onCertificationDetails,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // ── App Preferences ─────────────────────────────────────────
-              _SectionCard(
-                title: tr('settings.app_preferences'),
-                children: [
-                  _SettingsToggleTile(
-                    icon: Icons.dark_mode_outlined,
-                    label: tr('settings.dark_mode'),
-                    value: vm.darkMode,
-                    onChanged: (v) => vm.setDarkMode(v),
-                  ),
-                  _SettingsDivider(),
-                  _SettingsToggleTile(
-                    icon: Icons.notifications_outlined,
-                    label: tr('settings.push_notifications'),
-                    value: vm.pushNotifications,
-                    onChanged: (v) => vm.setPushNotifications(v),
-                  ),
-                  _SettingsDivider(),
-                  _SettingsToggleTile(
-                    icon: Icons.download_for_offline_outlined,
-                    label: tr('settings.offline_downloads'),
-                    value: vm.offlineDownloads,
-                    onChanged: (v) => vm.setOfflineDownloads(v),
-                  ),
-                  _SettingsDivider(),
-                  _SettingsTile(
-                    icon: Icons.language,
-                    label: tr('settings.language'),
-                    valueWidget: Row(
-                      children: [
-                        Text(
-                          vm.language,
-                          style: const TextStyle(
-                            color: Color(0xFF2CB5EA),
-                            fontWeight: FontWeight.w500,
-                            fontSize: 14,
-                          ),
+            // Logout
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Log Out'),
+                      content: const Text(
+                        'Are you sure you want to log out?',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text('Cancel'),
                         ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.chevron_right,
-                          color: Colors.grey,
-                          size: 20,
+                        FilledButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.empowerment,
+                          ),
+                          child: const Text('Log Out'),
                         ),
                       ],
                     ),
-                    onTap: _onLanguageChange,
-                    showArrow: false,
+                  );
+                  if (confirmed == true) {
+                    await ref.read(authStateProvider.notifier).logout();
+                    if (context.mounted) {
+                      context.go(RoutePaths.onboarding);
+                    }
+                  }
+                },
+                icon: const Icon(Icons.logout_rounded),
+                label: const Text('Log Out'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.empowerment,
+                  side: const BorderSide(color: AppColors.empowerment),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                ],
+                ),
               ),
-
-              const SizedBox(height: 24),
-
-              // ── Account & Security ──────────────────────────────────────
-              _SectionCard(
-                title: tr('settings.account_security'),
-                children: [
-                  _SettingsTile(
-                    icon: Icons.lock_outline,
-                    label: tr('settings.change_password'),
-                    onTap: _onChangePassword,
-                  ),
-                  _SettingsDivider(),
-                  _SettingsTile(
-                    icon: Icons.logout,
-                    iconColor: Colors.red,
-                    label: tr('settings.log_out'),
-                    labelColor: Colors.red,
-                    onTap: _onLogOut,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // ── Support ─────────────────────────────────────────────────
-              _SectionCard(
-                title: tr('settings.support'),
-                children: [
-                  _SettingsTile(
-                    icon: Icons.help_outline,
-                    label: tr('settings.help_center'),
-                    onTap: _onHelpCenter,
-                  ),
-                  _SettingsDivider(),
-                  _SettingsTile(
-                    icon: Icons.headset_mic_outlined,
-                    label: tr('settings.contact_us'),
-                    onTap: _onContactUs,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 32),
-
-              // ── Footer ──────────────────────────────────────────────────
-              Column(
-                children: [
-                  Text(
-                    tr('settings.version'),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey.shade400,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'MENTORHER CAMEROON',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.grey.shade400,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 32),
-            ],
-          ),
+            ),
+            const SizedBox(height: 32),
+          ],
         ),
       ),
     );
   }
 }
 
-// ── Sub-widgets ─────────────────────────────────────────────────────────────
-
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({
-    required this.name,
-    required this.location,
-    required this.isCertified,
-    required this.onEdit,
-  });
-
-  final String name;
-  final String location;
-  final bool isCertified;
-  final VoidCallback onEdit;
+class _SettingsGroup extends StatelessWidget {
+  final String title;
+  final List<_SettingsTile> items;
+  const _SettingsGroup({required this.title, required this.items});
 
   @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Stack(
-          children: [
-            CircleAvatar(
-              radius: 52,
-              backgroundColor: Colors.brown.shade200,
-              backgroundImage: const AssetImage('assets/images/placeholder_avatar.png'),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
+            title,
+            style: TextStyle(
+              color: Colors.grey.shade500,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.2,
             ),
-            Positioned(
-              bottom: 2,
-              right: 2,
-              child: GestureDetector(
-                onTap: onEdit,
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF2CB5EA),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.edit, color: Colors.white, size: 16),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text(
-          name,
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
           ),
         ),
-        const SizedBox(height: 6),
-        if (isCertified)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8F7FD),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: const [
-                Icon(Icons.verified, color: Color(0xFF2CB5EA), size: 16),
-                SizedBox(width: 6),
-                Text(
-                  'Certified Mentor',
-                  style: TextStyle(
-                    color: Color(0xFF2CB5EA),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
+        Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: Colors.grey.shade200),
+          ),
+          child: Column(
+            children: [
+              for (int i = 0; i < items.length; i++) ...[
+                items[i],
+                if (i < items.length - 1)
+                  Divider(
+                    height: 1,
+                    indent: 56,
+                    color: Colors.grey.shade200,
                   ),
-                ),
               ],
-            ),
+            ],
           ),
-        const SizedBox(height: 8),
-        Text(
-          location,
-          style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
         ),
       ],
     );
   }
 }
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.title, required this.children});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Colors.black,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(children: children),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _SettingsTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? trailing;
+  final VoidCallback onTap;
+
   const _SettingsTile({
     required this.icon,
-    required this.label,
-    this.value,
-    this.valueWidget,
-    this.onTap,
-    this.iconColor,
-    this.labelColor,
-    this.showArrow = true,
+    required this.title,
+    this.trailing,
+    required this.onTap,
   });
-
-  final IconData icon;
-  final String label;
-  final String? value;
-  final Widget? valueWidget;
-  final VoidCallback? onTap;
-  final Color? iconColor;
-  final Color? labelColor;
-  final bool showArrow;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return ListTile(
+      leading: Icon(icon, color: AppColors.primary, size: 22),
+      title: Text(title, style: const TextStyle(fontSize: 15)),
+      trailing: trailing != null
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  trailing!,
+                  style: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+              ],
+            )
+          : const Icon(Icons.chevron_right_rounded, color: Colors.grey),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: (iconColor ?? const Color(0xFF2CB5EA)).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                icon,
-                color: iconColor ?? const Color(0xFF2CB5EA),
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: labelColor ?? Colors.black,
-                    ),
-                  ),
-                  if (value != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      value!,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey.shade500,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (valueWidget != null) valueWidget!,
-            if (showArrow && valueWidget == null)
-              Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 20),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SettingsToggleTile extends StatelessWidget {
-  const _SettingsToggleTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: const Color(0xFF2CB5EA).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: const Color(0xFF2CB5EA), size: 20),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Colors.black,
-              ),
-            ),
-          ),
-          Switch.adaptive(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: Colors.white,
-            activeTrackColor: const Color(0xFF2CB5EA),
-            inactiveThumbColor: Colors.white,
-            inactiveTrackColor: Colors.grey.shade300,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SettingsDivider extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Divider(
-      height: 1,
-      thickness: 1,
-      indent: 70,
-      endIndent: 16,
-      color: Colors.grey.shade100,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     );
   }
 }

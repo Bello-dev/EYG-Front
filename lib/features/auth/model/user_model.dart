@@ -1,20 +1,24 @@
 /// User Model
 ///
-/// Plain data class representing a user in the system.
+/// Matches the Django backend `/auth/me/` response format.
+/// All JSON keys are camelCase from the backend.
 class UserModel {
-  /// Unique user identifier
+  /// UUID identifier
   final String id;
 
-  /// User's email address
-  final String email;
+  /// Phone number (primary identifier)
+  final String phone;
 
-  /// User's display name
+  /// Email address (optional)
+  final String? email;
+
+  /// Display name
   final String displayName;
 
-  /// User's first name
+  /// First name
   final String? firstName;
 
-  /// User's last name
+  /// Last name
   final String? lastName;
 
   /// Profile photo URL
@@ -23,11 +27,8 @@ class UserModel {
   /// User's bio/description
   final String? bio;
 
-  /// User type (mentor, mentee, admin)
-  final UserType userType;
-
-  /// Phone number
-  final String? phoneNumber;
+  /// Role: MENTOR, SECTOR_CHIEF, ADMIN_HQ, SUPER_ADMIN
+  final UserRole role;
 
   /// Date of birth
   final DateTime? dateOfBirth;
@@ -38,69 +39,65 @@ class UserModel {
   /// Last updated timestamp
   final DateTime updatedAt;
 
-  /// Whether email is verified
-  final bool emailVerified;
-
-  /// Whether profile is complete
+  /// Whether profile setup is complete
   final bool profileComplete;
 
-  /// User's interests/tags
-  final List<String> interests;
+  /// Whether the account is banned
+  final bool isBanned;
 
   /// Creates a user model
   const UserModel({
     required this.id,
-    required this.email,
+    required this.phone,
+    this.email,
     required this.displayName,
     this.firstName,
     this.lastName,
     this.photoUrl,
     this.bio,
-    required this.userType,
-    this.phoneNumber,
+    required this.role,
     this.dateOfBirth,
     required this.createdAt,
     required this.updatedAt,
-    this.emailVerified = false,
     this.profileComplete = false,
-    this.interests = const [],
+    this.isBanned = false,
   });
 
-  /// Creates an empty user model
+  /// Creates an empty user model (for initial state)
   factory UserModel.empty() {
     return UserModel(
       id: '',
-      email: '',
+      phone: '',
       displayName: '',
-      userType: UserType.mentee,
+      role: UserRole.mentor,
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
   }
 
-  /// Creates a user from JSON map
+  /// Creates a user from backend JSON (camelCase keys)
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
       id: json['id'] as String,
-      email: json['email'] as String,
-      displayName: json['displayName'] as String,
+      phone: json['phone'] as String? ?? '',
+      email: json['email'] as String?,
+      displayName: json['displayName'] as String? ?? '',
       firstName: json['firstName'] as String?,
       lastName: json['lastName'] as String?,
       photoUrl: json['photoUrl'] as String?,
       bio: json['bio'] as String?,
-      userType: UserType.fromString(json['userType'] as String),
-      phoneNumber: json['phoneNumber'] as String?,
+      role: UserRole.fromString(json['role'] as String? ?? 'MENTOR'),
       dateOfBirth: json['dateOfBirth'] != null
           ? DateTime.parse(json['dateOfBirth'] as String)
           : null,
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      updatedAt: DateTime.parse(json['updatedAt'] as String),
-      emailVerified: json['emailVerified'] as bool? ?? false,
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt'] as String)
+          : DateTime.now(),
+      updatedAt: json['updatedAt'] != null
+          ? DateTime.parse(json['updatedAt'] as String)
+          : DateTime.now(),
       profileComplete: json['profileComplete'] as bool? ?? false,
-      interests: (json['interests'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          [],
+      isBanned: json['isBanned'] as bool? ?? false,
     );
   }
 
@@ -108,57 +105,54 @@ class UserModel {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'phone': phone,
       'email': email,
       'displayName': displayName,
       'firstName': firstName,
       'lastName': lastName,
       'photoUrl': photoUrl,
       'bio': bio,
-      'userType': userType.value,
-      'phoneNumber': phoneNumber,
+      'role': role.value,
       'dateOfBirth': dateOfBirth?.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
-      'emailVerified': emailVerified,
       'profileComplete': profileComplete,
-      'interests': interests,
+      'isBanned': isBanned,
     };
   }
 
   /// Creates a copy with optional overrides
   UserModel copyWith({
     String? id,
+    String? phone,
     String? email,
     String? displayName,
     String? firstName,
     String? lastName,
     String? photoUrl,
     String? bio,
-    UserType? userType,
-    String? phoneNumber,
+    UserRole? role,
     DateTime? dateOfBirth,
     DateTime? createdAt,
     DateTime? updatedAt,
-    bool? emailVerified,
     bool? profileComplete,
-    List<String>? interests,
+    bool? isBanned,
   }) {
     return UserModel(
       id: id ?? this.id,
+      phone: phone ?? this.phone,
       email: email ?? this.email,
       displayName: displayName ?? this.displayName,
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
       photoUrl: photoUrl ?? this.photoUrl,
       bio: bio ?? this.bio,
-      userType: userType ?? this.userType,
-      phoneNumber: phoneNumber ?? this.phoneNumber,
+      role: role ?? this.role,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      emailVerified: emailVerified ?? this.emailVerified,
       profileComplete: profileComplete ?? this.profileComplete,
-      interests: interests ?? this.interests,
+      isBanned: isBanned ?? this.isBanned,
     );
   }
 
@@ -171,13 +165,22 @@ class UserModel {
   }
 
   /// Check if user is a mentor
-  bool get isMentor => userType == UserType.mentor;
+  bool get isMentor => role == UserRole.mentor;
 
-  /// Check if user is a mentee
-  bool get isMentee => userType == UserType.mentee;
+  /// Check if user is a sector chief
+  bool get isSectorChief => role == UserRole.sectorChief;
+
+  /// Check if user has admin privileges (ADMIN_HQ or SUPER_ADMIN)
+  bool get isAdmin =>
+      role == UserRole.adminHq || role == UserRole.superAdmin;
+
+  /// Check if user has sector-chief-level privileges or higher
+  bool get hasSupervisorAccess =>
+      role == UserRole.sectorChief || isAdmin;
 
   @override
-  String toString() => 'UserModel(id: $id, email: $email, displayName: $displayName)';
+  String toString() =>
+      'UserModel(id: $id, phone: $phone, displayName: $displayName, role: ${role.value})';
 
   @override
   bool operator ==(Object other) {
@@ -189,20 +192,35 @@ class UserModel {
   int get hashCode => id.hashCode;
 }
 
-/// User type enumeration
-enum UserType {
-  mentor('mentor'),
-  mentee('mentee'),
-  admin('admin');
+/// User role enumeration — matches backend ROLE_CHOICES
+enum UserRole {
+  mentor('MENTOR'),
+  sectorChief('SECTOR_CHIEF'),
+  adminHq('ADMIN_HQ'),
+  superAdmin('SUPER_ADMIN');
 
   final String value;
 
-  const UserType(this.value);
+  const UserRole(this.value);
 
-  static UserType fromString(String value) {
-    return UserType.values.firstWhere(
-      (type) => type.value == value,
-      orElse: () => UserType.mentee,
+  /// Display-friendly label
+  String get label {
+    switch (this) {
+      case UserRole.mentor:
+        return 'Mentor';
+      case UserRole.sectorChief:
+        return 'Sector Chief';
+      case UserRole.adminHq:
+        return 'Admin HQ';
+      case UserRole.superAdmin:
+        return 'Super Admin';
+    }
+  }
+
+  static UserRole fromString(String value) {
+    return UserRole.values.firstWhere(
+      (role) => role.value == value,
+      orElse: () => UserRole.mentor,
     );
   }
 }

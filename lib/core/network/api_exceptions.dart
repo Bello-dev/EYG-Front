@@ -48,6 +48,13 @@ class ForbiddenException extends ApiException {
   });
 }
 
+/// Banned/Suspended account (403 with suspended message)
+class BannedException extends ForbiddenException {
+  const BannedException({
+    super.message = 'Your account has been suspended.',
+  });
+}
+
 /// Not found error (404)
 class NotFoundException extends ApiException {
   const NotFoundException({

@@ -1,69 +1,91 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:mentor_her/core/routes/app_routes.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mentor_her/core/di/service_locator.dart';
+import 'package:mentor_her/core/router/app_router.dart';
+import 'package:mentor_her/features/auth/providers/otp_provider.dart';
 
 /// OTP Verification View
 ///
-/// Allows users to verify their phone number using a 4-digit code.
-class OTPVerificationView extends StatefulWidget {
+/// Allows users to verify their phone number using a 6-digit code.
+/// Calls POST /auth/verify-otp/ then routes based on isNewUser.
+class OTPVerificationView extends ConsumerStatefulWidget {
   const OTPVerificationView({super.key});
 
   @override
-  State<OTPVerificationView> createState() => _OTPVerificationViewState();
+  ConsumerState<OTPVerificationView> createState() =>
+      _OTPVerificationViewState();
 }
 
-class _OTPVerificationViewState extends State<OTPVerificationView> {
-  // Using list of controllers for individual boxes or a single controller with focus nodes
-  // For simplicity and matching the cursor style, let's use a single controller but custom UI
-  final TextEditingController _otpController = TextEditingController();
-  int _resendTimer = 24;
-
+class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
   @override
   void initState() {
     super.initState();
-    _startResendTimer();
-  }
-
-  void _startResendTimer() {
-    Future.delayed(const Duration(seconds: 1), () {
-      if (mounted && _resendTimer > 0) {
-        setState(() {
-          _resendTimer--;
-        });
-        _startResendTimer();
-      }
-    });
+    // The resend countdown is already running from OtpNotifier.sendOtp()
   }
 
   void _onKeyTap(String value) {
-    if (_otpController.text.length < 4) {
-      setState(() {
-        _otpController.text = _otpController.text + value;
-      });
+    final currentOtp = ref.read(otpProvider).otpCode;
+    if (currentOtp.length < 6) {
+      ref.read(otpProvider.notifier).setOtpCode(currentOtp + value);
     }
   }
 
   void _onBackspace() {
-    if (_otpController.text.isNotEmpty) {
-      setState(() {
-        _otpController.text = _otpController.text.substring(
-          0,
-          _otpController.text.length - 1,
-        );
-      });
+    final currentOtp = ref.read(otpProvider).otpCode;
+    if (currentOtp.isNotEmpty) {
+      ref
+          .read(otpProvider.notifier)
+          .setOtpCode(currentOtp.substring(0, currentOtp.length - 1));
     }
+  }
+
+  /// Verify OTP via the real backend
+  Future<void> _verifyOtp() async {
+    final success = await ref.read(otpProvider.notifier).verifyOtp();
+
+    if (!mounted) return;
+
+    if (success) {
+      final otpState = ref.read(otpProvider);
+
+      if (otpState.isNewUser) {
+        // New user — needs profile setup
+        ref.read(authStateProvider.notifier).setNeedsProfileSetup();
+        context.go(RoutePaths.profile);
+      } else {
+        // Existing user — go to home
+        ref.read(authStateProvider.notifier).setAuthenticated();
+        context.go(RoutePaths.home);
+      }
+    }
+    // Error is shown from otpState.errorMessage via the UI
+  }
+
+  /// Resend OTP via the real backend
+  Future<void> _resendOtp() async {
+    await ref.read(otpProvider.notifier).resendOtp();
   }
 
   @override
   Widget build(BuildContext context) {
+    final otpState = ref.watch(otpProvider);
+    final otpCode = otpState.otpCode;
+    final phoneDisplay = otpState.phoneNumber.isNotEmpty
+        ? otpState.phoneNumber
+        : '+237 XXX XXX XXX';
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            ref.read(otpProvider.notifier).clearOtpCode();
+            context.pop();
+          },
         ),
         actions: [
-          // Progress dots placeholder
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
             child: Row(
@@ -112,27 +134,31 @@ class _OTPVerificationViewState extends State<OTPVerificationView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 16),
-                    // Title
                     Text(
                       tr('otp_verification.title'),
-                      style: Theme.of(context).textTheme.headlineMedium
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineMedium
                           ?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: Colors.black,
                           ),
                     ),
                     const SizedBox(height: 12),
-                    // Subtitle
+                    // Show the real phone number
                     RichText(
                       text: TextSpan(
                         text: tr('otp_verification.subtitle_prefix'),
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyLarge
+                            ?.copyWith(color: Colors.blueGrey),
                         children: [
                           TextSpan(
-                            text: "+1 555-0123.",
-                            style: Theme.of(context).textTheme.bodyLarge
+                            text: phoneDisplay,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyLarge
                                 ?.copyWith(
                                   color: Colors.black,
                                   fontWeight: FontWeight.bold,
@@ -144,17 +170,17 @@ class _OTPVerificationViewState extends State<OTPVerificationView> {
 
                     const SizedBox(height: 40),
 
-                    // OTP Input Fields (Read-only visual representation of controller)
+                    // 6-digit OTP Input Fields
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: List.generate(4, (index) {
-                        bool active = index == _otpController.text.length;
-                        bool filled = index < _otpController.text.length;
-                        String char = filled ? _otpController.text[index] : "";
+                      children: List.generate(6, (index) {
+                        final active = index == otpCode.length;
+                        final filled = index < otpCode.length;
+                        final char = filled ? otpCode[index] : '';
 
                         return Container(
-                          width: 60,
-                          height: 60,
+                          width: 48,
+                          height: 56,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             border: Border.all(
@@ -164,7 +190,7 @@ class _OTPVerificationViewState extends State<OTPVerificationView> {
                               width: active ? 2 : 1,
                             ),
                             borderRadius: BorderRadius.circular(12),
-                            color: filled ? Colors.white : Colors.white,
+                            color: Colors.white,
                           ),
                           child: Text(
                             char,
@@ -177,32 +203,69 @@ class _OTPVerificationViewState extends State<OTPVerificationView> {
                       }),
                     ),
 
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 24),
 
-                    // Resend Timer
-                    Center(
-                      child: RichText(
-                        text: TextSpan(
-                          text: tr('otp_verification.resend_prefix'),
-                          style: TextStyle(color: Colors.blueGrey),
+                    // Error message
+                    if (otpState.errorMessage != null)
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.red.shade200),
+                        ),
+                        child: Row(
                           children: [
-                            TextSpan(
-                              text: _resendTimer > 0
-                                  ? tr(
-                                      'otp_verification.resend_timer',
-                                      namedArgs: {
-                                        'seconds': _resendTimer.toString(),
-                                      },
-                                    )
-                                  : tr('otp_verification.resend'),
-                              style: const TextStyle(
-                                color: Color(0xFF2CB5EA),
-                                fontWeight: FontWeight.bold,
+                            Icon(Icons.error_outline,
+                                color: Colors.red.shade700, size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                otpState.errorMessage!,
+                                style:
+                                    TextStyle(color: Colors.red.shade700),
                               ),
                             ),
                           ],
                         ),
                       ),
+
+                    // Resend Timer (real countdown from OtpNotifier)
+                    Center(
+                      child: otpState.canResend
+                          ? TextButton(
+                              onPressed: _resendOtp,
+                              child: Text(
+                                tr('otp_verification.resend'),
+                                style: const TextStyle(
+                                  color: Color(0xFF2CB5EA),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            )
+                          : RichText(
+                              text: TextSpan(
+                                text: tr('otp_verification.resend_prefix'),
+                                style:
+                                    const TextStyle(color: Colors.blueGrey),
+                                children: [
+                                  TextSpan(
+                                    text: tr(
+                                      'otp_verification.resend_timer',
+                                      namedArgs: {
+                                        'seconds': otpState.resendCountdown
+                                            .toString(),
+                                      },
+                                    ),
+                                    style: const TextStyle(
+                                      color: Color(0xFF2CB5EA),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                     ),
                   ],
                 ),
@@ -211,7 +274,7 @@ class _OTPVerificationViewState extends State<OTPVerificationView> {
 
             // Numeric Keyboard
             Container(
-              color: Colors.white, // Or transparent
+              color: Colors.white,
               child: Column(
                 children: [
                   for (var row in [
@@ -226,7 +289,8 @@ class _OTPVerificationViewState extends State<OTPVerificationView> {
                           child: InkWell(
                             onTap: () => _onKeyTap(key),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 20),
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 20),
                               child: Text(
                                 key,
                                 textAlign: TextAlign.center,
@@ -240,13 +304,11 @@ class _OTPVerificationViewState extends State<OTPVerificationView> {
                         );
                       }).toList(),
                     ),
-                  // Last row with 0 and backspace
+                  // Last row: empty, 0, backspace
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      const Expanded(
-                        child: SizedBox(), // Empty space
-                      ),
+                      const Expanded(child: SizedBox()),
                       Expanded(
                         child: InkWell(
                           onTap: () => _onKeyTap('0'),
@@ -277,7 +339,7 @@ class _OTPVerificationViewState extends State<OTPVerificationView> {
 
                   const SizedBox(height: 16),
 
-                  // Verify Button
+                  // Verify Button — calls real API
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 24.0,
@@ -286,15 +348,15 @@ class _OTPVerificationViewState extends State<OTPVerificationView> {
                     child: SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: _otpController.text.length == 4
-                            ? () {
-                                Navigator.pushNamed(context, AppRoutes.profile);
-                              }
+                        onPressed: otpState.isOtpComplete &&
+                                !otpState.isLoading
+                            ? _verifyOtp
                             : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF2CB5EA),
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          padding:
+                              const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -304,7 +366,16 @@ class _OTPVerificationViewState extends State<OTPVerificationView> {
                           ),
                           elevation: 0,
                         ),
-                        child: Text(tr('otp_verification.verify')),
+                        child: otpState.isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Text(tr('otp_verification.verify')),
                       ),
                     ),
                   ),
@@ -316,11 +387,5 @@ class _OTPVerificationViewState extends State<OTPVerificationView> {
         ),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _otpController.dispose();
-    super.dispose();
   }
 }

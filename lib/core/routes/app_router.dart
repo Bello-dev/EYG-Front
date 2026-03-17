@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:mentor_her/features/onboarding/viewmodel/onboarding_viewmodel.dart';
 import 'package:mentor_her/features/onboarding/view/onboarding_view.dart';
 import 'package:mentor_her/features/auth/view/registration_view.dart';
 import 'package:mentor_her/features/auth/view/otp_verification_view.dart';
@@ -33,10 +31,7 @@ class AppRouter {
 
       case AppRoutes.onboarding:
         return _buildRoute(
-          ChangeNotifierProvider(
-            create: (_) => OnboardingViewModel(),
-            child: const OnboardingView(),
-          ),
+          const OnboardingView(),
           settings,
         );
 

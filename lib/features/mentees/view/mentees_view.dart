@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mentor_her/core/router/app_router.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
 import 'package:mentor_her/core/theme/app_text_styles.dart';
 import 'package:mentor_her/features/mentees/widgets/new_mentee_modal.dart';
@@ -287,10 +289,7 @@ class _MenteesManagementTabState extends State<MenteesManagementTab> {
                       alignment: Alignment.center,
                       child: TextButton(
                         onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (context) => const AllMenteesView()),
-                          );
+                          context.push(RoutePaths.mentees);
                         },
                         child: Text(
                           'VIEW ALL',

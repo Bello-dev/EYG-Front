@@ -1,0 +1,192 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mentor_her/features/auth/model/user_model.dart';
+
+void main() {
+  group('UserModel', () {
+    final testJson = {
+      'id': 'user_123',
+      'phone': '+237612345678',
+      'email': 'test@example.com',
+      'displayName': 'Test User',
+      'firstName': 'Test',
+      'lastName': 'User',
+      'photoUrl': 'https://example.com/photo.jpg',
+      'bio': 'A test bio',
+      'role': 'MENTOR',
+      'createdAt': '2024-01-01T00:00:00.000Z',
+      'updatedAt': '2024-01-02T00:00:00.000Z',
+      'profileComplete': true,
+      'isBanned': false,
+    };
+
+    test('fromJson creates valid UserModel', () {
+      final user = UserModel.fromJson(testJson);
+
+      expect(user.id, 'user_123');
+      expect(user.phone, '+237612345678');
+      expect(user.email, 'test@example.com');
+      expect(user.displayName, 'Test User');
+      expect(user.firstName, 'Test');
+      expect(user.lastName, 'User');
+      expect(user.role, UserRole.mentor);
+      expect(user.profileComplete, isTrue);
+      expect(user.isBanned, isFalse);
+    });
+
+    test('toJson produces valid map', () {
+      final user = UserModel.fromJson(testJson);
+      final json = user.toJson();
+
+      expect(json['id'], 'user_123');
+      expect(json['phone'], '+237612345678');
+      expect(json['email'], 'test@example.com');
+      expect(json['role'], 'MENTOR');
+    });
+
+    test('fromJson -> toJson roundtrip', () {
+      final user = UserModel.fromJson(testJson);
+      final json = user.toJson();
+      final roundtripped = UserModel.fromJson(json);
+
+      expect(roundtripped.id, user.id);
+      expect(roundtripped.phone, user.phone);
+      expect(roundtripped.email, user.email);
+      expect(roundtripped.displayName, user.displayName);
+      expect(roundtripped.role, user.role);
+    });
+
+    test('empty factory creates default user', () {
+      final user = UserModel.empty();
+
+      expect(user.id, '');
+      expect(user.phone, '');
+      expect(user.role, UserRole.mentor);
+    });
+
+    test('copyWith creates new instance with overrides', () {
+      final user = UserModel.fromJson(testJson);
+      final updated = user.copyWith(
+        displayName: 'Updated Name',
+        isBanned: true,
+      );
+
+      expect(updated.displayName, 'Updated Name');
+      expect(updated.isBanned, isTrue);
+      expect(updated.id, user.id); // unchanged
+      expect(updated.phone, user.phone); // unchanged
+    });
+
+    test('fullName returns first + last name', () {
+      final user = UserModel.fromJson(testJson);
+      expect(user.fullName, 'Test User');
+    });
+
+    test('fullName returns displayName when no first/last', () {
+      final user = UserModel(
+        id: '1',
+        phone: '+237600000000',
+        displayName: 'Display',
+        role: UserRole.mentor,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+      expect(user.fullName, 'Display');
+    });
+
+    test('isMentor returns true for mentor role', () {
+      final mentor = UserModel.fromJson({
+        ...testJson,
+        'role': 'MENTOR',
+      });
+      expect(mentor.isMentor, isTrue);
+    });
+
+    test('isSectorChief returns true for sector chief role', () {
+      final chief = UserModel.fromJson({
+        ...testJson,
+        'role': 'SECTOR_CHIEF',
+      });
+      expect(chief.isSectorChief, isTrue);
+      expect(chief.hasSupervisorAccess, isTrue);
+    });
+
+    test('isAdmin returns true for admin roles', () {
+      final admin = UserModel.fromJson({
+        ...testJson,
+        'role': 'ADMIN_HQ',
+      });
+      expect(admin.isAdmin, isTrue);
+
+      final superAdmin = UserModel.fromJson({
+        ...testJson,
+        'role': 'SUPER_ADMIN',
+      });
+      expect(superAdmin.isAdmin, isTrue);
+    });
+
+    test('equality is based on id', () {
+      final user1 = UserModel.fromJson(testJson);
+      final user2 = UserModel.fromJson(testJson);
+      final user3 = UserModel.fromJson({...testJson, 'id': 'different_id'});
+
+      expect(user1, equals(user2));
+      expect(user1, isNot(equals(user3)));
+    });
+
+    test('hashCode is based on id', () {
+      final user1 = UserModel.fromJson(testJson);
+      final user2 = UserModel.fromJson(testJson);
+
+      expect(user1.hashCode, equals(user2.hashCode));
+    });
+
+    test('fromJson handles missing optional fields', () {
+      final minimalJson = {
+        'id': 'user_1',
+        'phone': '+237600000000',
+        'displayName': 'Test',
+        'role': 'MENTOR',
+        'createdAt': '2024-01-01T00:00:00.000Z',
+        'updatedAt': '2024-01-01T00:00:00.000Z',
+      };
+
+      final user = UserModel.fromJson(minimalJson);
+
+      expect(user.firstName, isNull);
+      expect(user.lastName, isNull);
+      expect(user.photoUrl, isNull);
+      expect(user.bio, isNull);
+      expect(user.email, isNull);
+      expect(user.dateOfBirth, isNull);
+      expect(user.profileComplete, isFalse);
+      expect(user.isBanned, isFalse);
+    });
+  });
+
+  group('UserRole', () {
+    test('fromString returns correct enum', () {
+      expect(UserRole.fromString('MENTOR'), UserRole.mentor);
+      expect(UserRole.fromString('SECTOR_CHIEF'), UserRole.sectorChief);
+      expect(UserRole.fromString('ADMIN_HQ'), UserRole.adminHq);
+      expect(UserRole.fromString('SUPER_ADMIN'), UserRole.superAdmin);
+    });
+
+    test('fromString returns mentor for unknown value', () {
+      expect(UserRole.fromString('unknown'), UserRole.mentor);
+    });
+
+    test('value returns correct string', () {
+      expect(UserRole.mentor.value, 'MENTOR');
+      expect(UserRole.sectorChief.value, 'SECTOR_CHIEF');
+      expect(UserRole.adminHq.value, 'ADMIN_HQ');
+      expect(UserRole.superAdmin.value, 'SUPER_ADMIN');
+    });
+
+    test('label returns display-friendly name', () {
+      expect(UserRole.mentor.label, 'Mentor');
+      expect(UserRole.sectorChief.label, 'Sector Chief');
+      expect(UserRole.adminHq.label, 'Admin HQ');
+      expect(UserRole.superAdmin.label, 'Super Admin');
+    });
+  });
+}

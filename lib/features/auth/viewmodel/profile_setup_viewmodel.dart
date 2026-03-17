@@ -25,7 +25,7 @@ class ProfileSetupViewModel extends ChangeNotifier {
   String _email = '';
   String _occupation = '';
   String _institution = '';
-  UserType _userType = UserType.mentee;
+  UserRole _userRole = UserRole.mentor;
 
   // ============================================
   // GETTERS
@@ -45,7 +45,7 @@ class ProfileSetupViewModel extends ChangeNotifier {
   String get email => _email;
   String get occupation => _occupation;
   String get institution => _institution;
-  UserType get userType => _userType;
+  UserRole get userRole => _userRole;
 
   // Validation
   bool get isBasicInfoComplete =>
@@ -97,8 +97,8 @@ class ProfileSetupViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setUserType(UserType type) {
-    _userType = type;
+  void setUserRole(UserRole role) {
+    _userRole = role;
     notifyListeners();
   }
 
@@ -155,12 +155,12 @@ class ProfileSetupViewModel extends ChangeNotifier {
   UserModel toUserModel(String id, String phone) {
     return UserModel(
       id: id,
-      email: _email,
+      phone: phone,
+      email: _email.isNotEmpty ? _email : null,
       displayName: _fullName,
       firstName: _fullName.split(' ').first,
       lastName: _fullName.split(' ').length > 1 ? _fullName.split(' ').last : null,
-      phoneNumber: phone,
-      userType: _userType,
+      role: _userRole,
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
@@ -181,7 +181,7 @@ class ProfileSetupViewModel extends ChangeNotifier {
     _email = '';
     _occupation = '';
     _institution = '';
-    _userType = UserType.mentee;
+    _userRole = UserRole.mentor;
     notifyListeners();
   }
 
