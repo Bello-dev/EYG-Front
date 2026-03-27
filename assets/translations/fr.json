@@ -12,6 +12,32 @@
     "info": "En continuant, vous acceptez de recevoir des SMS pour la vérification. Des frais de message et de données standard peuvent s'appliquer.",
     "send_code": "Envoyer le code de vérification"
   },
+  "add_mentee": {
+    "title": "Ajouter un mentee",
+    "subtitle": "Enregistrer un nouveau mentee",
+    "full_name": "Nom complet",
+    "full_name_hint": "Entrez le nom complet",
+    "age": "Âge",
+    "age_hint": "Entrez l'âge (5-25)",
+    "phone": "Numéro de téléphone (optionnel)",
+    "phone_hint": "Entrez le numéro de téléphone",
+    "email": "E-mail (optionnel)",
+    "email_hint": "Entrez l'adresse e-mail",
+    "school_status": "Statut scolaire",
+    "school_name": "Nom de l'école",
+    "school_name_hint": "Entrez le nom de l'école",
+    "grade": "Niveau / Classe",
+    "grade_hint": "Entrez le niveau ou la classe",
+    "notes": "Remarques (optionnel)",
+    "notes_hint": "Ajouter des remarques supplémentaires...",
+    "submit": "Ajouter un mentee",
+    "saving": "Enregistrement…",
+    "success": "Mentee ajouté avec succès !",
+    "name_required": "Le nom est obligatoire",
+    "phone_invalid": "Entrez un numéro de téléphone valide",
+    "email_invalid": "Entrez une adresse e-mail valide",
+    "age_invalid": "Entrez un âge valide (5–25)"
+  },
   "settings": {
     "title": "Paramètres",
     "profile_settings": "Paramètres du profil",
@@ -42,5 +68,4 @@
     "downloading_certificate": "Téléchargement du certificat...",
     "download_failed": "Échec du téléchargement du certificat"
   }
-
 }

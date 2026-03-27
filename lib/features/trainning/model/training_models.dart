@@ -150,3 +150,10 @@ enum ModuleFilter {
   final String label;
   const ModuleFilter(this.label);
 }
+/// Training screen state enumeration.
+enum TrainingState {
+  initial,
+  loading,
+  loaded,
+  error,
+}

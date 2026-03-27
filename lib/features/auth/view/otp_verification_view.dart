@@ -72,8 +72,8 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
   Widget build(BuildContext context) {
     final otpState = ref.watch(otpProvider);
     final otpCode = otpState.otpCode;
-    final phoneDisplay = otpState.phoneNumber.isNotEmpty
-        ? otpState.phoneNumber
+    final phoneDisplay = otpState.identifier.isNotEmpty
+        ? otpState.identifier
         : '+237 XXX XXX XXX';
 
     return Scaffold(
@@ -136,9 +136,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                     const SizedBox(height: 16),
                     Text(
                       tr('otp_verification.title'),
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineMedium
+                      style: Theme.of(context).textTheme.headlineMedium
                           ?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: Colors.black,
@@ -149,16 +147,13 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                     RichText(
                       text: TextSpan(
                         text: tr('otp_verification.subtitle_prefix'),
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyLarge
-                            ?.copyWith(color: Colors.blueGrey),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
                         children: [
                           TextSpan(
                             text: phoneDisplay,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyLarge
+                            style: Theme.of(context).textTheme.bodyLarge
                                 ?.copyWith(
                                   color: Colors.black,
                                   fontWeight: FontWeight.bold,
@@ -217,14 +212,16 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.error_outline,
-                                color: Colors.red.shade700, size: 20),
+                            Icon(
+                              Icons.error_outline,
+                              color: Colors.red.shade700,
+                              size: 20,
+                            ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 otpState.errorMessage!,
-                                style:
-                                    TextStyle(color: Colors.red.shade700),
+                                style: TextStyle(color: Colors.red.shade700),
                               ),
                             ),
                           ],
@@ -247,8 +244,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                           : RichText(
                               text: TextSpan(
                                 text: tr('otp_verification.resend_prefix'),
-                                style:
-                                    const TextStyle(color: Colors.blueGrey),
+                                style: const TextStyle(color: Colors.blueGrey),
                                 children: [
                                   TextSpan(
                                     text: tr(
@@ -266,6 +262,29 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                                 ],
                               ),
                             ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Alternative auth option
+                    Center(
+                      child: TextButton(
+                        onPressed: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Email verification coming soon'),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        },
+                        child: Text(
+                          'Not receiving code? Use email instead',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 12,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -289,8 +308,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                           child: InkWell(
                             onTap: () => _onKeyTap(key),
                             child: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 20),
+                              padding: const EdgeInsets.symmetric(vertical: 20),
                               child: Text(
                                 key,
                                 textAlign: TextAlign.center,
@@ -348,15 +366,13 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                     child: SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: otpState.isOtpComplete &&
-                                !otpState.isLoading
+                        onPressed: otpState.isOtpComplete && !otpState.isLoading
                             ? _verifyOtp
                             : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF2CB5EA),
                           foregroundColor: Colors.white,
-                          padding:
-                              const EdgeInsets.symmetric(vertical: 16),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),

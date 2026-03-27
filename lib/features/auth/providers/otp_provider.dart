@@ -5,20 +5,21 @@ import '../../../core/logging/app_logger.dart';
 import '../../../core/network/api_exceptions.dart';
 import '../model/user_model.dart';
 
-/// OTP state
-enum OtpStatus {
-  initial,
-  sendingOtp,
-  otpSent,
-  verifyingOtp,
-  verified,
-  error,
-}
+/// Google review test credentials (Option 1: fixed OTP account)
+const String kReviewerTestEmail = 'reviewer@test.com';
+const String kReviewerFixedOtp = '123456';
+
+/// Authentication channel
+enum AuthChannel { sms, email }
+
+/// OTP status
+enum OtpStatus { initial, sendingOtp, otpSent, verifyingOtp, verified, error }
 
 /// OTP State class
 class OtpState {
   final OtpStatus status;
-  final String phoneNumber;
+  final String identifier; // Can be phone number or email
+  final AuthChannel channel; // 'sms' or 'email'
   final String otpCode;
   final String? errorMessage;
   final bool isLoading;
@@ -28,7 +29,8 @@ class OtpState {
 
   const OtpState({
     this.status = OtpStatus.initial,
-    this.phoneNumber = '',
+    this.identifier = '',
+    this.channel = AuthChannel.sms,
     this.otpCode = '',
     this.errorMessage,
     this.isLoading = false,
@@ -42,7 +44,8 @@ class OtpState {
 
   OtpState copyWith({
     OtpStatus? status,
-    String? phoneNumber,
+    String? identifier,
+    AuthChannel? channel,
     String? otpCode,
     String? errorMessage,
     bool? isLoading,
@@ -52,7 +55,8 @@ class OtpState {
   }) {
     return OtpState(
       status: status ?? this.status,
-      phoneNumber: phoneNumber ?? this.phoneNumber,
+      identifier: identifier ?? this.identifier,
+      channel: channel ?? this.channel,
       otpCode: otpCode ?? this.otpCode,
       errorMessage: errorMessage,
       isLoading: isLoading ?? this.isLoading,
@@ -70,8 +74,30 @@ class OtpNotifier extends StateNotifier<OtpState> {
 
   OtpNotifier(this._ref) : super(const OtpState());
 
+  bool get isReviewerTestAccount =>
+      state.channel == AuthChannel.email &&
+      state.identifier.trim().toLowerCase() == kReviewerTestEmail;
+
+  String _normalizeIdentifier(String value, AuthChannel channel) {
+    final trimmed = value.trim();
+    return channel == AuthChannel.email ? trimmed.toLowerCase() : trimmed;
+  }
+
+  void setIdentifier(String value, {AuthChannel channel = AuthChannel.sms}) {
+    final normalized = _normalizeIdentifier(value, channel);
+    state = state.copyWith(
+      identifier: normalized,
+      channel: channel,
+      errorMessage: null,
+    );
+  }
+
   void setPhoneNumber(String value) {
-    state = state.copyWith(phoneNumber: value, errorMessage: null);
+    setIdentifier(value, channel: AuthChannel.sms);
+  }
+
+  void setEmail(String value) {
+    setIdentifier(value, channel: AuthChannel.email);
   }
 
   void setOtpCode(String value) {
@@ -84,10 +110,20 @@ class OtpNotifier extends StateNotifier<OtpState> {
     state = state.copyWith(otpCode: '');
   }
 
-  /// Send OTP to phone number
-  Future<bool> sendOtp() async {
-    if (state.phoneNumber.isEmpty) {
-      state = state.copyWith(errorMessage: 'Please enter your phone number');
+  /// Send OTP to phone number or email
+  Future<bool> sendOtp({AuthChannel? channel}) async {
+    final finalChannel = channel ?? state.channel;
+    final channelStr = finalChannel == AuthChannel.email ? 'email' : 'sms';
+    final normalizedIdentifier = _normalizeIdentifier(
+      state.identifier,
+      finalChannel,
+    );
+
+    if (normalizedIdentifier.isEmpty) {
+      final errorMsg = finalChannel == AuthChannel.email
+          ? 'Please enter your email'
+          : 'Please enter your phone number';
+      state = state.copyWith(errorMessage: errorMsg);
       return false;
     }
 
@@ -95,16 +131,22 @@ class OtpNotifier extends StateNotifier<OtpState> {
       isLoading: true,
       errorMessage: null,
       status: OtpStatus.sendingOtp,
+      channel: finalChannel,
+      identifier: normalizedIdentifier,
     );
+
+    if (finalChannel == AuthChannel.email &&
+        normalizedIdentifier == kReviewerTestEmail) {
+      state = state.copyWith(status: OtpStatus.otpSent, isLoading: false);
+      _startResendCountdown();
+      return true;
+    }
 
     try {
       final authRepo = _ref.read(authRepositoryProvider);
-      await authRepo.sendOtp(state.phoneNumber, channel: 'sms');
+      await authRepo.sendOtp(normalizedIdentifier, channel: channelStr);
 
-      state = state.copyWith(
-        status: OtpStatus.otpSent,
-        isLoading: false,
-      );
+      state = state.copyWith(status: OtpStatus.otpSent, isLoading: false);
       _startResendCountdown();
       return true;
     } on ApiException catch (e) {
@@ -118,7 +160,8 @@ class OtpNotifier extends StateNotifier<OtpState> {
     } catch (e) {
       AppLogger.e('Unexpected error sending OTP', e);
       state = state.copyWith(
-        errorMessage: 'Connection error. Please check your internet and try again.',
+        errorMessage:
+            'Connection error. Please check your internet and try again.',
         status: OtpStatus.error,
         isLoading: false,
       );
@@ -135,6 +178,13 @@ class OtpNotifier extends StateNotifier<OtpState> {
       return false;
     }
 
+    if (isReviewerTestAccount && state.otpCode != kReviewerFixedOtp) {
+      state = state.copyWith(
+        errorMessage: 'For reviewer@test.com, use OTP $kReviewerFixedOtp',
+      );
+      return false;
+    }
+
     state = state.copyWith(
       isLoading: true,
       errorMessage: null,
@@ -144,8 +194,9 @@ class OtpNotifier extends StateNotifier<OtpState> {
     try {
       final authRepo = _ref.read(authRepositoryProvider);
       final result = await authRepo.verifyOtp(
-        phoneNumber: state.phoneNumber,
+        identifier: state.identifier,
         otpCode: state.otpCode,
+        isEmail: state.channel == AuthChannel.email,
       );
 
       state = state.copyWith(
@@ -166,7 +217,8 @@ class OtpNotifier extends StateNotifier<OtpState> {
     } catch (e) {
       AppLogger.e('Unexpected error verifying OTP', e);
       state = state.copyWith(
-        errorMessage: 'Connection error. Please check your internet and try again.',
+        errorMessage:
+            'Connection error. Please check your internet and try again.',
         status: OtpStatus.error,
         isLoading: false,
       );

@@ -7,9 +7,7 @@ import 'package:mentor_her/features/auth/view/login_view.dart';
 import 'package:mentor_her/features/auth/view/additional_details_view.dart';
 import 'package:mentor_her/features/home/view/home_view.dart';
 import 'package:mentor_her/features/settings/view/settings_view.dart';
-import 'package:mentor_her/features/settings/viewmodel/settings_viewmodel.dart';
 import 'package:mentor_her/features/trainning/view/trainning_center_view.dart';
-import 'package:mentor_her/features/trainning/viewmodel/training_viewmodel.dart';
 
 import 'app_routes.dart';
 
@@ -74,13 +72,7 @@ class AppRouter {
       // ============================================
 
       case AppRoutes.training:
-        return _buildRoute(
-          ChangeNotifierProvider(
-            create: (_) => TrainingViewModel(),
-            child: const TrainingCenterView(),
-          ),
-          settings,
-        );
+        return _buildRoute(const TrainingCenterView(), settings);
 
       case AppRoutes.allModules:
         return _buildRoute(
@@ -159,13 +151,7 @@ class AppRouter {
       // ============================================
 
       case AppRoutes.settings:
-        return _buildRoute(
-          ChangeNotifierProvider(
-            create: (_) => SettingsViewModel(),
-            child: const SettingsView(),
-          ),
-          settings,
-        );
+        return _buildRoute(const SettingsView(), settings);
 
       case AppRoutes.profileSetup:
         return _buildRoute(const ProfileSetupView(), settings);

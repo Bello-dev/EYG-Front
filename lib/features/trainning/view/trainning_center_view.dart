@@ -1,33 +1,33 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../model/training_models.dart';
-import '../viewmodel/training_viewmodel.dart';
+import '../providers/training_provider.dart';
 
 /// Training Center View
 ///
 /// Displays the user's current course progress, module filters,
 /// and a list of all learning modules.
-/// Reads state from [TrainingViewModel] provided above in the widget tree.
-class TrainingCenterView extends StatefulWidget {
+/// Reads state from [trainingProvider] using Riverpod.
+class TrainingCenterView extends ConsumerStatefulWidget {
   const TrainingCenterView({super.key});
 
   @override
-  State<TrainingCenterView> createState() => _TrainingCenterViewState();
+  ConsumerState<TrainingCenterView> createState() => _TrainingCenterViewState();
 }
 
-class _TrainingCenterViewState extends State<TrainingCenterView> {
+class _TrainingCenterViewState extends ConsumerState<TrainingCenterView> {
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TrainingViewModel>().loadTrainingData();
+      ref.read(trainingProvider.notifier).loadTrainingData();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<TrainingViewModel>();
+    final state = ref.watch(trainingProvider);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
@@ -41,14 +41,15 @@ class _TrainingCenterViewState extends State<TrainingCenterView> {
 
             // ── Body ─────────────────────────────────────────────────
             Expanded(
-              child: vm.isLoading && vm.state == TrainingState.loading
+              child: state.isLoading && state.state == TrainingState.loading
                   ? const Center(child: CircularProgressIndicator())
-                  : vm.state == TrainingState.error
+                  : state.state == TrainingState.error
                       ? _ErrorBody(
-                          message: vm.errorMessage ?? 'Something went wrong',
-                          onRetry: vm.loadTrainingData,
+                          message: state.errorMessage ?? 'Something went wrong',
+                          onRetry: () =>
+                              ref.read(trainingProvider.notifier).loadTrainingData(),
                         )
-                      : _TrainingBody(vm: vm),
+                      : _TrainingBody(state: state, ref: ref),
             ),
           ],
         ),
@@ -164,32 +165,35 @@ class _TrainingHeader extends StatelessWidget {
 
 // ── Scrollable Body ──────────────────────────────────────────────────────────
 
-class _TrainingBody extends StatelessWidget {
-  const _TrainingBody({required this.vm});
+class _TrainingBody extends ConsumerWidget {
+  const _TrainingBody({required this.state, required this.ref});
 
-  final TrainingViewModel vm;
+  final TrainingUIState state;
+  final WidgetRef ref;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // ── Current Course Card ────────────────────────────────────
-          if (vm.hasCurrentCourse)
+          if (state.hasCurrentCourse)
             _CurrentCourseCard(
-              course: vm.currentCourse!,
-              onResume: vm.resumeCurrentCourse,
+              course: state.currentCourse!,
+              onResume: () =>
+                  ref.read(trainingProvider.notifier).resumeCurrentCourse(),
             ),
 
           const SizedBox(height: 20),
 
           // ── Filter Chips ───────────────────────────────────────────
           _FilterChipBar(
-            filters: vm.filters,
-            selectedFilter: vm.selectedFilter,
-            onFilterSelected: vm.setFilter,
+            filters: state.filters,
+            selectedFilter: state.selectedFilter,
+            onFilterSelected: (filter) =>
+                ref.read(trainingProvider.notifier).setFilter(filter),
           ),
 
           const SizedBox(height: 20),
@@ -230,13 +234,14 @@ class _TrainingBody extends StatelessWidget {
           ListView.separated(
             physics: const NeverScrollableScrollPhysics(),
             shrinkWrap: true,
-            itemCount: vm.filteredModules.length,
+            itemCount: state.filteredModules.length,
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (_, index) {
-              final module = vm.filteredModules[index];
+              final module = state.filteredModules[index];
               return _ModuleCard(
                 module: module,
-                onTap: () => vm.openModule(module),
+                onTap: () =>
+                    ref.read(trainingProvider.notifier).openModule(module),
               );
             },
           ),

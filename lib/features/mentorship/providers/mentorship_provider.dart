@@ -64,8 +64,7 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
   void setSearchQuery(String query) =>
       state = state.copyWith(searchQuery: query);
 
-  void clearSearch() =>
-      state = state.copyWith(searchQuery: '');
+  void clearSearch() => state = state.copyWith(searchQuery: '');
 
   /// Load my mentees from GET /mentors/mentees/
   Future<void> loadMentees() async {
@@ -77,7 +76,9 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
       state = state.copyWith(mentees: result.items, isLoading: false);
     } on DioException catch (e) {
       final apiError = e.error;
-      final msg = apiError is ApiException ? apiError.message : (e.message ?? 'Network error');
+      final msg = apiError is ApiException
+          ? apiError.message
+          : (e.message ?? 'Network error');
       AppLogger.e('Failed to load mentees', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
     } on ApiException catch (e) {
@@ -93,6 +94,8 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
   Future<bool> addMentee({
     required String fullName,
     int? age,
+    String? phone,
+    String? email,
     required String schoolStatus,
     String? schoolName,
     String? grade,
@@ -105,6 +108,8 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
       await repo.addMentee(
         fullName: fullName,
         age: age,
+        phone: phone,
+        email: email,
         schoolStatus: schoolStatus,
         schoolName: schoolName,
         grade: grade,
@@ -114,7 +119,9 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
       return true;
     } on DioException catch (e) {
       final apiError = e.error;
-      final msg = apiError is ApiException ? apiError.message : (e.message ?? 'Network error');
+      final msg = apiError is ApiException
+          ? apiError.message
+          : (e.message ?? 'Network error');
       AppLogger.e('Failed to add mentee', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;
@@ -134,10 +141,7 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
       state = state.copyWith(selectedMentee: mentee);
 
   /// Update a mentee's information
-  Future<bool> updateMentee(
-    String menteeId,
-    Map<String, dynamic> data,
-  ) async {
+  Future<bool> updateMentee(String menteeId, Map<String, dynamic> data) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
 
     try {
@@ -147,7 +151,9 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
       return true;
     } on DioException catch (e) {
       final apiError = e.error;
-      final msg = apiError is ApiException ? apiError.message : (e.message ?? 'Network error');
+      final msg = apiError is ApiException
+          ? apiError.message
+          : (e.message ?? 'Network error');
       AppLogger.e('Failed to update mentee', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;
@@ -181,5 +187,5 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
 /// Mentorship provider
 final mentorshipProvider =
     StateNotifierProvider<MentorshipNotifier, MentorshipState>((ref) {
-  return MentorshipNotifier(ref);
-});
+      return MentorshipNotifier(ref);
+    });

@@ -152,48 +152,58 @@ class CertificationProgressCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.access_time,
-                          size: 18,
-                          color: Colors.blueGrey,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.access_time,
+                            size: 18,
+                            color: Colors.blueGrey,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              tr(
+                                'home.time_left',
+                                namedArgs: {
+                                  'minutes': progress.minutesRemaining
+                                      .toString(),
+                                },
+                              ),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: Colors.blueGrey),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: ElevatedButton(
+                        onPressed: onResumeTap,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2CB5EA),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 0,
                         ),
-                        const SizedBox(width: 6),
-                        Text(
+                        child: Text(
                           tr(
-                            'home.time_left',
+                            'home.resume_module',
                             namedArgs: {
-                              'minutes': progress.minutesRemaining.toString(),
+                              'module': progress.currentModule.toString(),
                             },
                           ),
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: Colors.blueGrey),
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      ],
-                    ),
-                    ElevatedButton(
-                      onPressed: onResumeTap,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2CB5EA),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 12,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: Text(
-                        tr(
-                          'home.resume_module',
-                          namedArgs: {
-                            'module': progress.currentModule.toString(),
-                          },
-                        ),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
                   ],

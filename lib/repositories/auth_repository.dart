@@ -22,8 +22,8 @@ class AuthRepository {
   AuthRepository({
     required ApiClient apiClient,
     required StorageService storageService,
-  })  : _apiClient = apiClient,
-        _storageService = storageService;
+  }) : _apiClient = apiClient,
+       _storageService = storageService;
 
   // ============================================
   // OTP AUTHENTICATION
@@ -45,10 +45,7 @@ class AuthRepository {
         body['phone'] = identifier;
       }
 
-      final response = await _apiClient.post(
-        ApiEndpoints.sendOtp,
-        data: body,
-      );
+      final response = await _apiClient.post(ApiEndpoints.sendOtp, data: body);
 
       return response.statusCode == 200 || response.statusCode == 201;
     } on DioException catch (e) {
@@ -62,19 +59,20 @@ class AuthRepository {
 
   /// Verify OTP code and obtain JWT tokens.
   ///
-  /// Backend expects `otp_code`, not `otp`.
+  /// Backend expects `otp_code` and either `phone` or `email` field.
+  /// Only send the relevant field based on authentication channel.
   /// Returns [AuthResult] with access/refresh tokens and user data.
   Future<AuthResult> verifyOtp({
-    required String phoneNumber,
+    required String identifier,
     required String otpCode,
+    required bool isEmail,
   }) async {
     try {
       final response = await _apiClient.post(
         ApiEndpoints.verifyOtp,
-        data: {
-          'phone': phoneNumber,
-          'otp_code': otpCode,
-        },
+        data: isEmail
+            ? {"email": identifier, "otp_code": otpCode}
+            : {"phone": identifier, "otp_code": otpCode},
       );
 
       final data = response.data as Map<String, dynamic>;
@@ -85,8 +83,13 @@ class AuthRepository {
         refreshToken: data['refresh'] as String,
       );
 
-      // Save phone number for future reference
-      await _storageService.savePhoneNumber(phoneNumber);
+      // Start session timer (7-day validity period)
+      await _storageService.startSession();
+
+      // Save phone number for future reference (if it was phone auth)
+      if (!isEmail) {
+        await _storageService.savePhoneNumber(identifier);
+      }
 
       // Parse user if present in response
       UserModel? user;
@@ -96,9 +99,8 @@ class AuthRepository {
       }
 
       return AuthResult(
-        isNewUser: data['isNewUser'] as bool? ??
-            data['is_new_user'] as bool? ??
-            false,
+        isNewUser:
+            data['isNewUser'] as bool? ?? data['is_new_user'] as bool? ?? false,
         user: user,
       );
     } on DioException catch (e) {
@@ -124,9 +126,7 @@ class AuthRepository {
     String? bio,
   }) async {
     try {
-      final body = <String, dynamic>{
-        'display_name': displayName,
-      };
+      final body = <String, dynamic>{'display_name': displayName};
       if (firstName != null) body['first_name'] = firstName;
       if (lastName != null) body['last_name'] = lastName;
       if (bio != null) body['bio'] = bio;
@@ -205,6 +205,46 @@ class AuthRepository {
     return await _storageService.hasTokens();
   }
 
+  /// Validate session: check if session is still within 7-day window
+  Future<bool> isSessionValid() async {
+    return await _storageService.isSessionValid();
+  }
+
+  /// Get remaining session days (e.g., 5, 6, 7, etc.)
+  Future<int?> getRemainingSessionDays() async {
+    return await _storageService.getRemainingSessionDays();
+  }
+
+  /// Refresh access token using refresh token
+  /// Call when access token expires but refresh token is still valid
+  Future<bool> refreshAccessToken() async {
+    try {
+      final refreshToken = await _storageService.getRefreshToken();
+      if (refreshToken == null) {
+        return false;
+      }
+
+      final response = await _apiClient.post(
+        ApiEndpoints.refreshToken,
+        data: {'refresh': refreshToken},
+      );
+
+      final newAccessToken = response.data['access'] as String?;
+      if (newAccessToken == null) {
+        return false;
+      }
+
+      // Update access token
+      await _storageService.saveAccessToken(newAccessToken);
+      return true;
+    } on DioException catch (e) {
+      if (e.error is ApiException) throw e.error as ApiException;
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
   /// Logout — clear all tokens and cached data
   Future<void> logout() async {
     await _storageService.clearAll();
@@ -221,8 +261,5 @@ class AuthResult {
   final bool isNewUser;
   final UserModel? user;
 
-  const AuthResult({
-    required this.isNewUser,
-    this.user,
-  });
+  const AuthResult({required this.isNewUser, this.user});
 }
