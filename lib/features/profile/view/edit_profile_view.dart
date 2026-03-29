@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/theme/app_colors.dart';
 
@@ -37,8 +38,10 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
   Future<void> _loadCurrentUser() async {
     setState(() => _isLoading = true);
     try {
-      final repo = ref.read(authRepositoryProvider);
-      final user = await repo.getCurrentUser();
+      // Reload currentUserProvider to get fresh data
+      final _ = await ref.refresh(currentUserProvider.future);
+
+      final user = await ref.read(currentUserProvider.future);
       if (user != null) {
         _displayNameCtrl.text = user.displayName;
         _firstNameCtrl.text = user.firstName ?? '';
@@ -84,8 +87,9 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
                       children: [
                         CircleAvatar(
                           radius: 50,
-                          backgroundColor:
-                              AppColors.primary.withValues(alpha: 0.12),
+                          backgroundColor: AppColors.primary.withValues(
+                            alpha: 0.12,
+                          ),
                           child: Icon(
                             Icons.person_rounded,
                             size: 48,
@@ -174,10 +178,28 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
                   // ── Error ──
                   if (_errorMessage != null) ...[
                     const SizedBox(height: 16),
-                    Text(
-                      _errorMessage!,
-                      style: const TextStyle(color: Colors.red),
-                      textAlign: TextAlign.center,
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        border: Border.all(color: Colors.red.shade300),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.error_outline, color: Colors.red.shade700),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              _errorMessage!,
+                              style: TextStyle(
+                                color: Colors.red.shade700,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ],
@@ -214,8 +236,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
         ),
       ),
       validator: required
-          ? (v) =>
-              (v == null || v.trim().isEmpty) ? '$label is required' : null
+          ? (v) => (v == null || v.trim().isEmpty) ? '$label is required' : null
           : null,
     );
   }
@@ -241,13 +262,17 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
         email: _emailCtrl.text.trim().isNotEmpty
             ? _emailCtrl.text.trim()
             : null,
-        bio:
-            _bioCtrl.text.trim().isNotEmpty ? _bioCtrl.text.trim() : null,
+        bio: _bioCtrl.text.trim().isNotEmpty ? _bioCtrl.text.trim() : null,
       );
 
+      // Refresh currentUserProvider to update avatar in header
       if (mounted) {
+        final _ = await ref.refresh(currentUserProvider.future);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile updated successfully!')),
+          const SnackBar(
+            content: Text('Profile updated successfully!'),
+            backgroundColor: Colors.green,
+          ),
         );
         context.pop();
       }

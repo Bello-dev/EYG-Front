@@ -24,6 +24,12 @@ class MenteeModel {
   /// Additional notes from the mentor
   final String? notes;
 
+  /// Phone number of the mentee
+  final String? phone;
+
+  /// Email of the mentee
+  final String? email;
+
   /// ID of the assigned mentor
   final String mentorId;
 
@@ -41,6 +47,8 @@ class MenteeModel {
     this.schoolName,
     this.grade,
     this.notes,
+    this.phone,
+    this.email,
     required this.mentorId,
     required this.createdAt,
     required this.updatedAt,
@@ -57,8 +65,10 @@ class MenteeModel {
       schoolName: json['schoolName'] as String?,
       grade: json['grade'] as String?,
       notes: json['notes'] as String?,
-      mentorId: json['mentorId'] as String? ??
-          (json['mentor'] as String? ?? ''),
+      phone: json['phone'] as String?,
+      email: json['email'] as String?,
+      mentorId:
+          json['mentorId'] as String? ?? (json['mentor'] as String? ?? ''),
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now(),
@@ -69,17 +79,19 @@ class MenteeModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'fullName': fullName,
-        'age': age,
-        'schoolStatus': schoolStatus.value,
-        'schoolName': schoolName,
-        'grade': grade,
-        'notes': notes,
-        'mentorId': mentorId,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'fullName': fullName,
+    'age': age,
+    'schoolStatus': schoolStatus.value,
+    'schoolName': schoolName,
+    'grade': grade,
+    'notes': notes,
+    'phone': phone,
+    'email': email,
+    'mentorId': mentorId,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   MenteeModel copyWith({
     String? fullName,
@@ -88,6 +100,8 @@ class MenteeModel {
     String? schoolName,
     String? grade,
     String? notes,
+    String? phone,
+    String? email,
   }) {
     return MenteeModel(
       id: id,
@@ -97,6 +111,8 @@ class MenteeModel {
       schoolName: schoolName ?? this.schoolName,
       grade: grade ?? this.grade,
       notes: notes ?? this.notes,
+      phone: phone ?? this.phone,
+      email: email ?? this.email,
       mentorId: mentorId,
       createdAt: createdAt,
       updatedAt: DateTime.now(),

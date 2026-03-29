@@ -1,7 +1,8 @@
 /// Course Model
 ///
 /// Matches the Django backend `/training/courses/` response.
-/// A course contains modules, which contain lessons and quiz questions.
+/// Note: The list endpoint returns course summaries (module_count instead of modules list).
+/// Use getCourseDetail() to fetch full course with modules.
 class CourseModel {
   /// UUID
   final String id;
@@ -12,19 +13,31 @@ class CourseModel {
   /// Course description
   final String? description;
 
-  /// Cover image URL
-  final String? coverImage;
+  /// Minimum passing score (%)
+  final int minPassScore;
+
+  /// Reward germs for completing course
+  final int rewardGerms;
+
+  /// Whether this is a certification course
+  final bool isCertificationCourse;
 
   /// Whether the course is published
   final bool isPublished;
 
-  /// Ordered list of modules
+  /// Number of modules in this course
+  final int moduleCount;
+
+  /// Total number of quiz questions
+  final int questionCount;
+
+  /// Ordered list of modules (only populated by getCourseDetail)
   final List<ModuleModel> modules;
 
-  /// Course completion percentage (0-100)
+  /// Course completion percentage (0-100) - user-specific
   final int? completionPercent;
 
-  /// Whether the user has completed this course
+  /// Whether the user has completed this course - user-specific
   final bool? isCompleted;
 
   /// When the course was created
@@ -34,8 +47,12 @@ class CourseModel {
     required this.id,
     required this.title,
     this.description,
-    this.coverImage,
+    this.minPassScore = 70,
+    this.rewardGerms = 0,
+    this.isCertificationCourse = false,
     this.isPublished = true,
+    this.moduleCount = 0,
+    this.questionCount = 0,
     this.modules = const [],
     this.completionPercent,
     this.isCompleted,
@@ -47,31 +64,45 @@ class CourseModel {
       id: json['id'] as String,
       title: json['title'] as String,
       description: json['description'] as String?,
-      coverImage: json['coverImage'] as String?,
-      isPublished: json['isPublished'] as bool? ?? true,
-      modules: (json['modules'] as List<dynamic>?)
+      minPassScore: json['min_pass_score'] as int? ?? 70,
+      rewardGerms: json['reward_germs'] as int? ?? 0,
+      isCertificationCourse: json['is_certification_course'] as bool? ?? false,
+      isPublished: json['is_published'] as bool? ?? true,
+      moduleCount: json['module_count'] as int? ?? 0,
+      questionCount: json['question_count'] as int? ?? 0,
+      modules:
+          (json['modules'] as List<dynamic>?)
               ?.map((e) => ModuleModel.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],
-      completionPercent: json['completionPercent'] as int?,
-      isCompleted: json['isCompleted'] as bool?,
-      createdAt: json['createdAt'] != null
+      completionPercent:
+          json['completionPercent'] as int? ??
+          json['completion_percent'] as int?,
+      isCompleted:
+          json['isCompleted'] as bool? ?? json['is_completed'] as bool?,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'] as String)
+          : json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now(),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'description': description,
-        'coverImage': coverImage,
-        'isPublished': isPublished,
-        'modules': modules.map((m) => m.toJson()).toList(),
-        'completionPercent': completionPercent,
-        'isCompleted': isCompleted,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'title': title,
+    'description': description,
+    'min_pass_score': minPassScore,
+    'reward_germs': rewardGerms,
+    'is_certification_course': isCertificationCourse,
+    'is_published': isPublished,
+    'module_count': moduleCount,
+    'question_count': questionCount,
+    'modules': modules.map((m) => m.toJson()).toList(),
+    'completionPercent': completionPercent,
+    'isCompleted': isCompleted,
+    'created_at': createdAt.toIso8601String(),
+  };
 
   @override
   String toString() => 'CourseModel(id: $id, title: $title)';
@@ -108,26 +139,29 @@ class ModuleModel {
       title: json['title'] as String,
       description: json['description'] as String?,
       order: json['order'] as int? ?? 0,
-      lessons: (json['lessons'] as List<dynamic>?)
+      lessons:
+          (json['lessons'] as List<dynamic>?)
               ?.map((e) => LessonModel.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],
-      quizQuestions: (json['quizQuestions'] as List<dynamic>?)
+      quizQuestions:
+          (json['quizQuestions'] as List<dynamic>?)
               ?.map(
-                  (e) => QuizQuestionModel.fromJson(e as Map<String, dynamic>))
+                (e) => QuizQuestionModel.fromJson(e as Map<String, dynamic>),
+              )
               .toList() ??
           [],
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'description': description,
-        'order': order,
-        'lessons': lessons.map((l) => l.toJson()).toList(),
-        'quizQuestions': quizQuestions.map((q) => q.toJson()).toList(),
-      };
+    'id': id,
+    'title': title,
+    'description': description,
+    'order': order,
+    'lessons': lessons.map((l) => l.toJson()).toList(),
+    'quizQuestions': quizQuestions.map((q) => q.toJson()).toList(),
+  };
 }
 
 /// Lesson within a module
@@ -157,12 +191,12 @@ class LessonModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'content': content,
-        'videoUrl': videoUrl,
-        'order': order,
-      };
+    'id': id,
+    'title': title,
+    'content': content,
+    'videoUrl': videoUrl,
+    'order': order,
+  };
 }
 
 /// Quiz question (multiple-choice A/B/C/D)
@@ -195,21 +229,21 @@ class QuizQuestionModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'question': question,
-        'optionA': optionA,
-        'optionB': optionB,
-        'optionC': optionC,
-        'optionD': optionD,
-      };
+    'id': id,
+    'question': question,
+    'optionA': optionA,
+    'optionB': optionB,
+    'optionC': optionC,
+    'optionD': optionD,
+  };
 
   /// All options as a list for easy iteration
   List<MapEntry<String, String>> get options => [
-        MapEntry('A', optionA),
-        MapEntry('B', optionB),
-        MapEntry('C', optionC),
-        MapEntry('D', optionD),
-      ];
+    MapEntry('A', optionA),
+    MapEntry('B', optionB),
+    MapEntry('C', optionC),
+    MapEntry('D', optionD),
+  ];
 }
 
 /// Certificate earned after completing a course quiz
@@ -233,9 +267,7 @@ class CertificateModel {
   factory CertificateModel.fromJson(Map<String, dynamic> json) {
     return CertificateModel(
       id: json['id'] as String,
-      courseId: json['courseId'] as String? ??
-          json['course'] as String? ??
-          '',
+      courseId: json['courseId'] as String? ?? json['course'] as String? ?? '',
       courseTitle: json['courseTitle'] as String? ?? '',
       score: json['score'] as int? ?? 0,
       passed: json['passed'] as bool? ?? false,
@@ -246,11 +278,11 @@ class CertificateModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'courseId': courseId,
-        'courseTitle': courseTitle,
-        'score': score,
-        'passed': passed,
-        'earnedAt': earnedAt.toIso8601String(),
-      };
+    'id': id,
+    'courseId': courseId,
+    'courseTitle': courseTitle,
+    'score': score,
+    'passed': passed,
+    'earnedAt': earnedAt.toIso8601String(),
+  };
 }

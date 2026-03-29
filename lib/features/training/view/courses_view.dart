@@ -69,10 +69,8 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
           return _CourseCard(
             title: course.title,
             description: course.description ?? '',
-            moduleCount: course.modules.length,
-            onTap: () => context.push(
-              RoutePaths.courseDetailPath(course.id),
-            ),
+            moduleCount: course.moduleCount,
+            onTap: () => context.push(RoutePaths.courseDetailPath(course.id)),
           );
         },
       ),

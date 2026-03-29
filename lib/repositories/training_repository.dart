@@ -29,12 +29,30 @@ class TrainingRepository {
         queryParameters: {'page': page, 'page_size': pageSize},
       );
 
-      final data = response.data as Map<String, dynamic>;
-      return PaginatedResult.fromJson(data, CourseModel.fromJson);
+      // Handle both paginated response (Map) and direct list response
+      if (response.data is List<dynamic>) {
+        // Direct list response: [{ course1 }, { course2 }, ...]
+        final courses = (response.data as List<dynamic>)
+            .map((e) => CourseModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+        return PaginatedResult(
+          items: courses,
+          totalCount: courses.length,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        );
+      } else {
+        // Paginated response: { "count": ..., "results": [...] }
+        final data = response.data as Map<String, dynamic>;
+        return PaginatedResult.fromJson(data, CourseModel.fromJson);
+      }
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -52,7 +70,10 @@ class TrainingRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -91,7 +112,10 @@ class TrainingRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -125,7 +149,10 @@ class TrainingRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {

@@ -1,16 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/di/current_user_provider.dart';
 
 /// App Header Widget
 ///
-/// Displays the MentorHer logo and user avatar
-class AppHeader extends StatelessWidget {
-  final String userInitial;
-  final VoidCallback? onAvatarTap;
+/// Displays the MentorHer logo and user avatar with display name initials.
+/// Tapping avatar navigates to edit profile.
+class AppHeader extends ConsumerWidget {
+  const AppHeader({super.key});
 
-  const AppHeader({super.key, required this.userInitial, this.onAvatarTap});
+  String _getInitials(String displayName) {
+    if (displayName.trim().isEmpty) return 'U';
+
+    final initials = displayName
+        .split(' ')
+        .map((word) => word.isNotEmpty ? word[0] : '')
+        .join()
+        .toUpperCase();
+
+    return initials.isNotEmpty ? initials[0] : 'U';
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userAsyncValue = ref.watch(currentUserProvider);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
       child: Row(
@@ -51,25 +67,73 @@ class AppHeader extends StatelessWidget {
           ),
 
           // User Avatar
-          GestureDetector(
-            onTap: onAvatarTap,
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: const BoxDecoration(
-                color: Color(0xFF2CB5EA),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                userInitial.toUpperCase(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+          userAsyncValue.when(
+            data: (user) {
+              final initial = user != null
+                  ? _getInitials(user.displayName)
+                  : 'U';
+              return GestureDetector(
+                onTap: () => context.push('/profile/edit'),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF2CB5EA),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    initial,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
+            loading: () {
+              return Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF2CB5EA),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                ),
+              );
+            },
+            error: (error, stackTrace) {
+              return GestureDetector(
+                onTap: () => context.push('/profile/edit'),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF2CB5EA),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'U',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),

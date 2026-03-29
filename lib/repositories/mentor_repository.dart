@@ -31,7 +31,10 @@ class MentorRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -50,7 +53,10 @@ class MentorRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -87,7 +93,10 @@ class MentorRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -99,6 +108,8 @@ class MentorRepository {
   Future<MenteeModel> addMentee({
     required String fullName,
     int? age,
+    String? phone,
+    String? email,
     required String schoolStatus,
     String? schoolName,
     String? grade,
@@ -110,6 +121,8 @@ class MentorRepository {
         'school_status': schoolStatus,
       };
       if (age != null) body['age'] = age;
+      if (phone != null) body['phone'] = phone;
+      if (email != null) body['email'] = email;
       if (schoolName != null) body['school_name'] = schoolName;
       if (grade != null) body['grade'] = grade;
       if (notes != null) body['notes'] = notes;
@@ -123,7 +136,10 @@ class MentorRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -141,7 +157,10 @@ class MentorRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -163,7 +182,10 @@ class MentorRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -183,16 +205,18 @@ class MentorRepository {
       // Response could be a list or a paginated object
       if (response.data is List) {
         return (response.data as List<dynamic>)
-            .map((e) =>
-                SupervisionLinkModel.fromJson(e as Map<String, dynamic>))
+            .map(
+              (e) => SupervisionLinkModel.fromJson(e as Map<String, dynamic>),
+            )
             .toList();
       }
 
       final data = response.data as Map<String, dynamic>;
       if (data.containsKey('results')) {
         return (data['results'] as List<dynamic>)
-            .map((e) =>
-                SupervisionLinkModel.fromJson(e as Map<String, dynamic>))
+            .map(
+              (e) => SupervisionLinkModel.fromJson(e as Map<String, dynamic>),
+            )
             .toList();
       }
 
@@ -200,7 +224,10 @@ class MentorRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -217,10 +244,7 @@ class MentorRepository {
     try {
       final response = await _apiClient.post(
         ApiEndpoints.createSupervisionLink,
-        data: {
-          'mentor': mentorId,
-          'parent_mentor': parentMentorId,
-        },
+        data: {'mentor': mentorId, 'parent_mentor': parentMentorId},
       );
       return SupervisionLinkModel.fromJson(
         response.data as Map<String, dynamic>,
@@ -228,7 +252,10 @@ class MentorRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -244,7 +271,10 @@ class MentorRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {

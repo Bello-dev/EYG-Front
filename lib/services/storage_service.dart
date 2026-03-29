@@ -12,12 +12,18 @@ class StorageService {
   static const String _userIdKey = 'user_id';
   static const String _phoneNumberKey = 'phone_number';
   static const String _onboardingCompleteKey = 'onboarding_complete';
+  static const String _sessionCreatedAtKey = 'session_created_at';
+  static const int _sessionDurationDays = 7;
 
   StorageService({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage(
-          aOptions: AndroidOptions(encryptedSharedPreferences: true),
-          iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
-        );
+    : _storage =
+          storage ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(encryptedSharedPreferences: true),
+            iOptions: IOSOptions(
+              accessibility: KeychainAccessibility.first_unlock,
+            ),
+          );
 
   // ============================================
   // ACCESS TOKEN
@@ -74,10 +80,7 @@ class StorageService {
 
   /// Delete all tokens
   Future<void> deleteTokens() async {
-    await Future.wait([
-      deleteAccessToken(),
-      deleteRefreshToken(),
-    ]);
+    await Future.wait([deleteAccessToken(), deleteRefreshToken()]);
   }
 
   /// Check if tokens exist
@@ -126,8 +129,55 @@ class StorageService {
   }
 
   // ============================================
-  // CLEAR ALL
+  // SESSION MANAGEMENT
   // ============================================
+
+  /// Save session creation timestamp (call when user logs in)
+  Future<void> startSession() async {
+    final now = DateTime.now().toIso8601String();
+    await _storage.write(key: _sessionCreatedAtKey, value: now);
+  }
+
+  /// Get session creation timestamp
+  Future<String?> getSessionCreatedAt() async {
+    return await _storage.read(key: _sessionCreatedAtKey);
+  }
+
+  /// Check if session is still valid (within 7 days)
+  Future<bool> isSessionValid() async {
+    final sessionCreatedAtStr = await getSessionCreatedAt();
+    if (sessionCreatedAtStr == null) return false;
+
+    try {
+      final sessionCreatedAt = DateTime.parse(sessionCreatedAtStr);
+      final now = DateTime.now();
+      final sessionAge = now.difference(sessionCreatedAt).inDays;
+      return sessionAge < _sessionDurationDays;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Get remaining session days
+  Future<int?> getRemainingSessionDays() async {
+    final sessionCreatedAtStr = await getSessionCreatedAt();
+    if (sessionCreatedAtStr == null) return null;
+
+    try {
+      final sessionCreatedAt = DateTime.parse(sessionCreatedAtStr);
+      final now = DateTime.now();
+      final sessionAge = now.difference(sessionCreatedAt).inDays;
+      final remaining = _sessionDurationDays - sessionAge;
+      return remaining > 0 ? remaining : 0;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// Clear session timestamp
+  Future<void> clearSession() async {
+    await _storage.delete(key: _sessionCreatedAtKey);
+  }
 
   /// Clear all stored data (for logout)
   Future<void> clearAll() async {
