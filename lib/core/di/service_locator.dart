@@ -99,9 +99,9 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
   AuthStateNotifier({
     required AuthRepository authRepository,
     required StorageService storageService,
-  })  : _authRepository = authRepository,
-        _storageService = storageService,
-        super(AppAuthState.initial);
+  }) : _authRepository = authRepository,
+       _storageService = storageService,
+       super(AppAuthState.initial);
 
   /// Initialize auth state on app start
   Future<void> initialize() async {
@@ -116,6 +116,13 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
 
       final isAuthenticated = await _authRepository.isAuthenticated();
       if (!isAuthenticated) {
+        state = AppAuthState.unauthenticated;
+        return;
+      }
+
+      final isSessionValid = await _authRepository.isSessionValid();
+      if (!isSessionValid) {
+        await _authRepository.logout();
         state = AppAuthState.unauthenticated;
         return;
       }
@@ -160,8 +167,11 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
 /// Auth state notifier provider
 final authStateProvider =
     StateNotifierProvider<AuthStateNotifier, AppAuthState>((ref) {
-  return AuthStateNotifier(
-    authRepository: ref.watch(authRepositoryProvider),
-    storageService: ref.watch(storageServiceProvider),
-  );
-});
+      final notifier = AuthStateNotifier(
+        authRepository: ref.watch(authRepositoryProvider),
+        storageService: ref.watch(storageServiceProvider),
+      );
+
+      notifier.initialize();
+      return notifier;
+    });

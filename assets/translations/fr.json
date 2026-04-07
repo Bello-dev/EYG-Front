@@ -7,10 +7,25 @@
   },
   "registration": {
     "title": "Commençons",
-    "subtitle": "Entrez votre numéro de téléphone pour créer un compte ou vous connecter.",
+    "subtitle": "Entrez d'abord votre e-mail pour créer un compte ou vous connecter. Si vous n'avez pas accès à l'e-mail, utilisez votre numéro de téléphone.",
     "phone_hint": "Numéro de téléphone",
-    "info": "En continuant, vous acceptez de recevoir des SMS pour la vérification. Des frais de message et de données standard peuvent s'appliquer.",
+    "info": "Nous privilégions l'OTP par e-mail pour une vérification plus rapide et moins coûteuse. L'OTP par SMS reste disponible si vous ne renseignez pas d'e-mail.",
     "send_code": "Envoyer le code de vérification"
+  },
+  "otp_verification": {
+    "title": "Vérifiez votre code",
+    "title_phone": "Vérifiez votre numéro",
+    "title_email": "Vérifiez votre e-mail",
+    "subtitle_prefix": "Nous avons envoyé un code à 6 chiffres à ",
+    "subtitle_prefix_phone": "Nous avons envoyé un code à 6 chiffres à ",
+    "subtitle_prefix_email": "Nous avons envoyé un code à 6 chiffres à ",
+    "resend_prefix": "Vous n'avez pas reçu le code ? ",
+    "resend_timer": "Renvoyer dans {seconds}s",
+    "resend": "Renvoyer",
+    "verify": "Vérifier",
+    "invalid_code": "Veuillez saisir un code à 6 chiffres valide",
+    "channel_hint_phone": "Code non reçu ? Revenez en arrière et essayez avec l'e-mail",
+    "channel_hint_email": "Code non reçu ? Revenez en arrière et essayez par SMS"
   },
   "add_mentee": {
     "title": "Ajouter un mentee",

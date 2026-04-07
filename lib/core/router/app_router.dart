@@ -88,15 +88,29 @@ final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
 
   return GoRouter(
-    initialLocation: RoutePaths.onboarding,
+    initialLocation: RoutePaths.splash,
     debugLogDiagnostics: true,
     redirect: (context, state) {
       final isAuthenticated = authState == AppAuthState.authenticated;
       final isBanned = authState == AppAuthState.banned;
-      final isOnAuthRoute = state.matchedLocation == RoutePaths.login ||
+      final isLoading =
+          authState == AppAuthState.initial ||
+          authState == AppAuthState.loading;
+      final isOnAuthRoute =
+          state.matchedLocation == RoutePaths.login ||
           state.matchedLocation == RoutePaths.register ||
           state.matchedLocation == RoutePaths.verifyPhone ||
           state.matchedLocation == RoutePaths.onboarding;
+      final isSplash = state.matchedLocation == RoutePaths.splash;
+
+      if (isLoading) {
+        return isSplash ? null : RoutePaths.splash;
+      }
+
+      if (authState == AppAuthState.unauthenticated) {
+        if (isSplash) return RoutePaths.onboarding;
+        if (!isOnAuthRoute) return RoutePaths.onboarding;
+      }
 
       // Banned users always see the banned screen
       if (isBanned && state.matchedLocation != RoutePaths.banned) {
@@ -104,7 +118,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       // If authenticated and on auth route, redirect to home
-      if (isAuthenticated && isOnAuthRoute) {
+      if (isAuthenticated && (isOnAuthRoute || isSplash)) {
         return RoutePaths.home;
       }
 
@@ -123,9 +137,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ============================================
       GoRoute(
         path: RoutePaths.splash,
-        builder: (context, state) => const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
       ),
       GoRoute(
         path: RoutePaths.onboarding,
@@ -172,10 +185,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   SizedBox(height: 24),
                   Text(
                     'Account Suspended',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 12),
                   Text(

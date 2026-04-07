@@ -7,20 +7,26 @@
   },
   "registration": {
     "title": "Let's get started",
-    "subtitle": "Enter your phone number to create an account or log in.",
+    "subtitle": "Enter your email first to create an account or log in. If you don't have email access, use your phone number.",
     "phone_hint": "Phone Number",
-    "info": "By continuing, you agree to receive SMS for verification. Standard message and data rates may apply.",
+    "info": "We prioritize email OTP to keep verification fast and affordable. SMS OTP is available when email is not provided.",
     "send_code": "Send Verification Code",
     "invalid_phone": "Please enter a valid phone number"
   },
   "otp_verification": {
-    "title": "Verify your number",
-    "subtitle_prefix": "We sent a 4-digit code to ",
+    "title": "Verify your code",
+    "title_phone": "Verify your number",
+    "title_email": "Verify your email",
+    "subtitle_prefix": "We sent a 6-digit code to ",
+    "subtitle_prefix_phone": "We sent a 6-digit code to ",
+    "subtitle_prefix_email": "We sent a 6-digit code to ",
     "resend_prefix": "Didn't receive the code? ",
     "resend_timer": "Resend in {seconds}s",
     "resend": "Resend",
     "verify": "Verify",
-    "invalid_code": "Please enter a valid 4-digit code"
+    "invalid_code": "Please enter a valid 6-digit code",
+    "channel_hint_phone": "Not receiving code? Go back and try email instead",
+    "channel_hint_email": "Not receiving code? Go back and try phone SMS instead"
   },
   "profile_setup": {
     "app_title": "Before we move on...",
