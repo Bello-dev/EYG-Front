@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl_phone_field/countries.dart';
 import 'package:mentor_her/core/router/app_router.dart';
 import 'package:mentor_her/features/auth/providers/otp_provider.dart';
+import 'package:mentor_her/features/auth/widgets/auth_identifier_form.dart';
 import 'package:mentor_her/features/auth/widgets/country_selector_bottom_sheet.dart';
 
 /// Registration View (Phone Number Entry)
@@ -24,7 +25,11 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
   late Country _selectedCountry;
   bool _isValidNumber = false;
   bool _isValidEmail = false;
-  bool _useEmailSignup = false;
+
+  bool get _hasEmailInput => _emailController.text.trim().isNotEmpty;
+  bool get _hasValidEmail => _isValidEmail;
+  bool get _hasValidPhone => _isValidNumber;
+  bool get _canSendCode => _hasEmailInput ? _hasValidEmail : _hasValidPhone;
 
   bool get _isReviewerEmailEntered =>
       _emailController.text.trim().toLowerCase() == kReviewerTestEmail;
@@ -65,13 +70,13 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
 
   /// Send OTP via phone or email
   Future<void> _sendCode() async {
-    if (_useEmailSignup) {
-      // Email signup
+    ref.read(otpProvider.notifier).reset();
+
+    if (_hasEmailInput) {
       ref
           .read(otpProvider.notifier)
           .setEmail(_emailController.text.trim().toLowerCase());
     } else {
-      // Phone signup
       ref.read(otpProvider.notifier).setPhoneNumber(_fullPhoneNumber);
     }
 
@@ -182,299 +187,37 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
                         ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
                       ),
                       const SizedBox(height: 32),
-
-                      // Toggle between Phone and Email signup
-                      Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade200,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () =>
-                                    setState(() => _useEmailSignup = false),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: !_useEmailSignup
-                                        ? Colors.white
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    'Phone',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: !_useEmailSignup
-                                          ? const Color(0xFF2CB5EA)
-                                          : Colors.grey.shade600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () =>
-                                    setState(() => _useEmailSignup = true),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _useEmailSignup
-                                        ? Colors.white
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    'Email',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: _useEmailSignup
-                                          ? const Color(0xFF2CB5EA)
-                                          : Colors.grey.shade600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                      AuthIdentifierForm(
+                        emailController: _emailController,
+                        phoneController: _phoneController,
+                        selectedCountry: _selectedCountry,
+                        onOpenCountryPicker: _openCountryPicker,
+                        onEmailChanged: (val) {
+                          setState(() {
+                            final trimmed = val.trim();
+                            _isValidEmail =
+                                trimmed.isNotEmpty &&
+                                _isValidEmailFormat(trimmed);
+                          });
+                        },
+                        onPhoneChanged: (val) {
+                          setState(() {
+                            _isValidNumber =
+                                val.replaceAll(RegExp(r'[^\d]'), '').length >=
+                                8;
+                          });
+                        },
+                        hasEmailInput: _hasEmailInput,
+                        hasValidEmail: _hasValidEmail,
+                        isReviewerEmailEntered: _isReviewerEmailEntered,
+                        reviewerFixedOtp: kReviewerFixedOtp,
+                        noEmailFallbackText:
+                            'No email? Use your phone number instead.',
+                        phoneRequiredHintText:
+                            'Email is empty, so a valid phone number is required.',
+                        fieldRadius: 12,
+                        fieldFillColor: Colors.grey.shade50,
                       ),
-                      const SizedBox(height: 24),
-
-                      // Phone signup form
-                      if (!_useEmailSignup)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 3,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'CODE',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.blueGrey,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  InkWell(
-                                    onTap: _openCountryPicker,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 16,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.grey.shade50,
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: Colors.grey.shade300,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Flexible(
-                                            child: Text(
-                                              '+${_selectedCountry.dialCode}',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 16,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          const Icon(
-                                            Icons.keyboard_arrow_down,
-                                            size: 20,
-                                            color: Colors.blueGrey,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              flex: 7,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'PHONE NUMBER',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.blueGrey,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  TextField(
-                                    controller: _phoneController,
-                                    keyboardType: TextInputType.phone,
-                                    decoration: InputDecoration(
-                                      hintText: '6XX XXX XXX',
-                                      hintStyle: TextStyle(
-                                        color: Colors.grey.shade400,
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: BorderSide(
-                                          color: Colors.grey.shade300,
-                                        ),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: BorderSide(
-                                          color: Colors.grey.shade300,
-                                        ),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: const BorderSide(
-                                          color: Color(0xFF2CB5EA),
-                                          width: 2,
-                                        ),
-                                      ),
-                                      filled: true,
-                                      fillColor: Colors.grey.shade50,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                            horizontal: 16,
-                                            vertical: 16,
-                                          ),
-                                    ),
-                                    onChanged: (val) {
-                                      setState(() {
-                                        _isValidNumber =
-                                            val
-                                                .replaceAll(
-                                                  RegExp(r'[^\d]'),
-                                                  '',
-                                                )
-                                                .length >=
-                                            8;
-                                      });
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-
-                      // Email signup form
-                      if (_useEmailSignup)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'EMAIL ADDRESS',
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.blueGrey,
-                                  ),
-                            ),
-                            const SizedBox(height: 8),
-                            TextField(
-                              controller: _emailController,
-                              keyboardType: TextInputType.emailAddress,
-                              decoration: InputDecoration(
-                                hintText: 'your.email@example.com',
-                                hintStyle: TextStyle(
-                                  color: Colors.grey.shade400,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(
-                                    color: Colors.grey.shade300,
-                                  ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(
-                                    color: Colors.grey.shade300,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFF2CB5EA),
-                                    width: 2,
-                                  ),
-                                ),
-                                filled: true,
-                                fillColor: Colors.grey.shade50,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 16,
-                                ),
-                              ),
-                              onChanged: (val) {
-                                setState(() {
-                                  _isValidEmail = _isValidEmailFormat(
-                                    val.trim(),
-                                  );
-                                });
-                              },
-                            ),
-                            if (_isReviewerEmailEntered) ...[
-                              const SizedBox(height: 12),
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.lightBlue.shade50,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: Colors.lightBlue.shade100,
-                                  ),
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Icon(
-                                      Icons.info_outline,
-                                      size: 18,
-                                      color: Color(0xFF2CB5EA),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        'Reviewer account detected. Use OTP $kReviewerFixedOtp on the next screen.',
-                                        style: TextStyle(
-                                          color: Colors.blueGrey.shade700,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
 
                       const SizedBox(height: 24),
 
@@ -539,10 +282,7 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
-                          onPressed:
-                              ((_useEmailSignup && _isValidEmail) ||
-                                      (!_useEmailSignup && _isValidNumber)) &&
-                                  !otpState.isLoading
+                          onPressed: _canSendCode && !otpState.isLoading
                               ? _sendCode
                               : null,
                           style: ElevatedButton.styleFrom(

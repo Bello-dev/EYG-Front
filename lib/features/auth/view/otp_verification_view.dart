@@ -72,9 +72,16 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
   Widget build(BuildContext context) {
     final otpState = ref.watch(otpProvider);
     final otpCode = otpState.otpCode;
-    final phoneDisplay = otpState.identifier.isNotEmpty
+    final isEmailChannel = otpState.channel == AuthChannel.email;
+    final identifierDisplay = otpState.identifier.isNotEmpty
         ? otpState.identifier
         : '+237 XXX XXX XXX';
+    final subtitlePrefixKey = isEmailChannel
+        ? 'otp_verification.subtitle_prefix_email'
+        : 'otp_verification.subtitle_prefix_phone';
+    final channelHintKey = isEmailChannel
+        ? 'otp_verification.channel_hint_email'
+        : 'otp_verification.channel_hint_phone';
 
     return Scaffold(
       appBar: AppBar(
@@ -135,7 +142,11 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                   children: [
                     const SizedBox(height: 16),
                     Text(
-                      tr('otp_verification.title'),
+                      tr(
+                        isEmailChannel
+                            ? 'otp_verification.title_email'
+                            : 'otp_verification.title_phone',
+                      ),
                       style: Theme.of(context).textTheme.headlineMedium
                           ?.copyWith(
                             fontWeight: FontWeight.bold,
@@ -143,16 +154,16 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                           ),
                     ),
                     const SizedBox(height: 12),
-                    // Show the real phone number
+                    // Show the current auth identifier (phone or email)
                     RichText(
                       text: TextSpan(
-                        text: tr('otp_verification.subtitle_prefix'),
+                        text: tr(subtitlePrefixKey),
                         style: Theme.of(
                           context,
                         ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
                         children: [
                           TextSpan(
-                            text: phoneDisplay,
+                            text: identifierDisplay,
                             style: Theme.of(context).textTheme.bodyLarge
                                 ?.copyWith(
                                   color: Colors.black,
@@ -268,16 +279,9 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                     // Alternative auth option
                     Center(
                       child: TextButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Email verification coming soon'),
-                              duration: Duration(seconds: 2),
-                            ),
-                          );
-                        },
+                        onPressed: () => context.pop(),
                         child: Text(
-                          'Not receiving code? Use email instead',
+                          tr(channelHintKey),
                           style: TextStyle(
                             color: Colors.grey.shade600,
                             fontSize: 12,
