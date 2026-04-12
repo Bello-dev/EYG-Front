@@ -1,11 +1,16 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../services/storage_service.dart';
 import '../model/onboarding_item.dart';
 
 /// Onboarding ViewModel
 ///
 /// Manages UI state and user interactions for the onboarding flow.
 class OnboardingViewModel extends ChangeNotifier {
+
+  OnboardingViewModel(this._storageService);
+  final StorageService _storageService;
+
   // ============================================
   // STATE
   // ============================================
@@ -100,6 +105,7 @@ class OnboardingViewModel extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
+    await _storageService.setOnboardingComplete();
     await Future.delayed(const Duration(milliseconds: 300));
 
     _isLoading = false;
@@ -111,6 +117,7 @@ class OnboardingViewModel extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
+    await _storageService.setOnboardingComplete();
     await Future.delayed(const Duration(milliseconds: 300));
 
     _isLoading = false;
@@ -121,8 +128,4 @@ class OnboardingViewModel extends ChangeNotifier {
   // CLEANUP
   // ============================================
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
 }

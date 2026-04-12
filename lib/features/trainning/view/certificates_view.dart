@@ -82,12 +82,41 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
             ),
             subtitle: Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                'Earned ${_formatDate(cert.earnedAt)}',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Issued ${_formatDate(cert.createdAt)}',
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    cert.pdfUrl != null && cert.pdfUrl!.isNotEmpty
+                        ? 'PDF available'
+                        : 'PDF generation pending',
+                    style: TextStyle(
+                      color: Colors.green.shade700,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ),
-            trailing: const Icon(Icons.download_rounded, color: Colors.grey),
+            trailing: IconButton(
+              icon: const Icon(Icons.download_rounded, color: Colors.grey),
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      cert.pdfUrl != null && cert.pdfUrl!.isNotEmpty
+                          ? 'Opening certificate PDF for ${cert.courseTitle}. '
+                          : 'Certificate PDF is not ready yet.',
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         );
       },
@@ -96,8 +125,18 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
 
   String _formatDate(DateTime dt) {
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${months[dt.month - 1]} ${dt.day}, ${dt.year}';
   }

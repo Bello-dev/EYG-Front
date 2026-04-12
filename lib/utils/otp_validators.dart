@@ -56,5 +56,5 @@ abstract class OtpValidators {
   static String? otp4(String? value) => otp(value, length: 4);
 
   /// Validate 6-digit OTP
-  static String? otp6(String? value) => otp(value, length: 6);
+  static String? otp6(String? value) => otp(value);
 }

@@ -2,14 +2,6 @@
 ///
 /// Represents a chat message.
 class MessageModel {
-  final String id;
-  final String conversationId;
-  final String senderId;
-  final String content;
-  final MessageType type;
-  final MessageStatus status;
-  final DateTime createdAt;
-  final DateTime? readAt;
 
   const MessageModel({
     required this.id,
@@ -34,6 +26,14 @@ class MessageModel {
       readAt: json['readAt'] != null ? DateTime.parse(json['readAt'] as String) : null,
     );
   }
+  final String id;
+  final String conversationId;
+  final String senderId;
+  final String content;
+  final MessageType type;
+  final MessageStatus status;
+  final DateTime createdAt;
+  final DateTime? readAt;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -51,12 +51,6 @@ class MessageModel {
 
 /// Conversation Model
 class ConversationModel {
-  final String id;
-  final List<String> participantIds;
-  final MessageModel? lastMessage;
-  final int unreadCount;
-  final DateTime createdAt;
-  final DateTime updatedAt;
 
   const ConversationModel({
     required this.id,
@@ -79,6 +73,12 @@ class ConversationModel {
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );
   }
+  final String id;
+  final List<String> participantIds;
+  final MessageModel? lastMessage;
+  final int unreadCount;
+  final DateTime createdAt;
+  final DateTime updatedAt;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -99,9 +99,7 @@ enum MessageType {
   final String value;
   const MessageType(this.value);
 
-  static MessageType fromString(String value) {
-    return MessageType.values.firstWhere((t) => t.value == value, orElse: () => MessageType.text);
-  }
+  static MessageType fromString(String value) => MessageType.values.firstWhere((t) => t.value == value, orElse: () => MessageType.text);
 }
 
 enum MessageStatus {
@@ -114,7 +112,5 @@ enum MessageStatus {
   final String value;
   const MessageStatus(this.value);
 
-  static MessageStatus fromString(String value) {
-    return MessageStatus.values.firstWhere((s) => s.value == value, orElse: () => MessageStatus.sent);
-  }
+  static MessageStatus fromString(String value) => MessageStatus.values.firstWhere((s) => s.value == value, orElse: () => MessageStatus.sent);
 }

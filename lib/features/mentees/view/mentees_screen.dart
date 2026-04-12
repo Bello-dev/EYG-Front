@@ -143,11 +143,6 @@ class _MenteesScreenState extends ConsumerState<MenteesScreen> {
 }
 
 class _MenteeCard extends StatelessWidget {
-  final String name;
-  final String school;
-  final String? grade;
-  final int? age;
-  final VoidCallback onTap;
 
   const _MenteeCard({
     required this.name,
@@ -156,6 +151,11 @@ class _MenteeCard extends StatelessWidget {
     this.age,
     required this.onTap,
   });
+  final String name;
+  final String school;
+  final String? grade;
+  final int? age;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {

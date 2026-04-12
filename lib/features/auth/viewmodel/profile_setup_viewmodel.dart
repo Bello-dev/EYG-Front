@@ -152,8 +152,7 @@ class ProfileSetupViewModel extends ChangeNotifier {
   }
 
   /// Get the completed user model
-  UserModel toUserModel(String id, String phone) {
-    return UserModel(
+  UserModel toUserModel(String id, String phone) => UserModel(
       id: id,
       phone: phone,
       email: _email.isNotEmpty ? _email : null,
@@ -164,7 +163,6 @@ class ProfileSetupViewModel extends ChangeNotifier {
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
-  }
 
   // ============================================
   // RESET
@@ -185,10 +183,6 @@ class ProfileSetupViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
 }
 
 /// Profile setup steps

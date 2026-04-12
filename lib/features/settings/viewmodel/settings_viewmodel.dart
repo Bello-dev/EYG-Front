@@ -12,7 +12,7 @@ class SettingsViewModel extends ChangeNotifier {
   // ============================================
 
   SettingsState _state = SettingsState.initial;
-  SettingsModel _settings = SettingsModel(
+  SettingsModel _settings = const SettingsModel(
     userName: 'Akono Marie',
     userLocation: 'Douala, Cameroon',
     userPhone: '+237 677 123 456',

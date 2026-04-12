@@ -3,23 +3,6 @@
 /// Represents a mentor → parent_mentor supervision relationship.
 /// Created by SECTOR_CHIEF+ via POST /mentors/links/create/
 class SupervisionLinkModel {
-  /// UUID
-  final String id;
-
-  /// The supervised mentor's UUID
-  final String mentorId;
-
-  /// The supervising mentor's UUID (parent/sector chief)
-  final String parentMentorId;
-
-  /// Display name of the supervised mentor
-  final String? mentorName;
-
-  /// Display name of the supervising mentor
-  final String? parentMentorName;
-
-  /// When the link was created
-  final DateTime createdAt;
 
   const SupervisionLinkModel({
     required this.id,
@@ -46,6 +29,23 @@ class SupervisionLinkModel {
           : DateTime.now(),
     );
   }
+  /// UUID
+  final String id;
+
+  /// The supervised mentor's UUID
+  final String mentorId;
+
+  /// The supervising mentor's UUID (parent/sector chief)
+  final String parentMentorId;
+
+  /// Display name of the supervised mentor
+  final String? mentorName;
+
+  /// Display name of the supervising mentor
+  final String? parentMentorName;
+
+  /// When the link was created
+  final DateTime createdAt;
 
   Map<String, dynamic> toJson() => {
         'id': id,

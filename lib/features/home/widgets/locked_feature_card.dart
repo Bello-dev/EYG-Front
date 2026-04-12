@@ -6,13 +6,12 @@ import 'package:mentor_her/features/home/models/locked_feature.dart';
 ///
 /// Displays a locked feature with description and unlock condition
 class LockedFeatureCard extends StatelessWidget {
-  final LockedFeature feature;
 
   const LockedFeatureCard({super.key, required this.feature});
+  final LockedFeature feature;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget build(BuildContext context) => Container(
       margin: const EdgeInsets.symmetric(horizontal: 24.0),
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
@@ -96,5 +95,4 @@ class LockedFeatureCard extends StatelessWidget {
         ],
       ),
     );
-  }
 }

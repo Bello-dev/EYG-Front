@@ -37,10 +37,8 @@ class MentorshipViewModel extends ChangeNotifier {
     if (_searchQuery.isEmpty) return _mentees;
 
     final query = _searchQuery.toLowerCase();
-    return _mentees.where((mentee) {
-      return mentee.fullName.toLowerCase().contains(query) ||
-          (mentee.schoolName?.toLowerCase().contains(query) ?? false);
-    }).toList();
+    return _mentees.where((mentee) => mentee.fullName.toLowerCase().contains(query) ||
+          (mentee.schoolName?.toLowerCase().contains(query) ?? false)).toList();
   }
 
   // ============================================
@@ -117,8 +115,4 @@ class MentorshipViewModel extends ChangeNotifier {
   // CLEANUP
   // ============================================
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
 }

@@ -5,10 +5,6 @@ import 'package:flutter/material.dart';
 /// Represents an informational card with a title, content, and icon.
 /// Backend-ready with JSON serialization.
 class InfoItem {
-  final String id;
-  final String title;
-  final String content;
-  final String iconName;
 
   const InfoItem({
     required this.id,
@@ -26,16 +22,18 @@ class InfoItem {
       iconName: json['icon_name'] as String,
     );
   }
+  final String id;
+  final String title;
+  final String content;
+  final String iconName;
 
   /// Convert to JSON (for API requests)
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'id': id,
       'title': title,
       'content': content,
       'icon_name': iconName,
     };
-  }
 
   /// Get icon from icon name
   IconData get icon {

@@ -1,0 +1,3247 @@
+openapi: 3.0.3
+info:
+  title: MentorHer API
+  version: 1.0.0
+  description: |-
+    API backend de la plateforme MentorHer — Educate Young Girls.
+
+    Gestion du mentorat, suivi des mentees, LMS, économie de Germs, reporting terrain, notifications et chat.
+  contact:
+    name: Educate Young Girls
+    url: https://educateyounggirls.org
+    email: contact@educateyounggirls.org
+  license:
+    name: Proprietary
+paths:
+  /api/audit/logs/:
+    get:
+      operationId: auditLogsList
+      description: Retourne les entrées d'audit triées par date décroissante. Filtrable
+        par action. Réservé aux Admin HQ.
+      summary: Lister les logs d'audit
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+        description: Filtrer par type d'action
+      tags:
+      - Audit
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditLog'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée
+  /api/audit/logs/{logId}/:
+    get:
+      operationId: auditLogsRetrieve
+      description: Récupère une entrée d'audit spécifique par son identifiant. Réservé
+        aux Admin HQ.
+      summary: Détail d'une entrée d'audit
+      parameters:
+      - in: path
+        name: logId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Audit
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLog'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée
+        '404':
+          description: Log introuvable
+  /api/auth/complete-profile/:
+    post:
+      operationId: authCompleteProfileCreate
+      description: Complète le profil après la première connexion. Le display_name
+        est obligatoire. Marque le profil comme complet (profile_complete=true).
+      summary: Compléter le profil (onboarding)
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteProfileRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CompleteProfileRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CompleteProfileRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '400':
+          description: Validation error
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/auth/me/:
+    get:
+      operationId: authMeRetrieve
+      description: Retourne le profil complet de l'utilisateur authentifié.
+      summary: Récupérer le profil de l'utilisateur connecté
+      tags:
+      - Auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/auth/profile/:
+    patch:
+      operationId: authProfilePartialUpdate
+      description: Mise à jour partielle du profil (display_name, bio, photo_url,
+        etc.).
+      summary: Mettre à jour le profil
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserProfileUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUserProfileUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUserProfileUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '400':
+          description: Validation error
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/auth/send-otp/:
+    post:
+      operationId: authSendOtpCreate
+      description: 'Envoie un code OTP à 6 chiffres par SMS ou Email. Le code expire
+        en 5 minutes. Rate limit: 3 requêtes/minute par IP.'
+      summary: Envoyer un code OTP
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendOTPRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SendOTPRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SendOTPRequest'
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendOTPResponse'
+          description: ''
+        '400':
+          description: Validation error
+        '429':
+          description: Rate limit exceeded
+  /api/auth/token/refresh/:
+    post:
+      operationId: authTokenRefreshCreate
+      description: Échange un refresh token contre un nouveau access token.
+      summary: Rafraîchir le token JWT
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefreshResponse'
+          description: ''
+        '401':
+          description: Token invalide ou expiré
+  /api/auth/verify-otp/:
+    post:
+      operationId: authVerifyOtpCreate
+      description: Vérifie un code OTP et retourne les JWT (access + refresh) ainsi
+        que le profil utilisateur. Si c'est une première connexion, is_new_user=true.
+        Si un compte mentee a été fusionné, claim_status='claimed'.
+      summary: Vérifier un code OTP
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyOTPRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VerifyOTPRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VerifyOTPRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          description: ''
+        '400':
+          description: Code invalide/expiré ou trop de tentatives
+        '429':
+          description: Rate limit exceeded
+  /api/dashboard/mentors/:
+    get:
+      operationId: dashboardMentorsList
+      description: Liste tous les profils mentors avec statistiques (mentees, rapports).
+        Filtrable par certification active.
+      summary: Liste des mentors
+      parameters:
+      - in: query
+        name: certified
+        schema:
+          type: string
+        description: Filtrer par certification (true/false)
+      tags:
+      - Core
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MentorDashboard'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Accès réservé aux Chefs de Secteur et supérieurs
+  /api/dashboard/reports/:
+    get:
+      operationId: dashboardReportsList
+      description: Liste tous les rapports terrain avec filtrage par statut et mentor.
+        Réservé aux Chefs de Secteur et supérieurs.
+      summary: Liste des rapports (admin)
+      parameters:
+      - in: query
+        name: mentor_id
+        schema:
+          type: string
+        description: Filtrer par ID du profil mentor (UUID)
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: 'Filtrer par statut : APPROVED | FLAGGED_AUTO | PROCESSING |
+          REJECTED'
+      tags:
+      - Core
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportDashboard'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Accès réservé aux Chefs de Secteur et supérieurs
+  /api/dashboard/risks/:
+    get:
+      operationId: dashboardRisksList
+      description: 'Résumé des risk flags avec filtrage. Par défaut : risques en attente
+        uniquement.'
+      summary: Vue d'ensemble des risques
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: 'Filtrer par statut : pending | resolved | all (défaut : pending)'
+      - in: query
+        name: type
+        schema:
+          type: string
+        description: 'Filtrer par type : ABSENTEEISM | GPS_MISMATCH | DROPOUT'
+      tags:
+      - Core
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RiskDashboard'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Accès réservé aux Chefs de Secteur et supérieurs
+  /api/dashboard/stats/:
+    get:
+      operationId: dashboardStatsRetrieve
+      description: 'Statistiques globales pour le dashboard admin : nombre d''utilisateurs,
+        mentors, mentees, rapports, risques en attente.'
+      summary: Statistiques du dashboard
+      tags:
+      - Core
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardStats'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Accès réservé aux Administrateurs
+  /api/health/:
+    get:
+      operationId: healthRetrieve
+      description: 'Vérifie que le serveur et la base de données sont accessibles.
+        Retourne `status: ok` si tout fonctionne, `degraded` sinon.'
+      summary: Health check
+      tags:
+      - Core
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheckResponse'
+          description: ''
+        '503':
+          description: Base de données inaccessible
+  /api/mentors/links/:
+    get:
+      operationId: mentorsLinksList
+      description: Retourne les liens de mentorat (arbre marraine) où l'utilisateur
+        est mentor ou parent.
+      summary: Lister mes liens de supervision
+      tags:
+      - Mentorship
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MentorshipLink'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/mentors/links/{linkId}/delete/:
+    delete:
+      operationId: mentorsLinksDeleteDestroy
+      description: Supprime un lien de mentorat existant.
+      summary: Supprimer un lien de supervision
+      parameters:
+      - in: path
+        name: linkId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Mentorship
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          description: Non authentifié
+        '404':
+          description: Lien introuvable
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/mentors/links/create/:
+    post:
+      operationId: mentorsLinksCreateCreate
+      description: Crée un lien de mentorat avec validation de référence circulaire.
+      summary: Créer un lien de supervision
+      tags:
+      - Mentorship
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MentorshipLinkRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MentorshipLinkRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MentorshipLinkRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MentorshipLink'
+          description: ''
+        '400':
+          description: Référence circulaire détectée
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/mentors/mentees/:
+    get:
+      operationId: mentorsMenteesList
+      description: Retourne la liste des mentees rattachées au profil mentor de l'utilisateur.
+      summary: Lister mes mentees
+      tags:
+      - Mentorship
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Mentee'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/mentors/mentees/{menteeId}/:
+    get:
+      operationId: mentorsMenteesRetrieve
+      description: Récupère les informations détaillées d'une mentee par son identifiant.
+      summary: Détail d'une mentee
+      parameters:
+      - in: path
+        name: menteeId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Mentorship
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mentee'
+          description: ''
+        '401':
+          description: Non authentifié
+        '404':
+          description: Mentee introuvable
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/mentors/mentees/{menteeId}/update/:
+    patch:
+      operationId: mentorsMenteesUpdatePartialUpdate
+      description: Mise à jour partielle des informations d'une mentee.
+      summary: Mettre à jour une mentee
+      parameters:
+      - in: path
+        name: menteeId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Mentorship
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMenteeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMenteeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMenteeRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mentee'
+          description: ''
+        '401':
+          description: Non authentifié
+        '404':
+          description: Mentee introuvable
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/mentors/mentees/add/:
+    post:
+      operationId: mentorsMenteesAddCreate
+      description: Crée une mentee avec vérification de doublons (soft deduplication).
+        Si un doublon potentiel est trouvé, retourne 409. Utilisez force_create=true
+        pour confirmer.
+      summary: Ajouter une mentee
+      tags:
+      - Mentorship
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenteeCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MenteeCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MenteeCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mentee'
+          description: ''
+        '409':
+          description: Doublon potentiel détecté
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/mentors/profile/:
+    get:
+      operationId: mentorsProfileRetrieve
+      description: Retourne le profil mentor de l'utilisateur authentifié. Crée le
+        profil automatiquement s'il n'existe pas.
+      summary: Mon profil mentor
+      tags:
+      - Mentorship
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MentorProfile'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/mentors/profile/update/:
+    patch:
+      operationId: mentorsProfileUpdatePartialUpdate
+      description: 'Mise à jour partielle du profil mentor : village, GPS, bio.'
+      summary: Mettre à jour mon profil mentor
+      tags:
+      - Mentorship
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMentorProfileUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMentorProfileUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMentorProfileUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MentorProfile'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/notifications/:
+    get:
+      operationId: notificationsList
+      description: Liste les 50 dernières notifications de l'utilisateur. Filtre optionnel
+        par non-lues.
+      summary: Mes notifications
+      parameters:
+      - in: query
+        name: unread
+        schema:
+          type: string
+        description: Si 'true', ne retourne que les notifications non lues.
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/notifications/{notificationId}/read/:
+    post:
+      operationId: notificationsReadCreate
+      description: Marque une notification spécifique comme lue.
+      summary: Marquer comme lue
+      parameters:
+      - in: path
+        name: notificationId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkReadResponse'
+          description: ''
+        '401':
+          description: Non authentifié
+        '404':
+          description: Notification introuvable
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/notifications/read-all/:
+    post:
+      operationId: notificationsReadAllCreate
+      description: Marque toutes les notifications de l'utilisateur comme lues.
+      summary: Tout marquer comme lu
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkAllReadResponse'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/notifications/unread-count/:
+    get:
+      operationId: notificationsUnreadCountRetrieve
+      description: Retourne le nombre de notifications non lues.
+      summary: Nombre de non-lues
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCountResponse'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/quote/today/:
+    get:
+      operationId: quoteTodayRetrieve
+      description: Retourne la citation motivationnelle du jour. Si aucune citation
+        n'est prévue pour aujourd'hui, la plus récente est retournée.
+      summary: Citation du jour
+      tags:
+      - Core
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyQuote'
+          description: ''
+        '401':
+          description: Non authentifié
+        '404':
+          description: Aucune citation disponible
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/reports/mine/:
+    get:
+      operationId: reportsMineList
+      description: Liste les rapports soumis par le mentor authentifié, du plus récent
+        au plus ancien.
+      summary: Mes rapports
+      tags:
+      - Reporting
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Report'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/reports/risks/{riskId}/resolve/:
+    post:
+      operationId: reportsRisksResolveCreate
+      description: Resolve a risk flag with notes.
+      summary: Résoudre un risque
+      parameters:
+      - in: path
+        name: riskId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Reporting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveRiskRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResolveRiskRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResolveRiskRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskFlag'
+          description: ''
+        '404':
+          description: Risque introuvable
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/reports/risks/pending/:
+    get:
+      operationId: reportsRisksPendingList
+      description: Liste les drapeaux de risque non résolus. Réservé aux Chefs de
+        Secteur et Admin HQ.
+      summary: Risques en attente
+      tags:
+      - Reporting
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RiskFlag'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée
+  /api/reports/submit/:
+    post:
+      operationId: reportsSubmitCreate
+      description: Requiert certification active. Déclenche le moteur de risque.
+      summary: Soumettre un rapport hebdomadaire
+      tags:
+      - Reporting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReportCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReportCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+          description: ''
+        '403':
+          description: Certification requise
+        '401':
+          description: Non authentifié
+  /api/reports/submit-proxy/:
+    post:
+      operationId: reportsSubmitProxyCreate
+      description: Un Chef de Secteur soumet un rapport pour un autre Mentor.
+      summary: Soumission proxy (Staff)
+      tags:
+      - Reporting
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProxyReportCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProxyReportCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProxyReportCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+          description: ''
+        '403':
+          description: Rôle Staff requis
+        '404':
+          description: Mentor introuvable
+        '401':
+          description: Non authentifié
+  /api/shop/events/:
+    get:
+      operationId: shopEventsList
+      description: Liste les événements futurs, triés par date.
+      summary: Événements à venir
+      tags:
+      - Economy
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/shop/events/{eventId}/register/:
+    post:
+      operationId: shopEventsRegisterCreate
+      description: Inscrit l'utilisateur courant à l'événement spécifié.
+      summary: S'inscrire à un événement
+      parameters:
+      - in: path
+        name: eventId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Economy
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventRegisterResponse'
+          description: ''
+        '401':
+          description: Non authentifié
+        '404':
+          description: Événement non trouvé
+        '409':
+          description: Déjà inscrit(e)
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/shop/events/{eventId}/unregister/:
+    delete:
+      operationId: shopEventsUnregisterDestroy
+      description: Annule l'inscription de l'utilisateur courant à l'événement.
+      summary: Annuler une inscription
+      parameters:
+      - in: path
+        name: eventId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Economy
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventUnregisterResponse'
+          description: ''
+        '401':
+          description: Non authentifié
+        '404':
+          description: Inscription non trouvée
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/shop/items/:
+    get:
+      operationId: shopItemsList
+      description: Liste tous les articles actifs de la boutique.
+      summary: Articles de la boutique
+      tags:
+      - Economy
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShopItem'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/shop/purchase/:
+    post:
+      operationId: shopPurchaseCreate
+      description: Acheter un article de la boutique avec des Germs. Débite le portefeuille.
+      summary: Acheter un article
+      tags:
+      - Economy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShopPurchaseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShopPurchaseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShopPurchaseRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseResponse'
+          description: ''
+        '400':
+          description: Solde insuffisant ou item_id manquant
+        '404':
+          description: Article non trouvé
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/shop/wallet/:
+    get:
+      operationId: shopWalletRetrieve
+      description: Retourne le solde de Germs et les 20 dernières transactions.
+      summary: Mon portefeuille
+      tags:
+      - Economy
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletResponse'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/training/certificates/:
+    get:
+      operationId: trainingCertificatesList
+      description: Liste les certificats obtenus par l'utilisateur authentifié.
+      summary: Mes certificats
+      tags:
+      - LMS
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Certificate'
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/training/courses/:
+    get:
+      operationId: trainingCoursesList
+      description: Retourne tous les cours publiés disponibles sur la plateforme.
+      summary: Lister les cours publiés
+      tags:
+      - LMS
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourseList'
+              examples:
+                Success:
+                  value:
+                  - - id: 550e8400-e29b-41d4-a716-446655440000
+                      title: Leadership 101
+                      description: Learn effective leadership
+                      is_published: true
+                      section_count: 3
+                      module_count: 12
+                      is_certification_course: true
+                      min_global_progress: 65
+                      min_pass_score: 80
+                      reward_germs: 100
+                      created_at: '2026-04-10T12:34:56Z'
+                  summary: success
+          description: ''
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/training/courses/{courseId}/:
+    get:
+      operationId: trainingCoursesRetrieve
+      description: Récupère un cours avec ses modules et questions de quiz.
+      summary: Détail d'un cours (modules + quiz)
+      parameters:
+      - in: path
+        name: courseId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - LMS
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseDetail'
+          description: ''
+        '401':
+          description: Non authentifié
+        '404':
+          description: Cours introuvable
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/training/courses/{courseId}/can-unlock-final/:
+    get:
+      operationId: trainingCoursesCanUnlockFinalRetrieve
+      description: |-
+        Vérifie les 2 conditions pour débloquer le quiz final:
+        1. Progression globale >= min_global_progress (defaut 65%)
+        2. TOUS les quizzes de section réussis (score >= min_pass_score)
+
+        Retourne un objet avec can_unlock (bool) et unlock_reason (string si bloqué).
+      summary: Vérifier si quiz final peut être débloqué
+      parameters:
+      - in: path
+        name: courseId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - LMS - Progression
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  can_unlock:
+                    type: boolean
+                  unlock_reason:
+                    type: string
+                    nullable: true
+                  details:
+                    type: object
+                    properties:
+                      global_progress_percent:
+                        type: number
+                      min_required:
+                        type: number
+                      all_section_quizzes_passed:
+                        type: boolean
+          description: ''
+        '401':
+          description: Non authentifié
+        '404':
+          description: Cours introuvable
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/training/courses/{courseId}/final-quiz/:
+    post:
+      operationId: trainingCoursesFinalQuizCreate
+      description: |-
+        Soumettre les réponses au quiz final (certification). Le quiz final ne peut être accédé que si les conditions sont satisfaites:
+        1. Progression >= 65%
+        2. TOUS les quizzes de section réussis
+
+        Si le score >= min_pass_score:
+        - Certificat généré (async)
+        - Germs crédités
+        - Certification mentor activée (si is_certification_course=True)
+      summary: Soumettre le quiz final/certification
+      parameters:
+      - in: path
+        name: courseId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - LMS - Quiz
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizSubmitRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuizSubmitRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuizSubmitRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizAttempt'
+          description: ''
+        '400':
+          description: Erreur de validation ou quiz non débloqué
+        '401':
+          description: Non authentifié
+        '404':
+          description: Cours introuvable
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/training/courses/{courseId}/modules/{moduleId}/upload/:
+    post:
+      operationId: trainingCoursesModulesUploadCreate
+      description: |-
+        Uploader un fichier (MP4, MP3, PDF) pour un module. Le fichier est validé, hashé et stocké localement.
+
+        **Limites de taille par type:**
+        - VIDEO_MP4: 500 MB max
+        - AUDIO_MP3: 100 MB max
+        - PDF_DOC: 50 MB max
+        - TEXT_ARTICLE: Pas de fichier (contenu stocké en base de données)
+
+        Seuls les administrateurs peuvent uploader des fichiers.
+      summary: Uploader un fichier de module
+      parameters:
+      - in: path
+        name: courseId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: moduleId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - LMS
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleUploadRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ModuleUploadRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ModuleUploadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Module'
+          description: ''
+        '400':
+          description: Erreur de validation du fichier (type, taille, etc)
+        '403':
+          description: Non autorisé (administrateur requis)
+        '404':
+          description: Module ou cours introuvable
+        '401':
+          description: Non authentifié
+  /api/training/courses/{courseId}/modules/{moduleId}/verify/:
+    get:
+      operationId: trainingCoursesModulesVerifyRetrieve
+      description: Vérifie l'intégrité du fichier stocké en recalculant le hash MD5.
+        Utile pour détecter les fichiers corrompus.
+      summary: Vérifier l'intégrité d'un fichier de module
+      parameters:
+      - in: path
+        name: courseId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: moduleId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - LMS
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid:
+                    type: boolean
+          description: ''
+        '403':
+          description: Non autorisé
+        '404':
+          description: Module introuvable
+        '401':
+          description: Non authentifié
+  /api/training/courses/{courseId}/progress/:
+    get:
+      operationId: trainingCoursesProgressRetrieve
+      description: 'Récupère la progression complète d''un utilisateur dans un cours:
+        progression globale, par section, statut quizzes, déverrouillage quiz final.'
+      summary: Progression utilisateur dans un cours
+      parameters:
+      - in: path
+        name: courseId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - LMS - Progression
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgressTracking'
+              examples:
+                Success:
+                  value:
+                    id: 550e8400-e29b-41d4-a716-446655440000
+                    user_id: user-123
+                    course_id: course-456
+                    total_modules: 12
+                    completed_modules: 8
+                    progress_percent: 66.7
+                    section_progress:
+                      section-1: 100
+                      section-2: 50
+                      section-3: 0
+                    section_quizzes_passed:
+                      section-1: true
+                      section-2: false
+                      section-3: false
+                    final_quiz_unlocked: false
+                    final_quiz_passed: false
+                    last_updated: '2026-04-10T12:34:56Z'
+                  summary: success
+          description: ''
+        '401':
+          description: Non authentifié
+        '404':
+          description: Cours introuvable
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/training/courses/{courseId}/section-quiz/:
+    post:
+      operationId: trainingCoursesSectionQuizCreate
+      description: Soumettez vos réponses au quiz d'un cours. Si le score >= seuil
+        de réussite et que le cours est 'certification', la certification mentor est
+        activée.
+      summary: Soumettre un quiz
+      parameters:
+      - in: path
+        name: courseId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - LMS
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizSubmitRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuizSubmitRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuizSubmitRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizAttempt'
+          description: ''
+        '400':
+          description: Erreur de validation
+        '404':
+          description: Cours introuvable
+        '401':
+          description: Non authentifié
+        '403':
+          description: Permission refusée ou utilisateur banni
+  /api/version/check/:
+    post:
+      operationId: versionCheckCreate
+      description: Le client envoie sa version actuelle. L'API répond si une mise
+        à jour obligatoire est requise et fournit les informations de la dernière
+        version.
+      summary: Vérifier la version de l'application
+      tags:
+      - Core
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionCheckRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VersionCheckRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VersionCheckRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionCheckResponse'
+          description: ''
+        '400':
+          description: current_version manquant
+components:
+  schemas:
+    ActionEnum:
+      enum:
+      - PROXY_SUBMIT
+      - CLAIM_ACCOUNT
+      - RISK_RESOLVED
+      - CERTIFICATION
+      - MENTEE_CREATED
+      - REPORT_APPROVED
+      - REPORT_REJECTED
+      - USER_BANNED
+      type: string
+      description: |-
+        * `PROXY_SUBMIT` - Soumission proxy
+        * `CLAIM_ACCOUNT` - Réclamation de compte
+        * `RISK_RESOLVED` - Risque résolu
+        * `CERTIFICATION` - Certification obtenue
+        * `MENTEE_CREATED` - Mentee créée
+        * `REPORT_APPROVED` - Rapport approuvé
+        * `REPORT_REJECTED` - Rapport rejeté
+        * `USER_BANNED` - Utilisateur banni
+    AppVersion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        version_code:
+          type: string
+          maxLength: 20
+        is_mandatory:
+          type: boolean
+        release_date:
+          type: string
+          format: date
+      required:
+      - id
+      - release_date
+      - version_code
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        actor:
+          allOf:
+          - $ref: '#/components/schemas/User'
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/ActionEnum'
+          readOnly: true
+        target_entity_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        details:
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - actor
+      - created_at
+      - details
+      - id
+      - target_entity_id
+    AuthResponse:
+      type: object
+      description: Serializer de réponse pour verify-otp (documentation OpenAPI).
+      properties:
+        access:
+          type: string
+          description: JWT access token
+        refresh:
+          type: string
+          description: JWT refresh token
+        user:
+          allOf:
+          - $ref: '#/components/schemas/User'
+          description: Profil utilisateur
+        is_new_user:
+          type: boolean
+          description: True si c'est une première connexion
+        claim_status:
+          type: string
+          nullable: true
+          description: '''claimed'' si un compte mentee a été fusionné'
+      required:
+      - access
+      - claim_status
+      - is_new_user
+      - refresh
+      - user
+    BlankEnum:
+      enum:
+      - ''
+    Certificate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        course:
+          type: string
+          format: uuid
+          readOnly: true
+        course_title:
+          type: string
+          readOnly: true
+        pdf_url:
+          type: string
+          format: uri
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - course
+      - course_title
+      - created_at
+      - id
+      - pdf_url
+    ChannelEnum:
+      enum:
+      - sms
+      - email
+      type: string
+      description: |-
+        * `sms` - sms
+        * `email` - email
+    CompleteProfileRequest:
+      type: object
+      description: |-
+        Serializer pour compléter le profil obligatoire (POST /api/auth/complete-profile/).
+        Après inscription, le user doit renseigner au minimum display_name.
+      properties:
+        display_name:
+          type: string
+          minLength: 2
+          description: Nom d'affichage (obligatoire pour compléter le profil)
+          maxLength: 100
+        first_name:
+          type: string
+          maxLength: 50
+        last_name:
+          type: string
+          maxLength: 50
+        bio:
+          type: string
+          maxLength: 500
+        photo_url:
+          type: string
+          format: uri
+      required:
+      - display_name
+    CourseDetail:
+      type: object
+      description: Course with all sections, modules, and quizzes.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+        min_global_progress:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          description: Minimum global progress (%) to unlock final quiz.
+        min_pass_score:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          description: Minimum score (%) to pass quizzes.
+        reward_germs:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          description: Germs credited on first successful completion.
+        is_certification_course:
+          type: boolean
+          description: If True, passing this course activates mentor certification.
+        is_published:
+          type: boolean
+        section_count:
+          type: integer
+          readOnly: true
+        module_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/SectionDetail'
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - module_count
+      - section_count
+      - sections
+      - title
+    CourseList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+        min_global_progress:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          description: Minimum global progress (%) to unlock final quiz.
+        min_pass_score:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          description: Minimum score (%) to pass quizzes.
+        reward_germs:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          description: Germs credited on first successful completion.
+        is_certification_course:
+          type: boolean
+          description: If True, passing this course activates mentor certification.
+        is_published:
+          type: boolean
+        section_count:
+          type: integer
+          readOnly: true
+        module_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - module_count
+      - section_count
+      - title
+    DailyQuote:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        text_content:
+          type: string
+        author:
+          type: string
+          maxLength: 100
+        display_date:
+          type: string
+          format: date
+      required:
+      - display_date
+      - id
+      - text_content
+    DashboardStats:
+      type: object
+      description: Statistiques globales du dashboard admin.
+      properties:
+        total_users:
+          type: integer
+        total_mentors:
+          type: integer
+        certified_mentors:
+          type: integer
+        total_mentees:
+          type: integer
+        total_reports:
+          type: integer
+        reports_this_month:
+          type: integer
+        approved_reports:
+          type: integer
+        flagged_reports:
+          type: integer
+        approval_rate:
+          type: number
+          format: double
+        pending_risks:
+          type: integer
+      required:
+      - approval_rate
+      - approved_reports
+      - certified_mentors
+      - flagged_reports
+      - pending_risks
+      - reports_this_month
+      - total_mentees
+      - total_mentors
+      - total_reports
+      - total_users
+    DatabaseEnum:
+      enum:
+      - connected
+      - unreachable
+      type: string
+      description: |-
+        * `connected` - connected
+        * `unreachable` - unreachable
+    Event:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+        event_date:
+          type: string
+          format: date-time
+        location:
+          type: string
+          maxLength: 100
+        type:
+          $ref: '#/components/schemas/EventTypeEnum'
+        registration_count:
+          type: integer
+          readOnly: true
+        is_registered:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - event_date
+      - id
+      - is_registered
+      - registration_count
+      - title
+      - type
+    EventRegisterResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    EventTypeEnum:
+      enum:
+      - TRAINING
+      - SOCIAL
+      - CAREER
+      type: string
+      description: |-
+        * `TRAINING` - Formation
+        * `SOCIAL` - Social
+        * `CAREER` - Carrière
+    EventUnregisterResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    HealthCheckResponse:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/HealthCheckResponseStatusEnum'
+        database:
+          $ref: '#/components/schemas/DatabaseEnum'
+      required:
+      - database
+      - status
+    HealthCheckResponseStatusEnum:
+      enum:
+      - ok
+      - degraded
+      type: string
+      description: |-
+        * `ok` - ok
+        * `degraded` - degraded
+    MarkAllReadResponse:
+      type: object
+      properties:
+        marked_read:
+          type: integer
+      required:
+      - marked_read
+    MarkReadResponse:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+      - status
+    Mentee:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        primary_mentor:
+          type: string
+          format: uuid
+          nullable: true
+        personal_phone:
+          type: string
+          nullable: true
+          description: Nullable. Key for Claim Account flow.
+          maxLength: 20
+        first_name:
+          type: string
+          maxLength: 50
+        last_name:
+          type: string
+          maxLength: 50
+        full_name:
+          type: string
+          readOnly: true
+          description: Nom complet
+        estimated_age:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        school_name:
+          type: string
+          maxLength: 100
+        school_status:
+          $ref: '#/components/schemas/SchoolStatusEnum'
+        timetable_credits_used:
+          type: integer
+          readOnly: true
+        qr_code_hash:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - first_name
+      - full_name
+      - id
+      - last_name
+      - qr_code_hash
+      - timetable_credits_used
+      - updated_at
+    MenteeCreateRequest:
+      type: object
+      description: Handles soft-deduplication warning on create.
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        estimated_age:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        school_name:
+          type: string
+          maxLength: 100
+        school_status:
+          $ref: '#/components/schemas/SchoolStatusEnum'
+        personal_phone:
+          type: string
+          nullable: true
+          description: Nullable. Key for Claim Account flow.
+          maxLength: 20
+        force_create:
+          type: boolean
+          writeOnly: true
+          default: false
+      required:
+      - first_name
+      - last_name
+    MentorDashboard:
+      type: object
+      description: Profil mentor dans le dashboard admin.
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        phone_number:
+          type: string
+        is_certified_active:
+          type: boolean
+        certification_level:
+          type: integer
+        village_name:
+          type: string
+        mentee_count:
+          type: integer
+        report_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - certification_level
+      - created_at
+      - display_name
+      - id
+      - is_certified_active
+      - mentee_count
+      - phone_number
+      - report_count
+      - user_id
+      - village_name
+    MentorProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/User'
+          readOnly: true
+        is_certified_active:
+          type: boolean
+          readOnly: true
+          description: Unlocked when quiz score >= 80 %. Gatekeeper for reporting.
+        certification_level:
+          type: integer
+          readOnly: true
+        village_name:
+          type: string
+          maxLength: 100
+        home_gps_lat:
+          type: number
+          format: double
+          nullable: true
+        home_gps_long:
+          type: number
+          format: double
+          nullable: true
+        bio:
+          type: string
+        mentee_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - certification_level
+      - created_at
+      - id
+      - is_certified_active
+      - mentee_count
+      - updated_at
+      - user
+    MentorshipLink:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        mentor:
+          type: string
+          format: uuid
+        parent_mentor:
+          type: string
+          format: uuid
+          description: The 'Godmother' — supervisor mentor.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - mentor
+      - parent_mentor
+    MentorshipLinkRequest:
+      type: object
+      properties:
+        mentor:
+          type: string
+          format: uuid
+        parent_mentor:
+          type: string
+          format: uuid
+          description: The 'Godmother' — supervisor mentor.
+      required:
+      - mentor
+      - parent_mentor
+    Module:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 100
+        type:
+          $ref: '#/components/schemas/ModuleTypeEnum'
+        content_file:
+          type: string
+          format: uri
+          description: MP4/PDF/MP3 file stored locally on server.
+        content_file_url:
+          type: string
+          readOnly: true
+        text_content:
+          type: string
+          description: Inline text content for TEXT_ARTICLE modules.
+        file_size:
+          type: integer
+          readOnly: true
+          description: File size in bytes.
+        file_hash:
+          type: string
+          readOnly: true
+          description: MD5 hash for offline cache integrity check.
+        order_index:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        duration_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+      required:
+      - content_file_url
+      - file_hash
+      - file_size
+      - id
+      - title
+      - type
+    ModuleTypeEnum:
+      enum:
+      - VIDEO_MP4
+      - AUDIO_MP3
+      - TEXT_ARTICLE
+      - PDF_DOC
+      type: string
+      description: |-
+        * `VIDEO_MP4` - Vidéo MP4
+        * `AUDIO_MP3` - Audio MP3
+        * `TEXT_ARTICLE` - Article texte
+        * `PDF_DOC` - Document PDF
+    ModuleUploadRequest:
+      type: object
+      description: Serializer for file upload to module.
+      properties:
+        file:
+          type: string
+          format: binary
+          description: MP4, MP3, or PDF file to upload
+      required:
+      - file
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/NotificationTypeEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        reference_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          description: ID of the related entity (report, risk flag, etc.)
+        is_read:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - body
+      - created_at
+      - id
+      - is_read
+      - reference_id
+      - title
+      - type
+    NotificationTypeEnum:
+      enum:
+      - RISK_ALERT
+      - CERTIFICATION
+      - REPORT_APPROVED
+      - REPORT_FLAGGED
+      - CLAIM_ACCOUNT
+      - MENTEE_ADDED
+      - SYSTEM
+      type: string
+      description: |-
+        * `RISK_ALERT` - Alerte de risque
+        * `CERTIFICATION` - Certification obtenue
+        * `REPORT_APPROVED` - Rapport approuvé
+        * `REPORT_FLAGGED` - Rapport signalé
+        * `CLAIM_ACCOUNT` - Réclamation de compte
+        * `MENTEE_ADDED` - Nouvelle mentee ajoutée
+        * `SYSTEM` - Système
+    PatchedMenteeRequest:
+      type: object
+      properties:
+        primary_mentor:
+          type: string
+          format: uuid
+          nullable: true
+        personal_phone:
+          type: string
+          nullable: true
+          description: Nullable. Key for Claim Account flow.
+          maxLength: 20
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        estimated_age:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        school_name:
+          type: string
+          maxLength: 100
+        school_status:
+          $ref: '#/components/schemas/SchoolStatusEnum'
+    PatchedMentorProfileUpdateRequest:
+      type: object
+      properties:
+        village_name:
+          type: string
+          maxLength: 100
+        home_gps_lat:
+          type: number
+          format: double
+          nullable: true
+        home_gps_long:
+          type: number
+          format: double
+          nullable: true
+        bio:
+          type: string
+    PatchedUserProfileUpdateRequest:
+      type: object
+      description: Serializer pour la mise à jour partielle du profil (PATCH /api/auth/profile/).
+      properties:
+        display_name:
+          type: string
+          maxLength: 100
+        first_name:
+          type: string
+          maxLength: 50
+        last_name:
+          type: string
+          maxLength: 50
+        bio:
+          type: string
+        photo_url:
+          type: string
+          format: uri
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 254
+    ProgressTracking:
+      type: object
+      description: User progress in a course.
+      properties:
+        course:
+          type: string
+          format: uuid
+          readOnly: true
+        total_modules:
+          type: integer
+          readOnly: true
+        completed_modules:
+          type: integer
+          readOnly: true
+        progress_percent:
+          type: integer
+          readOnly: true
+        section_progress:
+          readOnly: true
+          description: Per-section completion percentages.
+        section_quizzes_passed:
+          readOnly: true
+          description: Section quiz pass status.
+        section_names:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        final_quiz_unlocked:
+          type: boolean
+          readOnly: true
+          description: True if conditions for final quiz are met.
+        final_quiz_passed:
+          type: boolean
+          readOnly: true
+          description: True if user passed the final quiz.
+        last_updated:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - completed_modules
+      - course
+      - final_quiz_passed
+      - final_quiz_unlocked
+      - last_updated
+      - progress_percent
+      - section_names
+      - section_progress
+      - section_quizzes_passed
+      - total_modules
+    ProxyReportCreateRequest:
+      type: object
+      description: Same as Report but requires author_mentor_id (the target mentor).
+      properties:
+        week_start_date:
+          type: string
+          format: date
+        gps_lat:
+          type: number
+          format: double
+          nullable: true
+        gps_long:
+          type: number
+          format: double
+          nullable: true
+        notes:
+          type: string
+          default: ''
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSessionInputRequest'
+        author_mentor_id:
+          type: string
+          format: uuid
+      required:
+      - author_mentor_id
+      - sessions
+      - week_start_date
+    PurchaseResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        new_balance:
+          type: integer
+        transaction:
+          $ref: '#/components/schemas/WalletTransaction'
+      required:
+      - detail
+      - new_balance
+      - transaction
+    Quiz:
+      type: object
+      description: Quiz with metadata.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        quiz_type:
+          $ref: '#/components/schemas/QuizTypeEnum'
+        quiz_type_display:
+          type: string
+          readOnly: true
+        min_pass_score:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          description: Minimum score to pass this quiz.
+        question_count:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          description: Total number of questions.
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuizQuestion'
+          readOnly: true
+      required:
+      - id
+      - questions
+      - quiz_type_display
+    QuizAttempt:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        quiz:
+          type: string
+          format: uuid
+          readOnly: true
+        section:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          description: Section quiz attempt (null = final quiz).
+        course:
+          type: string
+          format: uuid
+          readOnly: true
+        score_percent:
+          type: integer
+          readOnly: true
+        passed:
+          type: boolean
+          readOnly: true
+        answers:
+          readOnly: true
+          description: Map of question_id -> selected_option.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - answers
+      - course
+      - created_at
+      - id
+      - passed
+      - quiz
+      - score_percent
+      - section
+    QuizQuestion:
+      type: object
+      description: Excludes correct_option — never sent to client.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        question_text:
+          type: string
+        option_a:
+          type: string
+          maxLength: 200
+        option_b:
+          type: string
+          maxLength: 200
+        option_c:
+          type: string
+          maxLength: 200
+        option_d:
+          type: string
+          maxLength: 200
+        order_index:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+      required:
+      - id
+      - option_a
+      - option_b
+      - question_text
+    QuizSubmitRequest:
+      type: object
+      description: 'Payload: {answers: {question_id: ''A''|''B''|''C''|''D''}}'
+      properties:
+        answers:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+            maxLength: 1
+          description: Map of question UUID → selected option letter.
+      required:
+      - answers
+    QuizTypeEnum:
+      enum:
+      - SECTION
+      - FINAL
+      type: string
+      description: |-
+        * `SECTION` - Section Quiz
+        * `FINAL` - Final/Certification Quiz
+    Report:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        author_mentor:
+          type: string
+          format: uuid
+          readOnly: true
+          description: The mentor who DID the work.
+        author_name:
+          type: string
+          readOnly: true
+        submitted_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          description: The user who SUBMITTED the data (proxy).
+        submitted_by_name:
+          type: string
+          readOnly: true
+          default: ''
+        is_proxy_submission:
+          type: boolean
+          readOnly: true
+        week_start_date:
+          type: string
+          format: date
+          readOnly: true
+        gps_lat:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        gps_long:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReportStatusEnum'
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSession'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author_mentor
+      - author_name
+      - created_at
+      - gps_lat
+      - gps_long
+      - id
+      - is_proxy_submission
+      - notes
+      - sessions
+      - status
+      - submitted_by
+      - submitted_by_name
+      - week_start_date
+    ReportCreateRequest:
+      type: object
+      description: |-
+        Payload for submitting a weekly report.
+        Sessions are nested inline.
+      properties:
+        week_start_date:
+          type: string
+          format: date
+        gps_lat:
+          type: number
+          format: double
+          nullable: true
+        gps_long:
+          type: number
+          format: double
+          nullable: true
+        notes:
+          type: string
+          default: ''
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSessionInputRequest'
+      required:
+      - sessions
+      - week_start_date
+    ReportDashboard:
+      type: object
+      description: Rapport dans le dashboard admin.
+      properties:
+        id:
+          type: string
+          format: uuid
+        author_mentor_id:
+          type: string
+          format: uuid
+        mentor_name:
+          type: string
+        submitted_by_id:
+          type: string
+          format: uuid
+        is_proxy_submission:
+          type: boolean
+        week_start_date:
+          type: string
+          format: date
+        status:
+          type: string
+        session_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - author_mentor_id
+      - created_at
+      - id
+      - is_proxy_submission
+      - mentor_name
+      - session_count
+      - status
+      - submitted_by_id
+      - week_start_date
+    ReportSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        mentee:
+          type: string
+          format: uuid
+        mentee_name:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/ReportSessionStatusEnum'
+      required:
+      - id
+      - mentee
+      - mentee_name
+      - status
+    ReportSessionInputRequest:
+      type: object
+      description: Nested input for a single mentee attendance.
+      properties:
+        mentee_id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ReportSessionInputStatusEnum'
+      required:
+      - mentee_id
+      - status
+    ReportSessionInputStatusEnum:
+      enum:
+      - PRESENT
+      - ABSENT
+      - EXCUSED
+      type: string
+      description: |-
+        * `PRESENT` - PRESENT
+        * `ABSENT` - ABSENT
+        * `EXCUSED` - EXCUSED
+    ReportSessionStatusEnum:
+      enum:
+      - PRESENT
+      - ABSENT
+      - EXCUSED
+      type: string
+      description: |-
+        * `PRESENT` - Présente
+        * `ABSENT` - Absente
+        * `EXCUSED` - Excusée
+    ReportStatusEnum:
+      enum:
+      - DRAFT
+      - SYNCING
+      - PROCESSING
+      - FLAGGED_AUTO
+      - APPROVED
+      - REJECTED
+      type: string
+      description: |-
+        * `DRAFT` - Brouillon
+        * `SYNCING` - Synchronisation
+        * `PROCESSING` - En traitement
+        * `FLAGGED_AUTO` - Signalé automatiquement
+        * `APPROVED` - Approuvé
+        * `REJECTED` - Rejeté
+    ResolveRiskRequest:
+      type: object
+      description: Payload for resolving a risk flag.
+      properties:
+        resolution_notes:
+          type: string
+          minLength: 1
+      required:
+      - resolution_notes
+    RiskDashboard:
+      type: object
+      description: Risk flag dans le dashboard admin.
+      properties:
+        id:
+          type: string
+          format: uuid
+        risk_type:
+          type: string
+        severity:
+          type: string
+        is_resolved:
+          type: boolean
+        resolution_notes:
+          type: string
+        mentee_name:
+          type: string
+          nullable: true
+        mentee_id:
+          type: string
+          format: uuid
+          nullable: true
+        report_id:
+          type: string
+          format: uuid
+          nullable: true
+        resolved_by:
+          type: string
+          format: uuid
+          nullable: true
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - id
+      - is_resolved
+      - mentee_id
+      - mentee_name
+      - report_id
+      - resolution_notes
+      - resolved_at
+      - resolved_by
+      - risk_type
+      - severity
+    RiskFlag:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        mentee:
+          type: string
+          format: uuid
+          readOnly: true
+        mentee_name:
+          type: string
+          readOnly: true
+        report:
+          type: string
+          format: uuid
+          readOnly: true
+        risk_type:
+          allOf:
+          - $ref: '#/components/schemas/RiskTypeEnum'
+          readOnly: true
+        severity:
+          allOf:
+          - $ref: '#/components/schemas/SeverityEnum'
+          readOnly: true
+        is_resolved:
+          type: boolean
+        resolution_notes:
+          type: string
+        resolved_by:
+          type: string
+          format: uuid
+          nullable: true
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - mentee
+      - mentee_name
+      - report
+      - risk_type
+      - severity
+    RiskTypeEnum:
+      enum:
+      - ABSENTEEISM
+      - GPS_MISMATCH
+      - DROPOUT
+      type: string
+      description: |-
+        * `ABSENTEEISM` - Absentéisme
+        * `GPS_MISMATCH` - Anomalie GPS
+        * `DROPOUT` - Décrochage
+    RoleEnum:
+      enum:
+      - MENTOR
+      - SECTOR_CHIEF
+      - ADMIN_HQ
+      - SUPER_ADMIN
+      type: string
+      description: |-
+        * `MENTOR` - Mentor
+        * `SECTOR_CHIEF` - Chef de Secteur
+        * `ADMIN_HQ` - Admin HQ
+        * `SUPER_ADMIN` - Super Admin
+    SchoolStatusEnum:
+      enum:
+      - ENROLLED
+      - DROPOUT_RISK
+      - DROPPED_OUT
+      - GRADUATED
+      type: string
+      description: |-
+        * `ENROLLED` - Inscrite
+        * `DROPOUT_RISK` - Risque de décrochage
+        * `DROPPED_OUT` - Décrochée
+        * `GRADUATED` - Diplômée
+    SectionDetail:
+      type: object
+      description: Section with nested modules and quiz.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+        order_index:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        module_count:
+          type: integer
+          readOnly: true
+        modules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Module'
+          readOnly: true
+        quiz:
+          allOf:
+          - $ref: '#/components/schemas/Quiz'
+          readOnly: true
+      required:
+      - id
+      - module_count
+      - modules
+      - quiz
+      - title
+    SendOTPRequest:
+      type: object
+      description: |-
+        Serializer pour l'envoi d'OTP.
+        Au moins phone ou email requis.
+      properties:
+        phone:
+          type: string
+          description: Numéro au format international (+237...)
+          maxLength: 20
+        email:
+          type: string
+          format: email
+          description: Adresse email
+        channel:
+          description: |-
+            Forcer le canal (sinon SMS par défaut si phone fourni)
+
+            * `sms` - sms
+            * `email` - email
+          oneOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+    SendOTPResponse:
+      type: object
+      properties:
+        channel:
+          type: string
+        detail:
+          type: string
+      required:
+      - channel
+      - detail
+    SeverityEnum:
+      enum:
+      - LOW
+      - MEDIUM
+      - HIGH
+      - CRITICAL
+      type: string
+      description: |-
+        * `LOW` - Faible
+        * `MEDIUM` - Moyen
+        * `HIGH` - Élevé
+        * `CRITICAL` - Critique
+    ShopItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+        cost_germs:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        image_url:
+          type: string
+          format: uri
+          maxLength: 200
+        is_active:
+          type: boolean
+      required:
+      - cost_germs
+      - id
+      - title
+    ShopPurchaseRequest:
+      type: object
+      properties:
+        item_id:
+          type: string
+          format: uuid
+      required:
+      - item_id
+    TokenRefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    TokenRefreshResponse:
+      type: object
+      description: Serializer de réponse pour token/refresh (documentation OpenAPI).
+      properties:
+        access:
+          type: string
+          description: Nouveau JWT access token
+      required:
+      - access
+    UnreadCountResponse:
+      type: object
+      properties:
+        unread_count:
+          type: integer
+      required:
+      - unread_count
+    User:
+      type: object
+      description: Serializer complet du User (lecture).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        phone_number:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 254
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        display_name:
+          type: string
+          maxLength: 100
+        first_name:
+          type: string
+          maxLength: 50
+        last_name:
+          type: string
+          maxLength: 50
+        full_name:
+          type: string
+          readOnly: true
+          description: Nom complet
+        bio:
+          type: string
+        photo_url:
+          type: string
+          format: uri
+          maxLength: 200
+        is_phone_verified:
+          type: boolean
+          readOnly: true
+        is_email_verified:
+          type: boolean
+          readOnly: true
+        germs_balance:
+          type: integer
+          readOnly: true
+        profile_complete:
+          type: boolean
+        is_banned:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - full_name
+      - germs_balance
+      - id
+      - is_banned
+      - is_email_verified
+      - is_phone_verified
+      - phone_number
+      - role
+      - updated_at
+    VerifyOTPRequest:
+      type: object
+      description: Serializer pour la vérification d'OTP.
+      properties:
+        phone:
+          type: string
+          maxLength: 20
+        email:
+          type: string
+          format: email
+        otp_code:
+          type: string
+          minLength: 6
+          description: Code OTP à 6 chiffres
+          maxLength: 6
+      required:
+      - otp_code
+    VersionCheckRequest:
+      type: object
+      description: Client sends its current version to check for mandatory updates.
+      properties:
+        current_version:
+          type: string
+          minLength: 1
+          maxLength: 20
+      required:
+      - current_version
+    VersionCheckResponse:
+      type: object
+      properties:
+        update_required:
+          type: boolean
+        latest_version:
+          $ref: '#/components/schemas/AppVersion'
+      required:
+      - update_required
+    WalletResponse:
+      type: object
+      properties:
+        balance:
+          type: integer
+        transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/WalletTransaction'
+      required:
+      - balance
+      - transactions
+    WalletTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        amount:
+          type: integer
+          readOnly: true
+          description: Positive = earn, Negative = spend.
+        type:
+          allOf:
+          - $ref: '#/components/schemas/WalletTransactionTypeEnum'
+          readOnly: true
+        reference_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          description: ID of report, shop_item, course, etc.
+        description:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - created_at
+      - description
+      - id
+      - reference_id
+      - type
+    WalletTransactionTypeEnum:
+      enum:
+      - EARNED_REPORT
+      - EARNED_CERTIFICATION
+      - SPENT_SHOP
+      - SPENT_TIMETABLE
+      - BONUS_WELCOME
+      - BONUS_EVENT
+      type: string
+      description: |-
+        * `EARNED_REPORT` - Points gagnés (rapport)
+        * `EARNED_CERTIFICATION` - Points gagnés (certification)
+        * `SPENT_SHOP` - Dépensé (boutique)
+        * `SPENT_TIMETABLE` - Dépensé (emploi du temps IA)
+        * `BONUS_WELCOME` - Bonus bienvenue
+        * `BONUS_EVENT` - Bonus événement
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+tags:
+- name: Auth
+  description: Authentification OTP & JWT
+- name: Users
+  description: Profils utilisateurs
+- name: Mentorship
+  description: Mentors, Mentees, Liens de mentorat
+- name: LMS
+  description: Cours, Quiz, Certification
+- name: Reporting
+  description: Rapports terrain & Risk Engine
+- name: Economy
+  description: Wallet, Transactions, Shop
+- name: Notifications
+  description: Notifications in-app
+- name: Chat
+  description: Messagerie
+- name: Goals
+  description: Objectifs & suivi
+- name: Resources
+  description: Bibliothèque de ressources
+- name: Audit
+  description: Journal d'audit
+- name: Core
+  description: Health, Version, Dashboard admin

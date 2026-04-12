@@ -16,9 +16,7 @@ import '../network/api_client.dart';
 /// ============================================
 
 /// Storage service provider (singleton)
-final storageServiceProvider = Provider<StorageService>((ref) {
-  return StorageService();
-});
+final storageServiceProvider = Provider<StorageService>((ref) => StorageService());
 
 /// API client provider (singleton, depends on storage)
 final apiClientProvider = Provider<ApiClient>((ref) {
@@ -85,6 +83,7 @@ final coreRepositoryProvider = Provider<CoreRepository>((ref) {
 enum AppAuthState {
   initial,
   loading,
+  needsOnboarding,
   authenticated,
   unauthenticated,
   needsProfileSetup,
@@ -93,8 +92,6 @@ enum AppAuthState {
 
 /// Auth state notifier — manages global auth state
 class AuthStateNotifier extends StateNotifier<AppAuthState> {
-  final AuthRepository _authRepository;
-  final StorageService _storageService;
 
   AuthStateNotifier({
     required AuthRepository authRepository,
@@ -102,6 +99,8 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
   }) : _authRepository = authRepository,
        _storageService = storageService,
        super(AppAuthState.initial);
+  final AuthRepository _authRepository;
+  final StorageService _storageService;
 
   /// Initialize auth state on app start
   Future<void> initialize() async {
@@ -110,7 +109,7 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
     try {
       final onboardingComplete = await _storageService.isOnboardingComplete();
       if (!onboardingComplete) {
-        state = AppAuthState.unauthenticated;
+        state = AppAuthState.needsOnboarding;
         return;
       }
 

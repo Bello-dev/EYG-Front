@@ -94,6 +94,7 @@
     "saving": "Saving…",
     "success": "Mentee added successfully!",
     "name_required": "Name is required",
+    "full_name_min_words": "Enter first and last name",
     "phone_invalid": "Enter a valid phone number",
     "email_invalid": "Enter a valid email address",
     "age_invalid": "Enter a valid age (5–25)"

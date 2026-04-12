@@ -1,6 +1,6 @@
 import 'package:mentor_her/features/home/models/certification_progress.dart';
-import 'package:mentor_her/features/home/models/locked_feature.dart';
 import 'package:mentor_her/features/home/models/info_item.dart';
+import 'package:mentor_her/features/home/models/locked_feature.dart';
 
 /// Mock data for home screen development
 /// This simulates API responses and will be replaced with actual API calls

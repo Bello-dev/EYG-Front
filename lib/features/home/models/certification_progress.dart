@@ -3,15 +3,6 @@
 /// Represents the user's progress in a certification course.
 /// Backend-ready with JSON serialization.
 class CertificationProgress {
-  final String id;
-  final String title;
-  final String imageUrl;
-  final String badgeText;
-  final int progressPercentage;
-  final int currentModule;
-  final int totalModules;
-  final int minutesRemaining;
-  final String moduleId;
 
   const CertificationProgress({
     required this.id,
@@ -39,10 +30,18 @@ class CertificationProgress {
       moduleId: json['module_id'] as String,
     );
   }
+  final String id;
+  final String title;
+  final String imageUrl;
+  final String badgeText;
+  final int progressPercentage;
+  final int currentModule;
+  final int totalModules;
+  final int minutesRemaining;
+  final String moduleId;
 
   /// Convert to JSON (for API requests)
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'id': id,
       'title': title,
       'image_url': imageUrl,
@@ -53,5 +52,4 @@ class CertificationProgress {
       'minutes_remaining': minutesRemaining,
       'module_id': moduleId,
     };
-  }
 }

@@ -3,6 +3,58 @@
 /// Matches the Django backend `/mentors/mentees/` response.
 /// A mentee is a young girl being mentored.
 class MenteeModel {
+
+  const MenteeModel({
+    required this.id,
+    required this.fullName,
+    this.age,
+    required this.schoolStatus,
+    this.schoolName,
+    this.grade,
+    this.notes,
+    this.phone,
+    this.email,
+    required this.mentorId,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory MenteeModel.fromJson(Map<String, dynamic> json) {
+    final firstName = (json['first_name'] ?? json['firstName'] ?? '')
+        .toString();
+    final lastName = (json['last_name'] ?? json['lastName'] ?? '').toString();
+    final fullName = (json['full_name'] ?? json['fullName'])?.toString();
+    final id = (json['id'] ?? '').toString();
+
+    final ageRaw = json['estimated_age'] ?? json['age'];
+    final age = ageRaw is int ? ageRaw : int.tryParse(ageRaw?.toString() ?? '');
+
+    return MenteeModel(
+      id: id,
+      fullName: (fullName != null && fullName.trim().isNotEmpty)
+          ? fullName
+          : '$firstName $lastName'.trim(),
+      age: age,
+      schoolStatus: SchoolStatus.fromString(
+        (json['school_status'] ?? json['schoolStatus'])?.toString() ??
+            'ENROLLED',
+      ),
+      schoolName: (json['school_name'] ?? json['schoolName'])?.toString(),
+      grade: json['grade']?.toString(),
+      notes: json['notes']?.toString(),
+      phone: (json['personal_phone'] ?? json['phone'])?.toString(),
+      email: json['email']?.toString(),
+      mentorId:
+          (json['mentorId'] ?? json['mentor'] ?? json['primary_mentor'] ?? '')
+              .toString(),
+      createdAt: (json['created_at'] ?? json['createdAt']) != null
+          ? DateTime.parse((json['created_at'] ?? json['createdAt']).toString())
+          : DateTime.now(),
+      updatedAt: (json['updated_at'] ?? json['updatedAt']) != null
+          ? DateTime.parse((json['updated_at'] ?? json['updatedAt']).toString())
+          : DateTime.now(),
+    );
+  }
   /// UUID
   final String id;
 
@@ -39,45 +91,6 @@ class MenteeModel {
   /// Last update
   final DateTime updatedAt;
 
-  const MenteeModel({
-    required this.id,
-    required this.fullName,
-    this.age,
-    required this.schoolStatus,
-    this.schoolName,
-    this.grade,
-    this.notes,
-    this.phone,
-    this.email,
-    required this.mentorId,
-    required this.createdAt,
-    required this.updatedAt,
-  });
-
-  factory MenteeModel.fromJson(Map<String, dynamic> json) {
-    return MenteeModel(
-      id: json['id'] as String,
-      fullName: json['fullName'] as String,
-      age: json['age'] as int?,
-      schoolStatus: SchoolStatus.fromString(
-        json['schoolStatus'] as String? ?? 'ENROLLED',
-      ),
-      schoolName: json['schoolName'] as String?,
-      grade: json['grade'] as String?,
-      notes: json['notes'] as String?,
-      phone: json['phone'] as String?,
-      email: json['email'] as String?,
-      mentorId:
-          json['mentorId'] as String? ?? (json['mentor'] as String? ?? ''),
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : DateTime.now(),
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
-          : DateTime.now(),
-    );
-  }
-
   Map<String, dynamic> toJson() => {
     'id': id,
     'fullName': fullName,
@@ -102,8 +115,7 @@ class MenteeModel {
     String? notes,
     String? phone,
     String? email,
-  }) {
-    return MenteeModel(
+  }) => MenteeModel(
       id: id,
       fullName: fullName ?? this.fullName,
       age: age ?? this.age,
@@ -117,7 +129,6 @@ class MenteeModel {
       createdAt: createdAt,
       updatedAt: DateTime.now(),
     );
-  }
 
   @override
   String toString() => 'MenteeModel(id: $id, fullName: $fullName)';
@@ -133,8 +144,9 @@ class MenteeModel {
 /// School enrollment status — matches backend SCHOOL_STATUS_CHOICES
 enum SchoolStatus {
   enrolled('ENROLLED'),
+  dropoutRisk('DROPOUT_RISK'),
   droppedOut('DROPPED_OUT'),
-  neverEnrolled('NEVER_ENROLLED');
+  graduated('GRADUATED');
 
   final String value;
   const SchoolStatus(this.value);
@@ -143,14 +155,19 @@ enum SchoolStatus {
     switch (this) {
       case SchoolStatus.enrolled:
         return 'Enrolled';
+      case SchoolStatus.dropoutRisk:
+        return 'Dropout Risk';
       case SchoolStatus.droppedOut:
         return 'Dropped Out';
-      case SchoolStatus.neverEnrolled:
-        return 'Never Enrolled';
+      case SchoolStatus.graduated:
+        return 'Graduated';
     }
   }
 
   static SchoolStatus fromString(String value) {
+    if (value == 'NEVER_ENROLLED') {
+      return SchoolStatus.dropoutRisk;
+    }
     return SchoolStatus.values.firstWhere(
       (s) => s.value == value,
       orElse: () => SchoolStatus.enrolled,

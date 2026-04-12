@@ -12,15 +12,6 @@ enum ProfileSetupStep {
 
 /// Profile Setup State
 class ProfileSetupState {
-  final ProfileSetupStep currentStep;
-  final bool isLoading;
-  final String? errorMessage;
-
-  // Required fields matching backend POST /auth/complete-profile/
-  final String displayName;
-  final String firstName;
-  final String lastName;
-  final String bio;
 
   const ProfileSetupState({
     this.currentStep = ProfileSetupStep.basicInfo,
@@ -31,6 +22,15 @@ class ProfileSetupState {
     this.lastName = '',
     this.bio = '',
   });
+  final ProfileSetupStep currentStep;
+  final bool isLoading;
+  final String? errorMessage;
+
+  // Required fields matching backend POST /auth/complete-profile/
+  final String displayName;
+  final String firstName;
+  final String lastName;
+  final String bio;
 
   bool get isBasicInfoComplete =>
       displayName.isNotEmpty;
@@ -46,8 +46,7 @@ class ProfileSetupState {
     String? firstName,
     String? lastName,
     String? bio,
-  }) {
-    return ProfileSetupState(
+  }) => ProfileSetupState(
       currentStep: currentStep ?? this.currentStep,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
@@ -56,18 +55,17 @@ class ProfileSetupState {
       lastName: lastName ?? this.lastName,
       bio: bio ?? this.bio,
     );
-  }
 }
 
 /// Profile Setup Notifier
 class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
-  final Ref _ref;
 
   ProfileSetupNotifier(this._ref) : super(const ProfileSetupState());
+  final Ref _ref;
 
   // Setters
   void setDisplayName(String value) =>
-      state = state.copyWith(displayName: value, errorMessage: null);
+      state = state.copyWith(displayName: value);
 
   void setFirstName(String value) =>
       state = state.copyWith(firstName: value);
@@ -101,7 +99,7 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
       return false;
     }
 
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true);
 
     try {
       final authRepo = _ref.read(authRepositoryProvider);
@@ -138,6 +136,4 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
 
 /// Profile setup provider
 final profileSetupProvider =
-    StateNotifierProvider<ProfileSetupNotifier, ProfileSetupState>((ref) {
-  return ProfileSetupNotifier(ref);
-});
+    StateNotifierProvider<ProfileSetupNotifier, ProfileSetupState>((ref) => ProfileSetupNotifier(ref));

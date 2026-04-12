@@ -10,9 +10,9 @@ import '../features/reporting/model/report_model.dart';
 ///
 /// Handles weekly report + risk flag endpoints against `/reports/`.
 class ReportRepository {
-  final ApiClient _apiClient;
 
   ReportRepository({required ApiClient apiClient}) : _apiClient = apiClient;
+  final ApiClient _apiClient;
 
   // ============================================
   // MY REPORTS

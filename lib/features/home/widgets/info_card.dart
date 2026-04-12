@@ -5,13 +5,12 @@ import 'package:mentor_her/features/home/models/info_item.dart';
 ///
 /// Displays informational content with an icon and decorative background
 class InfoCard extends StatelessWidget {
-  final InfoItem info;
 
   const InfoCard({super.key, required this.info});
+  final InfoItem info;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget build(BuildContext context) => Container(
       margin: const EdgeInsets.symmetric(horizontal: 24.0),
       padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
@@ -73,5 +72,4 @@ class InfoCard extends StatelessWidget {
         ],
       ),
     );
-  }
 }

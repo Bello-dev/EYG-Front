@@ -10,10 +10,10 @@ import '../features/notifications/model/notification_model.dart';
 ///
 /// Handles notification endpoints against `/notifications/`.
 class NotificationRepository {
-  final ApiClient _apiClient;
 
   NotificationRepository({required ApiClient apiClient})
       : _apiClient = apiClient;
+  final ApiClient _apiClient;
 
   /// List my notifications (GET /notifications/)
   Future<PaginatedResult<NotificationModel>> getNotifications({

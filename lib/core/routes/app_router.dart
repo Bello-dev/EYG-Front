@@ -290,7 +290,5 @@ class AppRouter {
   static MaterialPageRoute<dynamic> _buildRoute(
     Widget page,
     RouteSettings settings,
-  ) {
-    return MaterialPageRoute<dynamic>(builder: (_) => page, settings: settings);
-  }
+  ) => MaterialPageRoute<dynamic>(builder: (_) => page, settings: settings);
 }

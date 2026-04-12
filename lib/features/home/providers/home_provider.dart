@@ -2,13 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Home State
 class HomeState {
-  final bool isLoading;
-  final String? errorMessage;
-  final int selectedTabIndex;
-  final int upcomingSessionsCount;
-  final int completedGoalsCount;
-  final int unreadNotificationsCount;
-  final String? quoteOfTheDay;
 
   const HomeState({
     this.isLoading = false,
@@ -19,6 +12,13 @@ class HomeState {
     this.unreadNotificationsCount = 0,
     this.quoteOfTheDay,
   });
+  final bool isLoading;
+  final String? errorMessage;
+  final int selectedTabIndex;
+  final int upcomingSessionsCount;
+  final int completedGoalsCount;
+  final int unreadNotificationsCount;
+  final String? quoteOfTheDay;
 
   HomeState copyWith({
     bool? isLoading,
@@ -28,8 +28,7 @@ class HomeState {
     int? completedGoalsCount,
     int? unreadNotificationsCount,
     String? quoteOfTheDay,
-  }) {
-    return HomeState(
+  }) => HomeState(
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
       selectedTabIndex: selectedTabIndex ?? this.selectedTabIndex,
@@ -40,7 +39,6 @@ class HomeState {
           unreadNotificationsCount ?? this.unreadNotificationsCount,
       quoteOfTheDay: quoteOfTheDay ?? this.quoteOfTheDay,
     );
-  }
 }
 
 /// Home Notifier (Riverpod)
@@ -54,7 +52,7 @@ class HomeNotifier extends StateNotifier<HomeState> {
   }
 
   Future<void> loadDashboard() async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true);
 
     try {
       // TODO: Fetch dashboard data from repositories
@@ -79,6 +77,4 @@ class HomeNotifier extends StateNotifier<HomeState> {
 }
 
 /// Home provider
-final homeProvider = StateNotifierProvider<HomeNotifier, HomeState>((ref) {
-  return HomeNotifier();
-});
+final homeProvider = StateNotifierProvider<HomeNotifier, HomeState>((ref) => HomeNotifier());

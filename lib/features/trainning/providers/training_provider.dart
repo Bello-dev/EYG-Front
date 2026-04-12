@@ -1,209 +1,250 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/di/service_locator.dart';
+import '../../../core/network/api_exceptions.dart';
+import '../../../repositories/training_repository.dart';
 import '../model/training_models.dart';
 
-/// Training State
-class TrainingUIState {
-  final TrainingState state;
-  final String? errorMessage;
-  final bool isLoading;
-  final CurrentCourse? currentCourse;
-  final List<TrainingModule> modules;
-  final ModuleFilter selectedFilter;
+class TrainingState {
 
-  const TrainingUIState({
-    this.state = TrainingState.initial,
-    this.errorMessage,
+  const TrainingState({
     this.isLoading = false,
-    this.currentCourse,
-    this.modules = const [],
-    this.selectedFilter = ModuleFilter.all,
+    this.errorMessage,
+    this.courses = const [],
+    this.selectedCourse,
+    this.progress,
+    this.finalUnlockResult,
+    this.certificates = const [],
+    this.lastQuizAttempt,
+    this.lastQuizWasFinal = false,
+    this.viewedModuleIds = const {},
+    this.activeSectionId,
   });
+  final bool isLoading;
+  final String? errorMessage;
+  final List<CourseModel> courses;
+  final CourseModel? selectedCourse;
+  final ProgressTrackingModel? progress;
+  final FinalQuizUnlockResult? finalUnlockResult;
+  final List<CertificateModel> certificates;
+  final QuizAttemptModel? lastQuizAttempt;
+  final bool lastQuizWasFinal;
+  final Set<String> viewedModuleIds;
+  final String? activeSectionId;
 
-  TrainingUIState copyWith({
-    TrainingState? state,
-    String? errorMessage,
+  TrainingState copyWith({
     bool? isLoading,
-    CurrentCourse? currentCourse,
-    List<TrainingModule>? modules,
-    ModuleFilter? selectedFilter,
-  }) {
-    return TrainingUIState(
-      state: state ?? this.state,
-      errorMessage: errorMessage,
+    Object? errorMessage = _unset,
+    List<CourseModel>? courses,
+    Object? selectedCourse = _unset,
+    Object? progress = _unset,
+    Object? finalUnlockResult = _unset,
+    List<CertificateModel>? certificates,
+    Object? lastQuizAttempt = _unset,
+    bool? lastQuizWasFinal,
+    Set<String>? viewedModuleIds,
+    Object? activeSectionId = _unset,
+  }) => TrainingState(
       isLoading: isLoading ?? this.isLoading,
-      currentCourse: currentCourse ?? this.currentCourse,
-      modules: modules ?? this.modules,
-      selectedFilter: selectedFilter ?? this.selectedFilter,
+      errorMessage: errorMessage == _unset
+          ? this.errorMessage
+          : errorMessage as String?,
+      courses: courses ?? this.courses,
+      selectedCourse: selectedCourse == _unset
+          ? this.selectedCourse
+          : selectedCourse as CourseModel?,
+      progress: progress == _unset
+          ? this.progress
+          : progress as ProgressTrackingModel?,
+      finalUnlockResult: finalUnlockResult == _unset
+          ? this.finalUnlockResult
+          : finalUnlockResult as FinalQuizUnlockResult?,
+      certificates: certificates ?? this.certificates,
+      lastQuizAttempt: lastQuizAttempt == _unset
+          ? this.lastQuizAttempt
+          : lastQuizAttempt as QuizAttemptModel?,
+      lastQuizWasFinal: lastQuizWasFinal ?? this.lastQuizWasFinal,
+      viewedModuleIds: viewedModuleIds ?? this.viewedModuleIds,
+      activeSectionId: activeSectionId == _unset
+          ? this.activeSectionId
+          : activeSectionId as String?,
+    );
+
+  bool get courseCompleted => progress?.finalQuizPassed ?? false;
+
+  int? get finalCourseScore => lastQuizWasFinal && lastQuizAttempt != null
+      ? lastQuizAttempt!.scorePercent
+      : null;
+
+  List<SectionModel> get sections => selectedCourse?.sections ?? const [];
+
+  Set<String> get completedModuleIds => viewedModuleIds;
+
+  Set<String> get completedSectionIds =>
+      progress?.sectionQuizzesPassed.entries
+          .where((entry) => entry.value)
+          .map((entry) => entry.key)
+          .toSet() ??
+      const {};
+
+  Map<String, int> get sectionScores => progress?.sectionProgress ?? const {};
+}
+
+const _unset = Object();
+
+class TrainingNotifier extends StateNotifier<TrainingState> {
+  TrainingNotifier(this._repository) : super(const TrainingState());
+
+  final TrainingRepository _repository;
+
+  bool sectionModulesComplete(SectionModel section) {
+    if (section.modules.isEmpty) {
+      return true;
+    }
+    return section.modules.every(
+      (module) => state.viewedModuleIds.contains(module.id),
     );
   }
 
-  /// Filtered modules based on the active filter chip.
-  List<TrainingModule> get filteredModules {
-    switch (selectedFilter) {
-      case ModuleFilter.inProgress:
-        return modules
-            .where((m) => m.status == ModuleStatus.inProgress)
-            .toList();
-      case ModuleFilter.downloaded:
-        return modules.where((m) => m.isDownloaded).toList();
-      case ModuleFilter.all:
-        return modules;
+  Future<void> loadCourses() async {
+    state = state.copyWith(isLoading: true, errorMessage: null);
+
+    try {
+      final courses = await _repository.getCourses();
+      state = state.copyWith(courses: courses, isLoading: false);
+    } on ApiException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+    } catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
     }
   }
 
-  /// All available filter options.
-  List<ModuleFilter> get filters => ModuleFilter.values;
+  Future<void> loadCourseDetail(String courseId) async {
+    state = state.copyWith(isLoading: true, errorMessage: null);
 
-  /// Whether there is an active course to show.
-  bool get hasCurrentCourse => currentCourse != null;
-}
+    try {
+      final results = await Future.wait([
+        _repository.getCourseDetail(courseId),
+        _repository.getProgress(courseId),
+        _repository.canUnlockFinalQuiz(courseId),
+      ]);
 
-/// Training Notifier
-class TrainingNotifier extends StateNotifier<TrainingUIState> {
-  TrainingNotifier() : super(const TrainingUIState());
+      final course = results[0] as CourseModel;
+      final progress = results[1] as ProgressTrackingModel;
+      final unlock = results[2] as FinalQuizUnlockResult;
 
-  /// Load training data (courses + modules) from storage / API.
-  Future<void> loadTrainingData() async {
+      state = state.copyWith(
+        selectedCourse: course,
+        progress: progress,
+        finalUnlockResult: unlock,
+        activeSectionId: course.sections.isNotEmpty
+            ? state.activeSectionId ?? course.sections.first.id
+            : null,
+        courses: state.courses,
+        isLoading: false,
+      );
+      await loadCertificates();
+    } on ApiException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+    } catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+    }
+  }
+
+  void markModuleViewed(String moduleId) {
+    final updated = {...state.viewedModuleIds, moduleId};
+    state = state.copyWith(viewedModuleIds: updated);
+  }
+
+  void completeModule({required String courseId, required String moduleId}) {
+    markModuleViewed(moduleId);
+  }
+
+  void setActiveSection(String sectionId) {
+    state = state.copyWith(activeSectionId: sectionId, errorMessage: null);
+  }
+
+  Future<void> refreshCourseState(String courseId) async {
+    await loadCourseDetail(courseId);
+  }
+
+  Future<QuizAttemptModel?> submitSectionQuiz({
+    required String courseId,
+    required String sectionId,
+    required String quizId,
+    required Map<String, String> answers,
+  }) async {
     state = state.copyWith(
-      state: TrainingState.loading,
       isLoading: true,
       errorMessage: null,
+      lastQuizWasFinal: false,
     );
 
     try {
-      // TODO: Replace with actual API call
-      await Future.delayed(const Duration(milliseconds: 300));
-
-      final currentCourse = const CurrentCourse(
-        id: 'course_001',
-        title: 'Mentorship Basics',
-        lessonTitle: 'Lesson 3: Active Listening Techniques',
-        progress: 0.6,
-        moduleId: 'module_002',
+      final attempt = await _repository.submitSectionQuiz(
+        courseId: courseId,
+        sectionId: sectionId,
+        quizId: quizId,
+        answers: answers,
       );
-
-      final modules = const [
-        TrainingModule(
-          id: 'module_001',
-          icon: Icons.security,
-          iconBgColor: Color(0xFFE6F9F0),
-          iconColor: Color(0xFF27AE60),
-          title: 'Safety First',
-          description: 'Essential protocols for mentor safety',
-          status: ModuleStatus.completed,
-          isDownloaded: true,
-        ),
-        TrainingModule(
-          id: 'module_002',
-          icon: Icons.school_outlined,
-          iconBgColor: Color(0xFFF0ECFF),
-          iconColor: Color(0xFF7C3AED),
-          title: 'Mentorship Basics',
-          description: 'Building trust and setting goals',
-          status: ModuleStatus.inProgress,
-          progress: 0.6,
-          lessonCurrent: 3,
-          lessonTotal: 5,
-        ),
-        TrainingModule(
-          id: 'module_003',
-          icon: Icons.devices_outlined,
-          iconBgColor: Color(0xFFEFF6FF),
-          iconColor: Color(0xFF2CB5EA),
-          title: 'Digital Literacy',
-          description: 'Navigating online resources',
-          status: ModuleStatus.notStarted,
-        ),
-        TrainingModule(
-          id: 'module_004',
-          icon: Icons.lock_outline,
-          iconBgColor: Color(0xFFF5F5F5),
-          iconColor: Color(0xFFAAAAAA),
-          title: 'Advanced Leadership',
-          description: 'Complete basics to unlock',
-          status: ModuleStatus.locked,
-        ),
-      ];
-
-      state = state.copyWith(
-        state: TrainingState.loaded,
-        isLoading: false,
-        currentCourse: currentCourse,
-        modules: modules,
-      );
+      state = state.copyWith(lastQuizAttempt: attempt, isLoading: false);
+      await refreshCourseState(courseId);
+      return attempt;
+    } on ApiException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return null;
     } catch (e) {
-      state = state.copyWith(
-        errorMessage: 'Failed to load training data',
-        state: TrainingState.error,
-        isLoading: false,
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      return null;
     }
   }
 
-  /// Change the active module filter.
-  void setFilter(ModuleFilter filter) {
-    if (state.selectedFilter == filter) return;
-    state = state.copyWith(selectedFilter: filter);
-  }
-
-  /// Set filter by index (for chip bar convenience).
-  void setFilterByIndex(int index) {
-    if (index >= 0 && index < ModuleFilter.values.length) {
-      setFilter(ModuleFilter.values[index]);
-    }
-  }
-
-  /// Resume / open the current course.
-  void resumeCurrentCourse() {
-    if (state.currentCourse == null) return;
-    // TODO: Navigate to lesson player
-    debugPrint('Resume course: ${state.currentCourse!.title}');
-  }
-
-  /// Open a specific module (if accessible).
-  void openModule(TrainingModule module) {
-    if (!module.status.isAccessible) return;
-    // TODO: Navigate to module detail
-    debugPrint('Open module: ${module.title}');
-  }
-
-  /// Toggle the downloaded state for a module (offline sync).
-  Future<void> toggleDownload(TrainingModule module) async {
-    final index = state.modules.indexWhere((m) => m.id == module.id);
-    if (index == -1) return;
-
-    // Optimistic update
-    final updatedModules = List<TrainingModule>.from(state.modules);
-    updatedModules[index] =
-        module.copyWith(isDownloaded: !module.isDownloaded);
-    state = state.copyWith(modules: updatedModules);
+  Future<QuizAttemptModel?> submitFinalQuiz({
+    required String courseId,
+    required Map<String, String> answers,
+  }) async {
+    state = state.copyWith(
+      isLoading: true,
+      errorMessage: null,
+      lastQuizWasFinal: true,
+    );
 
     try {
-      // TODO: Perform actual download / remove
-      await Future.delayed(const Duration(milliseconds: 500));
-    } catch (e) {
-      // Rollback
-      final revertedModules = List<TrainingModule>.from(state.modules);
-      revertedModules[index] = module;
-      state = state.copyWith(
-        modules: revertedModules,
-        errorMessage: 'Download failed',
+      final attempt = await _repository.submitFinalQuiz(
+        courseId: courseId,
+        answers: answers,
       );
+      state = state.copyWith(lastQuizAttempt: attempt, isLoading: false);
+      await refreshCourseState(courseId);
+      await loadCertificates();
+      return attempt;
+    } on ApiException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return null;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      return null;
     }
   }
 
-  /// Clear error message
-  void clearError() {
-    if (state.errorMessage != null) {
-      state = state.copyWith(errorMessage: null);
+  Future<void> loadCertificates() async {
+    try {
+      final certificates = await _repository.getCertificates();
+      state = state.copyWith(certificates: certificates);
+    } catch (_) {
+      // Keep the current certificates if the API is unavailable.
     }
+  }
+
+  void clearQuizResult() {
+    state = state.copyWith(
+      lastQuizAttempt: null,
+      lastQuizWasFinal: false,
+      errorMessage: null,
+    );
   }
 }
 
-/// Training Provider
-final trainingProvider =
-    StateNotifierProvider<TrainingNotifier, TrainingUIState>((ref) {
-  return TrainingNotifier();
-});
+final trainingProvider = StateNotifierProvider<TrainingNotifier, TrainingState>(
+  (ref) => TrainingNotifier(ref.watch(trainingRepositoryProvider)),
+);

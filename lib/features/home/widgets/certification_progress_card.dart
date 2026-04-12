@@ -6,18 +6,17 @@ import 'package:mentor_her/features/home/models/certification_progress.dart';
 ///
 /// Displays the user's current certification progress with image, progress bar, and CTA
 class CertificationProgressCard extends StatelessWidget {
-  final CertificationProgress progress;
-  final VoidCallback? onResumeTap;
 
   const CertificationProgressCard({
     super.key,
     required this.progress,
     this.onResumeTap,
   });
+  final CertificationProgress progress;
+  final VoidCallback? onResumeTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget build(BuildContext context) => Container(
       margin: const EdgeInsets.symmetric(horizontal: 24.0),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -214,5 +213,4 @@ class CertificationProgressCard extends StatelessWidget {
         ],
       ),
     );
-  }
 }

@@ -4,47 +4,6 @@ import '../../auth/model/user_model.dart';
 ///
 /// Extends UserModel with mentor-specific fields.
 class MentorModel {
-  /// User base data
-  final UserModel user;
-
-  /// Mentor's expertise areas
-  final List<String> expertise;
-
-  /// Years of experience
-  final int yearsOfExperience;
-
-  /// Mentor's qualifications
-  final List<String> qualifications;
-
-  /// Hourly rate for sessions (if applicable)
-  final double? hourlyRate;
-
-  /// Whether mentor is available for new mentees
-  final bool isAvailable;
-
-  /// Maximum number of mentees
-  final int maxMentees;
-
-  /// Current number of mentees
-  final int currentMentees;
-
-  /// Average rating (1-5)
-  final double rating;
-
-  /// Total number of reviews
-  final int reviewCount;
-
-  /// Total sessions completed
-  final int sessionsCompleted;
-
-  /// Mentor's availability schedule
-  final Map<String, List<String>>? availability;
-
-  /// Languages spoken
-  final List<String> languages;
-
-  /// Short tagline
-  final String? tagline;
 
   /// Creates a mentor model
   const MentorModel({
@@ -91,10 +50,50 @@ class MentorModel {
       tagline: json['tagline'] as String?,
     );
   }
+  /// User base data
+  final UserModel user;
+
+  /// Mentor's expertise areas
+  final List<String> expertise;
+
+  /// Years of experience
+  final int yearsOfExperience;
+
+  /// Mentor's qualifications
+  final List<String> qualifications;
+
+  /// Hourly rate for sessions (if applicable)
+  final double? hourlyRate;
+
+  /// Whether mentor is available for new mentees
+  final bool isAvailable;
+
+  /// Maximum number of mentees
+  final int maxMentees;
+
+  /// Current number of mentees
+  final int currentMentees;
+
+  /// Average rating (1-5)
+  final double rating;
+
+  /// Total number of reviews
+  final int reviewCount;
+
+  /// Total sessions completed
+  final int sessionsCompleted;
+
+  /// Mentor's availability schedule
+  final Map<String, List<String>>? availability;
+
+  /// Languages spoken
+  final List<String> languages;
+
+  /// Short tagline
+  final String? tagline;
 
   /// Converts to JSON
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'user': user.toJson(),
       'expertise': expertise,
       'yearsOfExperience': yearsOfExperience,
@@ -109,7 +108,6 @@ class MentorModel {
       'languages': languages,
       'tagline': tagline,
     };
-  }
 
   /// Check if mentor can accept more mentees
   bool get canAcceptMentees => isAvailable && currentMentees < maxMentees;
@@ -133,8 +131,7 @@ class MentorModel {
     Map<String, List<String>>? availability,
     List<String>? languages,
     String? tagline,
-  }) {
-    return MentorModel(
+  }) => MentorModel(
       user: user ?? this.user,
       expertise: expertise ?? this.expertise,
       yearsOfExperience: yearsOfExperience ?? this.yearsOfExperience,
@@ -150,7 +147,6 @@ class MentorModel {
       languages: languages ?? this.languages,
       tagline: tagline ?? this.tagline,
     );
-  }
 
   @override
   String toString() => 'MentorModel(user: ${user.displayName}, rating: $rating)';

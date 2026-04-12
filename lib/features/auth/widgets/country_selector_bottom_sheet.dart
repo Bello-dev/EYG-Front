@@ -4,14 +4,14 @@ import 'package:intl_phone_field/countries.dart';
 /// A bottom sheet for selecting a country code
 /// Follows KISS principle - simple, focused, no complex navigation
 class CountrySelectorBottomSheet extends StatefulWidget {
-  final Country selectedCountry;
-  final Function(Country) onCountrySelected;
 
   const CountrySelectorBottomSheet({
     super.key,
     required this.selectedCountry,
     required this.onCountrySelected,
   });
+  final Country selectedCountry;
+  final Function(Country) onCountrySelected;
 
   @override
   State<CountrySelectorBottomSheet> createState() =>
@@ -42,18 +42,15 @@ class _CountrySelectorBottomSheetState
       if (query.isEmpty) {
         _filteredCountries = countries;
       } else {
-        _filteredCountries = countries.where((country) {
-          return country.name.toLowerCase().contains(query) ||
+        _filteredCountries = countries.where((country) => country.name.toLowerCase().contains(query) ||
               country.code.toLowerCase().contains(query) ||
-              country.dialCode.contains(query);
-        }).toList();
+              country.dialCode.contains(query)).toList();
       }
     });
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget build(BuildContext context) => Container(
       height: MediaQuery.of(context).size.height * 0.75,
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -149,5 +146,4 @@ class _CountrySelectorBottomSheetState
         ],
       ),
     );
-  }
 }

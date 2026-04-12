@@ -354,7 +354,6 @@ void main() {
         mentorId: 'mentor-1',
         title: 'Career Guidance',
         scheduledAt: DateTime(2024, 6, 20, 14),
-        durationMinutes: 60,
         description: 'Discuss career paths',
       );
 

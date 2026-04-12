@@ -1,18 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/di/service_locator.dart';
+import '../../../services/storage_service.dart';
 import '../model/onboarding_item.dart';
 
 /// Onboarding state managed by Riverpod
 class OnboardingState {
-  final int currentPage;
-  final bool isLoading;
-  final List<OnboardingItem> items;
 
   const OnboardingState({
     this.currentPage = 0,
     this.isLoading = false,
     this.items = const [],
   });
+  final int currentPage;
+  final bool isLoading;
+  final List<OnboardingItem> items;
 
   bool get isLastPage => currentPage >= items.length - 1;
   bool get isFirstPage => currentPage == 0;
@@ -22,18 +24,18 @@ class OnboardingState {
     int? currentPage,
     bool? isLoading,
     List<OnboardingItem>? items,
-  }) {
-    return OnboardingState(
+  }) => OnboardingState(
       currentPage: currentPage ?? this.currentPage,
       isLoading: isLoading ?? this.isLoading,
       items: items ?? this.items,
     );
-  }
 }
 
 /// Onboarding Notifier (Riverpod replacement for ChangeNotifier)
 class OnboardingNotifier extends StateNotifier<OnboardingState> {
-  OnboardingNotifier() : super(const OnboardingState());
+
+  OnboardingNotifier(this._storageService) : super(const OnboardingState());
+  final StorageService _storageService;
 
   /// Initialize onboarding items
   void initialize() {
@@ -86,6 +88,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
   /// Skip onboarding
   Future<void> skip() async {
     state = state.copyWith(isLoading: true);
+    await _storageService.setOnboardingComplete();
     await Future.delayed(const Duration(milliseconds: 300));
     state = state.copyWith(isLoading: false);
   }
@@ -93,6 +96,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
   /// Complete onboarding
   Future<void> complete() async {
     state = state.copyWith(isLoading: true);
+    await _storageService.setOnboardingComplete();
     await Future.delayed(const Duration(milliseconds: 300));
     state = state.copyWith(isLoading: false);
   }
@@ -100,6 +104,4 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
 
 /// Onboarding provider
 final onboardingProvider =
-    StateNotifierProvider<OnboardingNotifier, OnboardingState>((ref) {
-  return OnboardingNotifier()..initialize();
-});
+    StateNotifierProvider<OnboardingNotifier, OnboardingState>((ref) => OnboardingNotifier(ref.read(storageServiceProvider))..initialize());

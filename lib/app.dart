@@ -36,16 +36,14 @@ class MentorHerApp extends ConsumerWidget {
       routerConfig: router,
 
       // Builder for global configurations
-      builder: (context, child) {
-        return MediaQuery(
+      builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(
               MediaQuery.of(context).textScaler.scale(1.0).clamp(0.8, 1.3),
             ),
           ),
           child: child ?? const SizedBox.shrink(),
-        );
-      },
+        ),
     );
   }
 }

@@ -20,10 +20,7 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
   final _nameCtrl = TextEditingController();
   final _ageCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
-  final _emailCtrl = TextEditingController();
   final _schoolCtrl = TextEditingController();
-  final _gradeCtrl = TextEditingController();
-  final _notesCtrl = TextEditingController();
   SchoolStatus _schoolStatus = SchoolStatus.enrolled;
 
   @override
@@ -31,11 +28,25 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
     _nameCtrl.dispose();
     _ageCtrl.dispose();
     _phoneCtrl.dispose();
-    _emailCtrl.dispose();
     _schoolCtrl.dispose();
-    _gradeCtrl.dispose();
-    _notesCtrl.dispose();
     super.dispose();
+  }
+
+  String? _validateFullName(String? value) {
+    final name = value?.trim() ?? '';
+    if (name.isEmpty) {
+      return 'add_mentee.name_required'.tr();
+    }
+
+    final parts = name
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.length < 2) {
+      return 'add_mentee.full_name_min_words'.tr();
+    }
+
+    return null;
   }
 
   @override
@@ -63,7 +74,7 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
               ),
               child: Column(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.person_add_rounded,
                     size: 48,
                     color: AppColors.primary,
@@ -71,7 +82,7 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
                   const SizedBox(height: 8),
                   Text(
                     'add_mentee.subtitle'.tr(),
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: AppColors.primary,
@@ -90,9 +101,7 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
                 label: 'add_mentee.full_name'.tr(),
                 icon: Icons.person_outline_rounded,
               ),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'add_mentee.name_required'.tr()
-                  : null,
+              validator: _validateFullName,
             ),
             const SizedBox(height: 16),
 
@@ -135,33 +144,15 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
             ),
             const SizedBox(height: 16),
 
-            // ── Email ──
-            TextFormField(
-              controller: _emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: _inputDecoration(
-                label: 'add_mentee.email'.tr(),
-                icon: Icons.email_outlined,
-              ),
-              validator: (v) {
-                if (v == null || v.trim().isEmpty) return null; // optional
-                final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+$');
-                if (!emailRegex.hasMatch(v.trim())) {
-                  return 'add_mentee.email_invalid'.tr();
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
             DropdownButtonFormField<SchoolStatus>(
-              value: _schoolStatus,
+              initialValue: _schoolStatus,
               decoration: _inputDecoration(
                 label: 'add_mentee.school_status'.tr(),
                 icon: Icons.school_outlined,
               ),
-              items: SchoolStatus.values.map((s) {
-                return DropdownMenuItem(value: s, child: Text(s.label));
-              }).toList(),
+              items: SchoolStatus.values
+                  .map((s) => DropdownMenuItem(value: s, child: Text(s.label)))
+                  .toList(),
               onChanged: (v) {
                 if (v != null) setState(() => _schoolStatus = v);
               },
@@ -179,27 +170,7 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
                 ),
               ),
               const SizedBox(height: 16),
-
-              // ── Grade ──
-              TextFormField(
-                controller: _gradeCtrl,
-                decoration: _inputDecoration(
-                  label: 'add_mentee.grade'.tr(),
-                  icon: Icons.grade_outlined,
-                ),
-              ),
-              const SizedBox(height: 16),
             ],
-
-            // ── Notes ──
-            TextFormField(
-              controller: _notesCtrl,
-              maxLines: 3,
-              decoration: _inputDecoration(
-                label: 'add_mentee.notes'.tr(),
-                icon: Icons.notes_outlined,
-              ),
-            ),
             const SizedBox(height: 32),
 
             // ── Submit ──
@@ -247,22 +218,20 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
   InputDecoration _inputDecoration({
     required String label,
     required IconData icon,
-  }) {
-    return InputDecoration(
-      labelText: label,
-      prefixIcon: Icon(icon),
-      filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Colors.grey.shade300),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Colors.grey.shade300),
-      ),
-    );
-  }
+  }) => InputDecoration(
+    labelText: label,
+    prefixIcon: Icon(icon),
+    filled: true,
+    fillColor: Colors.white,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: Colors.grey.shade300),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: Colors.grey.shade300),
+    ),
+  );
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -275,18 +244,9 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
           phone: _phoneCtrl.text.trim().isNotEmpty
               ? _phoneCtrl.text.trim()
               : null,
-          email: _emailCtrl.text.trim().isNotEmpty
-              ? _emailCtrl.text.trim()
-              : null,
           schoolStatus: _schoolStatus.value,
           schoolName: _schoolCtrl.text.trim().isNotEmpty
               ? _schoolCtrl.text.trim()
-              : null,
-          grade: _gradeCtrl.text.trim().isNotEmpty
-              ? _gradeCtrl.text.trim()
-              : null,
-          notes: _notesCtrl.text.trim().isNotEmpty
-              ? _notesCtrl.text.trim()
               : null,
         );
 

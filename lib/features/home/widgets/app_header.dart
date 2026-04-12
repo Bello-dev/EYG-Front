@@ -3,24 +3,65 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/di/current_user_provider.dart';
+import '../../../core/router/app_router.dart';
+import '../../auth/model/user_model.dart';
 
 /// App Header Widget
 ///
-/// Displays the MentorHer logo and user avatar with display name initials.
-/// Tapping avatar navigates to edit profile.
+/// Displays the MentorHer logo and a reusable user summary with avatar.
+/// Tapping the avatar navigates to edit profile.
 class AppHeader extends ConsumerWidget {
   const AppHeader({super.key});
 
-  String _getInitials(String displayName) {
-    if (displayName.trim().isEmpty) return 'U';
+  String _joinName(String? firstName, String? lastName) {
+    final parts = <String>[
+      if ((firstName ?? '').trim().isNotEmpty) firstName!.trim(),
+      if ((lastName ?? '').trim().isNotEmpty) lastName!.trim(),
+    ];
+
+    return parts.join(' ');
+  }
+
+  String _getDisplayName(UserModel? user) {
+    final candidates = [
+      user?.displayName,
+      user?.fullName,
+      _joinName(user?.firstName, user?.lastName),
+      user?.email?.split('@').first,
+      user?.phone,
+    ];
+
+    for (final candidate in candidates) {
+      final value = candidate?.trim() ?? '';
+      if (value.isNotEmpty) return value;
+    }
+
+    return 'MentorHer';
+  }
+
+  String _getInitials(UserModel? user) {
+    final displayName = _getDisplayName(user);
+
+    if (displayName == 'MentorHer') return 'MH';
 
     final initials = displayName
-        .split(' ')
+        .split(RegExp(r'\s+'))
         .map((word) => word.isNotEmpty ? word[0] : '')
         .join()
         .toUpperCase();
 
-    return initials.isNotEmpty ? initials[0] : 'U';
+    if (initials.isNotEmpty) {
+      return initials.length > 2 ? initials.substring(0, 2) : initials;
+    }
+
+    final fallback = displayName.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+    if (fallback.isNotEmpty) {
+      return fallback.length > 2
+          ? fallback.substring(0, 2).toUpperCase()
+          : fallback.toUpperCase();
+    }
+
+    return 'MH';
   }
 
   @override
@@ -30,14 +71,12 @@ class AppHeader extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // MentorHer Logo
           Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.favorite_border,
-                color: const Color(0xFF2CB5EA),
+                color: Color(0xFF2CB5EA),
                 size: 28,
               ),
               const SizedBox(width: 8),
@@ -65,36 +104,71 @@ class AppHeader extends ConsumerWidget {
               ),
             ],
           ),
+          const Spacer(),
+          Flexible(
+            child: userAsyncValue.when(
+              data: (user) {
+                final displayName = _getDisplayName(user);
+                final roleLabel = user?.role.label ?? 'Mon profil';
+                final initials = _getInitials(user);
 
-          // User Avatar
-          userAsyncValue.when(
-            data: (user) {
-              final initial = user != null
-                  ? _getInitials(user.displayName)
-                  : 'U';
-              return GestureDetector(
-                onTap: () => context.push('/profile/edit'),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF2CB5EA),
-                    shape: BoxShape.circle,
+                return GestureDetector(
+                  onTap: () => context.push(RoutePaths.editProfile),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              displayName,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              roleLabel,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey[600],
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF2CB5EA),
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          initials,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    initial,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              );
-            },
-            loading: () {
-              return Container(
+                );
+              },
+              loading: () => Container(
                 width: 44,
                 height: 44,
                 decoration: const BoxDecoration(
@@ -110,11 +184,9 @@ class AppHeader extends ConsumerWidget {
                     valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                   ),
                 ),
-              );
-            },
-            error: (error, stackTrace) {
-              return GestureDetector(
-                onTap: () => context.push('/profile/edit'),
+              ),
+              error: (error, stackTrace) => GestureDetector(
+                onTap: () => context.push(RoutePaths.editProfile),
                 child: Container(
                   width: 44,
                   height: 44,
@@ -124,16 +196,16 @@ class AppHeader extends ConsumerWidget {
                   ),
                   alignment: Alignment.center,
                   child: const Text(
-                    'U',
+                    'MH',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 18,
+                      fontSize: 13,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-              );
-            },
+              ),
+            ),
           ),
         ],
       ),

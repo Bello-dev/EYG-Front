@@ -158,8 +158,7 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
         ],
       ),
       body: LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
+        builder: (context, constraints) => SingleChildScrollView(
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 minHeight:
@@ -335,8 +334,7 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
                 ),
               ),
             ),
-          );
-        },
+          ),
       ),
     );
   }

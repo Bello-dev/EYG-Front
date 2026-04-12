@@ -67,8 +67,7 @@ class _AdditionalDetailsViewState
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) {
-        return Padding(
+      builder: (context) => Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom + 24,
             left: 24,
@@ -233,8 +232,7 @@ class _AdditionalDetailsViewState
               ),
             ],
           ),
-        );
-      },
+        ),
     );
   }
 
@@ -419,8 +417,7 @@ class _AdditionalDetailsViewState
     );
   }
 
-  Widget _buildDot(bool isActive) {
-    return Container(
+  Widget _buildDot(bool isActive) => Container(
       width: isActive ? 24 : 4,
       height: 4,
       decoration: BoxDecoration(
@@ -430,7 +427,6 @@ class _AdditionalDetailsViewState
         borderRadius: BorderRadius.circular(2),
       ),
     );
-  }
 
   Widget _buildOptionButton(String label, bool value) {
     final isSelected = _hasMentor == value;

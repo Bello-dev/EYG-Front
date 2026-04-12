@@ -13,9 +13,6 @@ import 'shimmer_loading.dart';
 
 /// A shimmer list-tile skeleton (avatar + two text lines).
 class ShimmerListTile extends StatelessWidget {
-  final double avatarSize;
-  final bool hasSubtitle;
-  final bool hasTrailing;
 
   const ShimmerListTile({
     super.key,
@@ -23,10 +20,12 @@ class ShimmerListTile extends StatelessWidget {
     this.hasSubtitle = true,
     this.hasTrailing = false,
   });
+  final double avatarSize;
+  final bool hasSubtitle;
+  final bool hasTrailing;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
+  Widget build(BuildContext context) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
@@ -48,14 +47,10 @@ class ShimmerListTile extends StatelessWidget {
         ],
       ),
     );
-  }
 }
 
 /// A shimmer card skeleton with header + body lines.
 class ShimmerCard extends StatelessWidget {
-  final int bodyLines;
-  final double height;
-  final bool hasImage;
 
   const ShimmerCard({
     super.key,
@@ -63,10 +58,12 @@ class ShimmerCard extends StatelessWidget {
     this.height = 160,
     this.hasImage = false,
   });
+  final int bodyLines;
+  final double height;
+  final bool hasImage;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget build(BuildContext context) => Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -100,19 +97,16 @@ class ShimmerCard extends StatelessWidget {
         ],
       ),
     );
-  }
 }
 
 /// A small chip / tag shimmer.
 class ShimmerChip extends StatelessWidget {
-  final double width;
 
   const ShimmerChip({super.key, this.width = 72});
+  final double width;
 
   @override
-  Widget build(BuildContext context) {
-    return ShimmerBox(height: 28, width: width, borderRadius: 14);
-  }
+  Widget build(BuildContext context) => ShimmerBox(height: 28, width: width, borderRadius: 14);
 }
 
 // ─────────────────────────────────────────────
@@ -124,8 +118,7 @@ class MenteesListSkeleton extends StatelessWidget {
   const MenteesListSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ShimmerLoading(
+  Widget build(BuildContext context) => ShimmerLoading(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -140,7 +133,6 @@ class MenteesListSkeleton extends StatelessWidget {
         ],
       ),
     );
-  }
 }
 
 /// Courses grid shimmer skeleton.
@@ -148,8 +140,7 @@ class CoursesListSkeleton extends StatelessWidget {
   const CoursesListSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ShimmerLoading(
+  Widget build(BuildContext context) => ShimmerLoading(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
         child: Column(
@@ -174,7 +165,6 @@ class CoursesListSkeleton extends StatelessWidget {
         ),
       ),
     );
-  }
 }
 
 /// Course detail shimmer skeleton.
@@ -182,8 +172,7 @@ class CourseDetailSkeleton extends StatelessWidget {
   const CourseDetailSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ShimmerLoading(
+  Widget build(BuildContext context) => ShimmerLoading(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
@@ -211,7 +200,6 @@ class CourseDetailSkeleton extends StatelessWidget {
         ),
       ),
     );
-  }
 }
 
 /// Notifications list shimmer skeleton.
@@ -219,8 +207,7 @@ class NotificationsListSkeleton extends StatelessWidget {
   const NotificationsListSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ShimmerLoading(
+  Widget build(BuildContext context) => ShimmerLoading(
       child: Column(
         children: [
           for (int i = 0; i < 8; i++) ...[
@@ -230,7 +217,6 @@ class NotificationsListSkeleton extends StatelessWidget {
         ],
       ),
     );
-  }
 }
 
 /// Reports list shimmer skeleton.
@@ -238,8 +224,7 @@ class ReportsListSkeleton extends StatelessWidget {
   const ReportsListSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ShimmerLoading(
+  Widget build(BuildContext context) => ShimmerLoading(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
         child: Column(
@@ -279,7 +264,6 @@ class ReportsListSkeleton extends StatelessWidget {
         ),
       ),
     );
-  }
 }
 
 /// Shop / wallet shimmer skeleton.
@@ -287,8 +271,7 @@ class ShopSkeleton extends StatelessWidget {
   const ShopSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ShimmerLoading(
+  Widget build(BuildContext context) => ShimmerLoading(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
         child: Column(
@@ -357,7 +340,6 @@ class ShopSkeleton extends StatelessWidget {
         ),
       ),
     );
-  }
 }
 
 /// Events list shimmer skeleton.
@@ -365,8 +347,7 @@ class EventsListSkeleton extends StatelessWidget {
   const EventsListSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ShimmerLoading(
+  Widget build(BuildContext context) => ShimmerLoading(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
         child: Column(
@@ -411,7 +392,6 @@ class EventsListSkeleton extends StatelessWidget {
         ),
       ),
     );
-  }
 }
 
 /// Settings page shimmer skeleton.
@@ -419,8 +399,7 @@ class SettingsSkeleton extends StatelessWidget {
   const SettingsSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ShimmerLoading(
+  Widget build(BuildContext context) => ShimmerLoading(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
@@ -471,14 +450,10 @@ class SettingsSkeleton extends StatelessWidget {
         ),
       ),
     );
-  }
 }
 
 /// Generic error state widget with retry.
 class ErrorStateWidget extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
-  final IconData icon;
 
   const ErrorStateWidget({
     super.key,
@@ -486,10 +461,12 @@ class ErrorStateWidget extends StatelessWidget {
     required this.onRetry,
     this.icon = Icons.error_outline_rounded,
   });
+  final String message;
+  final VoidCallback onRetry;
+  final IconData icon;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
+  Widget build(BuildContext context) => Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
@@ -516,16 +493,10 @@ class ErrorStateWidget extends StatelessWidget {
         ),
       ),
     );
-  }
 }
 
 /// Generic empty state widget.
 class EmptyStateWidget extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final String? actionLabel;
-  final VoidCallback? onAction;
 
   const EmptyStateWidget({
     super.key,
@@ -535,10 +506,14 @@ class EmptyStateWidget extends StatelessWidget {
     this.actionLabel,
     this.onAction,
   });
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
+  Widget build(BuildContext context) => Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
@@ -577,5 +552,4 @@ class EmptyStateWidget extends StatelessWidget {
         ),
       ),
     );
-  }
 }

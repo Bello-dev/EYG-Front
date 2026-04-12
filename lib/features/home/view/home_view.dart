@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../training/providers/training_provider.dart';
+import '../../trainning/providers/training_provider.dart';
 import '../widgets/app_header.dart';
 import '../widgets/greeting_section.dart';
 import '../widgets/locked_feature_card.dart';
@@ -44,8 +44,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
+  Widget build(BuildContext context) => Scaffold(
       backgroundColor: Colors.white,
       resizeToAvoidBottomInset: false,
       body: SafeArea(
@@ -58,7 +57,6 @@ class _HomeViewState extends ConsumerState<HomeView> {
         ),
       ),
     );
-  }
 
   Widget _buildBody() {
     switch (_currentNavIndex) {
@@ -129,16 +127,14 @@ class _HomeViewState extends ConsumerState<HomeView> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                ...MockHomeData.lockedFeatures.map((feature) {
-                  return Padding(
+                ...MockHomeData.lockedFeatures.map((feature) => Padding(
                     padding: const EdgeInsets.only(
                       bottom: 16.0,
                       left: 24.0,
                       right: 24.0,
                     ),
                     child: LockedFeatureCard(feature: feature),
-                  );
-                }),
+                  )),
 
                 const SizedBox(height: 4),
 
@@ -154,16 +150,14 @@ class _HomeViewState extends ConsumerState<HomeView> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                ...MockHomeData.infoItems.map((info) {
-                  return Padding(
+                ...MockHomeData.infoItems.map((info) => Padding(
                     padding: const EdgeInsets.only(
                       bottom: 16.0,
                       left: 24.0,
                       right: 24.0,
                     ),
                     child: InfoCard(info: info),
-                  );
-                }),
+                  )),
 
                 const SizedBox(height: 24),
               ],
@@ -269,22 +263,21 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
     // Course list
     return Column(
-      children: state.courses.map((course) {
-        return Padding(
+      children: state.courses.map((course) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: _CourseCard(
             title: course.title,
             description: course.description ?? '',
             moduleCount: course.moduleCount,
+            sectionCount: course.sectionCount,
+            minGlobalProgress: course.minGlobalProgress,
             onTap: () => context.push(RoutePaths.courseDetailPath(course.id)),
           ),
-        );
-      }).toList(),
+        )).toList(),
     );
   }
 
-  Widget _buildCourseCardSkeleton() {
-    return Container(
+  Widget _buildCourseCardSkeleton() => Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.grey.shade100,
@@ -337,25 +330,27 @@ class _HomeViewState extends ConsumerState<HomeView> {
         ],
       ),
     );
-  }
 }
 
 class _CourseCard extends StatelessWidget {
-  final String title;
-  final String description;
-  final int moduleCount;
-  final VoidCallback onTap;
 
   const _CourseCard({
     required this.title,
     required this.description,
     required this.moduleCount,
+    required this.sectionCount,
+    required this.minGlobalProgress,
     required this.onTap,
   });
+  final String title;
+  final String description;
+  final int moduleCount;
+  final int sectionCount;
+  final int minGlobalProgress;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Card(
+  Widget build(BuildContext context) => Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -407,6 +402,15 @@ class _CourseCard extends StatelessWidget {
                             fontSize: 13,
                           ),
                         ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '$sectionCount sections · final unlock at $minGlobalProgress%',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -431,5 +435,4 @@ class _CourseCard extends StatelessWidget {
         ),
       ),
     );
-  }
 }

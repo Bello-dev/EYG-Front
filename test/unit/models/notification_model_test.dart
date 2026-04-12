@@ -128,7 +128,6 @@ void main() {
         title: 'Test',
         body: 'Body',
         createdAt: DateTime(2024),
-        isRead: false,
       );
       final read = notification.copyWith(isRead: true);
       expect(read.isRead, isTrue);

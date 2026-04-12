@@ -12,8 +12,7 @@ abstract class AppTheme {
   // LIGHT THEME
   // ============================================
 
-  static ThemeData get lightTheme {
-    return ThemeData(
+  static ThemeData get lightTheme => ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       fontFamily: AppTextStyles.fontFamily,
@@ -180,14 +179,12 @@ abstract class AppTheme {
         labelSmall: AppTextStyles.labelSmall,
       ),
     );
-  }
 
   // ============================================
   // DARK THEME
   // ============================================
 
-  static ThemeData get darkTheme {
-    return ThemeData(
+  static ThemeData get darkTheme => ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       fontFamily: AppTextStyles.fontFamily,
@@ -403,5 +400,4 @@ abstract class AppTheme {
         ),
       ),
     );
-  }
 }

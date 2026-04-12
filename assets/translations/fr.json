@@ -49,6 +49,7 @@
     "saving": "Enregistrement…",
     "success": "Mentee ajouté avec succès !",
     "name_required": "Le nom est obligatoire",
+    "full_name_min_words": "Entrez le prénom et le nom",
     "phone_invalid": "Entrez un numéro de téléphone valide",
     "email_invalid": "Entrez une adresse e-mail valide",
     "age_invalid": "Entrez un âge valide (5–25)"

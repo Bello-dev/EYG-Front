@@ -30,8 +30,7 @@ class AppDatabase extends _$AppDatabase {
   int get schemaVersion => 1;
 
   @override
-  MigrationStrategy get migration {
-    return MigrationStrategy(
+  MigrationStrategy get migration => MigrationStrategy(
       onCreate: (m) async {
         await m.createAll();
       },
@@ -39,7 +38,6 @@ class AppDatabase extends _$AppDatabase {
         // Handle future schema migrations here
       },
     );
-  }
 
   // ============================================
   // MENTOR OPERATIONS
@@ -49,24 +47,18 @@ class AppDatabase extends _$AppDatabase {
   Future<List<CachedMentor>> getAllMentors() => select(cachedMentors).get();
 
   /// Get mentor by ID
-  Future<CachedMentor?> getMentorById(String id) {
-    return (select(cachedMentors)..where((m) => m.mentorId.equals(id)))
+  Future<CachedMentor?> getMentorById(String id) => (select(cachedMentors)..where((m) => m.mentorId.equals(id)))
         .getSingleOrNull();
-  }
 
   /// Upsert a mentor (insert or update)
-  Future<void> upsertMentor(CachedMentorsCompanion mentor) {
-    return into(cachedMentors).insertOnConflictUpdate(mentor);
-  }
+  Future<void> upsertMentor(CachedMentorsCompanion mentor) => into(cachedMentors).insertOnConflictUpdate(mentor);
 
   /// Upsert multiple mentors in a batch
-  Future<void> upsertMentors(List<CachedMentorsCompanion> mentors) {
-    return batch((b) {
+  Future<void> upsertMentors(List<CachedMentorsCompanion> mentors) => batch((b) {
       for (final mentor in mentors) {
         b.insert(cachedMentors, mentor, onConflict: DoUpdate((_) => mentor));
       }
     });
-  }
 
   /// Clear all cached mentors
   Future<int> clearMentors() => delete(cachedMentors).go();
@@ -79,15 +71,11 @@ class AppDatabase extends _$AppDatabase {
   Future<List<CachedSession>> getAllSessions() => select(cachedSessions).get();
 
   /// Get sessions by status
-  Future<List<CachedSession>> getSessionsByStatus(String status) {
-    return (select(cachedSessions)..where((s) => s.status.equals(status)))
+  Future<List<CachedSession>> getSessionsByStatus(String status) => (select(cachedSessions)..where((s) => s.status.equals(status)))
         .get();
-  }
 
   /// Upsert a session
-  Future<void> upsertSession(CachedSessionsCompanion session) {
-    return into(cachedSessions).insertOnConflictUpdate(session);
-  }
+  Future<void> upsertSession(CachedSessionsCompanion session) => into(cachedSessions).insertOnConflictUpdate(session);
 
   /// Clear all cached sessions
   Future<int> clearSessions() => delete(cachedSessions).go();
@@ -101,16 +89,12 @@ class AppDatabase extends _$AppDatabase {
       select(cachedResources).get();
 
   /// Get resources by category
-  Future<List<CachedResource>> getResourcesByCategory(String category) {
-    return (select(cachedResources)
+  Future<List<CachedResource>> getResourcesByCategory(String category) => (select(cachedResources)
           ..where((r) => r.category.equals(category)))
         .get();
-  }
 
   /// Upsert a resource
-  Future<void> upsertResource(CachedResourcesCompanion resource) {
-    return into(cachedResources).insertOnConflictUpdate(resource);
-  }
+  Future<void> upsertResource(CachedResourcesCompanion resource) => into(cachedResources).insertOnConflictUpdate(resource);
 
   /// Clear all cached resources
   Future<int> clearResources() => delete(cachedResources).go();
@@ -120,31 +104,23 @@ class AppDatabase extends _$AppDatabase {
   // ============================================
 
   /// Get all pending sync items
-  Future<List<SyncQueueData>> getPendingSyncItems() {
-    return (select(syncQueue)
+  Future<List<SyncQueueData>> getPendingSyncItems() => (select(syncQueue)
           ..where((s) => s.synced.equals(false))
           ..orderBy([
             (s) => OrderingTerm.asc(s.createdAt),
           ]))
         .get();
-  }
 
   /// Add an item to the sync queue
-  Future<int> addToSyncQueue(SyncQueueCompanion entry) {
-    return into(syncQueue).insert(entry);
-  }
+  Future<int> addToSyncQueue(SyncQueueCompanion entry) => into(syncQueue).insert(entry);
 
   /// Mark a sync item as synced
-  Future<bool> markSynced(int id) {
-    return (update(syncQueue)..where((s) => s.id.equals(id)))
+  Future<bool> markSynced(int id) => (update(syncQueue)..where((s) => s.id.equals(id)))
         .write(SyncQueueCompanion(synced: const Value(true)))
         .then((rows) => rows > 0);
-  }
 
   /// Clear all synced items
-  Future<int> clearSyncedItems() {
-    return (delete(syncQueue)..where((s) => s.synced.equals(true))).go();
-  }
+  Future<int> clearSyncedItems() => (delete(syncQueue)..where((s) => s.synced.equals(true))).go();
 
   /// Clear entire database (for logout)
   Future<void> clearAllData() async {
@@ -156,10 +132,8 @@ class AppDatabase extends _$AppDatabase {
   }
 }
 
-LazyDatabase _openConnection() {
-  return LazyDatabase(() async {
+LazyDatabase _openConnection() => LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
     final file = File(p.join(dbFolder.path, 'mentorher.sqlite'));
     return NativeDatabase.createInBackground(file);
   });
-}

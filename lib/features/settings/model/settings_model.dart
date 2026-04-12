@@ -4,26 +4,6 @@ import 'package:flutter/material.dart';
 ///
 /// Plain data class representing user settings/preferences.
 class SettingsModel {
-  /// User profile info
-  final String userName;
-  final String userLocation;
-  final String userPhone;
-  final String userEmail;
-  final String userRegion;
-  final String? userPhotoUrl;
-
-  /// Certification
-  final bool isCertified;
-  final String? certificateUrl;
-
-  /// App preferences
-  final bool darkMode;
-  final bool pushNotifications;
-  final bool offlineDownloads;
-  final String language;
-
-  /// App info
-  final String appVersion;
 
   /// Creates a settings model
   const SettingsModel({
@@ -71,10 +51,29 @@ class SettingsModel {
       appVersion: json['appVersion'] as String? ?? '1.0.2',
     );
   }
+  /// User profile info
+  final String userName;
+  final String userLocation;
+  final String userPhone;
+  final String userEmail;
+  final String userRegion;
+  final String? userPhotoUrl;
+
+  /// Certification
+  final bool isCertified;
+  final String? certificateUrl;
+
+  /// App preferences
+  final bool darkMode;
+  final bool pushNotifications;
+  final bool offlineDownloads;
+  final String language;
+
+  /// App info
+  final String appVersion;
 
   /// Converts settings to JSON map
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'userName': userName,
       'userLocation': userLocation,
       'userPhone': userPhone,
@@ -89,7 +88,6 @@ class SettingsModel {
       'language': language,
       'appVersion': appVersion,
     };
-  }
 
   /// Creates a copy with optional overrides
   SettingsModel copyWith({
@@ -106,8 +104,7 @@ class SettingsModel {
     bool? offlineDownloads,
     String? language,
     String? appVersion,
-  }) {
-    return SettingsModel(
+  }) => SettingsModel(
       userName: userName ?? this.userName,
       userLocation: userLocation ?? this.userLocation,
       userPhone: userPhone ?? this.userPhone,
@@ -122,7 +119,6 @@ class SettingsModel {
       language: language ?? this.language,
       appVersion: appVersion ?? this.appVersion,
     );
-  }
 
   /// Get the user's initial (first letter of name)
   String get userInitial {

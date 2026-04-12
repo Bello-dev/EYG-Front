@@ -15,9 +15,8 @@ import '../features/mentorship/model/supervision_link_model.dart';
 /// Handles mentor profile, mentees, supervision links,
 /// and mock stubs for mentor browsing & sessions (pending backend endpoints).
 class MentorRepository {
-  final ApiClient _apiClient;
-
   MentorRepository({required ApiClient apiClient}) : _apiClient = apiClient;
+  final ApiClient _apiClient;
 
   // ============================================
   // MENTOR PROFILE
@@ -88,6 +87,19 @@ class MentorRepository {
         queryParameters: queryParams,
       );
 
+      if (response.data is List) {
+        final items = (response.data as List<dynamic>)
+            .map((e) => MenteeModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+
+        return PaginatedResult<MenteeModel>(
+          items: items,
+          totalCount: items.length,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        );
+      }
+
       final data = response.data as Map<String, dynamic>;
       return PaginatedResult.fromJson(data, MenteeModel.fromJson);
     } on DioException catch (e) {
@@ -116,16 +128,33 @@ class MentorRepository {
     String? notes,
   }) async {
     try {
+      final splitName = fullName
+          .trim()
+          .split(RegExp(r'\s+'))
+          .where((p) => p.isNotEmpty)
+          .toList();
+      if (splitName.length < 2) {
+        throw const ValidationException(
+          message: 'Please enter first and last name.',
+          fieldErrors: {
+            'full_name': ['Please provide at least two names.'],
+          },
+        );
+      }
+      final firstName = splitName.isEmpty ? fullName.trim() : splitName.first;
+      final lastName = splitName.length > 1
+          ? splitName.sublist(1).join(' ')
+          : '';
+
       final body = <String, dynamic>{
-        'full_name': fullName,
+        'first_name': firstName,
+        'last_name': lastName,
         'school_status': schoolStatus,
+        'force_create': false,
       };
-      if (age != null) body['age'] = age;
-      if (phone != null) body['phone'] = phone;
-      if (email != null) body['email'] = email;
+      if (age != null) body['estimated_age'] = age;
+      if (phone != null) body['personal_phone'] = phone;
       if (schoolName != null) body['school_name'] = schoolName;
-      if (grade != null) body['grade'] = grade;
-      if (notes != null) body['notes'] = notes;
 
       final response = await _apiClient.post(
         ApiEndpoints.addMentee,
@@ -174,9 +203,39 @@ class MentorRepository {
     Map<String, dynamic> data,
   ) async {
     try {
+      final payload = <String, dynamic>{};
+      if (data.containsKey('full_name') || data.containsKey('fullName')) {
+        final fullName = (data['full_name'] ?? data['fullName'] ?? '')
+            .toString()
+            .trim();
+        final splitName = fullName.split(RegExp(r'\s+'));
+        payload['first_name'] = splitName.isEmpty ? fullName : splitName.first;
+        payload['last_name'] = splitName.length > 1
+            ? splitName.sublist(1).join(' ')
+            : '';
+      }
+
+      if (data.containsKey('age') || data.containsKey('estimated_age')) {
+        payload['estimated_age'] = data['estimated_age'] ?? data['age'];
+      }
+
+      if (data.containsKey('phone') || data.containsKey('personal_phone')) {
+        payload['personal_phone'] = data['personal_phone'] ?? data['phone'];
+      }
+
+      if (data.containsKey('school_name') || data.containsKey('schoolName')) {
+        payload['school_name'] = data['school_name'] ?? data['schoolName'];
+      }
+
+      if (data.containsKey('school_status') ||
+          data.containsKey('schoolStatus')) {
+        payload['school_status'] =
+            data['school_status'] ?? data['schoolStatus'];
+      }
+
       final response = await _apiClient.patch(
         ApiEndpoints.updateMentee(menteeId),
-        data: data,
+        data: payload,
       );
       return MenteeModel.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
@@ -368,7 +427,6 @@ class MentorRepository {
       description: description,
       scheduledAt: scheduledAt,
       durationMinutes: durationMinutes,
-      status: SessionStatus.scheduled,
       createdAt: now,
       updatedAt: now,
     );
