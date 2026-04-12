@@ -8,10 +8,6 @@ import '../model/notification_model.dart';
 
 /// Notification state
 class NotificationState {
-  final bool isLoading;
-  final String? errorMessage;
-  final List<NotificationModel> notifications;
-  final int unreadCount;
 
   const NotificationState({
     this.isLoading = false,
@@ -19,31 +15,33 @@ class NotificationState {
     this.notifications = const [],
     this.unreadCount = 0,
   });
+  final bool isLoading;
+  final String? errorMessage;
+  final List<NotificationModel> notifications;
+  final int unreadCount;
 
   NotificationState copyWith({
     bool? isLoading,
     String? errorMessage,
     List<NotificationModel>? notifications,
     int? unreadCount,
-  }) {
-    return NotificationState(
+  }) => NotificationState(
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
       notifications: notifications ?? this.notifications,
       unreadCount: unreadCount ?? this.unreadCount,
     );
-  }
 }
 
 /// Notification Notifier
 class NotificationNotifier extends StateNotifier<NotificationState> {
-  final Ref _ref;
 
   NotificationNotifier(this._ref) : super(const NotificationState());
+  final Ref _ref;
 
   /// Load notifications
   Future<void> loadNotifications() async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true);
 
     try {
       final repo = _ref.read(notificationRepositoryProvider);
@@ -131,6 +129,4 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
 
 /// Notification provider
 final notificationProvider =
-    StateNotifierProvider<NotificationNotifier, NotificationState>((ref) {
-  return NotificationNotifier(ref);
-});
+    StateNotifierProvider<NotificationNotifier, NotificationState>((ref) => NotificationNotifier(ref));

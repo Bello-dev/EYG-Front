@@ -66,8 +66,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
+  Widget build(BuildContext context) => Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
         title: const Text('Edit Profile'),
@@ -206,7 +205,6 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
               ),
             ),
     );
-  }
 
   Widget _field({
     required TextEditingController controller,
@@ -215,8 +213,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     bool required = false,
     TextInputType? keyboardType,
     int maxLines = 1,
-  }) {
-    return TextFormField(
+  }) => TextFormField(
       controller: controller,
       keyboardType: keyboardType,
       maxLines: maxLines,
@@ -239,7 +236,6 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
           ? (v) => (v == null || v.trim().isEmpty) ? '$label is required' : null
           : null,
     );
-  }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;

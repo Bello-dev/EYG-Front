@@ -16,14 +16,14 @@ import '../services/storage_service.dart';
 ///   3. (if new user) `completeProfile(...)` → finishes onboarding
 ///   4. `getCurrentUser()` → GET /auth/me/
 class AuthRepository {
-  final ApiClient _apiClient;
-  final StorageService _storageService;
 
   AuthRepository({
     required ApiClient apiClient,
     required StorageService storageService,
   }) : _apiClient = apiClient,
        _storageService = storageService;
+  final ApiClient _apiClient;
+  final StorageService _storageService;
 
   // ============================================
   // OTP AUTHENTICATION
@@ -71,8 +71,8 @@ class AuthRepository {
       final response = await _apiClient.post(
         ApiEndpoints.verifyOtp,
         data: isEmail
-            ? {"email": identifier, "otp_code": otpCode}
-            : {"phone": identifier, "otp_code": otpCode},
+            ? {'email': identifier, 'otp_code': otpCode}
+            : {'phone': identifier, 'otp_code': otpCode},
       );
 
       final data = response.data as Map<String, dynamic>;
@@ -83,7 +83,7 @@ class AuthRepository {
         refreshToken: data['refresh'] as String,
       );
 
-      // Start session timer (7-day validity period)
+      // Start session timer (14-day validity period)
       await _storageService.startSession();
 
       // Save phone number for future reference (if it was phone auth)
@@ -201,19 +201,13 @@ class AuthRepository {
   // ============================================
 
   /// Check if user is authenticated (has valid tokens in storage)
-  Future<bool> isAuthenticated() async {
-    return await _storageService.hasTokens();
-  }
+  Future<bool> isAuthenticated() async => await _storageService.hasTokens();
 
-  /// Validate session: check if session is still within 7-day window
-  Future<bool> isSessionValid() async {
-    return await _storageService.isSessionValid();
-  }
+  /// Validate session: check if session is still within 14-day window
+  Future<bool> isSessionValid() async => await _storageService.isSessionValid();
 
   /// Get remaining session days (e.g., 5, 6, 7, etc.)
-  Future<int?> getRemainingSessionDays() async {
-    return await _storageService.getRemainingSessionDays();
-  }
+  Future<int?> getRemainingSessionDays() async => await _storageService.getRemainingSessionDays();
 
   /// Refresh access token using refresh token
   /// Call when access token expires but refresh token is still valid
@@ -251,15 +245,13 @@ class AuthRepository {
   }
 
   /// Get stored user ID (for offline reference)
-  Future<String?> getStoredUserId() async {
-    return await _storageService.getUserId();
-  }
+  Future<String?> getStoredUserId() async => await _storageService.getUserId();
 }
 
 /// Authentication result from verify-otp
 class AuthResult {
-  final bool isNewUser;
-  final UserModel? user;
 
   const AuthResult({required this.isNewUser, this.user});
+  final bool isNewUser;
+  final UserModel? user;
 }

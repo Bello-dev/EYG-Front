@@ -1,13 +1,10 @@
 /// Shop / Economy Models
 ///
 /// Matches the Django backend `/shop/` endpoints.
+library;
 
 /// Wallet — user's Germs balance
 class WalletModel {
-  final String id;
-  final int balance;
-  final int totalEarned;
-  final int totalSpent;
 
   const WalletModel({
     required this.id,
@@ -24,6 +21,10 @@ class WalletModel {
       totalSpent: json['totalSpent'] as int? ?? 0,
     );
   }
+  final String id;
+  final int balance;
+  final int totalEarned;
+  final int totalSpent;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -38,13 +39,6 @@ class WalletModel {
 
 /// Shop Item available for purchase
 class ShopItemModel {
-  final String id;
-  final String name;
-  final String? description;
-  final int price;
-  final String? imageUrl;
-  final String? category;
-  final bool isAvailable;
 
   const ShopItemModel({
     required this.id,
@@ -67,6 +61,13 @@ class ShopItemModel {
       isAvailable: json['isAvailable'] as bool? ?? true,
     );
   }
+  final String id;
+  final String name;
+  final String? description;
+  final int price;
+  final String? imageUrl;
+  final String? category;
+  final bool isAvailable;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -91,16 +92,6 @@ class ShopItemModel {
 
 /// Event that users can register for
 class EventModel {
-  final String id;
-  final String title;
-  final String? description;
-  final String? location;
-  final DateTime startDate;
-  final DateTime? endDate;
-  final String? imageUrl;
-  final int? maxParticipants;
-  final int? currentParticipants;
-  final bool isRegistered;
 
   const EventModel({
     required this.id,
@@ -131,6 +122,16 @@ class EventModel {
       isRegistered: json['isRegistered'] as bool? ?? false,
     );
   }
+  final String id;
+  final String title;
+  final String? description;
+  final String? location;
+  final DateTime startDate;
+  final DateTime? endDate;
+  final String? imageUrl;
+  final int? maxParticipants;
+  final int? currentParticipants;
+  final bool isRegistered;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -165,9 +166,6 @@ class EventModel {
 
 /// Purchase result
 class PurchaseResult {
-  final bool success;
-  final String? message;
-  final int? newBalance;
 
   const PurchaseResult({
     required this.success,
@@ -182,4 +180,7 @@ class PurchaseResult {
       newBalance: json['newBalance'] as int? ?? json['balance'] as int?,
     );
   }
+  final bool success;
+  final String? message;
+  final int? newBalance;
 }

@@ -2,8 +2,6 @@
 ///
 /// From GET /quote/today/
 class QuoteModel {
-  final String text;
-  final String? author;
 
   const QuoteModel({
     required this.text,
@@ -16,16 +14,14 @@ class QuoteModel {
       author: json['author'] as String?,
     );
   }
+  final String text;
+  final String? author;
 }
 
 /// Version check result
 ///
 /// From POST /version/check/
 class VersionCheckResult {
-  final bool updateRequired;
-  final String? latestVersion;
-  final String? downloadUrl;
-  final String? message;
 
   const VersionCheckResult({
     this.updateRequired = false,
@@ -42,15 +38,14 @@ class VersionCheckResult {
       message: json['message'] as String?,
     );
   }
+  final bool updateRequired;
+  final String? latestVersion;
+  final String? downloadUrl;
+  final String? message;
 }
 
 /// Dashboard statistics (ADMIN_HQ+)
 class DashboardStats {
-  final int totalMentors;
-  final int totalMentees;
-  final int totalReports;
-  final int pendingRisks;
-  final int activeCourses;
 
   const DashboardStats({
     this.totalMentors = 0,
@@ -69,4 +64,9 @@ class DashboardStats {
       activeCourses: json['activeCourses'] as int? ?? 0,
     );
   }
+  final int totalMentors;
+  final int totalMentees;
+  final int totalReports;
+  final int pendingRisks;
+  final int activeCourses;
 }

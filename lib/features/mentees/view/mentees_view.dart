@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mentor_her/core/router/app_router.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
 import 'package:mentor_her/core/theme/app_text_styles.dart';
+import 'package:mentor_her/features/home/widgets/app_header.dart';
+import 'package:mentor_her/features/mentees/model/mentee_model.dart';
 import 'package:mentor_her/features/mentees/widgets/new_mentee_modal.dart';
+import 'package:mentor_her/features/mentorship/providers/mentorship_provider.dart';
 
 class MenteesView extends StatefulWidget {
   const MenteesView({super.key});
@@ -29,68 +33,18 @@ class _MenteesViewState extends State<MenteesView>
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: Row(
-          children: [
-            // Application Logo
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(Icons.favorite, color: Colors.white, size: 20),
-            ),
-            const SizedBox(width: 8),
-            RichText(
-              text: TextSpan(
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-                children: [
-                  const TextSpan(text: 'Mentor'),
-                  TextSpan(
-                    text: 'Her',
-                    style: TextStyle(color: AppColors.primary),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: CircleAvatar(
-              backgroundColor: AppColors.primary,
-              radius: 18,
-              child: const Text(
-                'S',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-        ],
-        backgroundColor: Colors.white,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-      ),
-      body: Column(
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.white,
+    body: SafeArea(
+      child: Column(
         children: [
+          const AppHeader(),
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Container(
               height: 48,
               decoration: BoxDecoration(
-                color: const Color(0xFFF5F7FA), // Light grey background
+                color: const Color(0xFFF5F7FA),
                 borderRadius: BorderRadius.circular(12),
               ),
               padding: const EdgeInsets.all(4),
@@ -101,7 +55,7 @@ class _MenteesViewState extends State<MenteesView>
                   borderRadius: BorderRadius.circular(8),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
+                      color: Colors.black.withValues(alpha: 0.08),
                       blurRadius: 2,
                       offset: const Offset(0, 1),
                     ),
@@ -143,722 +97,420 @@ class _MenteesViewState extends State<MenteesView>
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
 }
 
-class MenteesManagementTab extends StatefulWidget {
+class MenteesManagementTab extends ConsumerStatefulWidget {
   const MenteesManagementTab({super.key});
 
   @override
-  State<MenteesManagementTab> createState() => _MenteesManagementTabState();
+  ConsumerState<MenteesManagementTab> createState() =>
+      _MenteesManagementTabState();
 }
 
-class _MenteesManagementTabState extends State<MenteesManagementTab> {
-  // Expansion state for mentee cards
-  String? _expandedMenteeId = '1';
-
-  // Session Report State
-  Set<String> _selectedMenteeIds = {}; // Multiple mentees selection
+class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
+  String? _expandedMenteeId;
+  final Set<String> _selectedMenteeIds = <String>{};
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
-  bool _isOnline = false; // false = In Person, true = Online
+  bool _isOnline = false;
   final TextEditingController _notesController = TextEditingController();
 
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      ref.read(mentorshipProvider.notifier).loadMentees();
+    });
+  }
+
+  @override
+  void dispose() {
+    _notesController.dispose();
+    super.dispose();
+  }
+
   Future<void> _selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
+    final picked = await showDatePicker(
       context: context,
       initialDate: DateTime.now(),
       firstDate: DateTime(2023),
       lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(primary: AppColors.primary),
-          ),
-          child: child!,
-        );
-      },
     );
     if (picked != null && picked != _selectedDate) {
-      setState(() {
-        _selectedDate = picked;
-      });
+      setState(() => _selectedDate = picked);
     }
   }
 
   Future<void> _selectTime(BuildContext context) async {
-    final TimeOfDay? picked = await showTimePicker(
+    final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.now(),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(primary: AppColors.primary),
-          ),
-          child: child!,
-        );
-      },
     );
     if (picked != null && picked != _selectedTime) {
-      setState(() {
-        _selectedTime = picked;
-      });
+      setState(() => _selectedTime = picked);
     }
   }
 
-  void _showAddMenteeDialog() {
-    showModalBottomSheet(
+  Future<void> _showAddMenteeDialog() async {
+    final created = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => const NewMenteeModal(),
     );
-  }
 
-  final List<Map<String, dynamic>> _mentees = [
-    {
-      'id': '1',
-      'name': 'Abigaïl Ngono',
-      'joinedDate': 'Mentee since Sept 2023',
-      'age': '14 Years old',
-      'status': 'In-school',
-      'school': 'GBHS Yaoundé',
-      'lastSessionQuote':
-          '"Discussed her upcoming math finals. She feels confident about algebra but needs more help with geometry."',
-      'avatarColor': Color(0xFFFFCC80),
-      'image': 'assets/images/mentee1.png', // Placeholder
-    },
-    {
-      'id': '2',
-      'name': 'Béatrice Foning',
-      'joinedDate': 'Mentee since Aug 2023',
-      'age': '15 Years old',
-      'status': 'In-school',
-      'school': 'Lycee Leclerc',
-      'lastSessionQuote': 'Session notes...',
-      'avatarColor': Color(0xFFFFAB91),
-      'image': 'assets/images/mentee2.png', // Placeholder
-    },
-  ];
+    if (created == true && mounted) {
+      await ref.read(mentorshipProvider.notifier).loadMentees();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-        child: Column(
-          children: [
-            // ═════════════════════════════════════════════════════════════
-            // REPORT A SESSION SECTION (NOW COMES FIRST)
-            // ═════════════════════════════════════════════════════════════
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: AppColors.primary, width: 1),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Report a Session',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+    final state = ref.watch(mentorshipProvider);
+    final mentees = state.mentees;
 
-                  // ── Select Multiple Mentees ──
-                  const Text(
-                    'Select Mentees',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Multi-select mentee display
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF0F4F8),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Display selected mentees as chips
-                        if (_selectedMenteeIds.isNotEmpty)
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: _selectedMenteeIds.map((menteeId) {
-                              final mentee = _mentees.firstWhere(
-                                (m) => m['id'] == menteeId,
-                                orElse: () => {},
-                              );
-                              if (mentee.isEmpty)
-                                return const SizedBox.shrink();
-                              return Chip(
-                                label: Text(
-                                  mentee['name'] as String,
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                                onDeleted: () {
-                                  setState(() {
-                                    _selectedMenteeIds.remove(menteeId);
-                                  });
-                                },
-                                backgroundColor: AppColors.primary.withOpacity(
-                                  0.1,
-                                ),
-                                labelStyle: const TextStyle(
-                                  color: AppColors.primary,
-                                ),
-                              );
-                            }).toList(),
-                          ),
-
-                        const SizedBox(height: 8),
-
-                        // Dropdown to select additional mentees
-                        DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: null,
-                            hint: Text(
-                              _selectedMenteeIds.isEmpty
-                                  ? 'Choose mentees...'
-                                  : 'Add another mentee',
-                              style: TextStyle(
-                                color: Colors.grey[600],
-                                fontSize: 14,
-                              ),
-                            ),
-                            icon: const Icon(
-                              Icons.keyboard_arrow_down,
-                              color: Colors.grey,
-                            ),
-                            isExpanded: true,
-                            items: [
-                              // Add new mentee option
-                              DropdownMenuItem<String>(
-                                value: '__add_new__',
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.add_rounded,
-                                      size: 16,
-                                      color: AppColors.primary,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'Add New Mentee',
-                                      style: TextStyle(
-                                        color: AppColors.primary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              // Divider
-                              DropdownMenuItem<String>(
-                                enabled: false,
-                                child: Divider(color: Colors.grey.shade300),
-                              ),
-                              // List of available mentees
-                              ..._mentees.map<DropdownMenuItem<String>>((
-                                Map<String, dynamic> mentee,
-                              ) {
-                                final isSelected = _selectedMenteeIds.contains(
-                                  mentee['id'],
-                                );
-                                return DropdownMenuItem<String>(
-                                  value: mentee['id'],
-                                  child: Row(
-                                    children: [
-                                      CircleAvatar(
-                                        radius: 12,
-                                        backgroundColor: mentee['avatarColor'],
-                                        backgroundImage:
-                                            mentee['image']
-                                                    .toString()
-                                                    .isNotEmpty &&
-                                                mentee['image']
-                                                    .toString()
-                                                    .startsWith('http')
-                                            ? NetworkImage(mentee['image'])
-                                            : null,
-                                        child:
-                                            mentee['image']
-                                                    .toString()
-                                                    .isEmpty ||
-                                                !mentee['image']
-                                                    .toString()
-                                                    .startsWith('http')
-                                            ? Text(
-                                                mentee['name'][0],
-                                                style: const TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.white,
-                                                ),
-                                              )
-                                            : null,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        mentee['name'],
-                                        style: TextStyle(
-                                          color: isSelected
-                                              ? AppColors.primary
-                                              : Colors.black,
-                                          fontWeight: isSelected
-                                              ? FontWeight.w600
-                                              : FontWeight.normal,
-                                        ),
-                                      ),
-                                      if (isSelected) const Spacer(),
-                                      if (isSelected)
-                                        const Icon(
-                                          Icons.check,
-                                          size: 16,
-                                          color: AppColors.primary,
-                                        ),
-                                    ],
-                                  ),
-                                );
-                              }).toList(),
-                            ],
-                            onChanged: (String? newValue) {
-                              if (newValue == '__add_new__') {
-                                _showAddMenteeDialog();
-                              } else if (newValue != null &&
-                                  !_selectedMenteeIds.contains(newValue)) {
-                                setState(() {
-                                  _selectedMenteeIds.add(newValue);
-                                });
-                              }
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Date',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            GestureDetector(
-                              onTap: () => _selectDate(context),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF0F4F8),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      _selectedDate == null
-                                          ? 'jj/mm/yyyy'
-                                          : '${_selectedDate!.day.toString().padLeft(2, '0')}/${_selectedDate!.month.toString().padLeft(2, '0')}/${_selectedDate!.year}',
-                                      style: TextStyle(
-                                        color: _selectedDate == null
-                                            ? Colors.grey[400]
-                                            : Colors.black87,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    Icon(
-                                      Icons.calendar_today,
-                                      size: 16,
-                                      color: AppColors.primary.withOpacity(0.6),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Time',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            GestureDetector(
-                              onTap: () => _selectTime(context),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF0F4F8),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      _selectedTime == null
-                                          ? '--:--'
-                                          : _selectedTime!.format(context),
-                                      style: TextStyle(
-                                        color: _selectedTime == null
-                                            ? Colors.grey[400]
-                                            : Colors.black87,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    Icon(
-                                      Icons.access_time,
-                                      size: 16,
-                                      color: Colors.grey[400],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  const Text(
-                    'Session Format',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF0F4F8),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => setState(() => _isOnline = false),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              decoration: BoxDecoration(
-                                color: !_isOnline
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(8),
-                                boxShadow: !_isOnline
-                                    ? [
-                                        BoxShadow(
-                                          color: Colors.black.withOpacity(0.05),
-                                          blurRadius: 2,
-                                        ),
-                                      ]
-                                    : [],
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.people,
-                                    size: 16,
-                                    color: !_isOnline
-                                        ? AppColors.primary
-                                        : Colors.grey[600],
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'In Person',
-                                    style: TextStyle(
-                                      color: !_isOnline
-                                          ? AppColors.primary
-                                          : Colors.grey[600],
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => setState(() => _isOnline = true),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              decoration: BoxDecoration(
-                                color: _isOnline
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(8),
-                                boxShadow: _isOnline
-                                    ? [
-                                        BoxShadow(
-                                          color: Colors.black.withOpacity(0.05),
-                                          blurRadius: 2,
-                                        ),
-                                      ]
-                                    : [],
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.videocam_outlined,
-                                    size: 16,
-                                    color: _isOnline
-                                        ? AppColors.primary
-                                        : Colors.grey[600],
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Online',
-                                    style: TextStyle(
-                                      color: _isOnline
-                                          ? AppColors.primary
-                                          : Colors.grey[600],
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  const Text(
-                    'Notes',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF0F4F8),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: TextField(
-                      controller: _notesController,
-                      maxLines: null,
-                      expands: true,
-                      textAlignVertical: TextAlignVertical.top,
-                      decoration: InputDecoration(
-                        hintText: 'What did you discuss today ?',
-                        hintStyle: TextStyle(
-                          color: Colors.grey[500],
-                          fontSize: 14,
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.all(12),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _selectedMenteeIds.isEmpty ? null : () {},
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: Text(
-                        'Submit Report${_selectedMenteeIds.length > 1 ? ' (${_selectedMenteeIds.length} mentees)' : ''}',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            // ═════════════════════════════════════════════════════════════
-            // MY MENTEES SECTION (NOW COMES AFTER REPORTING)
-            // ═════════════════════════════════════════════════════════════
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
-                border: const Border(
-                  top: BorderSide(color: AppColors.primary, width: 1),
-                  left: BorderSide(color: AppColors.primary, width: 1),
-                  right: BorderSide(color: AppColors.primary, width: 1),
-                ),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'My Mentees',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
-                      Text(
-                        '${_mentees.length} Active',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[500]),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Mentee List
-                  ..._mentees.map((mentee) {
-                    final isExpanded = _expandedMenteeId == mentee['id'];
-                    return _buildMenteeCard(mentee, isExpanded);
-                  }),
-
-                  if (_mentees.isNotEmpty) ...[
-                    Align(
-                      alignment: Alignment.center,
-                      child: TextButton(
-                        onPressed: () {
-                          context.push(RoutePaths.mentees);
-                        },
-                        child: Text(
-                          'VIEW ALL',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-
-                  const SizedBox(height: 8),
-
-                  // Add Mentee Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: _showAddMenteeDialog,
-                      icon: const Icon(Icons.add, size: 20),
-                      label: const Text('Add Mentee'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        textStyle: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Bottom section of the card
-            Container(
-              height: 20,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(24),
-                ),
-                border: const Border(
-                  left: BorderSide(color: AppColors.primary, width: 1),
-                  right: BorderSide(color: AppColors.primary, width: 1),
-                  bottom: BorderSide(color: AppColors.primary, width: 1),
-                  top: BorderSide.none,
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 24),
-          ],
+    return RefreshIndicator(
+      onRefresh: () => ref.read(mentorshipProvider.notifier).loadMentees(),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          child: Column(
+            children: [
+              _buildReportSection(mentees),
+              const SizedBox(height: 24),
+              _buildMenteesSection(state, mentees),
+              const SizedBox(height: 24),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildMenteeCard(Map<String, dynamic> mentee, bool isExpanded) {
+  Widget _buildReportSection(List<MenteeModel> mentees) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppColors.primary, width: 1),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Report a Session',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'Select Mentees',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F4F8),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ...mentees.map((mentee) {
+                final isSelected = _selectedMenteeIds.contains(mentee.id);
+                return FilterChip(
+                  selected: isSelected,
+                  label: Text(mentee.fullName, style: TextStyle(color: AppColors.primaryDark),),
+                  onSelected: (selected) {
+                    setState(() {
+                      if (selected) {
+                        _selectedMenteeIds.add(mentee.id);
+                      } else {
+                        _selectedMenteeIds.remove(mentee.id);
+                      }
+                    });
+                  },
+                  selectedColor: AppColors.primary.withValues(alpha: 0.15),
+                  checkmarkColor: AppColors.primary,
+                  side: BorderSide(
+                    color: isSelected
+                        ? AppColors.primary
+                        : Colors.grey.shade300,
+                  ),
+                );
+              }),
+              ActionChip(
+                avatar: const Icon(
+                  Icons.add,
+                  size: 16,
+                  color: AppColors.primary,
+                ),
+                label: const Text('Add New Mentee',style: TextStyle(color:AppColors.primaryDark ),),
+                onPressed: _showAddMenteeDialog,
+                side: BorderSide(color: Colors.grey.shade300),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _ReportField(
+                label: 'Date',
+                value: _selectedDate == null
+                    ? 'dd/mm/yyyy'
+                    : '${_selectedDate!.day.toString().padLeft(2, '0')}/${_selectedDate!.month.toString().padLeft(2, '0')}/${_selectedDate!.year}',
+                icon: Icons.calendar_today,
+                onTap: () => _selectDate(context),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _ReportField(
+                label: 'Time',
+                value: _selectedTime == null
+                    ? '--:--'
+                    : _selectedTime!.format(context),
+                icon: Icons.access_time,
+                onTap: () => _selectTime(context),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'Session Format',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F4F8),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _FormatToggle(
+                  active: !_isOnline,
+                  icon: Icons.people,
+                  label: 'In Person',
+                  onTap: () => setState(() => _isOnline = false),
+                ),
+              ),
+              Expanded(
+                child: _FormatToggle(
+                  active: _isOnline,
+                  icon: Icons.videocam_outlined,
+                  label: 'Online',
+                  onTap: () => setState(() => _isOnline = true),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'Notes',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          height: 100,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F4F8),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: TextField(
+            controller: _notesController,
+            maxLines: null,
+            expands: true,
+            textAlignVertical: TextAlignVertical.top,
+            decoration: InputDecoration(
+              hintText: 'What did you discuss today?',
+              hintStyle: TextStyle(color: Colors.grey[500], fontSize: 14),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.all(12),
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: _selectedMenteeIds.isEmpty
+                ? null
+                : () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Session reporting is being connected.'),
+                      ),
+                    );
+                  },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+              elevation: 0,
+            ),
+            child: Text(
+              'Submit Report${_selectedMenteeIds.length > 1 ? ' (${_selectedMenteeIds.length} mentees)' : ''}',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildMenteesSection(
+    MentorshipState state,
+    List<MenteeModel> mentees,
+  ) {
+    final preview = mentees.take(3).toList();
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.primary),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'My Mentees',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
+              ),
+              Text(
+                '${mentees.length} Active',
+                style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (state.isLoading && mentees.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: CircularProgressIndicator(),
+            )
+          else if (state.errorMessage != null && mentees.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Column(
+                children: [
+                  Text(
+                    state.errorMessage!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey[700]),
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton(
+                    onPressed: () =>
+                        ref.read(mentorshipProvider.notifier).loadMentees(),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            )
+          else if (mentees.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                'No mentees yet. Add your first mentee to get started.',
+                style: TextStyle(color: Colors.grey[600]),
+                textAlign: TextAlign.center,
+              ),
+            )
+          else ...[
+            ...preview.map((mentee) {
+              final isExpanded = _expandedMenteeId == mentee.id;
+              return _buildMenteeCard(mentee, isExpanded);
+            }),
+            if (mentees.length > 3)
+              Align(
+                child: TextButton(
+                  onPressed: () => context.push(RoutePaths.mentees),
+                  child: const Text(
+                    'VIEW ALL',
+                    style: TextStyle(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _showAddMenteeDialog,
+              icon: const Icon(Icons.add, size: 20),
+              label: const Text('Add Mentee'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                textStyle: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMenteeCard(MenteeModel mentee, bool isExpanded) {
+    final statusColor = switch (mentee.schoolStatus) {
+      SchoolStatus.enrolled => const Color(0xFF2E7D32),
+      SchoolStatus.dropoutRisk => const Color(0xFFEF6C00),
+      SchoolStatus.droppedOut => const Color(0xFFC62828),
+      SchoolStatus.graduated => const Color(0xFF1565C0),
+    };
+
     return GestureDetector(
       onTap: () {
         setState(() {
-          if (_expandedMenteeId == mentee['id']) {
-            _expandedMenteeId = null;
-          } else {
-            _expandedMenteeId = mentee['id'];
-          }
+          _expandedMenteeId = _expandedMenteeId == mentee.id ? null : mentee.id;
         });
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 260),
         margin: const EdgeInsets.only(bottom: 16),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: isExpanded ? Colors.white : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade200),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -867,16 +519,13 @@ class _MenteesManagementTabState extends State<MenteesManagementTab> {
               children: [
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: mentee['avatarColor'],
-                  backgroundImage: mentee['image'].startsWith('http')
-                      ? NetworkImage(mentee['image'])
-                      : null,
-                  child: !mentee['image'].startsWith('http')
-                      ? Text(
-                          mentee['name'][0],
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        )
-                      : null,
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.2),
+                  child: Text(
+                    mentee.fullName.isNotEmpty
+                        ? mentee.fullName.substring(0, 1).toUpperCase()
+                        : '?',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -884,7 +533,7 @@ class _MenteesManagementTabState extends State<MenteesManagementTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        mentee['name'],
+                        mentee.fullName,
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -892,7 +541,7 @@ class _MenteesManagementTabState extends State<MenteesManagementTab> {
                         ),
                       ),
                       Text(
-                        mentee['joinedDate'],
+                        'Mentee since ${mentee.createdAt.day}/${mentee.createdAt.month}/${mentee.createdAt.year}',
                         style: TextStyle(fontSize: 12, color: Colors.grey[500]),
                       ),
                     ],
@@ -906,32 +555,16 @@ class _MenteesManagementTabState extends State<MenteesManagementTab> {
                 ),
               ],
             ),
-
             if (isExpanded) ...[
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'AGE',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: Colors.grey[500],
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          mentee['age'],
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                    child: _QuickInfo(
+                      label: 'AGE',
+                      value: mentee.age != null
+                          ? '${mentee.age} Years old'
+                          : 'N/A',
                     ),
                   ),
                   Expanded(
@@ -953,15 +586,15 @@ class _MenteesManagementTabState extends State<MenteesManagementTab> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8F5E9),
+                            color: statusColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Text(
-                            'In-school',
+                          child: Text(
+                            mentee.schoolStatus.label,
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF2E7D32),
+                              color: statusColor,
                             ),
                           ),
                         ),
@@ -970,80 +603,18 @@ class _MenteesManagementTabState extends State<MenteesManagementTab> {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'SCHOOL',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Colors.grey[500],
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    mentee['school'],
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 12),
+              _QuickInfo(
+                label: 'SCHOOL',
+                value: mentee.schoolName ?? 'No school',
               ),
               const SizedBox(height: 16),
-
-              // Last Session Quote Box
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade100),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.03),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'LAST SESSION',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Colors.grey[400],
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      mentee['lastSessionQuote'],
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[600],
-                        height: 1.5,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Action Buttons
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () {},
+                      onPressed: () =>
+                          context.push(RoutePaths.menteeDetailPath(mentee.id)),
                       style: OutlinedButton.styleFrom(
                         backgroundColor: const Color(0xFFEFF6FF),
                         side: BorderSide.none,
@@ -1051,7 +622,7 @@ class _MenteesManagementTabState extends State<MenteesManagementTab> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      child: Text(
+                      child: const Text(
                         'View Full Profile',
                         style: TextStyle(
                           color: AppColors.primary,
@@ -1064,7 +635,8 @@ class _MenteesManagementTabState extends State<MenteesManagementTab> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () {},
+                      onPressed: () =>
+                          ref.read(mentorshipProvider.notifier).loadMentees(),
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(color: Colors.grey.shade200),
                         shape: RoundedRectangleBorder(
@@ -1072,7 +644,7 @@ class _MenteesManagementTabState extends State<MenteesManagementTab> {
                         ),
                       ),
                       child: Text(
-                        'Edit Info',
+                        'Refresh',
                         style: TextStyle(
                           color: Colors.grey[600],
                           fontSize: 12,
@@ -1091,6 +663,134 @@ class _MenteesManagementTabState extends State<MenteesManagementTab> {
   }
 }
 
+class _ReportField extends StatelessWidget {
+  const _ReportField({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.onTap,
+  });
+  final String label;
+  final String value;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+      ),
+      const SizedBox(height: 8),
+      GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F4F8),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  color: value == 'dd/mm/yyyy' || value == '--:--'
+                      ? Colors.grey[400]
+                      : Colors.black87,
+                  fontSize: 14,
+                ),
+              ),
+              Icon(icon, size: 16, color: Colors.grey[500]),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _FormatToggle extends StatelessWidget {
+  const _FormatToggle({
+    required this.active,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final bool active;
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        color: active ? Colors.white : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: active
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 2,
+                ),
+              ]
+            : [],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            size: 16,
+            color: active ? AppColors.primary : Colors.grey[600],
+          ),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: TextStyle(
+              color: active ? AppColors.primary : Colors.grey[600],
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _QuickInfo extends StatelessWidget {
+  const _QuickInfo({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: TextStyle(
+          fontSize: 10,
+          color: Colors.grey[500],
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        value,
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+    ],
+  );
+}
+
 class MenteesPastSessionsTab extends StatelessWidget {
   const MenteesPastSessionsTab({super.key});
 
@@ -1098,20 +798,20 @@ class MenteesPastSessionsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final reports = [
       {
-        'name': 'Béatrice Foning',
+        'name': 'Beatrice Foning',
         'date': '12 Oct 2023',
         'type': 'In Person',
         'duration': '60 mins',
         'status': 'REPORT SENT',
-        'color': Color(0xFFFFAB91),
+        'color': const Color(0xFFFFAB91),
       },
       {
-        'name': 'Abigaïl Ngono',
+        'name': 'Abigail Ngono',
         'date': '08 Oct 2023',
         'type': 'Online',
         'duration': '45 mins',
         'status': 'REPORT SENT',
-        'color': Color(0xFFFFCC80),
+        'color': const Color(0xFFFFCC80),
       },
       {
         'name': 'Cynthia Atangana',
@@ -1119,7 +819,7 @@ class MenteesPastSessionsTab extends StatelessWidget {
         'type': 'In Person',
         'duration': '90 mins',
         'status': 'REPORT SENT',
-        'color': Color(0xFFFFF59D),
+        'color': const Color(0xFFFFF59D),
       },
     ];
 
@@ -1137,12 +837,12 @@ class MenteesPastSessionsTab extends StatelessWidget {
                 ),
                 TextButton.icon(
                   onPressed: () {},
-                  icon: Icon(
+                  icon: const Icon(
                     Icons.filter_list,
                     size: 16,
                     color: AppColors.primary,
                   ),
-                  label: Text(
+                  label: const Text(
                     'Filter',
                     style: TextStyle(color: AppColors.primary, fontSize: 14),
                   ),
@@ -1159,7 +859,7 @@ class MenteesPastSessionsTab extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -1250,7 +950,7 @@ class MenteesPastSessionsTab extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 24),
-                        Icon(
+                        const Icon(
                           Icons.access_time,
                           size: 16,
                           color: AppColors.primary,
@@ -1269,7 +969,7 @@ class MenteesPastSessionsTab extends StatelessWidget {
                     Divider(color: Colors.grey.shade100),
                     TextButton(
                       onPressed: () {},
-                      child: Text(
+                      child: const Text(
                         'View Notes',
                         style: TextStyle(
                           color: AppColors.primary,

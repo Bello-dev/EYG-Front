@@ -5,20 +5,6 @@ import 'package:intl_phone_field/countries.dart';
 ///
 /// Email is primary. Phone is optional fallback when email is not available.
 class AuthIdentifierForm extends StatelessWidget {
-  final TextEditingController emailController;
-  final TextEditingController phoneController;
-  final Country selectedCountry;
-  final VoidCallback onOpenCountryPicker;
-  final ValueChanged<String> onEmailChanged;
-  final ValueChanged<String> onPhoneChanged;
-  final bool hasEmailInput;
-  final bool hasValidEmail;
-  final bool isReviewerEmailEntered;
-  final String reviewerFixedOtp;
-  final String noEmailFallbackText;
-  final String phoneRequiredHintText;
-  final double fieldRadius;
-  final Color fieldFillColor;
 
   const AuthIdentifierForm({
     super.key,
@@ -37,10 +23,23 @@ class AuthIdentifierForm extends StatelessWidget {
     this.fieldRadius = 10,
     this.fieldFillColor = Colors.white,
   });
+  final TextEditingController emailController;
+  final TextEditingController phoneController;
+  final Country selectedCountry;
+  final VoidCallback onOpenCountryPicker;
+  final ValueChanged<String> onEmailChanged;
+  final ValueChanged<String> onPhoneChanged;
+  final bool hasEmailInput;
+  final bool hasValidEmail;
+  final bool isReviewerEmailEntered;
+  final String reviewerFixedOtp;
+  final String noEmailFallbackText;
+  final String phoneRequiredHintText;
+  final double fieldRadius;
+  final Color fieldFillColor;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
+  Widget build(BuildContext context) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
@@ -217,5 +216,4 @@ class AuthIdentifierForm extends StatelessWidget {
         ],
       ],
     );
-  }
 }

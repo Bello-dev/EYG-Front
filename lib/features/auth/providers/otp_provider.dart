@@ -17,15 +17,6 @@ enum OtpStatus { initial, sendingOtp, otpSent, verifyingOtp, verified, error }
 
 /// OTP State class
 class OtpState {
-  final OtpStatus status;
-  final String identifier; // Can be phone number or email
-  final AuthChannel channel; // 'sms' or 'email'
-  final String otpCode;
-  final String? errorMessage;
-  final bool isLoading;
-  final int resendCountdown;
-  final bool isNewUser;
-  final UserModel? user;
 
   const OtpState({
     this.status = OtpStatus.initial,
@@ -38,6 +29,15 @@ class OtpState {
     this.isNewUser = false,
     this.user,
   });
+  final OtpStatus status;
+  final String identifier; // Can be phone number or email
+  final AuthChannel channel; // 'sms' or 'email'
+  final String otpCode;
+  final String? errorMessage;
+  final bool isLoading;
+  final int resendCountdown;
+  final bool isNewUser;
+  final UserModel? user;
 
   bool get canResend => resendCountdown == 0;
   bool get isOtpComplete => otpCode.length == 6;
@@ -52,8 +52,7 @@ class OtpState {
     int? resendCountdown,
     bool? isNewUser,
     UserModel? user,
-  }) {
-    return OtpState(
+  }) => OtpState(
       status: status ?? this.status,
       identifier: identifier ?? this.identifier,
       channel: channel ?? this.channel,
@@ -64,15 +63,14 @@ class OtpState {
       isNewUser: isNewUser ?? this.isNewUser,
       user: user ?? this.user,
     );
-  }
 }
 
 /// OTP Notifier (Riverpod)
 class OtpNotifier extends StateNotifier<OtpState> {
-  final Ref _ref;
-  static const int resendTimeout = 60;
 
   OtpNotifier(this._ref) : super(const OtpState());
+  final Ref _ref;
+  static const int resendTimeout = 60;
 
   bool get isReviewerTestAccount =>
       state.channel == AuthChannel.email &&
@@ -88,12 +86,11 @@ class OtpNotifier extends StateNotifier<OtpState> {
     state = state.copyWith(
       identifier: normalized,
       channel: channel,
-      errorMessage: null,
     );
   }
 
   void setPhoneNumber(String value) {
-    setIdentifier(value, channel: AuthChannel.sms);
+    setIdentifier(value);
   }
 
   void setEmail(String value) {
@@ -102,7 +99,7 @@ class OtpNotifier extends StateNotifier<OtpState> {
 
   void setOtpCode(String value) {
     if (value.length <= 6) {
-      state = state.copyWith(otpCode: value, errorMessage: null);
+      state = state.copyWith(otpCode: value);
     }
   }
 
@@ -129,7 +126,6 @@ class OtpNotifier extends StateNotifier<OtpState> {
 
     state = state.copyWith(
       isLoading: true,
-      errorMessage: null,
       status: OtpStatus.sendingOtp,
       channel: finalChannel,
       identifier: normalizedIdentifier,
@@ -187,7 +183,6 @@ class OtpNotifier extends StateNotifier<OtpState> {
 
     state = state.copyWith(
       isLoading: true,
-      errorMessage: null,
       status: OtpStatus.verifyingOtp,
     );
 
@@ -253,6 +248,4 @@ class OtpNotifier extends StateNotifier<OtpState> {
 }
 
 /// OTP provider
-final otpProvider = StateNotifierProvider<OtpNotifier, OtpState>((ref) {
-  return OtpNotifier(ref);
-});
+final otpProvider = StateNotifierProvider<OtpNotifier, OtpState>((ref) => OtpNotifier(ref));

@@ -8,12 +8,6 @@ import '../model/shop_models.dart';
 
 /// Shop state
 class ShopState {
-  final bool isLoading;
-  final String? errorMessage;
-  final WalletModel? wallet;
-  final List<ShopItemModel> items;
-  final List<EventModel> events;
-  final String? successMessage;
 
   const ShopState({
     this.isLoading = false,
@@ -23,6 +17,12 @@ class ShopState {
     this.events = const [],
     this.successMessage,
   });
+  final bool isLoading;
+  final String? errorMessage;
+  final WalletModel? wallet;
+  final List<ShopItemModel> items;
+  final List<EventModel> events;
+  final String? successMessage;
 
   ShopState copyWith({
     bool? isLoading,
@@ -31,8 +31,7 @@ class ShopState {
     List<ShopItemModel>? items,
     List<EventModel>? events,
     String? successMessage,
-  }) {
-    return ShopState(
+  }) => ShopState(
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
       wallet: wallet ?? this.wallet,
@@ -40,14 +39,13 @@ class ShopState {
       events: events ?? this.events,
       successMessage: successMessage,
     );
-  }
 }
 
 /// Shop Notifier
 class ShopNotifier extends StateNotifier<ShopState> {
-  final Ref _ref;
 
   ShopNotifier(this._ref) : super(const ShopState());
+  final Ref _ref;
 
   /// Load wallet balance
   Future<void> loadWallet() async {
@@ -66,7 +64,7 @@ class ShopNotifier extends StateNotifier<ShopState> {
 
   /// Load shop items
   Future<void> loadItems() async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true);
 
     try {
       final repo = _ref.read(shopRepositoryProvider);
@@ -88,7 +86,7 @@ class ShopNotifier extends StateNotifier<ShopState> {
 
   /// Purchase an item
   Future<bool> purchaseItem(String itemId) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true);
 
     try {
       final repo = _ref.read(shopRepositoryProvider);
@@ -142,7 +140,7 @@ class ShopNotifier extends StateNotifier<ShopState> {
 
   /// Register for an event
   Future<bool> registerForEvent(String eventId) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true);
 
     try {
       final repo = _ref.read(shopRepositoryProvider);
@@ -169,7 +167,7 @@ class ShopNotifier extends StateNotifier<ShopState> {
 
   /// Unregister from an event
   Future<bool> unregisterFromEvent(String eventId) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true);
 
     try {
       final repo = _ref.read(shopRepositoryProvider);
@@ -205,6 +203,4 @@ class ShopNotifier extends StateNotifier<ShopState> {
 
 /// Shop provider
 final shopProvider =
-    StateNotifierProvider<ShopNotifier, ShopState>((ref) {
-  return ShopNotifier(ref);
-});
+    StateNotifierProvider<ShopNotifier, ShopState>((ref) => ShopNotifier(ref));

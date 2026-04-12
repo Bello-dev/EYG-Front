@@ -60,7 +60,7 @@ class HomeViewModel extends ChangeNotifier {
       _upcomingSessionsCount = 2;
       _completedGoalsCount = 5;
       _unreadNotificationsCount = 3;
-      _quoteOfTheDay = "Education is the passport to the future.";
+      _quoteOfTheDay = 'Education is the passport to the future.';
     } catch (e) {
       _errorMessage = 'Failed to load dashboard';
     }

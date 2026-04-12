@@ -10,9 +10,9 @@ import '../features/shop/model/shop_models.dart';
 /// Handles wallet, item purchase, and event registration
 /// against `/shop/` endpoints.
 class ShopRepository {
-  final ApiClient _apiClient;
 
   ShopRepository({required ApiClient apiClient}) : _apiClient = apiClient;
+  final ApiClient _apiClient;
 
   // ============================================
   // WALLET

@@ -173,10 +173,6 @@ class _ShopViewState extends ConsumerState<ShopView> {
 }
 
 class _ShopItemCard extends StatelessWidget {
-  final String name;
-  final int price;
-  final String? description;
-  final VoidCallback onPurchase;
 
   const _ShopItemCard({
     required this.name,
@@ -184,10 +180,13 @@ class _ShopItemCard extends StatelessWidget {
     this.description,
     required this.onPurchase,
   });
+  final String name;
+  final int price;
+  final String? description;
+  final VoidCallback onPurchase;
 
   @override
-  Widget build(BuildContext context) {
-    return Card(
+  Widget build(BuildContext context) => Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -249,5 +248,4 @@ class _ShopItemCard extends StatelessWidget {
         ),
       ),
     );
-  }
 }

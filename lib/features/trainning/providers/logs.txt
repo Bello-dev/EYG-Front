@@ -1,0 +1,374 @@
+
+lib/features/trainning/view/course_detail_view.dart:21:57: Error: Type
+'SectionModel' not found.
+  bool _hasCompletedSectionModules(TrainingState state, SectionModel section) {
+                                                        ^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:95:3: Error: Type 'SectionModel' not
+found.
+  SectionModel? _findSection(CourseModel? course, String? sectionId) {
+  ^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:95:30: Error: Type 'CourseModel' not
+found.
+  SectionModel? _findSection(CourseModel? course, String? sectionId) {
+                             ^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:110:5: Error: Type 'CourseModel' not
+found.
+    CourseModel? course,
+    ^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:250:5: Error: Type 'CourseModel' not
+found.
+    CourseModel? course,
+    ^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:251:5: Error: Type 'SectionModel' not
+found.
+    SectionModel? section,
+    ^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:252:10: Error: Type
+'QuizQuestionModel' not found.
+    List<QuizQuestionModel> questions,
+         ^^^^^^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:393:5: Error: Type 'CourseModel' not
+found.
+    CourseModel course,
+    ^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:394:5: Error: Type 'SectionModel' not
+found.
+    SectionModel section,
+    ^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:395:10: Error: Type
+'QuizQuestionModel' not found.
+    List<QuizQuestionModel> questions,
+         ^^^^^^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:510:35: Error: Type 'SectionModel'
+not found.
+  Future<void> _submitSectionQuiz(SectionModel section) async {
+                                  ^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:577:9: Error: Type
+'QuizQuestionModel' not found.
+  final QuizQuestionModel question;
+        ^^^^^^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:11:14: Error: Type
+'CourseModel' not found.
+  final List<CourseModel> courses;
+             ^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:12:9: Error: Type
+'CourseModel' not found.
+  final CourseModel? selectedCourse;
+        ^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:13:9: Error: Type
+'ProgressTrackingModel' not found.
+  final ProgressTrackingModel? progress;
+        ^^^^^^^^^^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:15:14: Error: Type
+'CertificateModel' not found.
+  final List<CertificateModel> certificates;
+             ^^^^^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:16:9: Error: Type
+'QuizAttemptModel' not found.
+  final QuizAttemptModel? lastQuizAttempt;
+        ^^^^^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:38:10: Error: Type
+'CourseModel' not found.
+    List<CourseModel>? courses,
+         ^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:42:10: Error: Type
+'CertificateModel' not found.
+    List<CertificateModel>? certificates,
+         ^^^^^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:81:8: Error: Type
+'SectionModel' not found.
+  List<SectionModel> get sections => selectedCourse?.sections ?? const [];
+       ^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:102:31: Error: Type
+'SectionModel' not found.
+  bool sectionModulesComplete(SectionModel section) {
+                              ^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:173:10: Error: Type
+'QuizAttemptModel' not found.
+  Future<QuizAttemptModel?> submitSectionQuiz({
+         ^^^^^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:204:10: Error: Type
+'QuizAttemptModel' not found.
+  Future<QuizAttemptModel?> submitFinalQuiz({
+         ^^^^^^^^^^^^^^^^
+lib/repositories/training_repository.dart:19:15: Error: Type 'CourseModel' not
+found.
+  Future<List<CourseModel>> getCourses() async {
+              ^^^^^^^^^^^
+lib/repositories/training_repository.dart:52:10: Error: Type 'CourseModel' not
+found.
+  Future<CourseModel> getCourseDetail(String courseId) async {
+         ^^^^^^^^^^^
+lib/repositories/training_repository.dart:102:10: Error: Type 'QuizAttemptModel'
+not found.
+  Future<QuizAttemptModel> submitSectionQuiz({
+         ^^^^^^^^^^^^^^^^
+lib/repositories/training_repository.dart:134:10: Error: Type 'QuizAttemptModel'
+not found.
+  Future<QuizAttemptModel> submitFinalQuiz({
+         ^^^^^^^^^^^^^^^^
+lib/repositories/training_repository.dart:164:15: Error: Type 'CertificateModel'
+not found.
+  Future<List<CertificateModel>> getCertificates() async {
+              ^^^^^^^^^^^^^^^^
+lib/repositories/training_repository.dart:201:10: Error: Type
+'ProgressTrackingModel' not found.
+  Future<ProgressTrackingModel> getProgress(String courseId) async {
+         ^^^^^^^^^^^^^^^^^^^^^
+lib/features/trainning/view/course_detail_view.dart:9:1: Error: 'TrainingState'
+is imported from both
+'package:mentor_her/features/trainning/model/training_models.dart' and
+'package:mentor_her/features/trainning/providers/training_provider.dart'.
+import '../providers/training_provider.dart';
+^^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:9:1: Error: 'TrainingState' is
+imported from both
+'package:mentor_her/features/trainning/model/training_models.dart' and
+'package:mentor_her/features/trainning/providers/training_provider.dart'.
+import '../providers/training_provider.dart';
+^^^^^^^^^^^^^
+lib/features/home/view/home_view.dart:276:27: Error: The getter 'title' isn't
+defined for the type 'Object?'.
+ - 'Object' is from 'dart:core'.
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'title'.
+            title: course.title,
+                          ^^^^^
+lib/features/home/view/home_view.dart:277:33: Error: The getter 'description'
+isn't defined for the type 'Object?'.
+ - 'Object' is from 'dart:core'.
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'description'.
+            description: course.description ?? '',
+                                ^^^^^^^^^^^
+lib/features/home/view/home_view.dart:278:33: Error: The getter 'moduleCount'
+isn't defined for the type 'Object?'.
+ - 'Object' is from 'dart:core'.
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'moduleCount'.
+            moduleCount: course.moduleCount,
+                                ^^^^^^^^^^^
+lib/features/home/view/home_view.dart:279:34: Error: The getter 'sectionCount'
+isn't defined for the type 'Object?'.
+ - 'Object' is from 'dart:core'.
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'sectionCount'.
+            sectionCount: course.sectionCount,
+                                 ^^^^^^^^^^^^
+lib/features/home/view/home_view.dart:280:39: Error: The getter
+'minGlobalProgress' isn't defined for the type 'Object?'.
+ - 'Object' is from 'dart:core'.
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'minGlobalProgress'.
+            minGlobalProgress: course.minGlobalProgress,
+                                      ^^^^^^^^^^^^^^^^^
+lib/features/home/view/home_view.dart:281:74: Error: The getter 'id' isn't
+defined for the type 'Object?'.
+ - 'Object' is from 'dart:core'.
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'id'.
+            onTap: () => context.push(RoutePaths.courseDetailPath(course.id)),
+                                                                      ^^
+lib/features/home/view/home_view.dart:284:10: Error: The argument type
+'List<dynamic>' can't be assigned to the parameter type 'List<Widget>'.
+ - 'List' is from 'dart:core'.
+ - 'Widget' is from 'package:flutter/src/widgets/framework.dart'
+ ('../../fvm/versions/3.38.5/packages/flutter/lib/src/widgets/framework.dart').
+      }).toList(),
+         ^
+lib/features/trainning/view/course_detail_view.dart:21:57: Error: 'SectionModel'
+isn't a type.
+  bool _hasCompletedSectionModules(TrainingState state, SectionModel section) {
+                                                        ^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:47:54: Error: 'SectionModel' isn't a
+type.
+          updated.selectedCourse?.sections ?? const <SectionModel>[];
+                                                     ^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:82:52: Error: 'QuizQuestionModel'
+isn't a type.
+    final questions = section?.quiz?.questions ?? <QuizQuestionModel>[];
+                                                   ^^^^^^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:95:30: Error: 'CourseModel' isn't a
+type.
+  SectionModel? _findSection(CourseModel? course, String? sectionId) {
+                             ^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:110:5: Error: 'CourseModel' isn't a
+type.
+    CourseModel? course,
+    ^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:250:5: Error: 'CourseModel' isn't a
+type.
+    CourseModel? course,
+    ^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:251:5: Error: 'SectionModel' isn't a
+type.
+    SectionModel? section,
+    ^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:252:10: Error: 'QuizQuestionModel'
+isn't a type.
+    List<QuizQuestionModel> questions,
+         ^^^^^^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:393:5: Error: 'CourseModel' isn't a
+type.
+    CourseModel course,
+    ^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:394:5: Error: 'SectionModel' isn't a
+type.
+    SectionModel section,
+    ^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:395:10: Error: 'QuizQuestionModel'
+isn't a type.
+    List<QuizQuestionModel> questions,
+         ^^^^^^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:436:61: Error: The getter 'id' isn't
+defined for the type 'Object?'.
+ - 'Object' is from 'dart:core'.
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'id'.
+            final selectedAnswer = attempt.answers[question.id] ?? 'No answer';
+                                                            ^^
+lib/features/trainning/view/quiz_view.dart:450:32: Error: The getter 'question'
+isn't defined for the type 'Object?'.
+ - 'Object' is from 'dart:core'.
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'question'.
+                      question.question,
+                               ^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:510:35: Error: 'SectionModel' isn't a
+type.
+  Future<void> _submitSectionQuiz(SectionModel section) async {
+                                  ^^^^^^^^^^^^
+lib/features/trainning/view/quiz_view.dart:577:9: Error: 'QuizQuestionModel'
+isn't a type.
+  final QuizQuestionModel question;
+        ^^^^^^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:11:14: Error:
+'CourseModel' isn't a type.
+  final List<CourseModel> courses;
+             ^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:12:9: Error:
+'CourseModel' isn't a type.
+  final CourseModel? selectedCourse;
+        ^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:13:9: Error:
+'ProgressTrackingModel' isn't a type.
+  final ProgressTrackingModel? progress;
+        ^^^^^^^^^^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:15:14: Error:
+'CertificateModel' isn't a type.
+  final List<CertificateModel> certificates;
+             ^^^^^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:16:9: Error:
+'QuizAttemptModel' isn't a type.
+  final QuizAttemptModel? lastQuizAttempt;
+        ^^^^^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:38:10: Error:
+'CourseModel' isn't a type.
+    List<CourseModel>? courses,
+         ^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:42:10: Error:
+'CertificateModel' isn't a type.
+    List<CertificateModel>? certificates,
+         ^^^^^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:56:31: Error:
+'CourseModel' isn't a type.
+          : selectedCourse as CourseModel?,
+                              ^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:59:25: Error:
+'ProgressTrackingModel' isn't a type.
+          : progress as ProgressTrackingModel?,
+                        ^^^^^^^^^^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:66:32: Error:
+'QuizAttemptModel' isn't a type.
+          : lastQuizAttempt as QuizAttemptModel?,
+                               ^^^^^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:102:31: Error:
+'SectionModel' isn't a type.
+  bool sectionModulesComplete(SectionModel section) {
+                              ^^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:134:36: Error:
+'CourseModel' isn't a type.
+      final course = results[0] as CourseModel;
+                                   ^^^^^^^^^^^
+lib/features/trainning/providers/training_provider.dart:135:38: Error:
+'ProgressTrackingModel' isn't a type.
+      final progress = results[1] as ProgressTrackingModel;
+                                     ^^^^^^^^^^^^^^^^^^^^^
+lib/repositories/training_repository.dart:25:28: Error: The getter 'CourseModel'
+isn't defined for the type 'TrainingRepository'.
+ - 'TrainingRepository' is from
+ 'package:mentor_her/repositories/training_repository.dart'
+ ('lib/repositories/training_repository.dart').
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'CourseModel'.
+            .map((item) => CourseModel.fromJson(item as Map<String, dynamic>))
+                           ^^^^^^^^^^^
+lib/repositories/training_repository.dart:32:28: Error: The getter 'CourseModel'
+isn't defined for the type 'TrainingRepository'.
+ - 'TrainingRepository' is from
+ 'package:mentor_her/repositories/training_repository.dart'
+ ('lib/repositories/training_repository.dart').
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'CourseModel'.
+            .map((item) => CourseModel.fromJson(item as Map<String, dynamic>))
+                           ^^^^^^^^^^^
+lib/repositories/training_repository.dart:57:14: Error: The getter 'CourseModel'
+isn't defined for the type 'TrainingRepository'.
+ - 'TrainingRepository' is from
+ 'package:mentor_her/repositories/training_repository.dart'
+ ('lib/repositories/training_repository.dart').
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'CourseModel'.
+      return CourseModel.fromJson(response.data as Map<String, dynamic>);
+             ^^^^^^^^^^^
+lib/repositories/training_repository.dart:118:14: Error: The getter
+'QuizAttemptModel' isn't defined for the type 'TrainingRepository'.
+ - 'TrainingRepository' is from
+ 'package:mentor_her/repositories/training_repository.dart'
+ ('lib/repositories/training_repository.dart').
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'QuizAttemptModel'.
+      return QuizAttemptModel.fromJson(response.data as Map<String, dynamic>);
+             ^^^^^^^^^^^^^^^^
+lib/repositories/training_repository.dart:144:14: Error: The getter
+'QuizAttemptModel' isn't defined for the type 'TrainingRepository'.
+ - 'TrainingRepository' is from
+ 'package:mentor_her/repositories/training_repository.dart'
+ ('lib/repositories/training_repository.dart').
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'QuizAttemptModel'.
+      return QuizAttemptModel.fromJson(response.data as Map<String, dynamic>);
+             ^^^^^^^^^^^^^^^^
+lib/repositories/training_repository.dart:171:25: Error: The getter
+'CertificateModel' isn't defined for the type 'TrainingRepository'.
+ - 'TrainingRepository' is from
+ 'package:mentor_her/repositories/training_repository.dart'
+ ('lib/repositories/training_repository.dart').
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'CertificateModel'.
+              (item) => CertificateModel.fromJson(item as Map<String, dynamic>),
+                        ^^^^^^^^^^^^^^^^
+lib/repositories/training_repository.dart:180:25: Error: The getter
+'CertificateModel' isn't defined for the type 'TrainingRepository'.
+ - 'TrainingRepository' is from
+ 'package:mentor_her/repositories/training_repository.dart'
+ ('lib/repositories/training_repository.dart').
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'CertificateModel'.
+              (item) => CertificateModel.fromJson(item as Map<String, dynamic>),
+                        ^^^^^^^^^^^^^^^^
+lib/repositories/training_repository.dart:206:14: Error: The getter
+'ProgressTrackingModel' isn't defined for the type 'TrainingRepository'.
+ - 'TrainingRepository' is from
+ 'package:mentor_her/repositories/training_repository.dart'
+ ('lib/repositories/training_repository.dart').
+Try correcting the name to the name of an existing getter, or defining a getter
+or field named 'ProgressTrackingModel'.
+      return ProgressTrackingModel.fromJson(
+             ^^^^^^^^^^^^^^^^^^^^^
+Unsupported operation: Unsupported invalid type InvalidType(<invalid>)
+(InvalidType).
+Performing hot restart...                                           5.7s
+Try again after fixing the above error(s).
+
+

@@ -5,17 +5,6 @@
 /// { "count": 42, "next": "...?page=2", "previous": null, "results": [...] }
 /// ```
 class PaginatedResult<T> {
-  /// List of items on the current page
-  final List<T> items;
-
-  /// Total count across all pages
-  final int totalCount;
-
-  /// Whether there's a next page
-  final bool hasNextPage;
-
-  /// Whether there's a previous page
-  final bool hasPreviousPage;
 
   const PaginatedResult({
     required this.items,
@@ -40,6 +29,17 @@ class PaginatedResult<T> {
       hasPreviousPage: json['previous'] != null,
     );
   }
+  /// List of items on the current page
+  final List<T> items;
+
+  /// Total count across all pages
+  final int totalCount;
+
+  /// Whether there's a next page
+  final bool hasNextPage;
+
+  /// Whether there's a previous page
+  final bool hasPreviousPage;
 
   /// Whether the result set is empty
   bool get isEmpty => items.isEmpty;

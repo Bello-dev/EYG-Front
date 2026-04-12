@@ -8,8 +8,8 @@ void main() {
     phone: '+237612345678',
     displayName: 'Dr. Sarah Mentor',
     role: UserRole.mentor,
-    createdAt: DateTime(2024, 1, 1),
-    updatedAt: DateTime(2024, 1, 1),
+    createdAt: DateTime(2024, 1),
+    updatedAt: DateTime(2024, 1),
   );
 
   final sampleJson = {
@@ -60,7 +60,6 @@ void main() {
         yearsOfExperience: 10,
         qualifications: ['PhD'],
         hourlyRate: 50.0,
-        isAvailable: true,
         maxMentees: 10,
         currentMentees: 5,
         rating: 4.8,
@@ -150,8 +149,6 @@ void main() {
     test('canAcceptMentees true when available and under max', () {
       final mentor = MentorModel(
         user: sampleUser,
-        isAvailable: true,
-        maxMentees: 5,
         currentMentees: 3,
       );
       expect(mentor.canAcceptMentees, isTrue);
@@ -161,7 +158,6 @@ void main() {
       final mentor = MentorModel(
         user: sampleUser,
         isAvailable: false,
-        maxMentees: 5,
         currentMentees: 3,
       );
       expect(mentor.canAcceptMentees, isFalse);
@@ -170,8 +166,6 @@ void main() {
     test('canAcceptMentees false when at capacity', () {
       final mentor = MentorModel(
         user: sampleUser,
-        isAvailable: true,
-        maxMentees: 5,
         currentMentees: 5,
       );
       expect(mentor.canAcceptMentees, isFalse);
@@ -180,7 +174,6 @@ void main() {
     test('availableSlots calculates correctly', () {
       final mentor = MentorModel(
         user: sampleUser,
-        maxMentees: 5,
         currentMentees: 3,
       );
       expect(mentor.availableSlots, 2);
@@ -189,7 +182,6 @@ void main() {
     test('availableSlots is zero at capacity', () {
       final mentor = MentorModel(
         user: sampleUser,
-        maxMentees: 5,
         currentMentees: 5,
       );
       expect(mentor.availableSlots, 0);
@@ -201,7 +193,6 @@ void main() {
       final original = MentorModel(
         user: sampleUser,
         rating: 4.0,
-        isAvailable: true,
       );
       final copy = original.copyWith(rating: 4.5, isAvailable: false);
 

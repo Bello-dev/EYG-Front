@@ -8,10 +8,6 @@ import '../model/report_model.dart';
 
 /// Reporting state
 class ReportingState {
-  final bool isLoading;
-  final String? errorMessage;
-  final List<ReportModel> myReports;
-  final List<RiskFlagModel> pendingRisks;
 
   const ReportingState({
     this.isLoading = false,
@@ -19,31 +15,33 @@ class ReportingState {
     this.myReports = const [],
     this.pendingRisks = const [],
   });
+  final bool isLoading;
+  final String? errorMessage;
+  final List<ReportModel> myReports;
+  final List<RiskFlagModel> pendingRisks;
 
   ReportingState copyWith({
     bool? isLoading,
     String? errorMessage,
     List<ReportModel>? myReports,
     List<RiskFlagModel>? pendingRisks,
-  }) {
-    return ReportingState(
+  }) => ReportingState(
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
       myReports: myReports ?? this.myReports,
       pendingRisks: pendingRisks ?? this.pendingRisks,
     );
-  }
 }
 
 /// Reporting Notifier
 class ReportingNotifier extends StateNotifier<ReportingState> {
-  final Ref _ref;
 
   ReportingNotifier(this._ref) : super(const ReportingState());
+  final Ref _ref;
 
   /// Load my reports
   Future<void> loadMyReports() async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true);
 
     try {
       final repo = _ref.read(reportRepositoryProvider);
@@ -70,7 +68,7 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
     String? challenges,
     String? highlights,
   }) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true);
 
     try {
       final repo = _ref.read(reportRepositoryProvider);
@@ -119,7 +117,7 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
     required String riskId,
     required String resolutionNote,
   }) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true);
 
     try {
       final repo = _ref.read(reportRepositoryProvider);
@@ -150,6 +148,4 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
 
 /// Reporting provider
 final reportingProvider =
-    StateNotifierProvider<ReportingNotifier, ReportingState>((ref) {
-  return ReportingNotifier(ref);
-});
+    StateNotifierProvider<ReportingNotifier, ReportingState>((ref) => ReportingNotifier(ref));

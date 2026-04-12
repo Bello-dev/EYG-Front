@@ -1,51 +1,39 @@
 import 'package:dio/dio.dart';
 
-import '../core/models/paginated_result.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_endpoints.dart';
 import '../core/network/api_exceptions.dart';
-import '../features/training/model/course_model.dart';
+import '../features/trainning/model/training_models.dart';
 
-/// Training Repository
-///
-/// Handles LMS / course endpoints against `/training/`.
+/// Training Repository.
 class TrainingRepository {
-  final ApiClient _apiClient;
 
   TrainingRepository({required ApiClient apiClient}) : _apiClient = apiClient;
+  final ApiClient _apiClient;
 
   // ============================================
   // COURSES
   // ============================================
 
-  /// List published courses (GET /training/courses/)
-  Future<PaginatedResult<CourseModel>> getCourses({
-    int page = 1,
-    int pageSize = 20,
-  }) async {
+  /// List published courses.
+  Future<List<CourseModel>> getCourses() async {
     try {
-      final response = await _apiClient.get(
-        ApiEndpoints.courses,
-        queryParameters: {'page': page, 'page_size': pageSize},
-      );
+      final response = await _apiClient.get(ApiEndpoints.courses);
 
-      // Handle both paginated response (Map) and direct list response
       if (response.data is List<dynamic>) {
-        // Direct list response: [{ course1 }, { course2 }, ...]
-        final courses = (response.data as List<dynamic>)
-            .map((e) => CourseModel.fromJson(e as Map<String, dynamic>))
+        return (response.data as List<dynamic>)
+            .map((item) => CourseModel.fromJson(item as Map<String, dynamic>))
             .toList();
-        return PaginatedResult(
-          items: courses,
-          totalCount: courses.length,
-          hasNextPage: false,
-          hasPreviousPage: false,
-        );
-      } else {
-        // Paginated response: { "count": ..., "results": [...] }
-        final data = response.data as Map<String, dynamic>;
-        return PaginatedResult.fromJson(data, CourseModel.fromJson);
       }
+
+      final data = response.data as Map<String, dynamic>;
+      if (data.containsKey('results')) {
+        return (data['results'] as List<dynamic>)
+            .map((item) => CourseModel.fromJson(item as Map<String, dynamic>))
+            .toList();
+      }
+
+      return const [];
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
@@ -85,30 +73,75 @@ class TrainingRepository {
   // QUIZ
   // ============================================
 
-  /// Submit quiz answers (POST /training/courses/{id}/quiz/)
+  /// Check final quiz unlock status.
+  Future<FinalQuizUnlockResult> canUnlockFinalQuiz(String courseId) async {
+    try {
+      final response = await _apiClient.get(
+        ApiEndpoints.canUnlockFinalQuiz(courseId),
+      );
+      return FinalQuizUnlockResult.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Submit section quiz answers.
   ///
-  /// [answers] maps question UUID → selected option ("A", "B", "C", or "D").
-  /// Returns a map with `score`, `passed`, and optionally a new certificate.
-  Future<QuizResult> submitQuiz({
+  /// [answers] maps question UUID -> selected option letter.
+  Future<QuizAttemptModel> submitSectionQuiz({
+    required String courseId,
+    required Map<String, String> answers,
+    String? sectionId,
+    String? quizId,
+  }) async {
+    try {
+      final response = await _apiClient.post(
+        ApiEndpoints.sectionQuiz(courseId),
+        data: {
+          'answers': answers,
+          'section_id': ?sectionId,
+          'quiz_id': ?quizId,
+        },
+      );
+
+      return QuizAttemptModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Submit final quiz answers.
+  Future<QuizAttemptModel> submitFinalQuiz({
     required String courseId,
     required Map<String, String> answers,
   }) async {
     try {
       final response = await _apiClient.post(
-        ApiEndpoints.submitQuiz(courseId),
+        ApiEndpoints.finalQuiz(courseId),
         data: {'answers': answers},
       );
 
-      final data = response.data as Map<String, dynamic>;
-      return QuizResult(
-        score: data['score'] as int? ?? 0,
-        passed: data['passed'] as bool? ?? false,
-        certificate: data['certificate'] != null
-            ? CertificateModel.fromJson(
-                data['certificate'] as Map<String, dynamic>,
-              )
-            : null,
-      );
+      return QuizAttemptModel.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
@@ -134,14 +167,18 @@ class TrainingRepository {
 
       if (response.data is List) {
         return (response.data as List<dynamic>)
-            .map((e) => CertificateModel.fromJson(e as Map<String, dynamic>))
+            .map(
+              (item) => CertificateModel.fromJson(item as Map<String, dynamic>),
+            )
             .toList();
       }
 
       final data = response.data as Map<String, dynamic>;
       if (data.containsKey('results')) {
         return (data['results'] as List<dynamic>)
-            .map((e) => CertificateModel.fromJson(e as Map<String, dynamic>))
+            .map(
+              (item) => CertificateModel.fromJson(item as Map<String, dynamic>),
+            )
             .toList();
       }
 
@@ -159,17 +196,56 @@ class TrainingRepository {
       throw ApiException(message: e.toString());
     }
   }
+
+  /// Retrieve progress tracking for a course.
+  Future<ProgressTrackingModel> getProgress(String courseId) async {
+    try {
+      final response = await _apiClient.get(
+        ApiEndpoints.courseProgress(courseId),
+      );
+      return ProgressTrackingModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
 }
 
-/// Quiz submission result
-class QuizResult {
-  final int score;
-  final bool passed;
-  final CertificateModel? certificate;
+class FinalQuizUnlockResult {
 
-  const QuizResult({
-    required this.score,
-    required this.passed,
-    this.certificate,
+  const FinalQuizUnlockResult({
+    required this.canUnlock,
+    required this.unlockReason,
+    required this.globalProgressPercent,
+    required this.minRequired,
+    required this.allSectionQuizzesPassed,
   });
+
+  factory FinalQuizUnlockResult.fromJson(Map<String, dynamic> json) {
+    final details = json['details'] as Map<String, dynamic>? ?? const {};
+    return FinalQuizUnlockResult(
+      canUnlock: json['can_unlock'] as bool? ?? false,
+      unlockReason: json['unlock_reason'] as String?,
+      globalProgressPercent:
+          (details['global_progress_percent'] as num?)?.toDouble() ?? 0,
+      minRequired: (details['min_required'] as num?)?.toDouble() ?? 0,
+      allSectionQuizzesPassed:
+          details['all_section_quizzes_passed'] as bool? ?? false,
+    );
+  }
+  final bool canUnlock;
+  final String? unlockReason;
+  final double globalProgressPercent;
+  final double minRequired;
+  final bool allSectionQuizzesPassed;
 }

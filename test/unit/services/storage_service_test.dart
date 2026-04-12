@@ -35,9 +35,7 @@ class FakeFlutterSecureStorage extends Fake implements FlutterSecureStorage {
     WebOptions? webOptions,
     MacOsOptions? mOptions,
     WindowsOptions? wOptions,
-  }) async {
-    return _store[key];
-  }
+  }) async => _store[key];
 
   @override
   Future<void> delete({

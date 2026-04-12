@@ -296,19 +296,18 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
             ),
 
             // Numeric Keyboard
-            Container(
+            ColoredBox(
               color: Colors.white,
               child: Column(
                 children: [
-                  for (var row in [
+                  for (final row in [
                     ['1', '2', '3'],
                     ['4', '5', '6'],
                     ['7', '8', '9'],
                   ])
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: row.map((key) {
-                        return Expanded(
+                      children: row.map((key) => Expanded(
                           child: InkWell(
                             onTap: () => _onKeyTap(key),
                             child: Padding(
@@ -323,8 +322,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                               ),
                             ),
                           ),
-                        );
-                      }).toList(),
+                        )).toList(),
                     ),
                   // Last row: empty, 0, backspace
                   Row(

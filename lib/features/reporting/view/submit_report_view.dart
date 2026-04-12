@@ -165,8 +165,7 @@ class _SubmitReportViewState extends ConsumerState<SubmitReportView> {
     String label,
     TextEditingController controller,
     String hint,
-  ) {
-    return Column(
+  ) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
@@ -190,5 +189,4 @@ class _SubmitReportViewState extends ConsumerState<SubmitReportView> {
         ),
       ],
     );
-  }
 }

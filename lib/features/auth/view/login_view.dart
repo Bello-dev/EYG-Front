@@ -127,7 +127,6 @@ class _LoginViewState extends ConsumerState<LoginView> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 16),
               // Logo/Icon
@@ -207,7 +206,6 @@ class _LoginViewState extends ConsumerState<LoginView> {
                       phoneRequiredHintText:
                           'Email is empty, so a valid phone number is required.',
                       fieldRadius: 8,
-                      fieldFillColor: Colors.white,
                     ),
 
                     // Error message

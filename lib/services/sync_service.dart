@@ -14,6 +14,14 @@ import '../../core/network/api_client.dart';
 /// is restored. Listens for connectivity changes and automatically retries
 /// pending operations.
 class SyncService {
+
+  SyncService({
+    required AppDatabase database,
+    required ApiClient apiClient,
+    Connectivity? connectivity,
+  })  : _database = database,
+        _apiClient = apiClient,
+        _connectivity = connectivity ?? Connectivity();
   final AppDatabase _database;
   final ApiClient _apiClient;
   final Connectivity _connectivity;
@@ -23,14 +31,6 @@ class SyncService {
 
   /// Maximum retry count before abandoning a sync item
   static const int maxRetries = 5;
-
-  SyncService({
-    required AppDatabase database,
-    required ApiClient apiClient,
-    Connectivity? connectivity,
-  })  : _database = database,
-        _apiClient = apiClient,
-        _connectivity = connectivity ?? Connectivity();
 
   /// Start listening for connectivity changes
   void startListening() {

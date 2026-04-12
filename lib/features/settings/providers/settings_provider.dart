@@ -5,10 +5,6 @@ import '../model/settings_model.dart';
 
 /// Settings State
 class SettingsUIState {
-  final SettingsState state;
-  final SettingsModel settings;
-  final String? errorMessage;
-  final bool isLoading;
 
   const SettingsUIState({
     this.state = SettingsState.initial,
@@ -23,20 +19,22 @@ class SettingsUIState {
     this.errorMessage,
     this.isLoading = false,
   });
+  final SettingsState state;
+  final SettingsModel settings;
+  final String? errorMessage;
+  final bool isLoading;
 
   SettingsUIState copyWith({
     SettingsState? state,
     SettingsModel? settings,
     String? errorMessage,
     bool? isLoading,
-  }) {
-    return SettingsUIState(
+  }) => SettingsUIState(
       state: state ?? this.state,
       settings: settings ?? this.settings,
       errorMessage: errorMessage,
       isLoading: isLoading ?? this.isLoading,
     );
-  }
 
   // Convenience getters for profile
   String get userName => settings.userName;
@@ -68,7 +66,6 @@ class SettingsNotifier extends StateNotifier<SettingsUIState> {
     state = state.copyWith(
       state: SettingsState.loading,
       isLoading: true,
-      errorMessage: null,
     );
 
     try {
@@ -189,7 +186,6 @@ class SettingsNotifier extends StateNotifier<SettingsUIState> {
   Future<bool> changePassword(String currentPassword, String newPassword) async {
     state = state.copyWith(
       isLoading: true,
-      errorMessage: null,
     );
 
     try {
@@ -233,7 +229,7 @@ class SettingsNotifier extends StateNotifier<SettingsUIState> {
   /// Clear error message
   void clearError() {
     if (state.errorMessage != null) {
-      state = state.copyWith(errorMessage: null);
+      state = state.copyWith();
     }
   }
 
@@ -248,30 +244,24 @@ class SettingsNotifier extends StateNotifier<SettingsUIState> {
 
 /// Settings Provider
 final settingsProvider =
-    StateNotifierProvider<SettingsNotifier, SettingsUIState>((ref) {
-  return SettingsNotifier();
-});
+    StateNotifierProvider<SettingsNotifier, SettingsUIState>((ref) => SettingsNotifier());
 
 /// Auth State Provider (for logout functionality)
 final authStateProvider =
-    StateNotifierProvider<AuthStateNotifier, AuthState>((ref) {
-  return AuthStateNotifier(ref);
-});
+    StateNotifierProvider<AuthStateNotifier, AuthState>((ref) => AuthStateNotifier(ref));
 
 class AuthState {
-  final bool isLoggedIn;
 
   const AuthState({this.isLoggedIn = true});
+  final bool isLoggedIn;
 
-  AuthState copyWith({bool? isLoggedIn}) {
-    return AuthState(isLoggedIn: isLoggedIn ?? this.isLoggedIn);
-  }
+  AuthState copyWith({bool? isLoggedIn}) => AuthState(isLoggedIn: isLoggedIn ?? this.isLoggedIn);
 }
 
 class AuthStateNotifier extends StateNotifier<AuthState> {
-  final Ref ref;
 
   AuthStateNotifier(this.ref) : super(const AuthState());
+  final Ref ref;
 
   Future<void> logout() async {
     // Clear settings when logging out

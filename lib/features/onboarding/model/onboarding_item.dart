@@ -2,6 +2,15 @@
 ///
 /// Plain data class representing an onboarding slide.
 class OnboardingItem {
+
+  /// Creates an onboarding item
+  const OnboardingItem({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.imagePath,
+    this.animationPath,
+  });
   /// Unique identifier
   final String id;
 
@@ -17,15 +26,6 @@ class OnboardingItem {
   /// Optional animation asset path (Lottie)
   final String? animationPath;
 
-  /// Creates an onboarding item
-  const OnboardingItem({
-    required this.id,
-    required this.title,
-    required this.description,
-    required this.imagePath,
-    this.animationPath,
-  });
-
   /// Creates a copy with optional overrides
   OnboardingItem copyWith({
     String? id,
@@ -33,20 +33,16 @@ class OnboardingItem {
     String? description,
     String? imagePath,
     String? animationPath,
-  }) {
-    return OnboardingItem(
+  }) => OnboardingItem(
       id: id ?? this.id,
       title: title ?? this.title,
       description: description ?? this.description,
       imagePath: imagePath ?? this.imagePath,
       animationPath: animationPath ?? this.animationPath,
     );
-  }
 
   @override
-  String toString() {
-    return 'OnboardingItem(id: $id, title: $title)';
-  }
+  String toString() => 'OnboardingItem(id: $id, title: $title)';
 
   @override
   bool operator ==(Object other) {

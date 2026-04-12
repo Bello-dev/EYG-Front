@@ -3,38 +3,6 @@
 /// Matches the Django backend `/reports/mine/` and `/reports/submit/`.
 /// Represents a weekly mentorship report submitted by a mentor.
 class ReportModel {
-  /// UUID
-  final String id;
-
-  /// The mentor who submitted the report
-  final String mentorId;
-
-  /// Display name of mentor (from list response)
-  final String? mentorName;
-
-  /// ISO week string (e.g., "2025-W03")
-  final String? week;
-
-  /// Number of mentoring sessions this week
-  final int sessionsCount;
-
-  /// Summary text
-  final String? summary;
-
-  /// Challenges encountered
-  final String? challenges;
-
-  /// Highlights / achievements
-  final String? highlights;
-
-  /// Whether a risk flag was auto-raised
-  final bool hasRisk;
-
-  /// The risk flag detail (if any)
-  final RiskFlagModel? riskFlag;
-
-  /// Submission timestamp
-  final DateTime createdAt;
 
   const ReportModel({
     required this.id,
@@ -71,6 +39,38 @@ class ReportModel {
           : DateTime.now(),
     );
   }
+  /// UUID
+  final String id;
+
+  /// The mentor who submitted the report
+  final String mentorId;
+
+  /// Display name of mentor (from list response)
+  final String? mentorName;
+
+  /// ISO week string (e.g., "2025-W03")
+  final String? week;
+
+  /// Number of mentoring sessions this week
+  final int sessionsCount;
+
+  /// Summary text
+  final String? summary;
+
+  /// Challenges encountered
+  final String? challenges;
+
+  /// Highlights / achievements
+  final String? highlights;
+
+  /// Whether a risk flag was auto-raised
+  final bool hasRisk;
+
+  /// The risk flag detail (if any)
+  final RiskFlagModel? riskFlag;
+
+  /// Submission timestamp
+  final DateTime createdAt;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -98,17 +98,6 @@ class ReportModel {
 
 /// Risk Flag — auto-raised or manually created
 class RiskFlagModel {
-  final String id;
-  final String reportId;
-  final String? mentorId;
-  final String? mentorName;
-  final String? reason;
-  final RiskSeverity severity;
-  final bool isResolved;
-  final String? resolvedBy;
-  final String? resolutionNote;
-  final DateTime? resolvedAt;
-  final DateTime createdAt;
 
   const RiskFlagModel({
     required this.id,
@@ -147,6 +136,17 @@ class RiskFlagModel {
           : DateTime.now(),
     );
   }
+  final String id;
+  final String reportId;
+  final String? mentorId;
+  final String? mentorName;
+  final String? reason;
+  final RiskSeverity severity;
+  final bool isResolved;
+  final String? resolvedBy;
+  final String? resolutionNote;
+  final DateTime? resolvedAt;
+  final DateTime createdAt;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -185,10 +185,8 @@ enum RiskSeverity {
     }
   }
 
-  static RiskSeverity fromString(String value) {
-    return RiskSeverity.values.firstWhere(
+  static RiskSeverity fromString(String value) => RiskSeverity.values.firstWhere(
       (s) => s.value == value,
       orElse: () => RiskSeverity.medium,
     );
-  }
 }

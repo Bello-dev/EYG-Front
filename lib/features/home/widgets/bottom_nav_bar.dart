@@ -5,18 +5,17 @@ import 'package:easy_localization/easy_localization.dart';
 ///
 /// Displays the main app navigation with 4 tabs
 class BottomNavBar extends StatelessWidget {
-  final int currentIndex;
-  final Function(int) onTap;
 
   const BottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
   });
+  final int currentIndex;
+  final Function(int) onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget build(BuildContext context) => Container(
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
@@ -66,7 +65,6 @@ class BottomNavBar extends StatelessWidget {
         ),
       ),
     );
-  }
 
   Widget _buildNavItem(
     BuildContext context, {

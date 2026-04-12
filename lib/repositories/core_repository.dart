@@ -9,9 +9,9 @@ import '../core/network/api_exceptions.dart';
 ///
 /// Handles health check, version check, and quote of the day.
 class CoreRepository {
-  final ApiClient _apiClient;
 
   CoreRepository({required ApiClient apiClient}) : _apiClient = apiClient;
+  final ApiClient _apiClient;
 
   /// Health check (GET /health/) — public, no auth
   Future<bool> healthCheck() async {

@@ -163,10 +163,6 @@ class OtpViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
 }
 
 /// OTP authentication state

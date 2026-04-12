@@ -9,13 +9,6 @@ import '../model/supervision_link_model.dart';
 
 /// Mentorship State
 class MentorshipState {
-  final bool isLoading;
-  final String? errorMessage;
-  final List<MenteeModel> mentees;
-  final List<SupervisionLinkModel> supervisionLinks;
-  final MenteeModel? selectedMentee;
-  final String searchQuery;
-
   const MentorshipState({
     this.isLoading = false,
     this.errorMessage,
@@ -24,15 +17,24 @@ class MentorshipState {
     this.selectedMentee,
     this.searchQuery = '',
   });
+  final bool isLoading;
+  final String? errorMessage;
+  final List<MenteeModel> mentees;
+  final List<SupervisionLinkModel> supervisionLinks;
+  final MenteeModel? selectedMentee;
+  final String searchQuery;
 
   /// Get filtered mentees based on search
   List<MenteeModel> get filteredMentees {
     if (searchQuery.isEmpty) return mentees;
     final query = searchQuery.toLowerCase();
-    return mentees.where((m) {
-      return m.fullName.toLowerCase().contains(query) ||
-          (m.schoolName?.toLowerCase().contains(query) ?? false);
-    }).toList();
+    return mentees
+        .where(
+          (m) =>
+              m.fullName.toLowerCase().contains(query) ||
+              (m.schoolName?.toLowerCase().contains(query) ?? false),
+        )
+        .toList();
   }
 
   MentorshipState copyWith({
@@ -42,23 +44,40 @@ class MentorshipState {
     List<SupervisionLinkModel>? supervisionLinks,
     MenteeModel? selectedMentee,
     String? searchQuery,
-  }) {
-    return MentorshipState(
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: errorMessage,
-      mentees: mentees ?? this.mentees,
-      supervisionLinks: supervisionLinks ?? this.supervisionLinks,
-      selectedMentee: selectedMentee ?? this.selectedMentee,
-      searchQuery: searchQuery ?? this.searchQuery,
-    );
-  }
+  }) => MentorshipState(
+    isLoading: isLoading ?? this.isLoading,
+    errorMessage: errorMessage,
+    mentees: mentees ?? this.mentees,
+    supervisionLinks: supervisionLinks ?? this.supervisionLinks,
+    selectedMentee: selectedMentee ?? this.selectedMentee,
+    searchQuery: searchQuery ?? this.searchQuery,
+  );
 }
 
 /// Mentorship Notifier
 class MentorshipNotifier extends StateNotifier<MentorshipState> {
+  MentorshipNotifier(this._ref) : super(const MentorshipState());
   final Ref _ref;
 
-  MentorshipNotifier(this._ref) : super(const MentorshipState());
+  String _friendlyError(Object error, {String? fallback}) {
+    if (error is ValidationException) {
+      return error.allErrors;
+    }
+    if (error is ApiException) {
+      return error.message;
+    }
+    if (error is DioException) {
+      final apiError = error.error;
+      if (apiError is ValidationException) {
+        return apiError.allErrors;
+      }
+      if (apiError is ApiException) {
+        return apiError.message;
+      }
+      return error.message ?? (fallback ?? 'Network error');
+    }
+    return fallback ?? error.toString();
+  }
 
   // Search
   void setSearchQuery(String query) =>
@@ -68,22 +87,19 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
 
   /// Load my mentees from GET /mentors/mentees/
   Future<void> loadMentees() async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true);
 
     try {
       final repo = _ref.read(mentorRepositoryProvider);
       final result = await repo.getMentees();
       state = state.copyWith(mentees: result.items, isLoading: false);
     } on DioException catch (e) {
-      final apiError = e.error;
-      final msg = apiError is ApiException
-          ? apiError.message
-          : (e.message ?? 'Network error');
+      final msg = _friendlyError(e, fallback: 'Network error');
       AppLogger.e('Failed to load mentees', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
     } on ApiException catch (e) {
       AppLogger.e('Failed to load mentees', e);
-      state = state.copyWith(errorMessage: e.message, isLoading: false);
+      state = state.copyWith(errorMessage: _friendlyError(e), isLoading: false);
     } catch (e) {
       AppLogger.e('Failed to load mentees', e);
       state = state.copyWith(errorMessage: e.toString(), isLoading: false);
@@ -101,7 +117,7 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
     String? grade,
     String? notes,
   }) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true);
 
     try {
       final repo = _ref.read(mentorRepositoryProvider);
@@ -118,16 +134,13 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
       await loadMentees();
       return true;
     } on DioException catch (e) {
-      final apiError = e.error;
-      final msg = apiError is ApiException
-          ? apiError.message
-          : (e.message ?? 'Network error');
+      final msg = _friendlyError(e, fallback: 'Network error');
       AppLogger.e('Failed to add mentee', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;
     } on ApiException catch (e) {
       AppLogger.e('Failed to add mentee', e);
-      state = state.copyWith(errorMessage: e.message, isLoading: false);
+      state = state.copyWith(errorMessage: _friendlyError(e), isLoading: false);
       return false;
     } catch (e) {
       AppLogger.e('Failed to add mentee', e);
@@ -142,7 +155,7 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
 
   /// Update a mentee's information
   Future<bool> updateMentee(String menteeId, Map<String, dynamic> data) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(isLoading: true);
 
     try {
       final repo = _ref.read(mentorRepositoryProvider);
@@ -150,16 +163,13 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
       await loadMentees();
       return true;
     } on DioException catch (e) {
-      final apiError = e.error;
-      final msg = apiError is ApiException
-          ? apiError.message
-          : (e.message ?? 'Network error');
+      final msg = _friendlyError(e, fallback: 'Network error');
       AppLogger.e('Failed to update mentee', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;
     } on ApiException catch (e) {
       AppLogger.e('Failed to update mentee', e);
-      state = state.copyWith(errorMessage: e.message, isLoading: false);
+      state = state.copyWith(errorMessage: _friendlyError(e), isLoading: false);
       return false;
     } catch (e) {
       AppLogger.e('Failed to update mentee', e);
@@ -186,6 +196,6 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
 
 /// Mentorship provider
 final mentorshipProvider =
-    StateNotifierProvider<MentorshipNotifier, MentorshipState>((ref) {
-      return MentorshipNotifier(ref);
-    });
+    StateNotifierProvider<MentorshipNotifier, MentorshipState>(
+      (ref) => MentorshipNotifier(ref),
+    );

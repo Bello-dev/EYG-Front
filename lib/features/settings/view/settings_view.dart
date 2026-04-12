@@ -11,8 +11,7 @@ class SettingsView extends ConsumerWidget {
   const SettingsView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
         title: const Text('Settings'),
@@ -178,17 +177,15 @@ class SettingsView extends ConsumerWidget {
         ),
       ),
     );
-  }
 }
 
 class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.title, required this.items});
   final String title;
   final List<_SettingsTile> items;
-  const _SettingsGroup({required this.title, required this.items});
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
+  Widget build(BuildContext context) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -225,14 +222,9 @@ class _SettingsGroup extends StatelessWidget {
         ),
       ],
     );
-  }
 }
 
 class _SettingsTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? trailing;
-  final VoidCallback onTap;
 
   const _SettingsTile({
     required this.icon,
@@ -240,10 +232,13 @@ class _SettingsTile extends StatelessWidget {
     this.trailing,
     required this.onTap,
   });
+  final IconData icon;
+  final String title;
+  final String? trailing;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return ListTile(
+  Widget build(BuildContext context) => ListTile(
       leading: Icon(icon, color: AppColors.primary, size: 22),
       title: Text(title, style: const TextStyle(fontSize: 15)),
       trailing: trailing != null
@@ -262,5 +257,4 @@ class _SettingsTile extends StatelessWidget {
       onTap: onTap,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     );
-  }
 }

@@ -1,159 +1,438 @@
-import 'package:flutter/material.dart';
+/// Backend-aligned LMS models.
+library;
 
-/// Module completion status
-enum ModuleStatus {
-  completed,
-  inProgress,
-  notStarted,
-  locked;
+class CourseModel {
 
-  /// Human-readable label
-  String get label {
-    switch (this) {
-      case ModuleStatus.completed:
-        return 'COMPLETED';
-      case ModuleStatus.inProgress:
-        return 'IN PROGRESS';
-      case ModuleStatus.notStarted:
-        return 'NOT STARTED';
-      case ModuleStatus.locked:
-        return 'LOCKED';
-    }
-  }
-
-  /// Whether the module can be tapped / opened
-  bool get isAccessible => this != ModuleStatus.locked;
-}
-
-/// A single training module.
-class TrainingModule {
-  final String id;
-  final IconData icon;
-  final Color iconBgColor;
-  final Color iconColor;
-  final String title;
-  final String description;
-  final ModuleStatus status;
-  final double? progress;
-  final int? lessonCurrent;
-  final int? lessonTotal;
-  final bool isDownloaded;
-
-  const TrainingModule({
+  const CourseModel({
     required this.id,
-    required this.icon,
-    required this.iconBgColor,
-    required this.iconColor,
     required this.title,
-    required this.description,
-    required this.status,
-    this.progress,
-    this.lessonCurrent,
-    this.lessonTotal,
-    this.isDownloaded = false,
+    this.description,
+    this.minGlobalProgress = 65,
+    this.minPassScore = 80,
+    this.rewardGerms = 0,
+    this.isCertificationCourse = false,
+    this.isPublished = true,
+    this.sectionCount = 0,
+    this.moduleCount = 0,
+    this.sections = const [],
+    required this.createdAt,
   });
 
-  TrainingModule copyWith({
-    String? id,
-    IconData? icon,
-    Color? iconBgColor,
-    Color? iconColor,
-    String? title,
-    String? description,
-    ModuleStatus? status,
-    double? progress,
-    int? lessonCurrent,
-    int? lessonTotal,
-    bool? isDownloaded,
-  }) {
-    return TrainingModule(
-      id: id ?? this.id,
-      icon: icon ?? this.icon,
-      iconBgColor: iconBgColor ?? this.iconBgColor,
-      iconColor: iconColor ?? this.iconColor,
-      title: title ?? this.title,
-      description: description ?? this.description,
-      status: status ?? this.status,
-      progress: progress ?? this.progress,
-      lessonCurrent: lessonCurrent ?? this.lessonCurrent,
-      lessonTotal: lessonTotal ?? this.lessonTotal,
-      isDownloaded: isDownloaded ?? this.isDownloaded,
+  factory CourseModel.fromJson(Map<String, dynamic> json) {
+    return CourseModel(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      description: json['description'] as String?,
+      minGlobalProgress: json['min_global_progress'] as int? ?? 65,
+      minPassScore: json['min_pass_score'] as int? ?? 80,
+      rewardGerms: json['reward_germs'] as int? ?? 0,
+      isCertificationCourse: json['is_certification_course'] as bool? ?? false,
+      isPublished: json['is_published'] as bool? ?? true,
+      sectionCount: json['section_count'] as int? ?? 0,
+      moduleCount: json['module_count'] as int? ?? 0,
+      sections:
+          (json['sections'] as List<dynamic>?)
+              ?.map(
+                (value) => SectionModel.fromJson(value as Map<String, dynamic>),
+              )
+              .toList() ??
+          const [],
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'] as String)
+          : DateTime.now(),
     );
   }
+  final String id;
+  final String title;
+  final String? description;
+  final int minGlobalProgress;
+  final int minPassScore;
+  final int rewardGerms;
+  final bool isCertificationCourse;
+  final bool isPublished;
+  final int sectionCount;
+  final int moduleCount;
+  final List<SectionModel> sections;
+  final DateTime createdAt;
 
-  /// Percentage text for display (e.g. "60%")
-  String get progressText =>
-      '${((progress ?? 0) * 100).toInt()}%';
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'description': description,
+    'min_global_progress': minGlobalProgress,
+    'min_pass_score': minPassScore,
+    'reward_germs': rewardGerms,
+    'is_certification_course': isCertificationCourse,
+    'is_published': isPublished,
+    'section_count': sectionCount,
+    'module_count': moduleCount,
+    'sections': sections.map((section) => section.toJson()).toList(),
+    'created_at': createdAt.toIso8601String(),
+  };
 
-  /// Lesson progress text (e.g. "Lesson 3/5")
-  String get lessonProgressText =>
-      'Lesson ${lessonCurrent ?? 0}/${lessonTotal ?? 0}';
+  @override
+  String toString() => 'CourseModel(id: $id, title: $title)';
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) || other is TrainingModule && other.id == id;
+      identical(this, other) || (other is CourseModel && other.id == id);
 
   @override
   int get hashCode => id.hashCode;
-
-  @override
-  String toString() =>
-      'TrainingModule(id: $id, title: $title, status: $status)';
 }
 
-/// The user's current / active course card data.
-class CurrentCourse {
-  final String id;
-  final String title;
-  final String lessonTitle;
-  final double progress;
-  final String? moduleId;
+class SectionModel {
 
-  const CurrentCourse({
+  const SectionModel({
     required this.id,
     required this.title,
-    required this.lessonTitle,
-    required this.progress,
-    this.moduleId,
+    this.description,
+    this.orderIndex = 0,
+    this.moduleCount = 0,
+    this.modules = const [],
+    this.quiz,
   });
 
-  CurrentCourse copyWith({
-    String? id,
-    String? title,
-    String? lessonTitle,
-    double? progress,
-    String? moduleId,
-  }) {
-    return CurrentCourse(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      lessonTitle: lessonTitle ?? this.lessonTitle,
-      progress: progress ?? this.progress,
-      moduleId: moduleId ?? this.moduleId,
+  factory SectionModel.fromJson(Map<String, dynamic> json) {
+    return SectionModel(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      description: json['description'] as String?,
+      orderIndex: json['order_index'] as int? ?? 0,
+      moduleCount: json['module_count'] as int? ?? 0,
+      modules:
+          (json['modules'] as List<dynamic>?)
+              ?.map(
+                (value) => ModuleModel.fromJson(value as Map<String, dynamic>),
+              )
+              .toList() ??
+          const [],
+      quiz: json['quiz'] is Map<String, dynamic>
+          ? QuizModel.fromJson(json['quiz'] as Map<String, dynamic>)
+          : null,
     );
   }
+  final String id;
+  final String title;
+  final String? description;
+  final int orderIndex;
+  final int moduleCount;
+  final List<ModuleModel> modules;
+  final QuizModel? quiz;
 
-  /// Percentage text for display (e.g. "60%")
-  String get progressText => '${(progress * 100).toInt()}%';
-
-  @override
-  String toString() =>
-      'CurrentCourse(id: $id, title: $title, progress: $progress)';
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'description': description,
+    'order_index': orderIndex,
+    'module_count': moduleCount,
+    'modules': modules.map((module) => module.toJson()).toList(),
+    'quiz': quiz?.toJson(),
+  };
 }
 
-/// Available filter options for the module list.
-enum ModuleFilter {
-  all('All Modules'),
-  inProgress('In Progress'),
-  downloaded('Downloaded');
+class ModuleModel {
 
-  final String label;
-  const ModuleFilter(this.label);
+  const ModuleModel({
+    required this.id,
+    required this.title,
+    required this.type,
+    this.contentFileUrl,
+    this.textContent,
+    this.fileSize = 0,
+    this.fileHash,
+    this.orderIndex = 0,
+    this.durationMinutes,
+  });
+
+  factory ModuleModel.fromJson(Map<String, dynamic> json) {
+    return ModuleModel(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      type: json['type'] as String? ?? 'TEXT_ARTICLE',
+      contentFileUrl:
+          json['content_file_url'] as String? ??
+          json['content_file'] as String?,
+      textContent: json['text_content'] as String?,
+      fileSize: json['file_size'] as int? ?? 0,
+      fileHash: json['file_hash'] as String?,
+      orderIndex: json['order_index'] as int? ?? 0,
+      durationMinutes: json['duration_minutes'] as int?,
+    );
+  }
+  final String id;
+  final String title;
+  final String type;
+  final String? contentFileUrl;
+  final String? textContent;
+  final int fileSize;
+  final String? fileHash;
+  final int orderIndex;
+  final int? durationMinutes;
+
+  bool get hasFile => contentFileUrl != null && contentFileUrl!.isNotEmpty;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'type': type,
+    'content_file_url': contentFileUrl,
+    'text_content': textContent,
+    'file_size': fileSize,
+    'file_hash': fileHash,
+    'order_index': orderIndex,
+    'duration_minutes': durationMinutes,
+  };
 }
-/// Training screen state enumeration.
-enum TrainingState {
-  initial,
-  loading,
-  loaded,
-  error,
+
+class QuizModel {
+
+  const QuizModel({
+    required this.id,
+    required this.quizType,
+    required this.quizTypeDisplay,
+    this.minPassScore = 80,
+    this.questionCount = 0,
+    this.questions = const [],
+  });
+
+  factory QuizModel.fromJson(Map<String, dynamic> json) {
+    return QuizModel(
+      id: json['id'] as String,
+      quizType: json['quiz_type'] as String? ?? 'SECTION',
+      quizTypeDisplay:
+          json['quiz_type_display'] as String? ??
+          json['quizTypeDisplay'] as String? ??
+          '',
+      minPassScore: json['min_pass_score'] as int? ?? 80,
+      questionCount: json['question_count'] as int? ?? 0,
+      questions:
+          (json['questions'] as List<dynamic>?)
+              ?.map(
+                (value) =>
+                    QuizQuestionModel.fromJson(value as Map<String, dynamic>),
+              )
+              .toList() ??
+          const [],
+    );
+  }
+  final String id;
+  final String quizType;
+  final String quizTypeDisplay;
+  final int minPassScore;
+  final int questionCount;
+  final List<QuizQuestionModel> questions;
+
+  bool get isFinal => quizType == 'FINAL';
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'quiz_type': quizType,
+    'quiz_type_display': quizTypeDisplay,
+    'min_pass_score': minPassScore,
+    'question_count': questionCount,
+    'questions': questions.map((question) => question.toJson()).toList(),
+  };
+}
+
+class QuizQuestionModel {
+
+  const QuizQuestionModel({
+    required this.id,
+    required this.questionText,
+    required this.optionA,
+    required this.optionB,
+    required this.optionC,
+    required this.optionD,
+    this.orderIndex = 0,
+  });
+
+  factory QuizQuestionModel.fromJson(Map<String, dynamic> json) {
+    return QuizQuestionModel(
+      id: json['id'] as String,
+      questionText:
+          json['question_text'] as String? ?? json['question'] as String? ?? '',
+      optionA: json['option_a'] as String? ?? json['optionA'] as String? ?? '',
+      optionB: json['option_b'] as String? ?? json['optionB'] as String? ?? '',
+      optionC: json['option_c'] as String? ?? json['optionC'] as String? ?? '',
+      optionD: json['option_d'] as String? ?? json['optionD'] as String? ?? '',
+      orderIndex: json['order_index'] as int? ?? 0,
+    );
+  }
+  final String id;
+  final String questionText;
+  final String optionA;
+  final String optionB;
+  final String optionC;
+  final String optionD;
+  final int orderIndex;
+
+  String get question => questionText;
+
+  List<MapEntry<String, String>> get options => [
+    MapEntry('A', optionA),
+    MapEntry('B', optionB),
+    MapEntry('C', optionC),
+    MapEntry('D', optionD),
+  ];
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'question_text': questionText,
+    'option_a': optionA,
+    'option_b': optionB,
+    'option_c': optionC,
+    'option_d': optionD,
+    'order_index': orderIndex,
+  };
+}
+
+class ProgressTrackingModel {
+
+  const ProgressTrackingModel({
+    required this.courseId,
+    required this.totalModules,
+    required this.completedModules,
+    required this.progressPercent,
+    required this.sectionProgress,
+    required this.sectionQuizzesPassed,
+    required this.sectionNames,
+    required this.finalQuizUnlocked,
+    required this.finalQuizPassed,
+    required this.lastUpdated,
+  });
+
+  factory ProgressTrackingModel.fromJson(Map<String, dynamic> json) {
+    return ProgressTrackingModel(
+      courseId: json['course'] as String? ?? json['course_id'] as String? ?? '',
+      totalModules: json['total_modules'] as int? ?? 0,
+      completedModules: json['completed_modules'] as int? ?? 0,
+      progressPercent: (json['progress_percent'] as num?)?.toDouble() ?? 0,
+      sectionProgress: _readIntMap(json['section_progress']),
+      sectionQuizzesPassed: _readBoolMap(json['section_quizzes_passed']),
+      sectionNames: _readStringMap(json['section_names']),
+      finalQuizUnlocked: json['final_quiz_unlocked'] as bool? ?? false,
+      finalQuizPassed: json['final_quiz_passed'] as bool? ?? false,
+      lastUpdated: json['last_updated'] != null
+          ? DateTime.parse(json['last_updated'] as String)
+          : DateTime.now(),
+    );
+  }
+  final String courseId;
+  final int totalModules;
+  final int completedModules;
+  final double progressPercent;
+  final Map<String, int> sectionProgress;
+  final Map<String, bool> sectionQuizzesPassed;
+  final Map<String, String> sectionNames;
+  final bool finalQuizUnlocked;
+  final bool finalQuizPassed;
+  final DateTime lastUpdated;
+
+  static Map<String, int> _readIntMap(dynamic value) {
+    if (value is Map) {
+      return value.map(
+        (key, item) => MapEntry(key.toString(), (item as num?)?.toInt() ?? 0),
+      );
+    }
+    return const {};
+  }
+
+  static Map<String, bool> _readBoolMap(dynamic value) {
+    if (value is Map) {
+      return value.map(
+        (key, item) => MapEntry(key.toString(), item as bool? ?? false),
+      );
+    }
+    return const {};
+  }
+
+  static Map<String, String> _readStringMap(dynamic value) {
+    if (value is Map) {
+      return value.map(
+        (key, item) => MapEntry(key.toString(), item?.toString() ?? ''),
+      );
+    }
+    return const {};
+  }
+}
+
+class QuizAttemptModel {
+
+  const QuizAttemptModel({
+    required this.id,
+    required this.quizId,
+    required this.sectionId,
+    required this.courseId,
+    required this.scorePercent,
+    required this.passed,
+    required this.answers,
+    required this.createdAt,
+  });
+
+  factory QuizAttemptModel.fromJson(Map<String, dynamic> json) {
+    return QuizAttemptModel(
+      id: json['id'] as String,
+      quizId: json['quiz'] as String? ?? '',
+      sectionId: json['section'] as String?,
+      courseId: json['course'] as String? ?? '',
+      scorePercent: json['score_percent'] as int? ?? 0,
+      passed: json['passed'] as bool? ?? false,
+      answers:
+          (json['answers'] as Map?)?.map(
+            (key, value) => MapEntry(key.toString(), value.toString()),
+          ) ??
+          const {},
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'] as String)
+          : DateTime.now(),
+    );
+  }
+  final String id;
+  final String quizId;
+  final String? sectionId;
+  final String courseId;
+  final int scorePercent;
+  final bool passed;
+  final Map<String, String> answers;
+  final DateTime createdAt;
+}
+
+class CertificateModel {
+
+  const CertificateModel({
+    required this.id,
+    required this.courseId,
+    required this.courseTitle,
+    this.pdfUrl,
+    required this.createdAt,
+  });
+
+  factory CertificateModel.fromJson(Map<String, dynamic> json) {
+    return CertificateModel(
+      id: json['id'] as String,
+      courseId: json['course'] as String? ?? json['courseId'] as String? ?? '',
+      courseTitle:
+          json['course_title'] as String? ??
+          json['courseTitle'] as String? ??
+          '',
+      pdfUrl: json['pdf_url'] as String?,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'] as String)
+          : DateTime.now(),
+    );
+  }
+  final String id;
+  final String courseId;
+  final String courseTitle;
+  final String? pdfUrl;
+  final DateTime createdAt;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'course': courseId,
+    'course_title': courseTitle,
+    'pdf_url': pdfUrl,
+    'created_at': createdAt.toIso8601String(),
+  };
 }

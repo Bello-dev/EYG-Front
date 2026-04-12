@@ -51,8 +51,7 @@ class GreetingSection extends ConsumerWidget {
           ),
         );
       },
-      loading: () {
-        return Padding(
+      loading: () => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,10 +75,8 @@ class GreetingSection extends ConsumerWidget {
               ),
             ],
           ),
-        );
-      },
-      error: (error, stackTrace) {
-        return Padding(
+        ),
+      error: (error, stackTrace) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,8 +97,7 @@ class GreetingSection extends ConsumerWidget {
               ),
             ],
           ),
-        );
-      },
+        ),
     );
   }
 }

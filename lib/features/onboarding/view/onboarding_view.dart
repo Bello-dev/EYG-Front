@@ -1,18 +1,20 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mentor_her/core/theme/app_text_styles.dart';
 import 'package:mentor_her/core/router/app_router.dart';
+import 'package:mentor_her/core/theme/app_text_styles.dart';
+import 'package:mentor_her/features/onboarding/providers/onboarding_provider.dart';
 
 /// Onboarding View
 ///
 /// Displays onboarding slides with navigation controls.
-class OnboardingView extends StatelessWidget {
+class OnboardingView extends ConsumerWidget {
   const OnboardingView({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     // ViewModel not needed if we are just navigating for now
 
     return Scaffold(
@@ -47,8 +49,11 @@ class OnboardingView extends StatelessWidget {
 
               // Get Started Button
               ElevatedButton(
-                onPressed: () {
-                  context.go(RoutePaths.register);
+                onPressed: () async {
+                  await ref.read(onboardingProvider.notifier).complete();
+                  if (context.mounted) {
+                    context.go(RoutePaths.register);
+                  }
                 },
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
@@ -69,8 +74,11 @@ class OnboardingView extends StatelessWidget {
 
               // Login Link
               TextButton(
-                onPressed: () {
-                  context.go(RoutePaths.login);
+                onPressed: () async {
+                  await ref.read(onboardingProvider.notifier).complete();
+                  if (context.mounted) {
+                    context.go(RoutePaths.login);
+                  }
                 },
                 child: Text(tr('onboarding.login_link')),
               ),

@@ -3,47 +3,6 @@
 /// Matches the Django backend `/auth/me/` response format.
 /// All JSON keys are camelCase from the backend.
 class UserModel {
-  /// UUID identifier
-  final String id;
-
-  /// Phone number (primary identifier)
-  final String phone;
-
-  /// Email address (optional)
-  final String? email;
-
-  /// Display name
-  final String displayName;
-
-  /// First name
-  final String? firstName;
-
-  /// Last name
-  final String? lastName;
-
-  /// Profile photo URL
-  final String? photoUrl;
-
-  /// User's bio/description
-  final String? bio;
-
-  /// Role: MENTOR, SECTOR_CHIEF, ADMIN_HQ, SUPER_ADMIN
-  final UserRole role;
-
-  /// Date of birth
-  final DateTime? dateOfBirth;
-
-  /// Account creation timestamp
-  final DateTime createdAt;
-
-  /// Last updated timestamp
-  final DateTime updatedAt;
-
-  /// Whether profile setup is complete
-  final bool profileComplete;
-
-  /// Whether the account is banned
-  final bool isBanned;
 
   /// Creates a user model
   const UserModel({
@@ -100,10 +59,50 @@ class UserModel {
       isBanned: json['isBanned'] as bool? ?? false,
     );
   }
+  /// UUID identifier
+  final String id;
+
+  /// Phone number (primary identifier)
+  final String phone;
+
+  /// Email address (optional)
+  final String? email;
+
+  /// Display name
+  final String displayName;
+
+  /// First name
+  final String? firstName;
+
+  /// Last name
+  final String? lastName;
+
+  /// Profile photo URL
+  final String? photoUrl;
+
+  /// User's bio/description
+  final String? bio;
+
+  /// Role: MENTOR, SECTOR_CHIEF, ADMIN_HQ, SUPER_ADMIN
+  final UserRole role;
+
+  /// Date of birth
+  final DateTime? dateOfBirth;
+
+  /// Account creation timestamp
+  final DateTime createdAt;
+
+  /// Last updated timestamp
+  final DateTime updatedAt;
+
+  /// Whether profile setup is complete
+  final bool profileComplete;
+
+  /// Whether the account is banned
+  final bool isBanned;
 
   /// Converts user to JSON map
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'id': id,
       'phone': phone,
       'email': email,
@@ -119,7 +118,6 @@ class UserModel {
       'profileComplete': profileComplete,
       'isBanned': isBanned,
     };
-  }
 
   /// Creates a copy with optional overrides
   UserModel copyWith({
@@ -137,8 +135,7 @@ class UserModel {
     DateTime? updatedAt,
     bool? profileComplete,
     bool? isBanned,
-  }) {
-    return UserModel(
+  }) => UserModel(
       id: id ?? this.id,
       phone: phone ?? this.phone,
       email: email ?? this.email,
@@ -154,7 +151,6 @@ class UserModel {
       profileComplete: profileComplete ?? this.profileComplete,
       isBanned: isBanned ?? this.isBanned,
     );
-  }
 
   /// Get full name
   String get fullName {
@@ -217,10 +213,8 @@ enum UserRole {
     }
   }
 
-  static UserRole fromString(String value) {
-    return UserRole.values.firstWhere(
+  static UserRole fromString(String value) => UserRole.values.firstWhere(
       (role) => role.value == value,
       orElse: () => UserRole.mentor,
     );
-  }
 }

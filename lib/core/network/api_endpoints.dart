@@ -61,13 +61,12 @@ abstract class ApiEndpoints {
 
   /// Mentee detail
   /// GET /mentors/mentees/{menteeId}/
-  static String menteeDetail(String menteeId) =>
-      '/mentors/mentees/$menteeId/';
+  static String menteeDetail(String menteeId) => '/mentors/mentees/$menteeId/';
 
   /// Update mentee
-  /// PATCH /mentors/mentees/{menteeId}/
+  /// PATCH /mentors/mentees/{menteeId}/update/
   static String updateMentee(String menteeId) =>
-      '/mentors/mentees/$menteeId/';
+      '/mentors/mentees/$menteeId/update/';
 
   /// My supervision links
   /// GET (auth, MENTOR+)
@@ -92,14 +91,31 @@ abstract class ApiEndpoints {
 
   /// Course detail (modules + quiz)
   /// GET /training/courses/{courseId}/
-  static String courseDetail(String courseId) =>
-      '/training/courses/$courseId/';
+  static String courseDetail(String courseId) => '/training/courses/$courseId/';
+
+  /// Course progress tracking
+  /// GET /training/courses/{courseId}/progress/
+  static String courseProgress(String courseId) =>
+      '/training/courses/$courseId/progress/';
+
+  /// Check whether the final quiz can be unlocked
+  /// GET /training/courses/{courseId}/can-unlock-final/
+  static String canUnlockFinalQuiz(String courseId) =>
+      '/training/courses/$courseId/can-unlock-final/';
 
   /// Submit quiz answers
-  /// POST /training/courses/{courseId}/quiz/
+  /// POST /training/courses/{courseId}/section-quiz/
   /// Body: { "answers": { "<questionId>": "A"|"B"|"C"|"D" } }
-  static String submitQuiz(String courseId) =>
-      '/training/courses/$courseId/quiz/';
+  static String sectionQuiz(String courseId) =>
+      '/training/courses/$courseId/section-quiz/';
+
+  /// Legacy alias for section quiz submission
+  static String submitQuiz(String courseId) => sectionQuiz(courseId);
+
+  /// Final quiz submission
+  /// POST /training/courses/{courseId}/final-quiz/
+  static String finalQuiz(String courseId) =>
+      '/training/courses/$courseId/final-quiz/';
 
   /// My certificates
   /// GET (auth)
@@ -127,8 +143,7 @@ abstract class ApiEndpoints {
 
   /// Resolve a risk flag (SECTOR_CHIEF+)
   /// POST /reports/risks/{riskId}/resolve/
-  static String resolveRisk(String riskId) =>
-      '/reports/risks/$riskId/resolve/';
+  static String resolveRisk(String riskId) => '/reports/risks/$riskId/resolve/';
 
   // ============================================
   // SHOP / ECONOMY ENDPOINTS (/api/shop/)

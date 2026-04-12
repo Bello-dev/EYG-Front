@@ -8,14 +8,14 @@ import 'api_exceptions.dart';
 ///
 /// Automatically attaches JWT tokens to requests and handles token refresh.
 class AuthInterceptor extends Interceptor {
-  final StorageService _storageService;
-  final Dio _dio;
 
   AuthInterceptor({
     required StorageService storageService,
     required Dio dio,
   })  : _storageService = storageService,
         _dio = dio;
+  final StorageService _storageService;
+  final Dio _dio;
 
   @override
   void onRequest(

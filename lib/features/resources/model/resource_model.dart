@@ -2,22 +2,6 @@
 ///
 /// Represents educational resources (articles, videos, documents).
 class ResourceModel {
-  final String id;
-  final String title;
-  final String? description;
-  final ResourceType type;
-  final String? url;
-  final String? thumbnailUrl;
-  final String? content;
-  final String authorId;
-  final String? authorName;
-  final List<String> tags;
-  final ResourceCategory category;
-  final int viewCount;
-  final int likeCount;
-  final bool isFeatured;
-  final DateTime createdAt;
-  final DateTime updatedAt;
 
   const ResourceModel({
     required this.id,
@@ -58,9 +42,24 @@ class ResourceModel {
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );
   }
+  final String id;
+  final String title;
+  final String? description;
+  final ResourceType type;
+  final String? url;
+  final String? thumbnailUrl;
+  final String? content;
+  final String authorId;
+  final String? authorName;
+  final List<String> tags;
+  final ResourceCategory category;
+  final int viewCount;
+  final int likeCount;
+  final bool isFeatured;
+  final DateTime createdAt;
+  final DateTime updatedAt;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'id': id,
       'title': title,
       'description': description,
@@ -78,7 +77,6 @@ class ResourceModel {
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
-  }
 
   ResourceModel copyWith({
     String? id,
@@ -97,8 +95,7 @@ class ResourceModel {
     bool? isFeatured,
     DateTime? createdAt,
     DateTime? updatedAt,
-  }) {
-    return ResourceModel(
+  }) => ResourceModel(
       id: id ?? this.id,
       title: title ?? this.title,
       description: description ?? this.description,
@@ -116,7 +113,6 @@ class ResourceModel {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
-  }
 }
 
 enum ResourceType {
@@ -129,12 +125,10 @@ enum ResourceType {
   final String value;
   const ResourceType(this.value);
 
-  static ResourceType fromString(String value) {
-    return ResourceType.values.firstWhere(
+  static ResourceType fromString(String value) => ResourceType.values.firstWhere(
       (t) => t.value == value,
       orElse: () => ResourceType.article,
     );
-  }
 }
 
 enum ResourceCategory {
@@ -148,10 +142,8 @@ enum ResourceCategory {
   final String value;
   const ResourceCategory(this.value);
 
-  static ResourceCategory fromString(String value) {
-    return ResourceCategory.values.firstWhere(
+  static ResourceCategory fromString(String value) => ResourceCategory.values.firstWhere(
       (c) => c.value == value,
       orElse: () => ResourceCategory.general,
     );
-  }
 }

@@ -8,5 +8,5 @@ import 'service_locator.dart';
 /// Handles caching and state automatically via Riverpod.
 final currentUserProvider = FutureProvider<UserModel?>((ref) async {
   final authRepository = ref.watch(authRepositoryProvider);
-  return await authRepository.getCurrentUser();
+  return authRepository.getCurrentUser();
 });

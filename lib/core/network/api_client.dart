@@ -8,8 +8,6 @@ import 'api_interceptors.dart';
 ///
 /// Dio HTTP client configured for Django REST Framework backend.
 class ApiClient {
-  late final Dio _dio;
-  final StorageService _storageService;
 
   ApiClient({
     required StorageService storageService,
@@ -39,6 +37,8 @@ class ApiClient {
       if (enableLogging) LoggingInterceptor(),
     ]);
   }
+  late final Dio _dio;
+  final StorageService _storageService;
 
   /// Get the Dio instance for direct access if needed
   Dio get dio => _dio;
@@ -53,14 +53,12 @@ class ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
-  }) async {
-    return _dio.get<T>(
+  }) async => _dio.get<T>(
       path,
       queryParameters: queryParameters,
       options: options,
       cancelToken: cancelToken,
     );
-  }
 
   /// POST request
   Future<Response<T>> post<T>(
@@ -69,15 +67,13 @@ class ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
-  }) async {
-    return _dio.post<T>(
+  }) async => _dio.post<T>(
       path,
       data: data,
       queryParameters: queryParameters,
       options: options,
       cancelToken: cancelToken,
     );
-  }
 
   /// PUT request
   Future<Response<T>> put<T>(
@@ -86,15 +82,13 @@ class ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
-  }) async {
-    return _dio.put<T>(
+  }) async => _dio.put<T>(
       path,
       data: data,
       queryParameters: queryParameters,
       options: options,
       cancelToken: cancelToken,
     );
-  }
 
   /// PATCH request
   Future<Response<T>> patch<T>(
@@ -103,15 +97,13 @@ class ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
-  }) async {
-    return _dio.patch<T>(
+  }) async => _dio.patch<T>(
       path,
       data: data,
       queryParameters: queryParameters,
       options: options,
       cancelToken: cancelToken,
     );
-  }
 
   /// DELETE request
   Future<Response<T>> delete<T>(
@@ -120,15 +112,13 @@ class ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
-  }) async {
-    return _dio.delete<T>(
+  }) async => _dio.delete<T>(
       path,
       data: data,
       queryParameters: queryParameters,
       options: options,
       cancelToken: cancelToken,
     );
-  }
 
   // ============================================
   // MULTIPART (File Upload)

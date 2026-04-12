@@ -4,16 +4,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 ///
 /// Handles secure storage of tokens and sensitive data.
 class StorageService {
-  final FlutterSecureStorage _storage;
-
-  // Storage keys
-  static const String _accessTokenKey = 'access_token';
-  static const String _refreshTokenKey = 'refresh_token';
-  static const String _userIdKey = 'user_id';
-  static const String _phoneNumberKey = 'phone_number';
-  static const String _onboardingCompleteKey = 'onboarding_complete';
-  static const String _sessionCreatedAtKey = 'session_created_at';
-  static const int _sessionDurationDays = 7;
 
   StorageService({FlutterSecureStorage? storage})
     : _storage =
@@ -24,6 +14,16 @@ class StorageService {
               accessibility: KeychainAccessibility.first_unlock,
             ),
           );
+  final FlutterSecureStorage _storage;
+
+  // Storage keys
+  static const String _accessTokenKey = 'access_token';
+  static const String _refreshTokenKey = 'refresh_token';
+  static const String _userIdKey = 'user_id';
+  static const String _phoneNumberKey = 'phone_number';
+  static const String _onboardingCompleteKey = 'onboarding_complete';
+  static const String _sessionCreatedAtKey = 'session_created_at';
+  static const int _sessionDurationDays = 14;
 
   // ============================================
   // ACCESS TOKEN
@@ -35,9 +35,7 @@ class StorageService {
   }
 
   /// Get access token
-  Future<String?> getAccessToken() async {
-    return await _storage.read(key: _accessTokenKey);
-  }
+  Future<String?> getAccessToken() async => await _storage.read(key: _accessTokenKey);
 
   /// Delete access token
   Future<void> deleteAccessToken() async {
@@ -54,9 +52,7 @@ class StorageService {
   }
 
   /// Get refresh token
-  Future<String?> getRefreshToken() async {
-    return await _storage.read(key: _refreshTokenKey);
-  }
+  Future<String?> getRefreshToken() async => await _storage.read(key: _refreshTokenKey);
 
   /// Delete refresh token
   Future<void> deleteRefreshToken() async {
@@ -99,9 +95,7 @@ class StorageService {
   }
 
   /// Get user ID
-  Future<String?> getUserId() async {
-    return await _storage.read(key: _userIdKey);
-  }
+  Future<String?> getUserId() async => await _storage.read(key: _userIdKey);
 
   /// Save phone number
   Future<void> savePhoneNumber(String phone) async {
@@ -109,9 +103,7 @@ class StorageService {
   }
 
   /// Get phone number
-  Future<String?> getPhoneNumber() async {
-    return await _storage.read(key: _phoneNumberKey);
-  }
+  Future<String?> getPhoneNumber() async => await _storage.read(key: _phoneNumberKey);
 
   // ============================================
   // ONBOARDING
@@ -139,11 +131,9 @@ class StorageService {
   }
 
   /// Get session creation timestamp
-  Future<String?> getSessionCreatedAt() async {
-    return await _storage.read(key: _sessionCreatedAtKey);
-  }
+  Future<String?> getSessionCreatedAt() async => await _storage.read(key: _sessionCreatedAtKey);
 
-  /// Check if session is still valid (within 7 days)
+  /// Check if session is still valid (within 14 days)
   Future<bool> isSessionValid() async {
     final sessionCreatedAtStr = await getSessionCreatedAt();
     if (sessionCreatedAtStr == null) return false;

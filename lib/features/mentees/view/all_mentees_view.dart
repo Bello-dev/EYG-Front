@@ -1,69 +1,46 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mentor_her/core/router/app_router.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
+import 'package:mentor_her/features/mentees/model/mentee_model.dart';
 import 'package:mentor_her/features/mentees/widgets/new_mentee_modal.dart';
+import 'package:mentor_her/features/mentorship/providers/mentorship_provider.dart';
 
-class AllMenteesView extends StatefulWidget {
+class AllMenteesView extends ConsumerStatefulWidget {
   const AllMenteesView({super.key});
 
   @override
-  State<AllMenteesView> createState() => _AllMenteesViewState();
+  ConsumerState<AllMenteesView> createState() => _AllMenteesViewState();
 }
 
-class _AllMenteesViewState extends State<AllMenteesView> {
+class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
   String _selectedFilter = 'All Mentees';
-  final List<String> _filters = ['All Mentees', 'Active', 'Needs Review'];
+  final List<String> _filters = ['All Mentees', 'Enrolled', 'Dropout Risk'];
 
-  // Mock Data - In a real app, this would come from a provider/repository
-  final List<Map<String, dynamic>> _mentees = [
-    {
-      'id': '1',
-      'name': 'Abigaïl Ngono',
-      'joinedDate': 'Mentee since Sept 2023',
-      'age': '14 Years old',
-      'status': 'In-school',
-      'school': 'GBHS Yaoundé',
-      'avatarColor': const Color(0xFFFFCC80),
-      'image': 'assets/images/mentee1.png',
-      'isActive': true,
-      'needsReview': false,
-    },
-    {
-      'id': '2',
-      'name': 'Béatrice Foning',
-      'joinedDate': 'Mentee since Aug 2023',
-      'age': '15 Years old',
-      'status': 'In-school',
-      'school': 'Lycee Leclerc',
-      'avatarColor': const Color(0xFFFFAB91),
-      'image': 'assets/images/mentee2.png',
-      'isActive': true,
-      'needsReview': true,
-    },
-     {
-      'id': '3',
-      'name': 'Claire Mbia',
-      'joinedDate': 'Mentee since Oct 2023',
-      'age': '13 Years old',
-      'status': 'In-school',
-      'school': 'Collège Vogt',
-      'avatarColor': const Color(0xFFCE93D8), // Purple
-      'image': '',
-      'isActive': true,
-      'needsReview': false,
-    },
-  ];
-
-  List<Map<String, dynamic>> get _filteredMentees {
-    if (_selectedFilter == 'Active') {
-      return _mentees.where((m) => m['isActive'] == true && m['needsReview'] == false).toList();
-    } else if (_selectedFilter == 'Needs Review') {
-       return _mentees.where((m) => m['needsReview'] == true).toList();
-    }
-    return _mentees;
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      ref.read(mentorshipProvider.notifier).loadMentees();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final state = ref.watch(mentorshipProvider);
+    final allMentees = state.mentees;
+
+    final filteredMentees = _selectedFilter == 'Enrolled'
+        ? allMentees
+              .where((m) => m.schoolStatus == SchoolStatus.enrolled)
+              .toList()
+        : _selectedFilter == 'Dropout Risk'
+        ? allMentees
+              .where((m) => m.schoolStatus == SchoolStatus.dropoutRisk)
+              .toList()
+        : allMentees;
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -83,20 +60,23 @@ class _AllMenteesViewState extends State<AllMenteesView> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-           IconButton(
+          IconButton(
             icon: const Icon(Icons.filter_list, color: Colors.black),
             onPressed: () {}, // Future filter expansion
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          showModalBottomSheet(
+        onPressed: () async {
+          final created = await showModalBottomSheet<bool>(
             context: context,
             isScrollControlled: true,
             backgroundColor: Colors.transparent,
             builder: (context) => const NewMenteeModal(),
           );
+          if (created == true && mounted) {
+            await ref.read(mentorshipProvider.notifier).loadMentees();
+          }
         },
         backgroundColor: AppColors.primary,
         child: const Icon(Icons.add, color: Colors.white),
@@ -120,7 +100,9 @@ class _AllMenteesViewState extends State<AllMenteesView> {
                     child: Container(
                       margin: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: BoxDecoration(
-                        color: isSelected ? AppColors.primary : const Color(0xFFF5F7FA),
+                        color: isSelected
+                            ? AppColors.primary
+                            : const Color(0xFFF5F7FA),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       alignment: Alignment.center,
@@ -130,25 +112,17 @@ class _AllMenteesViewState extends State<AllMenteesView> {
                           Text(
                             filter,
                             style: TextStyle(
-                              color: isSelected ? Colors.white : Colors.grey[600],
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                              color: isSelected
+                                  ? Colors.white
+                                  : Colors.grey[600],
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
                               fontSize: 12, // Slightly smaller to fit
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          if (filter == 'Active') ...[
-                             const SizedBox(width: 4),
-                             Container(
-                               width: 6,
-                               height: 6,
-                               decoration: BoxDecoration(
-                                 color: const Color(0xFF4CAF50),
-                                 shape: BoxShape.circle,
-                                 border: Border.all(color: Colors.white, width: 1),
-                               ),
-                             ),
-                          ],
                         ],
                       ),
                     ),
@@ -157,17 +131,63 @@ class _AllMenteesViewState extends State<AllMenteesView> {
               }).toList(),
             ),
           ),
-          
+
           const SizedBox(height: 8),
 
           // Mentee List
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _filteredMentees.length,
-              itemBuilder: (context, index) {
-                final mentee = _filteredMentees[index];
-                return _buildListCard(mentee);
+            child: Builder(
+              builder: (context) {
+                if (state.isLoading && state.mentees.isEmpty) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                if (state.errorMessage != null && state.mentees.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            state.errorMessage!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Colors.grey[700]),
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: () => ref
+                                .read(mentorshipProvider.notifier)
+                                .loadMentees(),
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                if (filteredMentees.isEmpty) {
+                  return Center(
+                    child: Text(
+                      'No mentees found for this filter.',
+                      style: TextStyle(color: Colors.grey[600]),
+                    ),
+                  );
+                }
+
+                return RefreshIndicator(
+                  onRefresh: () =>
+                      ref.read(mentorshipProvider.notifier).loadMentees(),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: filteredMentees.length,
+                    itemBuilder: (context, index) {
+                      final mentee = filteredMentees[index];
+                      return _buildListCard(context, mentee);
+                    },
+                  ),
+                );
               },
             ),
           ),
@@ -176,74 +196,94 @@ class _AllMenteesViewState extends State<AllMenteesView> {
     );
   }
 
-  Widget _buildListCard(Map<String, dynamic> mentee) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade100),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: mentee['avatarColor'],
-             backgroundImage: mentee['image'].toString().isNotEmpty && mentee['image'].toString().startsWith('http')
-                ? NetworkImage(mentee['image'])
-                : null,
-            child: mentee['image'].toString().isEmpty || !mentee['image'].toString().startsWith('http')
-                ? Text(mentee['name'][0], style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white))
-                : null,
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  mentee['name'],
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  mentee['school'],
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey[600],
-                  ),
-                ),
-              ],
+  Widget _buildListCard(BuildContext context, MenteeModel mentee) {
+    final initials = mentee.fullName.isEmpty
+        ? '?'
+        : mentee.fullName
+              .split(' ')
+              .where((w) => w.isNotEmpty)
+              .take(2)
+              .map((w) => w[0])
+              .join()
+              .toUpperCase();
+
+    final statusColor = switch (mentee.schoolStatus) {
+      SchoolStatus.enrolled => const Color(0xFF2E7D32),
+      SchoolStatus.dropoutRisk => const Color(0xFFEF6C00),
+      SchoolStatus.droppedOut => const Color(0xFFC62828),
+      SchoolStatus.graduated => const Color(0xFF1565C0),
+    };
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => context.push(RoutePaths.menteeDetailPath(mentee.id)),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade100),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
-          ),
-          Container(
-             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-             decoration: BoxDecoration(
-               color: const Color(0xFFE8F5E9),
-               borderRadius: BorderRadius.circular(12),
-             ),
-             child: const Text(
-               'In-school',
-               style: TextStyle(
-                 fontSize: 10,
-                 fontWeight: FontWeight.bold,
-                 color: Color(0xFF2E7D32),
-               ),
-             ),
-           ),
-        ],
+          ],
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+              child: Text(
+                initials,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    mentee.fullName,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    mentee.schoolName ?? 'No school',
+                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                mentee.schoolStatus.label,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: statusColor,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -4,18 +4,17 @@ import 'package:flutter/material.dart';
 ///
 /// Displays a row of dots to indicate progress.
 class ProgressIndicatorWidget extends StatelessWidget {
-  final int currentStep;
-  final int totalSteps;
 
   const ProgressIndicatorWidget({
     Key? key,
     required this.currentStep,
     required this.totalSteps,
   }) : super(key: key);
+  final int currentStep;
+  final int totalSteps;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
+  Widget build(BuildContext context) => Row(
       mainAxisSize: MainAxisSize.min,
       children: List.generate(
         totalSteps,
@@ -29,5 +28,4 @@ class ProgressIndicatorWidget extends StatelessWidget {
         ),
       ),
     );
-  }
 }

@@ -21,10 +21,10 @@ import '../../features/settings/view/settings_view.dart';
 import '../../features/shop/view/event_detail_view.dart';
 import '../../features/shop/view/events_view.dart';
 import '../../features/shop/view/shop_view.dart';
-import '../../features/training/view/certificates_view.dart';
-import '../../features/training/view/course_detail_view.dart';
-import '../../features/training/view/courses_view.dart';
-import '../../features/training/view/quiz_view.dart';
+import '../../features/trainning/view/certificates_view.dart';
+import '../../features/trainning/view/course_detail_view.dart';
+import '../../features/trainning/view/courses_view.dart';
+import '../../features/trainning/view/quiz_view.dart';
 import '../di/service_locator.dart';
 
 /// GoRouter route path constants
@@ -55,6 +55,7 @@ abstract class RoutePaths {
   static const String courses = '/courses';
   static const String courseDetail = '/courses/:id';
   static const String quiz = '/courses/:id/quiz';
+  static const String finalQuiz = '/courses/:id/final-quiz';
   static const String certificates = '/certificates';
 
   // Reporting
@@ -79,7 +80,17 @@ abstract class RoutePaths {
   // Helpers
   static String menteeDetailPath(String id) => '/mentees/$id';
   static String courseDetailPath(String id) => '/courses/$id';
-  static String quizPath(String courseId) => '/courses/$courseId/quiz';
+  static String quizPath(String courseId, {String? sectionId}) {
+    final base = '/courses/$courseId/quiz';
+    if (sectionId == null || sectionId.isEmpty) {
+      return base;
+    }
+    return '$base?section=$sectionId';
+  }
+
+  static String finalQuizPath(String courseId) =>
+      '/courses/$courseId/final-quiz';
+
   static String eventDetailPath(String id) => '/events/$id';
 }
 
@@ -93,6 +104,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final isAuthenticated = authState == AppAuthState.authenticated;
       final isBanned = authState == AppAuthState.banned;
+      final needsOnboarding = authState == AppAuthState.needsOnboarding;
       final isLoading =
           authState == AppAuthState.initial ||
           authState == AppAuthState.loading;
@@ -107,9 +119,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         return isSplash ? null : RoutePaths.splash;
       }
 
+      if (needsOnboarding) {
+        if (isSplash) return RoutePaths.onboarding;
+        if (state.matchedLocation != RoutePaths.onboarding) {
+          return RoutePaths.onboarding;
+        }
+      }
+
       if (authState == AppAuthState.unauthenticated) {
         if (isSplash) return RoutePaths.onboarding;
-        if (!isOnAuthRoute) return RoutePaths.onboarding;
+        if (!isOnAuthRoute) return RoutePaths.login;
       }
 
       // Banned users always see the banned screen
@@ -117,16 +136,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         return RoutePaths.banned;
       }
 
-      // If authenticated and on auth route, redirect to home
-      if (isAuthenticated && (isOnAuthRoute || isSplash)) {
+      // If authenticated (or needs profile setup) and on auth/onboarding route, redirect to home
+      final isAuthenticatedOrNeedsProfile =
+          isAuthenticated || authState == AppAuthState.needsProfileSetup;
+      if (isAuthenticatedOrNeedsProfile &&
+          (isOnAuthRoute || isSplash || needsOnboarding)) {
         return RoutePaths.home;
-      }
-
-      // If needs profile setup
-      if (authState == AppAuthState.needsProfileSetup &&
-          state.matchedLocation != RoutePaths.profile &&
-          state.matchedLocation != RoutePaths.additionalDetails) {
-        return RoutePaths.profile;
       }
 
       return null;
@@ -246,7 +261,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.quiz,
         builder: (context, state) {
           final id = state.pathParameters['id']!;
-          return QuizView(courseId: id);
+          return QuizView(
+            courseId: id,
+            sectionId: state.uri.queryParameters['section'],
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.finalQuiz,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return QuizView(courseId: id, isFinalQuiz: true);
         },
       ),
       GoRoute(

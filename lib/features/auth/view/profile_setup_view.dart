@@ -47,7 +47,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
 
   void _pickImage() async {
     try {
-      final XFile? image = await _imagePicker.pickImage(
+      final image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
       );
       if (image != null) {
@@ -57,9 +57,9 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('profile_setup.image_error'))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(tr('profile_setup.image_error'))));
     }
   }
 
@@ -77,9 +77,9 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
         title: Text(
           tr('profile_setup.app_title'),
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
-              ),
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -101,9 +101,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                     children: [
                       Text(
                         tr('profile_setup.title'),
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineMedium
+                        style: Theme.of(context).textTheme.headlineMedium
                             ?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: Colors.black,
@@ -112,10 +110,9 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                       const SizedBox(height: 8),
                       Text(
                         tr('profile_setup.subtitle'),
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyLarge
-                            ?.copyWith(color: Colors.blueGrey),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
                       ),
 
                       const SizedBox(height: 40),
@@ -134,7 +131,6 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                                   color: Colors.white,
                                   border: Border.all(
                                     color: Colors.lightBlue.shade100,
-                                    width: 1,
                                   ),
                                 ),
                                 child: _selectedImage != null
@@ -144,10 +140,10 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                                           fit: BoxFit.cover,
                                         ),
                                       )
-                                    : Icon(
+                                    : const Icon(
                                         Icons.add_a_photo_outlined,
                                         size: 40,
-                                        color: const Color(0xFF2CB5EA),
+                                        color: Color(0xFF2CB5EA),
                                       ),
                               ),
                               Positioned(
@@ -176,13 +172,10 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                       // Display Name (required by backend)
                       Text(
                         'DISPLAY NAME *',
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelSmall
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.blueGrey,
-                            ),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blueGrey,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       TextField(
@@ -192,13 +185,11 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                           prefixIcon: const Icon(Icons.person_outline),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                BorderSide(color: Colors.grey.shade300),
+                            borderSide: BorderSide(color: Colors.grey.shade300),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                BorderSide(color: Colors.grey.shade300),
+                            borderSide: BorderSide(color: Colors.grey.shade300),
                           ),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
@@ -212,30 +203,24 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                       // First Name
                       Text(
                         'FIRST NAME',
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelSmall
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.blueGrey,
-                            ),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blueGrey,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       TextField(
                         controller: _firstNameController,
                         decoration: InputDecoration(
                           hintText: 'Your first name',
-                          prefixIcon:
-                              const Icon(Icons.badge_outlined),
+                          prefixIcon: const Icon(Icons.badge_outlined),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                BorderSide(color: Colors.grey.shade300),
+                            borderSide: BorderSide(color: Colors.grey.shade300),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                BorderSide(color: Colors.grey.shade300),
+                            borderSide: BorderSide(color: Colors.grey.shade300),
                           ),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
@@ -249,30 +234,24 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                       // Last Name
                       Text(
                         'LAST NAME',
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelSmall
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.blueGrey,
-                            ),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blueGrey,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       TextField(
                         controller: _lastNameController,
                         decoration: InputDecoration(
                           hintText: 'Your last name',
-                          prefixIcon:
-                              const Icon(Icons.badge_outlined),
+                          prefixIcon: const Icon(Icons.badge_outlined),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                BorderSide(color: Colors.grey.shade300),
+                            borderSide: BorderSide(color: Colors.grey.shade300),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                BorderSide(color: Colors.grey.shade300),
+                            borderSide: BorderSide(color: Colors.grey.shade300),
                           ),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
@@ -286,31 +265,24 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                       // Language Dropdown
                       Text(
                         tr('profile_setup.language_label'),
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelSmall
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.blueGrey,
-                            ),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blueGrey,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Container(
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
-                          border:
-                              Border.all(color: Colors.grey.shade300),
+                          border: Border.all(color: Colors.grey.shade300),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
                             value: _selectedLanguage,
                             isExpanded: true,
-                            icon:
-                                const Icon(Icons.keyboard_arrow_down),
-                            items: _languages.map((language) {
-                              return DropdownMenuItem(
+                            icon: const Icon(Icons.keyboard_arrow_down),
+                            items: _languages.map((language) => DropdownMenuItem(
                                 value: language,
                                 child: Row(
                                   children: [
@@ -323,8 +295,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                                     Text(language),
                                   ],
                                 ),
-                              );
-                            }).toList(),
+                              )).toList(),
                             onChanged: (value) {
                               setState(() {
                                 _selectedLanguage = value;
@@ -342,19 +313,20 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                           decoration: BoxDecoration(
                             color: Colors.red.shade50,
                             borderRadius: BorderRadius.circular(8),
-                            border:
-                                Border.all(color: Colors.red.shade200),
+                            border: Border.all(color: Colors.red.shade200),
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.error_outline,
-                                  color: Colors.red.shade700, size: 20),
+                              Icon(
+                                Icons.error_outline,
+                                color: Colors.red.shade700,
+                                size: 20,
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   profileState.errorMessage!,
-                                  style: TextStyle(
-                                      color: Colors.red.shade700),
+                                  style: TextStyle(color: Colors.red.shade700),
                                 ),
                               ),
                             ],
@@ -372,10 +344,9 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed:
-                      _displayNameController.text.trim().isNotEmpty
-                          ? _continue
-                          : null,
+                  onPressed: _displayNameController.text.trim().isNotEmpty
+                      ? _continue
+                      : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF2CB5EA),
                     foregroundColor: Colors.white,

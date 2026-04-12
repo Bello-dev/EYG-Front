@@ -70,6 +70,8 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
             title: course.title,
             description: course.description ?? '',
             moduleCount: course.moduleCount,
+            sectionCount: course.sectionCount,
+            minGlobalProgress: course.minGlobalProgress,
             onTap: () => context.push(RoutePaths.courseDetailPath(course.id)),
           );
         },
@@ -79,21 +81,24 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
 }
 
 class _CourseCard extends StatelessWidget {
-  final String title;
-  final String description;
-  final int moduleCount;
-  final VoidCallback onTap;
 
   const _CourseCard({
     required this.title,
     required this.description,
     required this.moduleCount,
+    required this.sectionCount,
+    required this.minGlobalProgress,
     required this.onTap,
   });
+  final String title;
+  final String description;
+  final int moduleCount;
+  final int sectionCount;
+  final int minGlobalProgress;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Card(
+  Widget build(BuildContext context) => Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -146,6 +151,15 @@ class _CourseCard extends StatelessWidget {
                             fontSize: 13,
                           ),
                         ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '$sectionCount sections · final unlock at $minGlobalProgress%',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -170,5 +184,4 @@ class _CourseCard extends StatelessWidget {
         ),
       ),
     );
-  }
 }

@@ -1,13 +1,5 @@
 /// Notification Model
 class NotificationModel {
-  final String id;
-  final String title;
-  final String body;
-  final NotificationType type;
-  final String? actionUrl;
-  final Map<String, dynamic>? data;
-  final bool isRead;
-  final DateTime createdAt;
 
   const NotificationModel({
     required this.id,
@@ -32,6 +24,14 @@ class NotificationModel {
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
   }
+  final String id;
+  final String title;
+  final String body;
+  final NotificationType type;
+  final String? actionUrl;
+  final Map<String, dynamic>? data;
+  final bool isRead;
+  final DateTime createdAt;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -44,12 +44,10 @@ class NotificationModel {
     'createdAt': createdAt.toIso8601String(),
   };
 
-  NotificationModel copyWith({bool? isRead}) {
-    return NotificationModel(
+  NotificationModel copyWith({bool? isRead}) => NotificationModel(
       id: id, title: title, body: body, type: type, actionUrl: actionUrl,
       data: data, isRead: isRead ?? this.isRead, createdAt: createdAt,
     );
-  }
 }
 
 enum NotificationType {
@@ -63,7 +61,5 @@ enum NotificationType {
   final String value;
   const NotificationType(this.value);
 
-  static NotificationType fromString(String value) {
-    return NotificationType.values.firstWhere((t) => t.value == value, orElse: () => NotificationType.general);
-  }
+  static NotificationType fromString(String value) => NotificationType.values.firstWhere((t) => t.value == value, orElse: () => NotificationType.general);
 }

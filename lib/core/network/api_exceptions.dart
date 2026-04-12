@@ -2,15 +2,15 @@
 ///
 /// Custom exceptions for handling API errors from Django backend.
 class ApiException implements Exception {
-  final String message;
-  final int? statusCode;
-  final dynamic data;
 
   const ApiException({
     required this.message,
     this.statusCode,
     this.data,
   });
+  final String message;
+  final int? statusCode;
+  final dynamic data;
 
   @override
   String toString() => 'ApiException: $message (status: $statusCode)';
@@ -65,7 +65,6 @@ class NotFoundException extends ApiException {
 
 /// Validation error (400) - typically from Django serializer
 class ValidationException extends ApiException {
-  final Map<String, List<String>>? fieldErrors;
 
   const ValidationException({
     super.message = 'Validation error. Please check your input.',
@@ -73,11 +72,10 @@ class ValidationException extends ApiException {
     this.fieldErrors,
     super.data,
   });
+  final Map<String, List<String>>? fieldErrors;
 
   /// Get error message for a specific field
-  String? getFieldError(String field) {
-    return fieldErrors?[field]?.first;
-  }
+  String? getFieldError(String field) => fieldErrors?[field]?.first;
 
   /// Get all field errors as a single string
   String get allErrors {
@@ -97,11 +95,11 @@ class TimeoutException extends ApiException {
 
 /// Rate limit error (429)
 class RateLimitException extends ApiException {
-  final int? retryAfterSeconds;
 
   const RateLimitException({
     super.message = 'Too many requests. Please wait and try again.',
     super.statusCode = 429,
     this.retryAfterSeconds,
   });
+  final int? retryAfterSeconds;
 }

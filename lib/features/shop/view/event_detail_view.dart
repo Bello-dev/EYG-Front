@@ -8,9 +8,9 @@ import '../providers/shop_provider.dart';
 
 /// Event Detail View — shows full event info with register/unregister
 class EventDetailView extends ConsumerWidget {
-  final String eventId;
 
   const EventDetailView({super.key, required this.eventId});
+  final String eventId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,11 +25,11 @@ class EventDetailView extends ConsumerWidget {
     if (event == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: ShimmerLoading(
+        body: const ShimmerLoading(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(16),
             child: Column(
-              children: const [
+              children: [
                 ShimmerBox(height: 200),
                 SizedBox(height: 16),
                 ShimmerBox(height: 24, width: 250),
@@ -51,7 +51,7 @@ class EventDetailView extends ConsumerWidget {
             expandedHeight: 240,
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
-              background: Container(
+              background: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
@@ -278,19 +278,18 @@ class EventDetailView extends ConsumerWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
 
   const _InfoRow({
     required this.icon,
     required this.label,
     required this.value,
   });
+  final IconData icon;
+  final String label;
+  final String value;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
+  Widget build(BuildContext context) => Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 20, color: AppColors.primary),
@@ -316,5 +315,4 @@ class _InfoRow extends StatelessWidget {
         ),
       ],
     );
-  }
 }

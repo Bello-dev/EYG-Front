@@ -2,44 +2,6 @@
 ///
 /// Represents a goal set by a mentee.
 class GoalModel {
-  /// Unique identifier
-  final String id;
-
-  /// Owner user ID
-  final String userId;
-
-  /// Goal title
-  final String title;
-
-  /// Goal description
-  final String? description;
-
-  /// Goal category
-  final GoalCategory category;
-
-  /// Target date
-  final DateTime? targetDate;
-
-  /// Goal status
-  final GoalStatus status;
-
-  /// Progress percentage (0-100)
-  final int progress;
-
-  /// Priority level
-  final GoalPriority priority;
-
-  /// Milestones/sub-goals
-  final List<MilestoneModel> milestones;
-
-  /// Created timestamp
-  final DateTime createdAt;
-
-  /// Last updated timestamp
-  final DateTime updatedAt;
-
-  /// Completed timestamp
-  final DateTime? completedAt;
 
   const GoalModel({
     required this.id,
@@ -81,9 +43,46 @@ class GoalModel {
           : null,
     );
   }
+  /// Unique identifier
+  final String id;
 
-  Map<String, dynamic> toJson() {
-    return {
+  /// Owner user ID
+  final String userId;
+
+  /// Goal title
+  final String title;
+
+  /// Goal description
+  final String? description;
+
+  /// Goal category
+  final GoalCategory category;
+
+  /// Target date
+  final DateTime? targetDate;
+
+  /// Goal status
+  final GoalStatus status;
+
+  /// Progress percentage (0-100)
+  final int progress;
+
+  /// Priority level
+  final GoalPriority priority;
+
+  /// Milestones/sub-goals
+  final List<MilestoneModel> milestones;
+
+  /// Created timestamp
+  final DateTime createdAt;
+
+  /// Last updated timestamp
+  final DateTime updatedAt;
+
+  /// Completed timestamp
+  final DateTime? completedAt;
+
+  Map<String, dynamic> toJson() => {
       'id': id,
       'userId': userId,
       'title': title,
@@ -98,7 +97,6 @@ class GoalModel {
       'updatedAt': updatedAt.toIso8601String(),
       'completedAt': completedAt?.toIso8601String(),
     };
-  }
 
   bool get isCompleted => status == GoalStatus.completed;
   bool get isOverdue =>
@@ -120,8 +118,7 @@ class GoalModel {
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? completedAt,
-  }) {
-    return GoalModel(
+  }) => GoalModel(
       id: id ?? this.id,
       userId: userId ?? this.userId,
       title: title ?? this.title,
@@ -136,15 +133,10 @@ class GoalModel {
       updatedAt: updatedAt ?? this.updatedAt,
       completedAt: completedAt ?? this.completedAt,
     );
-  }
 }
 
 /// Milestone model for goal sub-tasks
 class MilestoneModel {
-  final String id;
-  final String title;
-  final bool isCompleted;
-  final DateTime? completedAt;
 
   const MilestoneModel({
     required this.id,
@@ -163,15 +155,17 @@ class MilestoneModel {
           : null,
     );
   }
+  final String id;
+  final String title;
+  final bool isCompleted;
+  final DateTime? completedAt;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'id': id,
       'title': title,
       'isCompleted': isCompleted,
       'completedAt': completedAt?.toIso8601String(),
     };
-  }
 }
 
 enum GoalCategory {
@@ -184,12 +178,10 @@ enum GoalCategory {
   final String value;
   const GoalCategory(this.value);
 
-  static GoalCategory fromString(String value) {
-    return GoalCategory.values.firstWhere(
+  static GoalCategory fromString(String value) => GoalCategory.values.firstWhere(
       (c) => c.value == value,
       orElse: () => GoalCategory.personal,
     );
-  }
 }
 
 enum GoalStatus {
@@ -201,12 +193,10 @@ enum GoalStatus {
   final String value;
   const GoalStatus(this.value);
 
-  static GoalStatus fromString(String value) {
-    return GoalStatus.values.firstWhere(
+  static GoalStatus fromString(String value) => GoalStatus.values.firstWhere(
       (s) => s.value == value,
       orElse: () => GoalStatus.active,
     );
-  }
 }
 
 enum GoalPriority {
@@ -217,10 +207,8 @@ enum GoalPriority {
   final String value;
   const GoalPriority(this.value);
 
-  static GoalPriority fromString(String value) {
-    return GoalPriority.values.firstWhere(
+  static GoalPriority fromString(String value) => GoalPriority.values.firstWhere(
       (p) => p.value == value,
       orElse: () => GoalPriority.medium,
     );
-  }
 }

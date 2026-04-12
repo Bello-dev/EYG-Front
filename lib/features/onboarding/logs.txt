@@ -1,0 +1,21 @@
+I/flutter (10063): → GET http://37.60.250.220:8005/api/auth/me/
+I/flutter (10063): ← 200 http://37.60.250.220:8005/api/auth/me/
+D/VRI[MainActivity](10063): performTraversals relayoutWindow: maybeSyncSeqId=-1 ,mSyncSeqId=0 ,relayoutResult=0
+I/flutter (10063): ┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+I/flutter (10063): │ GoError: There is nothing to pop
+I/flutter (10063): ├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+I/flutter (10063): │ #0   GoRouterDelegate.pop (package:go_router/src/delegate.dart:101:7)
+I/flutter (10063): │ #1   GoRouter.pop (package:go_router/src/router.dart:504:20)
+I/flutter (10063): │ #2   GoRouterHelper.pop (package:go_router/src/misc/extensions.dart:74:65)
+I/flutter (10063): │ #3   _ProfileSetupViewState.build.<anonymous closure> (package:mentor_her/features/auth/view/profile_setup_view.dart:86:36)
+I/flutter (10063): │ #4   _InkResponseState.handleTap (package:flutter/src/material/ink_well.dart:1222:21)
+I/flutter (10063): │ #5   GestureRecognizer.invokeCallback (package:flutter/src/gestures/recognizer.dart:345:24)
+I/flutter (10063): │ #6   TapGestureRecognizer.handleTapUp (package:flutter/src/gestures/tap.dart:758:11)
+I/flutter (10063): │ #7   BaseTapGestureRecognizer._checkUp (package:flutter/src/gestures/tap.dart:383:5)
+I/flutter (10063): ├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+I/flutter (10063): │ 23:34:14.784 (+0:00:20.982616)
+I/flutter (10063): ├┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+I/flutter (10063): │ ⛔ Flutter Error
+I/flutter (10063): └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+

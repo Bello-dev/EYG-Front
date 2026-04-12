@@ -79,7 +79,7 @@ class _EventsViewState extends ConsumerState<EventsView> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.calendar_today_rounded,
                           size: 20,
                           color: AppColors.empowerment,
