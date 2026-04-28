@@ -116,7 +116,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Mark a sync item as synced
   Future<bool> markSynced(int id) => (update(syncQueue)..where((s) => s.id.equals(id)))
-        .write(SyncQueueCompanion(synced: const Value(true)))
+        .write(const SyncQueueCompanion(synced: Value(true)))
         .then((rows) => rows > 0);
 
   /// Clear all synced items

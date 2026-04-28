@@ -23,8 +23,7 @@ class UserModel {
   });
 
   /// Creates an empty user model (for initial state)
-  factory UserModel.empty() {
-    return UserModel(
+  factory UserModel.empty() => UserModel(
       id: '',
       phone: '',
       displayName: '',
@@ -32,11 +31,9 @@ class UserModel {
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
-  }
 
   /// Creates a user from backend JSON (camelCase keys)
-  factory UserModel.fromJson(Map<String, dynamic> json) {
-    return UserModel(
+  factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
       id: json['id'] as String,
       phone: json['phone'] as String? ?? '',
       email: json['email'] as String?,
@@ -58,7 +55,6 @@ class UserModel {
       profileComplete: json['profileComplete'] as bool? ?? false,
       isBanned: json['isBanned'] as bool? ?? false,
     );
-  }
   /// UUID identifier
   final String id;
 

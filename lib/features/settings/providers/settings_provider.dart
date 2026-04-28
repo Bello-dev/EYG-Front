@@ -248,7 +248,7 @@ final settingsProvider =
 
 /// Auth State Provider (for logout functionality)
 final authStateProvider =
-    StateNotifierProvider<AuthStateNotifier, AuthState>((ref) => AuthStateNotifier(ref));
+    StateNotifierProvider<AuthStateNotifier, AuthState>(AuthStateNotifier.new);
 
 class AuthState {
 

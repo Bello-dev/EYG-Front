@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:mentor_her/features/onboarding/view/onboarding_view.dart';
-import 'package:mentor_her/features/auth/view/registration_view.dart';
+import 'package:mentor_her/features/auth/view/additional_details_view.dart';
+import 'package:mentor_her/features/auth/view/login_view.dart';
 import 'package:mentor_her/features/auth/view/otp_verification_view.dart';
 import 'package:mentor_her/features/auth/view/profile_setup_view.dart';
-import 'package:mentor_her/features/auth/view/login_view.dart';
-import 'package:mentor_her/features/auth/view/additional_details_view.dart';
+import 'package:mentor_her/features/auth/view/registration_view.dart';
 import 'package:mentor_her/features/home/view/home_view.dart';
+import 'package:mentor_her/features/onboarding/view/onboarding_view.dart';
 import 'package:mentor_her/features/settings/view/settings_view.dart';
 import 'package:mentor_her/features/trainning/view/trainning_center_view.dart';
 

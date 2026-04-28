@@ -201,13 +201,13 @@ class AuthRepository {
   // ============================================
 
   /// Check if user is authenticated (has valid tokens in storage)
-  Future<bool> isAuthenticated() async => await _storageService.hasTokens();
+  Future<bool> isAuthenticated() async => _storageService.hasTokens();
 
   /// Validate session: check if session is still within 14-day window
-  Future<bool> isSessionValid() async => await _storageService.isSessionValid();
+  Future<bool> isSessionValid() async => _storageService.isSessionValid();
 
   /// Get remaining session days (e.g., 5, 6, 7, etc.)
-  Future<int?> getRemainingSessionDays() async => await _storageService.getRemainingSessionDays();
+  Future<int?> getRemainingSessionDays() async => _storageService.getRemainingSessionDays();
 
   /// Refresh access token using refresh token
   /// Call when access token expires but refresh token is still valid
@@ -245,7 +245,7 @@ class AuthRepository {
   }
 
   /// Get stored user ID (for offline reference)
-  Future<String?> getStoredUserId() async => await _storageService.getUserId();
+  Future<String?> getStoredUserId() async => _storageService.getUserId();
 }
 
 /// Authentication result from verify-otp

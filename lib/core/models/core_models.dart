@@ -8,12 +8,10 @@ class QuoteModel {
     this.author,
   });
 
-  factory QuoteModel.fromJson(Map<String, dynamic> json) {
-    return QuoteModel(
+  factory QuoteModel.fromJson(Map<String, dynamic> json) => QuoteModel(
       text: json['text'] as String? ?? json['quote'] as String? ?? '',
       author: json['author'] as String?,
     );
-  }
   final String text;
   final String? author;
 }
@@ -30,14 +28,12 @@ class VersionCheckResult {
     this.message,
   });
 
-  factory VersionCheckResult.fromJson(Map<String, dynamic> json) {
-    return VersionCheckResult(
+  factory VersionCheckResult.fromJson(Map<String, dynamic> json) => VersionCheckResult(
       updateRequired: json['updateRequired'] as bool? ?? false,
       latestVersion: json['latestVersion'] as String?,
       downloadUrl: json['downloadUrl'] as String?,
       message: json['message'] as String?,
     );
-  }
   final bool updateRequired;
   final String? latestVersion;
   final String? downloadUrl;
@@ -55,15 +51,13 @@ class DashboardStats {
     this.activeCourses = 0,
   });
 
-  factory DashboardStats.fromJson(Map<String, dynamic> json) {
-    return DashboardStats(
+  factory DashboardStats.fromJson(Map<String, dynamic> json) => DashboardStats(
       totalMentors: json['totalMentors'] as int? ?? 0,
       totalMentees: json['totalMentees'] as int? ?? 0,
       totalReports: json['totalReports'] as int? ?? 0,
       pendingRisks: json['pendingRisks'] as int? ?? 0,
       activeCourses: json['activeCourses'] as int? ?? 0,
     );
-  }
   final int totalMentors;
   final int totalMentees;
   final int totalReports;

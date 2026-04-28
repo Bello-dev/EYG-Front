@@ -15,15 +15,13 @@ class LockedFeature {
   });
 
   /// Create from JSON (for API responses)
-  factory LockedFeature.fromJson(Map<String, dynamic> json) {
-    return LockedFeature(
+  factory LockedFeature.fromJson(Map<String, dynamic> json) => LockedFeature(
       id: json['id'] as String,
       title: json['title'] as String,
       description: json['description'] as String,
       iconName: json['icon_name'] as String,
       unlockCondition: json['unlock_condition'] as String,
     );
-  }
   final String id;
   final String title;
   final String description;

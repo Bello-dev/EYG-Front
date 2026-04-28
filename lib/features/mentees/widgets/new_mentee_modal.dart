@@ -190,7 +190,7 @@ class _NewMenteeModalState extends ConsumerState<NewMenteeModal> {
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
-                  children: [10, 11, 12, 13, 14, 15].map((age) {
+                  children: [7,8,9,10, 11, 12, 13, 14, 15,16,17,18,19,20,21].map((age) {
                     final isSelected = _selectedAge == age;
                     return Padding(
                       padding: const EdgeInsets.only(right: 12),
@@ -250,7 +250,7 @@ class _NewMenteeModalState extends ConsumerState<NewMenteeModal> {
                     children: [
                       Text(
                         'add_mentee.school_status'.tr(),
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: Colors.black,

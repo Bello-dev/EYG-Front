@@ -4,16 +4,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../trainning/providers/training_provider.dart';
-import '../widgets/app_header.dart';
-import '../widgets/greeting_section.dart';
-import '../widgets/locked_feature_card.dart';
-import '../widgets/info_card.dart';
-import '../widgets/bottom_nav_bar.dart';
-import '../data/mock_home_data.dart';
 import '../../mentees/view/mentees_view.dart';
 import '../../settings/view/settings_view.dart';
+import '../../trainning/providers/training_provider.dart';
 import '../../trainning/view/trainning_center_view.dart';
+import '../data/mock_home_data.dart';
+import '../widgets/app_header.dart';
+import '../widgets/bottom_nav_bar.dart';
+import '../widgets/greeting_section.dart';
+import '../widgets/info_card.dart';
+import '../widgets/locked_feature_card.dart';
 
 /// Home View
 ///

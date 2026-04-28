@@ -24,8 +24,7 @@ class SessionModel {
   });
 
   /// Creates from JSON
-  factory SessionModel.fromJson(Map<String, dynamic> json) {
-    return SessionModel(
+  factory SessionModel.fromJson(Map<String, dynamic> json) => SessionModel(
       id: json['id'] as String,
       mentorId: json['mentorId'] as String,
       menteeId: json['menteeId'] as String,
@@ -43,7 +42,6 @@ class SessionModel {
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );
-  }
   /// Unique session identifier
   final String id;
 

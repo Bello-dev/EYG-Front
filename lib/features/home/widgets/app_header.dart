@@ -54,7 +54,7 @@ class AppHeader extends ConsumerWidget {
       return initials.length > 2 ? initials.substring(0, 2) : initials;
     }
 
-    final fallback = displayName.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+    final fallback = displayName.replaceAll(RegExp('[^A-Za-z0-9]'), '');
     if (fallback.isNotEmpty) {
       return fallback.length > 2
           ? fallback.substring(0, 2).toUpperCase()

@@ -17,8 +17,7 @@ class CertificationProgress {
   });
 
   /// Create from JSON (for API responses)
-  factory CertificationProgress.fromJson(Map<String, dynamic> json) {
-    return CertificationProgress(
+  factory CertificationProgress.fromJson(Map<String, dynamic> json) => CertificationProgress(
       id: json['id'] as String,
       title: json['title'] as String,
       imageUrl: json['image_url'] as String,
@@ -29,7 +28,6 @@ class CertificationProgress {
       minutesRemaining: json['minutes_remaining'] as int,
       moduleId: json['module_id'] as String,
     );
-  }
   final String id;
   final String title;
   final String imageUrl;

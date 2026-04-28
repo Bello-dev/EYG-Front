@@ -15,7 +15,7 @@ class BottomNavBar extends StatelessWidget {
   final Function(int) onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [

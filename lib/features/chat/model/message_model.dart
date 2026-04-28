@@ -14,8 +14,7 @@ class MessageModel {
     this.readAt,
   });
 
-  factory MessageModel.fromJson(Map<String, dynamic> json) {
-    return MessageModel(
+  factory MessageModel.fromJson(Map<String, dynamic> json) => MessageModel(
       id: json['id'] as String,
       conversationId: json['conversationId'] as String,
       senderId: json['senderId'] as String,
@@ -25,7 +24,6 @@ class MessageModel {
       createdAt: DateTime.parse(json['createdAt'] as String),
       readAt: json['readAt'] != null ? DateTime.parse(json['readAt'] as String) : null,
     );
-  }
   final String id;
   final String conversationId;
   final String senderId;
@@ -61,8 +59,7 @@ class ConversationModel {
     required this.updatedAt,
   });
 
-  factory ConversationModel.fromJson(Map<String, dynamic> json) {
-    return ConversationModel(
+  factory ConversationModel.fromJson(Map<String, dynamic> json) => ConversationModel(
       id: json['id'] as String,
       participantIds: (json['participantIds'] as List<dynamic>).map((e) => e as String).toList(),
       lastMessage: json['lastMessage'] != null
@@ -72,7 +69,6 @@ class ConversationModel {
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );
-  }
   final String id;
   final List<String> participantIds;
   final MessageModel? lastMessage;

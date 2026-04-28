@@ -203,4 +203,4 @@ class ShopNotifier extends StateNotifier<ShopState> {
 
 /// Shop provider
 final shopProvider =
-    StateNotifierProvider<ShopNotifier, ShopState>((ref) => ShopNotifier(ref));
+    StateNotifierProvider<ShopNotifier, ShopState>(ShopNotifier.new);

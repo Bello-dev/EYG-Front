@@ -89,7 +89,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
                           backgroundColor: AppColors.primary.withValues(
                             alpha: 0.12,
                           ),
-                          child: Icon(
+                          child: const Icon(
                             Icons.person_rounded,
                             size: 48,
                             color: AppColors.primary,

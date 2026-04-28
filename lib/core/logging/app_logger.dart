@@ -9,7 +9,6 @@ import '../config/env_config.dart';
 class AppLogger {
   static final Logger _logger = Logger(
     printer: PrettyPrinter(
-      errorMethodCount: 8,
       dateTimeFormat: DateTimeFormat.onlyTimeAndSinceStart,
     ),
     level: EnvConfig.isProd ? Level.warning : Level.debug,

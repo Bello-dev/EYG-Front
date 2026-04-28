@@ -13,14 +13,12 @@ class WalletModel {
     this.totalSpent = 0,
   });
 
-  factory WalletModel.fromJson(Map<String, dynamic> json) {
-    return WalletModel(
+  factory WalletModel.fromJson(Map<String, dynamic> json) => WalletModel(
       id: json['id'] as String? ?? '',
       balance: json['balance'] as int? ?? 0,
       totalEarned: json['totalEarned'] as int? ?? 0,
       totalSpent: json['totalSpent'] as int? ?? 0,
     );
-  }
   final String id;
   final int balance;
   final int totalEarned;
@@ -50,8 +48,7 @@ class ShopItemModel {
     this.isAvailable = true,
   });
 
-  factory ShopItemModel.fromJson(Map<String, dynamic> json) {
-    return ShopItemModel(
+  factory ShopItemModel.fromJson(Map<String, dynamic> json) => ShopItemModel(
       id: json['id'] as String,
       name: json['name'] as String,
       description: json['description'] as String?,
@@ -60,7 +57,6 @@ class ShopItemModel {
       category: json['category'] as String?,
       isAvailable: json['isAvailable'] as bool? ?? true,
     );
-  }
   final String id;
   final String name;
   final String? description;
@@ -106,8 +102,7 @@ class EventModel {
     this.isRegistered = false,
   });
 
-  factory EventModel.fromJson(Map<String, dynamic> json) {
-    return EventModel(
+  factory EventModel.fromJson(Map<String, dynamic> json) => EventModel(
       id: json['id'] as String,
       title: json['title'] as String,
       description: json['description'] as String?,
@@ -121,7 +116,6 @@ class EventModel {
       currentParticipants: json['currentParticipants'] as int?,
       isRegistered: json['isRegistered'] as bool? ?? false,
     );
-  }
   final String id;
   final String title;
   final String? description;
@@ -173,13 +167,11 @@ class PurchaseResult {
     this.newBalance,
   });
 
-  factory PurchaseResult.fromJson(Map<String, dynamic> json) {
-    return PurchaseResult(
+  factory PurchaseResult.fromJson(Map<String, dynamic> json) => PurchaseResult(
       success: json['success'] as bool? ?? true,
       message: json['message'] as String? ?? json['detail'] as String?,
       newBalance: json['newBalance'] as int? ?? json['balance'] as int?,
     );
-  }
   final bool success;
   final String? message;
   final int? newBalance;

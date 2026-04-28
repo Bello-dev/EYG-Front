@@ -195,7 +195,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: AppColors.primary, width: 1),
+      border: Border.all(color: AppColors.primary),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -229,7 +229,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                 final isSelected = _selectedMenteeIds.contains(mentee.id);
                 return FilterChip(
                   selected: isSelected,
-                  label: Text(mentee.fullName, style: TextStyle(color: AppColors.primaryDark),),
+                  label: Text(mentee.fullName, style: const TextStyle(color: AppColors.primaryDark),),
                   onSelected: (selected) {
                     setState(() {
                       if (selected) {
@@ -293,7 +293,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 8),
-        Container(
+        DecoratedBox(
           decoration: BoxDecoration(
             color: const Color(0xFFF0F4F8),
             borderRadius: BorderRadius.circular(8),

@@ -136,4 +136,4 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
 
 /// Profile setup provider
 final profileSetupProvider =
-    StateNotifierProvider<ProfileSetupNotifier, ProfileSetupState>((ref) => ProfileSetupNotifier(ref));
+    StateNotifierProvider<ProfileSetupNotifier, ProfileSetupState>(ProfileSetupNotifier.new);

@@ -18,8 +18,7 @@ class ReportModel {
     required this.createdAt,
   });
 
-  factory ReportModel.fromJson(Map<String, dynamic> json) {
-    return ReportModel(
+  factory ReportModel.fromJson(Map<String, dynamic> json) => ReportModel(
       id: json['id'] as String,
       mentorId: json['mentorId'] as String? ??
           json['mentor'] as String? ??
@@ -38,7 +37,6 @@ class ReportModel {
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now(),
     );
-  }
   /// UUID
   final String id;
 
@@ -113,8 +111,7 @@ class RiskFlagModel {
     required this.createdAt,
   });
 
-  factory RiskFlagModel.fromJson(Map<String, dynamic> json) {
-    return RiskFlagModel(
+  factory RiskFlagModel.fromJson(Map<String, dynamic> json) => RiskFlagModel(
       id: json['id'] as String,
       reportId: json['reportId'] as String? ??
           json['report'] as String? ??
@@ -135,7 +132,6 @@ class RiskFlagModel {
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now(),
     );
-  }
   final String id;
   final String reportId;
   final String? mentorId;

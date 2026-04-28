@@ -24,6 +24,7 @@ import '../../features/shop/view/shop_view.dart';
 import '../../features/trainning/view/certificates_view.dart';
 import '../../features/trainning/view/course_detail_view.dart';
 import '../../features/trainning/view/courses_view.dart';
+import '../../features/trainning/view/module_detail_view.dart';
 import '../../features/trainning/view/quiz_view.dart';
 import '../di/service_locator.dart';
 
@@ -54,6 +55,7 @@ abstract class RoutePaths {
   // Training / LMS
   static const String courses = '/courses';
   static const String courseDetail = '/courses/:id';
+  static const String moduleDetail = '/courses/:id/modules/:moduleId';
   static const String quiz = '/courses/:id/quiz';
   static const String finalQuiz = '/courses/:id/final-quiz';
   static const String certificates = '/certificates';
@@ -80,6 +82,18 @@ abstract class RoutePaths {
   // Helpers
   static String menteeDetailPath(String id) => '/mentees/$id';
   static String courseDetailPath(String id) => '/courses/$id';
+  static String moduleDetailPath(
+    String courseId,
+    String moduleId, {
+    String? sectionId,
+  }) {
+    final base = '/courses/$courseId/modules/$moduleId';
+    if (sectionId == null || sectionId.isEmpty) {
+      return base;
+    }
+    return '$base?section=$sectionId';
+  }
+
   static String quizPath(String courseId, {String? sectionId}) {
     final base = '/courses/$courseId/quiz';
     if (sectionId == null || sectionId.isEmpty) {
@@ -255,6 +269,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = state.pathParameters['id']!;
           return CourseDetailView(courseId: id);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.moduleDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          final moduleId = state.pathParameters['moduleId']!;
+          return ModuleDetailView(
+            courseId: id,
+            moduleId: moduleId,
+            sectionId: state.uri.queryParameters['section'],
+          );
         },
       ),
       GoRoute(

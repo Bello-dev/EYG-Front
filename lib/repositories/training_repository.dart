@@ -7,7 +7,6 @@ import '../features/trainning/model/training_models.dart';
 
 /// Training Repository.
 class TrainingRepository {
-
   TrainingRepository({required ApiClient apiClient}) : _apiClient = apiClient;
   final ApiClient _apiClient;
 
@@ -222,7 +221,6 @@ class TrainingRepository {
 }
 
 class FinalQuizUnlockResult {
-
   const FinalQuizUnlockResult({
     required this.canUnlock,
     required this.unlockReason,
@@ -234,13 +232,22 @@ class FinalQuizUnlockResult {
   factory FinalQuizUnlockResult.fromJson(Map<String, dynamic> json) {
     final details = json['details'] as Map<String, dynamic>? ?? const {};
     return FinalQuizUnlockResult(
-      canUnlock: json['can_unlock'] as bool? ?? false,
-      unlockReason: json['unlock_reason'] as String?,
+      canUnlock:
+          json['can_unlock'] as bool? ?? json['canUnlock'] as bool? ?? false,
+      unlockReason:
+          json['unlock_reason'] as String? ?? json['unlockReason'] as String?,
       globalProgressPercent:
-          (details['global_progress_percent'] as num?)?.toDouble() ?? 0,
-      minRequired: (details['min_required'] as num?)?.toDouble() ?? 0,
+          (details['global_progress_percent'] as num?)?.toDouble() ??
+          (details['globalProgressPercent'] as num?)?.toDouble() ??
+          0,
+      minRequired:
+          (details['min_required'] as num?)?.toDouble() ??
+          (details['minRequired'] as num?)?.toDouble() ??
+          0,
       allSectionQuizzesPassed:
-          details['all_section_quizzes_passed'] as bool? ?? false,
+          details['all_section_quizzes_passed'] as bool? ??
+          details['allSectionQuizzesPassed'] as bool? ??
+          false,
     );
   }
   final bool canUnlock;

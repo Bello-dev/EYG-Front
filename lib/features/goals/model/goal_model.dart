@@ -19,8 +19,7 @@ class GoalModel {
     this.completedAt,
   });
 
-  factory GoalModel.fromJson(Map<String, dynamic> json) {
-    return GoalModel(
+  factory GoalModel.fromJson(Map<String, dynamic> json) => GoalModel(
       id: json['id'] as String,
       userId: json['userId'] as String,
       title: json['title'] as String,
@@ -42,7 +41,6 @@ class GoalModel {
           ? DateTime.parse(json['completedAt'] as String)
           : null,
     );
-  }
   /// Unique identifier
   final String id;
 
@@ -145,8 +143,7 @@ class MilestoneModel {
     this.completedAt,
   });
 
-  factory MilestoneModel.fromJson(Map<String, dynamic> json) {
-    return MilestoneModel(
+  factory MilestoneModel.fromJson(Map<String, dynamic> json) => MilestoneModel(
       id: json['id'] as String,
       title: json['title'] as String,
       isCompleted: json['isCompleted'] as bool? ?? false,
@@ -154,7 +151,6 @@ class MilestoneModel {
           ? DateTime.parse(json['completedAt'] as String)
           : null,
     );
-  }
   final String id;
   final String title;
   final bool isCompleted;

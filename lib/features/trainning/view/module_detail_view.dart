@@ -1,0 +1,767 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_pdfview/flutter_pdfview.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
+import 'package:dio/dio.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
+import '../model/training_models.dart';
+import '../providers/training_provider.dart';
+
+class ModuleDetailView extends ConsumerStatefulWidget {
+  const ModuleDetailView({
+    required this.courseId,
+    required this.moduleId,
+    this.sectionId,
+    super.key,
+  });
+
+  final String courseId;
+  final String moduleId;
+  final String? sectionId;
+
+  @override
+  ConsumerState<ModuleDetailView> createState() => _ModuleDetailViewState();
+}
+
+class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
+  String? _preparedModuleId;
+  String? _contentError;
+
+  VideoPlayerController? _videoController;
+  AudioPlayer? _audioPlayer;
+  Duration _audioPosition = Duration.zero;
+  Duration _audioDuration = Duration.zero;
+  String? _pdfFilePath;
+  bool _isPreparingInlineContent = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() async {
+      final notifier = ref.read(trainingProvider.notifier);
+      final state = ref.read(trainingProvider);
+      if (state.selectedCourse?.id != widget.courseId) {
+        await notifier.loadCourseDetail(widget.courseId);
+      }
+      if (widget.sectionId != null) {
+        notifier.setActiveSection(widget.sectionId!);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _videoController?.dispose();
+    _audioPlayer?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(trainingProvider);
+    final course = state.selectedCourse;
+    final section = _findSection(course, widget.sectionId, widget.moduleId);
+    final module = _findModule(course, widget.moduleId, widget.sectionId);
+    final completed =
+        module != null && state.completedModuleIds.contains(module.id);
+
+    if (module != null && _preparedModuleId != module.id) {
+      _preparedModuleId = module.id;
+      Future.microtask(() => _prepareInlineContent(module));
+    }
+
+    if (state.isLoading && course == null) {
+      return const Scaffold(body: CourseDetailSkeleton());
+    }
+
+    if (state.errorMessage != null && course == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Module')),
+        body: ErrorStateWidget(
+          message: state.errorMessage!,
+          onRetry: () => ref
+              .read(trainingProvider.notifier)
+              .loadCourseDetail(widget.courseId),
+        ),
+      );
+    }
+
+    if (course == null || module == null) {
+      return const Scaffold(
+        body: EmptyStateWidget(
+          title: 'Module Not Found',
+          subtitle: 'Re-open the course and try again.',
+          icon: Icons.menu_book_outlined,
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: Colors.grey.shade50,
+      appBar: AppBar(
+        title: Text(module.title),
+        centerTitle: true,
+        elevation: 0,
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeader(module: module, sectionTitle: section?.title),
+                    const SizedBox(height: 16),
+                    _buildModuleContent(module),
+                  ],
+                ),
+              ),
+            ),
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: FilledButton.icon(
+                onPressed: completed
+                    ? null
+                    : () {
+                        ref
+                            .read(trainingProvider.notifier)
+                            .completeModule(
+                              courseId: widget.courseId,
+                              moduleId: module.id,
+                            );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Module marked as done.'),
+                          ),
+                        );
+                      },
+                icon: Icon(
+                  completed
+                      ? Icons.check_circle_rounded
+                      : Icons.task_alt_rounded,
+                ),
+                label: Text(completed ? 'Already completed' : 'Mark as done'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  disabledBackgroundColor: Colors.green.shade700,
+                  minimumSize: const Size.fromHeight(52),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  SectionModel? _findSection(
+    CourseModel? course,
+    String? sectionId,
+    String moduleId,
+  ) {
+    if (course == null) {
+      return null;
+    }
+    if (sectionId != null) {
+      for (final section in course.sections) {
+        if (section.id == sectionId) {
+          return section;
+        }
+      }
+    }
+    for (final section in course.sections) {
+      if (section.modules.any((module) => module.id == moduleId)) {
+        return section;
+      }
+    }
+    return null;
+  }
+
+  ModuleModel? _findModule(
+    CourseModel? course,
+    String moduleId,
+    String? sectionId,
+  ) {
+    if (course == null) {
+      return null;
+    }
+    if (sectionId != null) {
+      for (final section in course.sections) {
+        if (section.id == sectionId) {
+          for (final module in section.modules) {
+            if (module.id == moduleId) {
+              return module;
+            }
+          }
+        }
+      }
+    }
+    for (final section in course.sections) {
+      for (final module in section.modules) {
+        if (module.id == moduleId) {
+          return module;
+        }
+      }
+    }
+    return null;
+  }
+
+  Widget _buildHeader({
+    required ModuleModel module,
+    required String? sectionTitle,
+  }) {
+    final color = _moduleColor(module.type);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [color, color.withValues(alpha: 0.75)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(_moduleIcon(module.type), color: Colors.white),
+              const SizedBox(width: 8),
+              Text(
+                _moduleLabel(module.type),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            module.title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+            ),
+          ),
+          if (sectionTitle != null) ...[
+            const SizedBox(height: 8),
+            Text(sectionTitle, style: const TextStyle(color: Colors.white70)),
+          ],
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              // _MetaChip(label: 'Order ${module.orderIndex}'),
+              if (module.durationMinutes != null)
+                _MetaChip(label: 'Time estimated : ${module.durationMinutes} min'),
+              if (module.fileSize > 0)
+                _MetaChip(label: _readableFileSize(module.fileSize)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModuleContent(ModuleModel module) {
+    final text = module.textContent?.trim() ?? '';
+    if (module.type == 'TEXT_ARTICLE') {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: SelectableText(
+          text.isNotEmpty ? text : 'No text content available for this module.',
+          style: TextStyle(
+            color: Colors.grey.shade800,
+            height: 1.6,
+            fontSize: 15,
+          ),
+        ),
+      );
+    }
+
+    if (_contentError != null) {
+      return _buildContentError(module, _contentError!);
+    }
+
+    if (_isPreparingInlineContent) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    switch (module.type) {
+      case 'VIDEO_MP4':
+        return _buildVideoInline(module);
+      case 'AUDIO_MP3':
+        return _buildAudioInline(module);
+      case 'PDF_DOC':
+        return _buildPdfInline(module);
+      default:
+        return _buildGenericFallback(module);
+    }
+  }
+
+  Widget _buildVideoInline(ModuleModel module) {
+    final controller = _videoController;
+    if (controller == null || !controller.value.isInitialized) {
+      return _buildContentError(module, 'Video could not be initialized.');
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: controller.value.aspectRatio == 0
+                ? 16 / 9
+                : controller.value.aspectRatio,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: VideoPlayer(controller),
+            ),
+          ),
+          const SizedBox(height: 10),
+          VideoProgressIndicator(
+            controller,
+            allowScrubbing: true,
+            colors: VideoProgressColors(
+              playedColor: AppColors.primary,
+              bufferedColor: Colors.grey.shade400,
+              backgroundColor: Colors.grey.shade200,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              FilledButton.icon(
+                onPressed: () {
+                  if (controller.value.isPlaying) {
+                    controller.pause();
+                  } else {
+                    controller.play();
+                  }
+                  setState(() {});
+                },
+                icon: Icon(
+                  controller.value.isPlaying
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
+                ),
+                label: Text(controller.value.isPlaying ? 'Pause' : 'Play'),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                _formatDuration(controller.value.position),
+                style: TextStyle(color: Colors.grey.shade700),
+              ),
+              Text(
+                ' / ${_formatDuration(controller.value.duration)}',
+                style: TextStyle(color: Colors.grey.shade600),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAudioInline(ModuleModel module) {
+    final hasDuration = _audioDuration.inMilliseconds > 0;
+    final maxMs = hasDuration ? _audioDuration.inMilliseconds.toDouble() : 1.0;
+    final currentMs = _audioPosition.inMilliseconds
+        .clamp(0, maxMs.toInt())
+        .toDouble();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Audio lesson',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          Slider(
+            value: currentMs,
+            max: maxMs,
+            onChanged: hasDuration
+                ? (value) {
+                    _audioPlayer?.seek(Duration(milliseconds: value.toInt()));
+                  }
+                : null,
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(_formatDuration(_audioPosition)),
+              Text(_formatDuration(_audioDuration)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              FilledButton.icon(
+                onPressed: () async {
+                  final player = _audioPlayer;
+                  if (player == null) return;
+                  if (player.playing) {
+                    await player.pause();
+                  } else {
+                    await player.play();
+                  }
+                  if (mounted) {
+                    setState(() {});
+                  }
+                },
+                icon: Icon(
+                  _audioPlayer?.playing == true
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
+                ),
+                label: Text(_audioPlayer?.playing == true ? 'Pause' : 'Play'),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: () => _audioPlayer?.seek(Duration.zero),
+                icon: const Icon(Icons.restart_alt_rounded),
+                label: const Text('Restart'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPdfInline(ModuleModel module) {
+    if (_pdfFilePath == null) {
+      return _buildContentError(module, 'PDF file is not ready yet.');
+    }
+
+    return Container(
+      width: double.infinity,
+      height: 560,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: PDFView(
+          filePath: _pdfFilePath,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContentError(ModuleModel module, String message) => Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            message,
+            style: TextStyle(
+              color: Colors.red.shade700,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (module.hasFile) ...[
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => _openExternal(module.contentFileUrl!),
+              icon: const Icon(Icons.open_in_new_rounded),
+              label: const Text('Open externally'),
+            ),
+          ],
+        ],
+      ),
+    );
+
+  Widget _buildGenericFallback(ModuleModel module) {
+    final hasFile = module.hasFile;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(_moduleIcon(module.type), color: AppColors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _moduleContentHint(module.type),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            hasFile
+                ? 'This module type is not yet fully supported inline. You can still open it below.'
+                : 'No external resource URL was provided for this module.',
+            style: TextStyle(color: Colors.grey.shade700, height: 1.4),
+          ),
+          if (hasFile) ...[
+            const SizedBox(height: 12),
+            SelectableText(
+              module.contentFileUrl!,
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => _openExternal(module.contentFileUrl!),
+              icon: const Icon(Icons.open_in_new_rounded),
+              label: const Text('Open resource'),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _prepareInlineContent(ModuleModel module) async {
+    await _videoController?.dispose();
+    _videoController = null;
+    await _audioPlayer?.dispose();
+    _audioPlayer = null;
+
+    setState(() {
+      _contentError = null;
+      _pdfFilePath = null;
+      _audioPosition = Duration.zero;
+      _audioDuration = Duration.zero;
+      _isPreparingInlineContent = module.type != 'TEXT_ARTICLE';
+    });
+
+    if (module.type == 'TEXT_ARTICLE') {
+      return;
+    }
+
+    if (!module.hasFile) {
+      setState(() {
+        _contentError = 'No content file URL provided for this module.';
+        _isPreparingInlineContent = false;
+      });
+      return;
+    }
+
+    try {
+      final uri = Uri.parse(module.contentFileUrl!);
+
+      if (module.type == 'VIDEO_MP4') {
+        final controller = VideoPlayerController.networkUrl(uri);
+        await controller.initialize();
+        await controller.setLooping(false);
+        _videoController = controller;
+      } else if (module.type == 'AUDIO_MP3') {
+        final player = AudioPlayer();
+        await player.setUrl(module.contentFileUrl!);
+        player.positionStream.listen((position) {
+          if (!mounted) return;
+          setState(() {
+            _audioPosition = position;
+          });
+        });
+        player.durationStream.listen((duration) {
+          if (!mounted) return;
+          setState(() {
+            _audioDuration = duration ?? Duration.zero;
+          });
+        });
+        _audioPlayer = player;
+      } else if (module.type == 'PDF_DOC') {
+        final tempDir = await getTemporaryDirectory();
+        final path =
+            '${tempDir.path}/lms_${module.id}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+        await Dio().download(module.contentFileUrl!, path);
+        _pdfFilePath = path;
+      }
+    } catch (e) {
+      _contentError = 'Unable to load module content: $e';
+    }
+
+    if (mounted) {
+      setState(() {
+        _isPreparingInlineContent = false;
+      });
+    }
+  }
+
+  Future<void> _openExternal(String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Invalid resource URL.')));
+      return;
+    }
+
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to open resource on this device.'),
+        ),
+      );
+    }
+  }
+
+  String _formatDuration(Duration duration) {
+    final totalSeconds = duration.inSeconds;
+    final minutes = (totalSeconds ~/ 60).toString().padLeft(2, '0');
+    final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  String _moduleLabel(String type) {
+    switch (type) {
+      case 'VIDEO_MP4':
+        return 'Video lesson';
+      case 'AUDIO_MP3':
+        return 'Audio lesson';
+      case 'PDF_DOC':
+        return 'PDF handout';
+      case 'TEXT_ARTICLE':
+        return 'Text lesson';
+      default:
+        return type;
+    }
+  }
+
+  String _moduleContentHint(String type) {
+    switch (type) {
+      case 'VIDEO_MP4':
+        return 'Video content';
+      case 'AUDIO_MP3':
+        return 'Audio content';
+      case 'PDF_DOC':
+        return 'PDF document';
+      default:
+        return 'Module content';
+    }
+  }
+
+  IconData _moduleIcon(String type) {
+    switch (type) {
+      case 'VIDEO_MP4':
+        return Icons.ondemand_video_rounded;
+      case 'AUDIO_MP3':
+        return Icons.headphones_rounded;
+      case 'PDF_DOC':
+        return Icons.picture_as_pdf_rounded;
+      case 'TEXT_ARTICLE':
+        return Icons.article_rounded;
+      default:
+        return Icons.menu_book_rounded;
+    }
+  }
+
+  Color _moduleColor(String type) {
+    switch (type) {
+      case 'VIDEO_MP4':
+        return Colors.red.shade600;
+      case 'AUDIO_MP3':
+        return Colors.deepPurple.shade500;
+      case 'PDF_DOC':
+        return Colors.orange.shade700;
+      case 'TEXT_ARTICLE':
+        return AppColors.integrity;
+      default:
+        return AppColors.primary;
+    }
+  }
+
+  String _readableFileSize(int bytes) {
+    if (bytes < 1024) {
+      return '$bytes B';
+    }
+    final kb = bytes / 1024;
+    if (kb < 1024) {
+      return '${kb.toStringAsFixed(1)} KB';
+    }
+    final mb = kb / 1024;
+    return '${mb.toStringAsFixed(1)} MB';
+  }
+}
+
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.2),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.w600,
+        fontSize: 12,
+      ),
+    ),
+  );
+}

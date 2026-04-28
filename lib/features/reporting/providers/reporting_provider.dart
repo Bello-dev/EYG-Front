@@ -148,4 +148,4 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
 
 /// Reporting provider
 final reportingProvider =
-    StateNotifierProvider<ReportingNotifier, ReportingState>((ref) => ReportingNotifier(ref));
+    StateNotifierProvider<ReportingNotifier, ReportingState>(ReportingNotifier.new);
