@@ -18,46 +18,46 @@ class CourseModel {
   });
 
   factory CourseModel.fromJson(Map<String, dynamic> json) => CourseModel(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      description: json['description'] as String?,
-      minGlobalProgress:
-          (json['min_global_progress'] as num?)?.toInt() ??
-          (json['minGlobalProgress'] as num?)?.toInt() ??
-          65,
-      minPassScore:
-          (json['min_pass_score'] as num?)?.toInt() ??
-          (json['minPassScore'] as num?)?.toInt() ??
-          80,
-      rewardGerms:
-          (json['reward_germs'] as num?)?.toInt() ??
-          (json['rewardGerms'] as num?)?.toInt() ??
-          0,
-      isCertificationCourse:
-          json['is_certification_course'] as bool? ??
-          json['isCertificationCourse'] as bool? ??
-          false,
-      isPublished:
-          json['is_published'] as bool? ?? json['isPublished'] as bool? ?? true,
-      sectionCount:
-          (json['section_count'] as num?)?.toInt() ??
-          (json['sectionCount'] as num?)?.toInt() ??
-          0,
-      moduleCount:
-          (json['module_count'] as num?)?.toInt() ??
-          (json['moduleCount'] as num?)?.toInt() ??
-          0,
-      sections:
-          (json['sections'] as List<dynamic>?)
-              ?.map(
-                (value) => SectionModel.fromJson(value as Map<String, dynamic>),
-              )
-              .toList() ??
-          const [],
-      createdAt: (json['created_at'] ?? json['createdAt']) != null
-          ? DateTime.parse((json['created_at'] ?? json['createdAt']) as String)
-          : DateTime.now(),
-    );
+    id: json['id'] as String,
+    title: json['title'] as String,
+    description: json['description'] as String?,
+    minGlobalProgress:
+        (json['min_global_progress'] as num?)?.toInt() ??
+        (json['minGlobalProgress'] as num?)?.toInt() ??
+        65,
+    minPassScore:
+        (json['min_pass_score'] as num?)?.toInt() ??
+        (json['minPassScore'] as num?)?.toInt() ??
+        80,
+    rewardGerms:
+        (json['reward_germs'] as num?)?.toInt() ??
+        (json['rewardGerms'] as num?)?.toInt() ??
+        0,
+    isCertificationCourse:
+        json['is_certification_course'] as bool? ??
+        json['isCertificationCourse'] as bool? ??
+        false,
+    isPublished:
+        json['is_published'] as bool? ?? json['isPublished'] as bool? ?? true,
+    sectionCount:
+        (json['section_count'] as num?)?.toInt() ??
+        (json['sectionCount'] as num?)?.toInt() ??
+        0,
+    moduleCount:
+        (json['module_count'] as num?)?.toInt() ??
+        (json['moduleCount'] as num?)?.toInt() ??
+        0,
+    sections:
+        (json['sections'] as List<dynamic>?)
+            ?.map(
+              (value) => SectionModel.fromJson(value as Map<String, dynamic>),
+            )
+            .toList() ??
+        const [],
+    createdAt: (json['created_at'] ?? json['createdAt']) != null
+        ? DateTime.parse((json['created_at'] ?? json['createdAt']) as String)
+        : DateTime.now(),
+  );
   final String id;
   final String title;
   final String? description;
@@ -109,28 +109,28 @@ class SectionModel {
   });
 
   factory SectionModel.fromJson(Map<String, dynamic> json) => SectionModel(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      description: json['description'] as String?,
-      orderIndex:
-          (json['order_index'] as num?)?.toInt() ??
-          (json['orderIndex'] as num?)?.toInt() ??
-          0,
-      moduleCount:
-          (json['module_count'] as num?)?.toInt() ??
-          (json['moduleCount'] as num?)?.toInt() ??
-          0,
-      modules:
-          (json['modules'] as List<dynamic>?)
-              ?.map(
-                (value) => ModuleModel.fromJson(value as Map<String, dynamic>),
-              )
-              .toList() ??
-          const [],
-      quiz: json['quiz'] is Map<String, dynamic>
-          ? QuizModel.fromJson(json['quiz'] as Map<String, dynamic>)
-          : null,
-    );
+    id: json['id'] as String,
+    title: json['title'] as String,
+    description: json['description'] as String?,
+    orderIndex:
+        (json['order_index'] as num?)?.toInt() ??
+        (json['orderIndex'] as num?)?.toInt() ??
+        0,
+    moduleCount:
+        (json['module_count'] as num?)?.toInt() ??
+        (json['moduleCount'] as num?)?.toInt() ??
+        0,
+    modules:
+        (json['modules'] as List<dynamic>?)
+            ?.map(
+              (value) => ModuleModel.fromJson(value as Map<String, dynamic>),
+            )
+            .toList() ??
+        const [],
+    quiz: json['quiz'] is Map<String, dynamic>
+        ? QuizModel.fromJson(json['quiz'] as Map<String, dynamic>)
+        : null,
+  );
   final String id;
   final String title;
   final String? description;
@@ -164,29 +164,29 @@ class ModuleModel {
   });
 
   factory ModuleModel.fromJson(Map<String, dynamic> json) => ModuleModel(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      type: json['type'] as String? ?? 'TEXT_ARTICLE',
-      contentFileUrl:
-          json['content_file_url'] as String? ??
-          json['contentFileUrl'] as String? ??
-          json['content_file'] as String? ??
-          json['contentFile'] as String?,
-      textContent:
-          json['text_content'] as String? ?? json['textContent'] as String?,
-      fileSize:
-          (json['file_size'] as num?)?.toInt() ??
-          (json['fileSize'] as num?)?.toInt() ??
-          0,
-      fileHash: json['file_hash'] as String? ?? json['fileHash'] as String?,
-      orderIndex:
-          (json['order_index'] as num?)?.toInt() ??
-          (json['orderIndex'] as num?)?.toInt() ??
-          0,
-      durationMinutes:
-          (json['duration_minutes'] as num?)?.toInt() ??
-          (json['durationMinutes'] as num?)?.toInt(),
-    );
+    id: json['id'] as String,
+    title: json['title'] as String,
+    type: json['type'] as String? ?? 'TEXT_ARTICLE',
+    contentFileUrl:
+        json['content_file_url'] as String? ??
+        json['contentFileUrl'] as String? ??
+        json['content_file'] as String? ??
+        json['contentFile'] as String?,
+    textContent:
+        json['text_content'] as String? ?? json['textContent'] as String?,
+    fileSize:
+        (json['file_size'] as num?)?.toInt() ??
+        (json['fileSize'] as num?)?.toInt() ??
+        0,
+    fileHash: json['file_hash'] as String? ?? json['fileHash'] as String?,
+    orderIndex:
+        (json['order_index'] as num?)?.toInt() ??
+        (json['orderIndex'] as num?)?.toInt() ??
+        0,
+    durationMinutes:
+        (json['duration_minutes'] as num?)?.toInt() ??
+        (json['durationMinutes'] as num?)?.toInt(),
+  );
   final String id;
   final String title;
   final String type;
@@ -223,32 +223,32 @@ class QuizModel {
   });
 
   factory QuizModel.fromJson(Map<String, dynamic> json) => QuizModel(
-      id: json['id'] as String,
-      quizType:
-          json['quiz_type'] as String? ??
-          json['quizType'] as String? ??
-          'SECTION',
-      quizTypeDisplay:
-          json['quiz_type_display'] as String? ??
-          json['quizTypeDisplay'] as String? ??
-          '',
-      minPassScore:
-          (json['min_pass_score'] as num?)?.toInt() ??
-          (json['minPassScore'] as num?)?.toInt() ??
-          80,
-      questionCount:
-          (json['question_count'] as num?)?.toInt() ??
-          (json['questionCount'] as num?)?.toInt() ??
-          0,
-      questions:
-          (json['questions'] as List<dynamic>?)
-              ?.map(
-                (value) =>
-                    QuizQuestionModel.fromJson(value as Map<String, dynamic>),
-              )
-              .toList() ??
-          const [],
-    );
+    id: json['id'] as String,
+    quizType:
+        json['quiz_type'] as String? ??
+        json['quizType'] as String? ??
+        'SECTION',
+    quizTypeDisplay:
+        json['quiz_type_display'] as String? ??
+        json['quizTypeDisplay'] as String? ??
+        '',
+    minPassScore:
+        (json['min_pass_score'] as num?)?.toInt() ??
+        (json['minPassScore'] as num?)?.toInt() ??
+        80,
+    questionCount:
+        (json['question_count'] as num?)?.toInt() ??
+        (json['questionCount'] as num?)?.toInt() ??
+        0,
+    questions:
+        (json['questions'] as List<dynamic>?)
+            ?.map(
+              (value) =>
+                  QuizQuestionModel.fromJson(value as Map<String, dynamic>),
+            )
+            .toList() ??
+        const [],
+  );
   final String id;
   final String quizType;
   final String quizTypeDisplay;
@@ -279,19 +279,21 @@ class QuizQuestionModel {
     this.orderIndex = 0,
   });
 
-  factory QuizQuestionModel.fromJson(Map<String, dynamic> json) => QuizQuestionModel(
-      id: json['id'] as String,
-      questionText:
-          json['questionText'] as String? ?? json['question'] as String? ?? '',
-      optionA: json['option_a'] as String? ?? json['optionA'] as String? ?? '',
-      optionB: json['option_b'] as String? ?? json['optionB'] as String? ?? '',
-      optionC: json['option_c'] as String? ?? json['optionC'] as String? ?? '',
-      optionD: json['option_d'] as String? ?? json['optionD'] as String? ?? '',
-      orderIndex:
-          (json['order_index'] as num?)?.toInt() ??
-          (json['orderIndex'] as num?)?.toInt() ??
-          0,
-    );
+  factory QuizQuestionModel.fromJson(
+    Map<String, dynamic> json,
+  ) => QuizQuestionModel(
+    id: json['id'] as String,
+    questionText:
+        json['questionText'] as String? ?? json['question'] as String? ?? '',
+    optionA: json['option_a'] as String? ?? json['optionA'] as String? ?? '',
+    optionB: json['option_b'] as String? ?? json['optionB'] as String? ?? '',
+    optionC: json['option_c'] as String? ?? json['optionC'] as String? ?? '',
+    optionD: json['option_d'] as String? ?? json['optionD'] as String? ?? '',
+    orderIndex:
+        (json['order_index'] as num?)?.toInt() ??
+        (json['orderIndex'] as num?)?.toInt() ??
+        0,
+  );
   final String id;
   final String questionText;
   final String optionA;
@@ -334,43 +336,43 @@ class ProgressTrackingModel {
     required this.lastUpdated,
   });
 
-  factory ProgressTrackingModel.fromJson(Map<String, dynamic> json) => ProgressTrackingModel(
-      courseId: json['course'] as String? ?? json['course_id'] as String? ?? '',
-      totalModules:
-          (json['total_modules'] as num?)?.toInt() ??
-          (json['totalModules'] as num?)?.toInt() ??
-          0,
-      completedModules:
-          (json['completed_modules'] as num?)?.toInt() ??
-          (json['completedModules'] as num?)?.toInt() ??
-          0,
-      progressPercent:
-          (json['progress_percent'] as num?)?.toDouble() ??
-          (json['progressPercent'] as num?)?.toDouble() ??
-          0,
-      sectionProgress: _readIntMap(
-        json['section_progress'] ?? json['sectionProgress'],
-      ),
-      sectionQuizzesPassed: _readBoolMap(
-        json['section_quizzes_passed'] ?? json['sectionQuizzesPassed'],
-      ),
-      sectionNames: _readStringMap(
-        json['section_names'] ?? json['sectionNames'],
-      ),
-      finalQuizUnlocked:
-          json['final_quiz_unlocked'] as bool? ??
-          json['finalQuizUnlocked'] as bool? ??
-          false,
-      finalQuizPassed:
-          json['final_quiz_passed'] as bool? ??
-          json['finalQuizPassed'] as bool? ??
-          false,
-      lastUpdated: (json['last_updated'] ?? json['lastUpdated']) != null
-          ? DateTime.parse(
-              (json['last_updated'] ?? json['lastUpdated']) as String,
-            )
-          : DateTime.now(),
-    );
+  factory ProgressTrackingModel.fromJson(
+    Map<String, dynamic> json,
+  ) => ProgressTrackingModel(
+    courseId: json['course'] as String? ?? json['course_id'] as String? ?? '',
+    totalModules:
+        (json['total_modules'] as num?)?.toInt() ??
+        (json['totalModules'] as num?)?.toInt() ??
+        0,
+    completedModules:
+        (json['completed_modules'] as num?)?.toInt() ??
+        (json['completedModules'] as num?)?.toInt() ??
+        0,
+    progressPercent:
+        (json['progress_percent'] as num?)?.toDouble() ??
+        (json['progressPercent'] as num?)?.toDouble() ??
+        0,
+    sectionProgress: _readIntMap(
+      json['section_progress'] ?? json['sectionProgress'],
+    ),
+    sectionQuizzesPassed: _readBoolMap(
+      json['section_quizzes_passed'] ?? json['sectionQuizzesPassed'],
+    ),
+    sectionNames: _readStringMap(json['section_names'] ?? json['sectionNames']),
+    finalQuizUnlocked:
+        json['final_quiz_unlocked'] as bool? ??
+        json['finalQuizUnlocked'] as bool? ??
+        false,
+    finalQuizPassed:
+        json['final_quiz_passed'] as bool? ??
+        json['finalQuizPassed'] as bool? ??
+        false,
+    lastUpdated: (json['last_updated'] ?? json['lastUpdated']) != null
+        ? DateTime.parse(
+            (json['last_updated'] ?? json['lastUpdated']) as String,
+          )
+        : DateTime.now(),
+  );
   final String courseId;
   final int totalModules;
   final int completedModules;
@@ -410,6 +412,99 @@ class ProgressTrackingModel {
   }
 }
 
+class ModuleProgressModel {
+  const ModuleProgressModel({
+    required this.id,
+    required this.moduleId,
+    required this.moduleTitle,
+    required this.moduleType,
+    required this.isCompleted,
+    required this.completionStatus,
+    required this.lastPositionSeconds,
+    required this.durationSeconds,
+    required this.timeSpentSeconds,
+    required this.lastPageViewed,
+    required this.totalPages,
+    required this.pagesViewed,
+    required this.scrollPercent,
+    required this.firstAccessedAt,
+    required this.lastAccessedAt,
+  });
+
+  factory ModuleProgressModel.fromJson(
+    Map<String, dynamic> json,
+  ) => ModuleProgressModel(
+    id: json['id'] as String,
+    moduleId: json['module'] as String? ?? json['moduleId'] as String? ?? '',
+    moduleTitle:
+        json['module_title'] as String? ?? json['moduleTitle'] as String? ?? '',
+    moduleType:
+        json['module_type'] as String? ?? json['moduleType'] as String? ?? '',
+    isCompleted:
+        json['is_completed'] as bool? ?? json['isCompleted'] as bool? ?? false,
+    completionStatus:
+        json['completion_status'] as String? ??
+        json['completionStatus'] as String? ??
+        '',
+    lastPositionSeconds:
+        (json['last_position_seconds'] as num?)?.toInt() ??
+        (json['lastPositionSeconds'] as num?)?.toInt() ??
+        0,
+    durationSeconds:
+        (json['duration_seconds'] as num?)?.toInt() ??
+        (json['durationSeconds'] as num?)?.toInt() ??
+        0,
+    timeSpentSeconds:
+        (json['time_spent_seconds'] as num?)?.toInt() ??
+        (json['timeSpentSeconds'] as num?)?.toInt() ??
+        0,
+    lastPageViewed:
+        (json['last_page_viewed'] as num?)?.toInt() ??
+        (json['lastPageViewed'] as num?)?.toInt() ??
+        0,
+    totalPages:
+        (json['total_pages'] as num?)?.toInt() ??
+        (json['totalPages'] as num?)?.toInt() ??
+        0,
+    pagesViewed:
+        (json['pages_viewed'] as List<dynamic>?)
+            ?.map((value) => (value as num?)?.toInt() ?? 0)
+            .toList() ??
+        const [],
+    scrollPercent:
+        (json['scroll_percent'] as num?)?.toDouble() ??
+        (json['scrollPercent'] as num?)?.toDouble() ??
+        0,
+    firstAccessedAt:
+        (json['first_accessed_at'] ?? json['firstAccessedAt']) != null
+        ? DateTime.parse(
+            (json['first_accessed_at'] ?? json['firstAccessedAt']) as String,
+          )
+        : null,
+    lastAccessedAt: (json['last_accessed_at'] ?? json['lastAccessedAt']) != null
+        ? DateTime.parse(
+            (json['last_accessed_at'] ?? json['lastAccessedAt']) as String,
+          )
+        : null,
+  );
+
+  final String id;
+  final String moduleId;
+  final String moduleTitle;
+  final String moduleType;
+  final bool isCompleted;
+  final String completionStatus;
+  final int lastPositionSeconds;
+  final int durationSeconds;
+  final int timeSpentSeconds;
+  final int lastPageViewed;
+  final int totalPages;
+  final List<int> pagesViewed;
+  final double scrollPercent;
+  final DateTime? firstAccessedAt;
+  final DateTime? lastAccessedAt;
+}
+
 class QuizAttemptModel {
   const QuizAttemptModel({
     required this.id,
@@ -422,25 +517,27 @@ class QuizAttemptModel {
     required this.createdAt,
   });
 
-  factory QuizAttemptModel.fromJson(Map<String, dynamic> json) => QuizAttemptModel(
-      id: json['id'] as String,
-      quizId: json['quiz'] as String? ?? json['quizId'] as String? ?? '',
-      sectionId: json['section'] as String?,
-      courseId: json['course'] as String? ?? json['courseId'] as String? ?? '',
-      scorePercent:
-          (json['score_percent'] as num?)?.toInt() ??
-          (json['scorePercent'] as num?)?.toInt() ??
-          0,
-      passed: json['passed'] as bool? ?? false,
-      answers:
-          (json['answers'] as Map?)?.map(
-            (key, value) => MapEntry(key.toString(), value.toString()),
-          ) ??
-          const {},
-      createdAt: (json['created_at'] ?? json['createdAt']) != null
-          ? DateTime.parse((json['created_at'] ?? json['createdAt']) as String)
-          : DateTime.now(),
-    );
+  factory QuizAttemptModel.fromJson(
+    Map<String, dynamic> json,
+  ) => QuizAttemptModel(
+    id: json['id'] as String,
+    quizId: json['quiz'] as String? ?? json['quizId'] as String? ?? '',
+    sectionId: json['section'] as String?,
+    courseId: json['course'] as String? ?? json['courseId'] as String? ?? '',
+    scorePercent:
+        (json['score_percent'] as num?)?.toInt() ??
+        (json['scorePercent'] as num?)?.toInt() ??
+        0,
+    passed: json['passed'] as bool? ?? false,
+    answers:
+        (json['answers'] as Map?)?.map(
+          (key, value) => MapEntry(key.toString(), value.toString()),
+        ) ??
+        const {},
+    createdAt: (json['created_at'] ?? json['createdAt']) != null
+        ? DateTime.parse((json['created_at'] ?? json['createdAt']) as String)
+        : DateTime.now(),
+  );
   final String id;
   final String quizId;
   final String? sectionId;
@@ -454,35 +551,50 @@ class QuizAttemptModel {
 class CertificateModel {
   const CertificateModel({
     required this.id,
+    required this.certificateNumber,
     required this.courseId,
     required this.courseTitle,
+    required this.status,
     this.pdfUrl,
+    this.verifyUrl,
     required this.createdAt,
   });
 
-  factory CertificateModel.fromJson(Map<String, dynamic> json) => CertificateModel(
-      id: json['id'] as String,
-      courseId: json['course'] as String? ?? json['courseId'] as String? ?? '',
-      courseTitle:
-          json['course_title'] as String? ??
-          json['courseTitle'] as String? ??
-          '',
-      pdfUrl: json['pdf_url'] as String? ?? json['pdfUrl'] as String?,
-      createdAt: (json['created_at'] ?? json['createdAt']) != null
-          ? DateTime.parse((json['created_at'] ?? json['createdAt']) as String)
-          : DateTime.now(),
-    );
+  factory CertificateModel.fromJson(
+    Map<String, dynamic> json,
+  ) => CertificateModel(
+    id: json['id'] as String,
+    certificateNumber:
+        json['certificate_number'] as String? ??
+        json['certificateNumber'] as String? ??
+        '',
+    courseId: json['course'] as String? ?? json['courseId'] as String? ?? '',
+    courseTitle:
+        json['course_title'] as String? ?? json['courseTitle'] as String? ?? '',
+    status: json['status'] as String? ?? '',
+    pdfUrl: json['pdf_url'] as String? ?? json['pdfUrl'] as String?,
+    verifyUrl: json['verify_url'] as String? ?? json['verifyUrl'] as String?,
+    createdAt: (json['created_at'] ?? json['createdAt']) != null
+        ? DateTime.parse((json['created_at'] ?? json['createdAt']) as String)
+        : DateTime.now(),
+  );
   final String id;
+  final String certificateNumber;
   final String courseId;
   final String courseTitle;
+  final String status;
   final String? pdfUrl;
+  final String? verifyUrl;
   final DateTime createdAt;
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    'certificate_number': certificateNumber,
     'course': courseId,
     'course_title': courseTitle,
+    'status': status,
     'pdf_url': pdfUrl,
+    'verify_url': verifyUrl,
     'created_at': createdAt.toIso8601String(),
   };
 }

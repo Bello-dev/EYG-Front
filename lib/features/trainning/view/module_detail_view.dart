@@ -51,6 +51,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       if (widget.sectionId != null) {
         notifier.setActiveSection(widget.sectionId!);
       }
+      await notifier.saveModuleProgress(
+        courseId: widget.courseId,
+        moduleId: widget.moduleId,
+      );
     });
   }
 
@@ -130,25 +134,32 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
               child: FilledButton.icon(
                 onPressed: completed
                     ? null
-                    : () {
-                        ref
+                    : () async {
+                        final completedNow = await ref
                             .read(trainingProvider.notifier)
-                            .completeModule(
+                            .saveModuleProgress(
                               courseId: widget.courseId,
                               moduleId: module.id,
                             );
+                        if (!mounted) {
+                          return;
+                        }
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Module marked as done.'),
+                          SnackBar(
+                            content: Text(
+                              completedNow
+                                  ? 'Module progress saved and completed.'
+                                  : 'Module progress saved.',
+                            ),
                           ),
                         );
                       },
                 icon: Icon(
                   completed
                       ? Icons.check_circle_rounded
-                      : Icons.task_alt_rounded,
+                      : Icons.bookmark_added_rounded,
                 ),
-                label: Text(completed ? 'Already completed' : 'Mark as done'),
+                label: Text(completed ? 'Progress saved' : 'Save progress'),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   disabledBackgroundColor: Colors.green.shade700,
@@ -264,7 +275,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             children: [
               // _MetaChip(label: 'Order ${module.orderIndex}'),
               if (module.durationMinutes != null)
-                _MetaChip(label: 'Time estimated : ${module.durationMinutes} min'),
+                _MetaChip(
+                  label: 'Time estimated : ${module.durationMinutes} min',
+                ),
               if (module.fileSize > 0)
                 _MetaChip(label: _readableFileSize(module.fileSize)),
             ],
@@ -486,42 +499,40 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
-        child: PDFView(
-          filePath: _pdfFilePath,
-        ),
+        child: PDFView(filePath: _pdfFilePath),
       ),
     );
   }
 
   Widget _buildContentError(ModuleModel module, String message) => Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            message,
-            style: TextStyle(
-              color: Colors.red.shade700,
-              fontWeight: FontWeight.w600,
-            ),
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: Colors.grey.shade200),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          message,
+          style: TextStyle(
+            color: Colors.red.shade700,
+            fontWeight: FontWeight.w600,
           ),
-          if (module.hasFile) ...[
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: () => _openExternal(module.contentFileUrl!),
-              icon: const Icon(Icons.open_in_new_rounded),
-              label: const Text('Open externally'),
-            ),
-          ],
+        ),
+        if (module.hasFile) ...[
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => _openExternal(module.contentFileUrl!),
+            icon: const Icon(Icons.open_in_new_rounded),
+            label: const Text('Open externally'),
+          ),
         ],
-      ),
-    );
+      ],
+    ),
+  );
 
   Widget _buildGenericFallback(ModuleModel module) {
     final hasFile = module.hasFile;

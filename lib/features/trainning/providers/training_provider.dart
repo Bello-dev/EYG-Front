@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/network/api_exceptions.dart';
 import '../../../repositories/training_repository.dart';
 import '../model/training_models.dart';
 
 class TrainingState {
-
   const TrainingState({
     this.isLoading = false,
     this.errorMessage,
@@ -18,6 +18,7 @@ class TrainingState {
     this.lastQuizAttempt,
     this.lastQuizWasFinal = false,
     this.viewedModuleIds = const {},
+    this.moduleProgresses = const [],
     this.activeSectionId,
   });
   final bool isLoading;
@@ -30,6 +31,7 @@ class TrainingState {
   final QuizAttemptModel? lastQuizAttempt;
   final bool lastQuizWasFinal;
   final Set<String> viewedModuleIds;
+  final List<ModuleProgressModel> moduleProgresses;
   final String? activeSectionId;
 
   TrainingState copyWith({
@@ -43,32 +45,34 @@ class TrainingState {
     Object? lastQuizAttempt = _unset,
     bool? lastQuizWasFinal,
     Set<String>? viewedModuleIds,
+    List<ModuleProgressModel>? moduleProgresses,
     Object? activeSectionId = _unset,
   }) => TrainingState(
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: errorMessage == _unset
-          ? this.errorMessage
-          : errorMessage as String?,
-      courses: courses ?? this.courses,
-      selectedCourse: selectedCourse == _unset
-          ? this.selectedCourse
-          : selectedCourse as CourseModel?,
-      progress: progress == _unset
-          ? this.progress
-          : progress as ProgressTrackingModel?,
-      finalUnlockResult: finalUnlockResult == _unset
-          ? this.finalUnlockResult
-          : finalUnlockResult as FinalQuizUnlockResult?,
-      certificates: certificates ?? this.certificates,
-      lastQuizAttempt: lastQuizAttempt == _unset
-          ? this.lastQuizAttempt
-          : lastQuizAttempt as QuizAttemptModel?,
-      lastQuizWasFinal: lastQuizWasFinal ?? this.lastQuizWasFinal,
-      viewedModuleIds: viewedModuleIds ?? this.viewedModuleIds,
-      activeSectionId: activeSectionId == _unset
-          ? this.activeSectionId
-          : activeSectionId as String?,
-    );
+    isLoading: isLoading ?? this.isLoading,
+    errorMessage: errorMessage == _unset
+        ? this.errorMessage
+        : errorMessage as String?,
+    courses: courses ?? this.courses,
+    selectedCourse: selectedCourse == _unset
+        ? this.selectedCourse
+        : selectedCourse as CourseModel?,
+    progress: progress == _unset
+        ? this.progress
+        : progress as ProgressTrackingModel?,
+    finalUnlockResult: finalUnlockResult == _unset
+        ? this.finalUnlockResult
+        : finalUnlockResult as FinalQuizUnlockResult?,
+    certificates: certificates ?? this.certificates,
+    lastQuizAttempt: lastQuizAttempt == _unset
+        ? this.lastQuizAttempt
+        : lastQuizAttempt as QuizAttemptModel?,
+    lastQuizWasFinal: lastQuizWasFinal ?? this.lastQuizWasFinal,
+    viewedModuleIds: viewedModuleIds ?? this.viewedModuleIds,
+    moduleProgresses: moduleProgresses ?? this.moduleProgresses,
+    activeSectionId: activeSectionId == _unset
+        ? this.activeSectionId
+        : activeSectionId as String?,
+  );
 
   bool get courseCompleted => progress?.finalQuizPassed ?? false;
 
@@ -78,7 +82,10 @@ class TrainingState {
 
   List<SectionModel> get sections => selectedCourse?.sections ?? const [];
 
-  Set<String> get completedModuleIds => viewedModuleIds;
+  Set<String> get completedModuleIds => moduleProgresses
+      .where((progress) => progress.isCompleted)
+      .map((progress) => progress.moduleId)
+      .toSet();
 
   Set<String> get completedSectionIds =>
       progress?.sectionQuizzesPassed.entries
@@ -93,16 +100,17 @@ class TrainingState {
 const _unset = Object();
 
 class TrainingNotifier extends StateNotifier<TrainingState> {
-  TrainingNotifier(this._repository) : super(const TrainingState());
+  TrainingNotifier(this._repository, this._ref) : super(const TrainingState());
 
   final TrainingRepository _repository;
+  final Ref _ref;
 
   bool sectionModulesComplete(SectionModel section) {
     if (section.modules.isEmpty) {
       return true;
     }
     return section.modules.every(
-      (module) => state.viewedModuleIds.contains(module.id),
+      (module) => state.completedModuleIds.contains(module.id),
     );
   }
 
@@ -127,16 +135,22 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
         _repository.getCourseDetail(courseId),
         _repository.getProgress(courseId),
         _repository.canUnlockFinalQuiz(courseId),
+        _repository.listModuleProgress(courseId),
       ]);
 
       final course = results[0] as CourseModel;
       final progress = results[1] as ProgressTrackingModel;
       final unlock = results[2] as FinalQuizUnlockResult;
+      final moduleProgresses = results[3] as List<ModuleProgressModel>;
 
       state = state.copyWith(
         selectedCourse: course,
         progress: progress,
         finalUnlockResult: unlock,
+        moduleProgresses: moduleProgresses,
+        viewedModuleIds: moduleProgresses
+            .map((progress) => progress.moduleId)
+            .toSet(),
         activeSectionId: course.sections.isNotEmpty
             ? state.activeSectionId ?? course.sections.first.id
             : null,
@@ -156,8 +170,49 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
     state = state.copyWith(viewedModuleIds: updated);
   }
 
-  void completeModule({required String courseId, required String moduleId}) {
-    markModuleViewed(moduleId);
+  Future<bool> saveModuleProgress({
+    required String courseId,
+    required String moduleId,
+    int? positionSeconds,
+    int? scrollPercent,
+    List<int>? pagesViewed,
+    int? timeSpentSeconds,
+  }) async {
+    try {
+      final progress = await _repository.saveModulePosition(
+        courseId: courseId,
+        moduleId: moduleId,
+        positionSeconds: positionSeconds,
+        scrollPercent: scrollPercent,
+        pagesViewed: pagesViewed,
+        timeSpentSeconds: timeSpentSeconds,
+      );
+
+      final updatedProgresses = [
+        for (final item in state.moduleProgresses)
+          if (item.moduleId != moduleId) item,
+        progress,
+      ];
+      state = state.copyWith(
+        moduleProgresses: updatedProgresses,
+        viewedModuleIds: {...state.viewedModuleIds, moduleId},
+      );
+      await refreshCourseState(courseId);
+      return progress.isCompleted;
+    } on ApiException catch (e) {
+      state = state.copyWith(errorMessage: e.message);
+      return false;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> completeModule({
+    required String courseId,
+    required String moduleId,
+  }) {
+    return saveModuleProgress(courseId: courseId, moduleId: moduleId);
   }
 
   void setActiveSection(String sectionId) {
@@ -217,6 +272,7 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
       state = state.copyWith(lastQuizAttempt: attempt, isLoading: false);
       await refreshCourseState(courseId);
       await loadCertificates();
+      await _ref.refresh(currentUserProvider.future).then((user) => user);
       return attempt;
     } on ApiException catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.message);
@@ -246,5 +302,5 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
 }
 
 final trainingProvider = StateNotifierProvider<TrainingNotifier, TrainingState>(
-  (ref) => TrainingNotifier(ref.watch(trainingRepositoryProvider)),
+  (ref) => TrainingNotifier(ref.watch(trainingRepositoryProvider), ref),
 );
