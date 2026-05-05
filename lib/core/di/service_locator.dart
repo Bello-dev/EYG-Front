@@ -8,6 +8,7 @@ import '../../repositories/report_repository.dart';
 import '../../repositories/shop_repository.dart';
 import '../../repositories/training_repository.dart';
 import '../../services/storage_service.dart';
+import '../auth/auth_session_manager.dart';
 import '../config/env_config.dart';
 import '../network/api_client.dart';
 
@@ -16,7 +17,9 @@ import '../network/api_client.dart';
 /// ============================================
 
 /// Storage service provider (singleton)
-final storageServiceProvider = Provider<StorageService>((ref) => StorageService());
+final storageServiceProvider = Provider<StorageService>(
+  (ref) => StorageService(),
+);
 
 /// API client provider (singleton, depends on storage)
 final apiClientProvider = Provider<ApiClient>((ref) {
@@ -92,13 +95,14 @@ enum AppAuthState {
 
 /// Auth state notifier — manages global auth state
 class AuthStateNotifier extends StateNotifier<AppAuthState> {
-
   AuthStateNotifier({
     required AuthRepository authRepository,
     required StorageService storageService,
   }) : _authRepository = authRepository,
        _storageService = storageService,
-       super(AppAuthState.initial);
+       super(AppAuthState.initial) {
+    AuthSessionManager.instance.onSessionExpired = setUnauthenticated;
+  }
   final AuthRepository _authRepository;
   final StorageService _storageService;
 
@@ -156,10 +160,23 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
     state = AppAuthState.banned;
   }
 
+  /// Mark as unauthenticated immediately
+  void setUnauthenticated() {
+    state = AppAuthState.unauthenticated;
+  }
+
   /// Logout
   Future<void> logout() async {
     await _authRepository.logout();
     state = AppAuthState.unauthenticated;
+  }
+
+  @override
+  void dispose() {
+    if (AuthSessionManager.instance.onSessionExpired == setUnauthenticated) {
+      AuthSessionManager.instance.onSessionExpired = null;
+    }
+    super.dispose();
   }
 }
 

@@ -1,12 +1,16 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
-import 'package:dio/dio.dart';
 
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
@@ -32,12 +36,18 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   String? _preparedModuleId;
   String? _contentError;
 
+  // Scroll controller to detect end of text articles
+  final ScrollController _scrollController = ScrollController();
+
   VideoPlayerController? _videoController;
+  VoidCallback? _videoListener;
   AudioPlayer? _audioPlayer;
+  StreamSubscription<PlayerState>? _audioStateSub;
   Duration _audioPosition = Duration.zero;
   Duration _audioDuration = Duration.zero;
   String? _pdfFilePath;
   bool _isPreparingInlineContent = false;
+  bool _localCompleted = false;
 
   @override
   void initState() {
@@ -56,12 +66,29 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         moduleId: widget.moduleId,
       );
     });
+
+    _scrollController.addListener(() {
+      final course = ref.read(trainingProvider).selectedCourse;
+      final module = _findModule(course, widget.moduleId, widget.sectionId);
+      if (module == null) return;
+      if (module.type == 'TEXT_ARTICLE' && _scrollController.hasClients) {
+        final pos = _scrollController.position;
+        if (pos.maxScrollExtent > 0 && pos.pixels >= pos.maxScrollExtent) {
+          _onContentCompleted(module);
+        }
+      }
+    });
   }
 
   @override
   void dispose() {
+    if (_videoListener != null) {
+      _videoController?.removeListener(_videoListener!);
+    }
     _videoController?.dispose();
+    _audioStateSub?.cancel();
     _audioPlayer?.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -71,8 +98,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     final course = state.selectedCourse;
     final section = _findSection(course, widget.sectionId, widget.moduleId);
     final module = _findModule(course, widget.moduleId, widget.sectionId);
-    final completed =
-        module != null && state.completedModuleIds.contains(module.id);
 
     if (module != null && _preparedModuleId != module.id) {
       _preparedModuleId = module.id;
@@ -117,6 +142,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           children: [
             Expanded(
               child: SingleChildScrollView(
+                controller: _scrollController,
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,40 +157,57 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             Container(
               color: Colors.white,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              child: FilledButton.icon(
-                onPressed: completed
-                    ? null
-                    : () async {
-                        final completedNow = await ref
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        final prev = ref
                             .read(trainingProvider.notifier)
-                            .saveModuleProgress(
-                              courseId: widget.courseId,
-                              moduleId: module.id,
-                            );
-                        if (!mounted) {
-                          return;
-                        }
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              completedNow
-                                  ? 'Module progress saved and completed.'
-                                  : 'Module progress saved.',
-                            ),
+                            .prevModuleRef(module.id);
+                        if (prev == null) return;
+                        context.push(
+                          RoutePaths.moduleDetailPath(
+                            widget.courseId,
+                            prev['moduleId']!,
+                            sectionId: prev['sectionId'],
                           ),
                         );
                       },
-                icon: Icon(
-                  completed
-                      ? Icons.check_circle_rounded
-                      : Icons.bookmark_added_rounded,
-                ),
-                label: Text(completed ? 'Progress saved' : 'Save progress'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  disabledBackgroundColor: Colors.green.shade700,
-                  minimumSize: const Size.fromHeight(52),
-                ),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      label: const Text('Prev'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed:
+                          (state.completedModuleIds.contains(module.id) ||
+                              _localCompleted)
+                          ? () {
+                              final next = ref
+                                  .read(trainingProvider.notifier)
+                                  .nextModuleRef(module.id);
+                              if (next == null) return;
+                              context.push(
+                                RoutePaths.moduleDetailPath(
+                                  widget.courseId,
+                                  next['moduleId']!,
+                                  sectionId: next['sectionId'],
+                                ),
+                              );
+                            }
+                          : null,
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      label: const Text('Next'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        disabledBackgroundColor: Colors.grey.shade300,
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -499,7 +542,15 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
-        child: PDFView(filePath: _pdfFilePath),
+        child: PDFView(
+          filePath: _pdfFilePath,
+          onPageChanged: (page, total) {
+            if (!mounted || page == null || total == null) return;
+            if (total > 0 && page == total - 1) {
+              _onContentCompleted(module);
+            }
+          },
+        ),
       ),
     );
   }
@@ -623,6 +674,21 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         await controller.initialize();
         await controller.setLooping(false);
         _videoController = controller;
+        // attach listener to detect end-of-playback
+        _videoListener = () {
+          try {
+            if (!mounted) return;
+            final c = _videoController;
+            if (c == null || !c.value.isInitialized) return;
+            final pos = c.value.position;
+            final dur = c.value.duration;
+            if (dur.inMilliseconds > 0 &&
+                pos >= dur - const Duration(seconds: 1)) {
+              _onContentCompleted(module);
+            }
+          } catch (_) {}
+        };
+        controller.addListener(_videoListener!);
       } else if (module.type == 'AUDIO_MP3') {
         final player = AudioPlayer();
         await player.setUrl(module.contentFileUrl!);
@@ -639,6 +705,15 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           });
         });
         _audioPlayer = player;
+        // listen for completion events
+        _audioStateSub = player.playerStateStream.listen((playerState) {
+          try {
+            final processing = playerState.processingState;
+            if (processing == ProcessingState.completed) {
+              _onContentCompleted(module);
+            }
+          } catch (_) {}
+        });
       } else if (module.type == 'PDF_DOC') {
         final tempDir = await getTemporaryDirectory();
         final path =
@@ -654,6 +729,22 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       setState(() {
         _isPreparingInlineContent = false;
       });
+    }
+  }
+
+  Future<void> _onContentCompleted(ModuleModel module) async {
+    if (_localCompleted) return;
+    _localCompleted = true;
+    // persist to backend and refresh state
+    final completedNow = await ref
+        .read(trainingProvider.notifier)
+        .saveModuleProgress(courseId: widget.courseId, moduleId: module.id);
+    if (!mounted) return;
+    setState(() {});
+    if (completedNow) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Module completed.')));
     }
   }
 

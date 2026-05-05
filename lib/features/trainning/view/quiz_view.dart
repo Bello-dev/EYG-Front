@@ -26,6 +26,8 @@ class QuizView extends ConsumerStatefulWidget {
 
 class _QuizViewState extends ConsumerState<QuizView> {
   final Map<String, String> _answers = {};
+  QuizModel? _finalQuiz;
+  bool _finalQuizLoading = false;
 
   @override
   void initState() {
@@ -35,6 +37,21 @@ class _QuizViewState extends ConsumerState<QuizView> {
       final state = ref.read(trainingProvider);
       if (state.selectedCourse?.id != widget.courseId) {
         await notifier.loadCourseDetail(widget.courseId);
+      }
+
+      // If this is the final quiz, load the questions
+      if (widget.isFinalQuiz) {
+        setState(() {
+          _finalQuizLoading = true;
+        });
+        final quiz = await notifier.loadFinalQuiz(widget.courseId);
+        if (mounted) {
+          setState(() {
+            _finalQuiz = quiz;
+            _finalQuizLoading = false;
+          });
+        }
+        return;
       }
 
       final updated = ref.read(trainingProvider);
@@ -57,6 +74,8 @@ class _QuizViewState extends ConsumerState<QuizView> {
         resolvedSectionId ??= courseSections.isNotEmpty
             ? courseSections.first.id
             : null;
+        final quiz = _finalQuiz;
+        final questions = quiz?.questions ?? <QuizQuestionModel>[];
       }
 
       if (resolvedSectionId != null) {
@@ -109,6 +128,8 @@ class _QuizViewState extends ConsumerState<QuizView> {
     CourseModel? course,
   ) {
     final unlock = state.finalUnlockResult;
+    final quiz = _finalQuiz;
+    final questions = quiz?.questions ?? const <QuizQuestionModel>[];
 
     if (state.isLoading && course == null) {
       return const CourseDetailSkeleton();
@@ -138,108 +159,201 @@ class _QuizViewState extends ConsumerState<QuizView> {
         centerTitle: true,
         elevation: 0,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _SummaryCard(
-              title: 'Final quiz status',
-              icon: Icons.workspace_premium_rounded,
-              color: unlock.canUnlock ? Colors.green : Colors.orange,
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    unlock.canUnlock ? 'Unlocked and ready.' : 'Still locked.',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                  _SummaryCard(
+                    title: 'Final quiz status',
+                    icon: Icons.workspace_premium_rounded,
+                    color: unlock.canUnlock ? Colors.green : Colors.orange,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          unlock.canUnlock
+                              ? 'Unlocked and ready.'
+                              : 'Still locked.',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          unlock.unlockReason ?? 'All requirements are met.',
+                          style: TextStyle(color: Colors.grey.shade700),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Global progress: ${unlock.globalProgressPercent.toStringAsFixed(0)}%',
+                        ),
+                        Text(
+                          'Minimum required: ${unlock.minRequired.toStringAsFixed(0)}%',
+                        ),
+                        Text(
+                          unlock.allSectionQuizzesPassed
+                              ? 'All section quizzes passed.'
+                              : 'One or more section quizzes are still pending.',
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    unlock.unlockReason ?? 'All requirements are met.',
-                    style: TextStyle(color: Colors.grey.shade700),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Global progress: ${unlock.globalProgressPercent.toStringAsFixed(0)}%',
-                  ),
-                  Text(
-                    'Minimum required: ${unlock.minRequired.toStringAsFixed(0)}%',
-                  ),
-                  Text(
-                    unlock.allSectionQuizzesPassed
-                        ? 'All section quizzes passed.'
-                        : 'One or more section quizzes are still pending.',
+                  const SizedBox(height: 16),
+                  if (state.courseCompleted) ...[
+                    _SummaryCard(
+                      title: 'Course completed',
+                      icon: Icons.verified_rounded,
+                      color: Colors.green,
+                      child: Text(
+                        'Final score: ${state.finalCourseScore ?? state.lastQuizAttempt?.scorePercent ?? 0}%',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () => context.push(RoutePaths.certificates),
+                      icon: const Icon(Icons.download_rounded),
+                      label: const Text('Open certificate'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.green.shade700,
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                    ),
+                  ] else ...[
+                    if (_finalQuizLoading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (questions.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.grey.shade200),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Final quiz questions are loading or unavailable yet.',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Pull to refresh by reopening the screen once the unlock checks complete.',
+                              style: TextStyle(
+                                color: Colors.grey.shade700,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else ...[
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.grey.shade200),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.quiz_rounded,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Final Quiz',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Answer all ${questions.length} questions to unlock certification.',
+                                    style: TextStyle(
+                                      color: Colors.grey.shade700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      ...questions.asMap().entries.map(
+                        (entry) => _QuestionCard(
+                          index: entry.key + 1,
+                          question: entry.value,
+                          selectedAnswer: _answers[entry.value.id],
+                          onSelected: (answer) {
+                            setState(() {
+                              _answers[entry.value.id] = answer;
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => context.pop(),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    label: const Text('Back to Course'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      minimumSize: const Size.fromHeight(52),
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            if (state.courseCompleted) ...[
-              _SummaryCard(
-                title: 'Course completed',
-                icon: Icons.verified_rounded,
-                color: Colors.green,
-                child: Text(
-                  'Final score: ${state.finalCourseScore ?? state.lastQuizAttempt?.scorePercent ?? 0}%',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+          ),
+          if (!state.courseCompleted && questions.isNotEmpty)
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: FilledButton.icon(
+                  onPressed:
+                      _answers.length == questions.length && !state.isLoading
+                      ? () => _submitFinalQuiz()
+                      : null,
+                  icon: state.isLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.send_rounded),
+                  label: Text(
+                    state.isLoading ? 'Submitting...' : 'Submit Final Quiz',
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    disabledBackgroundColor: Colors.grey.shade300,
+                    minimumSize: const Size.fromHeight(52),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: () => context.push(RoutePaths.certificates),
-                icon: const Icon(Icons.download_rounded),
-                label: const Text('Open certificate'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.green.shade700,
-                  minimumSize: const Size.fromHeight(52),
-                ),
-              ),
-            ] else ...[
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Final quiz questions are not exposed by the current API payload.',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'The backend can validate and grade the final quiz once the question payload is available. For now, the frontend shows unlock status and certificate state only.',
-                      style: TextStyle(
-                        color: Colors.grey.shade700,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () => context.pop(),
-              icon: const Icon(Icons.arrow_back_rounded),
-              label: const Text('Back to Course'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                minimumSize: const Size.fromHeight(52),
-              ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -526,6 +640,25 @@ class _QuizViewState extends ConsumerState<QuizView> {
           quizId: quiz.id,
           answers: _answers,
         );
+  }
+
+  Future<void> _submitFinalQuiz() async {
+    final quiz = _finalQuiz;
+    if (quiz == null) {
+      return;
+    }
+
+    final result = await ref
+        .read(trainingProvider.notifier)
+        .submitFinalQuiz(courseId: widget.courseId, answers: _answers);
+
+    if (!mounted || result == null) {
+      return;
+    }
+
+    setState(() {
+      _answers.clear();
+    });
   }
 }
 

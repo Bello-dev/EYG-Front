@@ -285,6 +285,25 @@ class TrainingRepository {
     }
   }
 
+  /// Fetch final quiz questions (GET /training/courses/{courseId}/final-quiz/).
+  Future<QuizModel> getFinalQuiz(String courseId) async {
+    try {
+      final response = await _apiClient.get(ApiEndpoints.finalQuiz(courseId));
+      return QuizModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
   /// Submit final quiz answers.
   Future<QuizAttemptModel> submitFinalQuiz({
     required String courseId,

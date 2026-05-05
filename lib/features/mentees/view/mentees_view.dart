@@ -8,6 +8,8 @@ import 'package:mentor_her/features/home/widgets/app_header.dart';
 import 'package:mentor_her/features/mentees/model/mentee_model.dart';
 import 'package:mentor_her/features/mentees/widgets/new_mentee_modal.dart';
 import 'package:mentor_her/features/mentorship/providers/mentorship_provider.dart';
+import 'package:mentor_her/features/reporting/model/report_model.dart';
+import 'package:mentor_her/features/reporting/providers/reporting_provider.dart';
 
 class MenteesView extends StatefulWidget {
   const MenteesView({super.key});
@@ -122,6 +124,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     super.initState();
     Future.microtask(() {
       ref.read(mentorshipProvider.notifier).loadMentees();
+      ref.read(reportingProvider.notifier).loadMyReports();
     });
   }
 
@@ -166,20 +169,95 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     }
   }
 
+  Future<void> _submitSessionReport(List<MenteeModel> mentees) async {
+    if (_selectedMenteeIds.isEmpty) {
+      return;
+    }
+
+    final selectedMentees = mentees
+        .where((mentee) => _selectedMenteeIds.contains(mentee.id))
+        .toList();
+
+    final reportDate = _selectedDate ?? DateTime.now();
+    final sessionNotes = _notesController.text.trim();
+    final sessionLabel = _isOnline ? 'Online' : 'In Person';
+
+    final success = await ref
+        .read(reportingProvider.notifier)
+        .submitSessionReport(
+          weekStartDate: reportDate,
+          sessions: selectedMentees
+              .map(
+                (mentee) => ReportSessionInputModel(
+                  menteeId: mentee.id,
+                  status: 'PRESENT',
+                ),
+              )
+              .toList(),
+          notes: [
+            if (sessionNotes.isNotEmpty) sessionNotes,
+            'Format: $sessionLabel',
+            if (_selectedTime != null)
+              'Time: ${_selectedTime!.format(context)}',
+          ].join(' • '),
+        );
+
+    if (!mounted) {
+      return;
+    }
+
+    if (success) {
+      setState(() {
+        _selectedMenteeIds.clear();
+        _selectedDate = null;
+        _selectedTime = null;
+        _isOnline = false;
+        _notesController.clear();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Session report submitted for ${selectedMentees.length} mentee${selectedMentees.length > 1 ? 's' : ''}.',
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } else {
+      final err =
+          ref.read(reportingProvider).errorMessage ??
+          'Failed to submit session report.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(err),
+          backgroundColor: Colors.red.shade700,
+          action: SnackBarAction(
+            label: 'Certificates',
+            textColor: Colors.white,
+            onPressed: () => context.push(RoutePaths.certificates),
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(mentorshipProvider);
+    final reportingState = ref.watch(reportingProvider);
     final mentees = state.mentees;
 
     return RefreshIndicator(
-      onRefresh: () => ref.read(mentorshipProvider.notifier).loadMentees(),
+      onRefresh: () async {
+        await ref.read(mentorshipProvider.notifier).loadMentees();
+        await ref.read(reportingProvider.notifier).loadMyReports();
+      },
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: Column(
             children: [
-              _buildReportSection(mentees),
+              _buildReportSection(mentees, reportingState),
               const SizedBox(height: 24),
               _buildMenteesSection(state, mentees),
               const SizedBox(height: 24),
@@ -190,7 +268,10 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     );
   }
 
-  Widget _buildReportSection(List<MenteeModel> mentees) => Container(
+  Widget _buildReportSection(
+    List<MenteeModel> mentees,
+    ReportingState reportingState,
+  ) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: Colors.white,
@@ -229,7 +310,10 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                 final isSelected = _selectedMenteeIds.contains(mentee.id);
                 return FilterChip(
                   selected: isSelected,
-                  label: Text(mentee.fullName, style: const TextStyle(color: AppColors.primaryDark),),
+                  label: Text(
+                    mentee.fullName,
+                    style: const TextStyle(color: AppColors.primaryDark),
+                  ),
                   onSelected: (selected) {
                     setState(() {
                       if (selected) {
@@ -254,7 +338,10 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                   size: 16,
                   color: AppColors.primary,
                 ),
-                label: const Text('Add New Mentee',style: TextStyle(color:AppColors.primaryDark ),),
+                label: const Text(
+                  'Add New Mentee',
+                  style: TextStyle(color: AppColors.primaryDark),
+                ),
                 onPressed: _showAddMenteeDialog,
                 side: BorderSide(color: Colors.grey.shade300),
               ),
@@ -348,15 +435,9 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: _selectedMenteeIds.isEmpty
+            onPressed: _selectedMenteeIds.isEmpty || reportingState.isLoading
                 ? null
-                : () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Session reporting is being connected.'),
-                      ),
-                    );
-                  },
+                : () => _submitSessionReport(mentees),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
@@ -367,7 +448,9 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
               elevation: 0,
             ),
             child: Text(
-              'Submit Report${_selectedMenteeIds.length > 1 ? ' (${_selectedMenteeIds.length} mentees)' : ''}',
+              reportingState.isLoading
+                  ? 'Submitting...'
+                  : 'Submit Report${_selectedMenteeIds.length > 1 ? ' (${_selectedMenteeIds.length} mentees)' : ''}',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ),
@@ -794,88 +877,110 @@ class _QuickInfo extends StatelessWidget {
 class MenteesPastSessionsTab extends StatelessWidget {
   const MenteesPastSessionsTab({super.key});
 
+  String _formatDate(DateTime dt) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${months[dt.month - 1]} ${dt.day}, ${dt.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final reports = [
-      {
-        'name': 'Beatrice Foning',
-        'date': '12 Oct 2023',
-        'type': 'In Person',
-        'duration': '60 mins',
-        'status': 'REPORT SENT',
-        'color': const Color(0xFFFFAB91),
-      },
-      {
-        'name': 'Abigail Ngono',
-        'date': '08 Oct 2023',
-        'type': 'Online',
-        'duration': '45 mins',
-        'status': 'REPORT SENT',
-        'color': const Color(0xFFFFCC80),
-      },
-      {
-        'name': 'Cynthia Atangana',
-        'date': '30 Sept 2023',
-        'type': 'In Person',
-        'duration': '90 mins',
-        'status': 'REPORT SENT',
-        'color': const Color(0xFFFFF59D),
-      },
-    ];
+    return Consumer(
+      builder: (context, ref, _) {
+        final reportingState = ref.watch(reportingProvider);
 
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Past Reports',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                TextButton.icon(
-                  onPressed: () {},
-                  icon: const Icon(
-                    Icons.filter_list,
-                    size: 16,
-                    color: AppColors.primary,
+        return RefreshIndicator(
+          onRefresh: () => ref.read(reportingProvider.notifier).loadMyReports(),
+          child: ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: reportingState.myReports.length + 1,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Past Reports',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => ref
+                            .read(reportingProvider.notifier)
+                            .loadMyReports(),
+                        icon: const Icon(
+                          Icons.refresh,
+                          size: 16,
+                          color: AppColors.primary,
+                        ),
+                        label: const Text(
+                          'Refresh',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  label: const Text(
-                    'Filter',
-                    style: TextStyle(color: AppColors.primary, fontSize: 14),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            ...reports.map(
-              (report) => Container(
+                );
+              }
+
+              final report = reportingState.myReports[index - 1];
+              final firstSession = report.sessions.isNotEmpty
+                  ? report.sessions.first
+                  : null;
+              final sessionCount = report.sessions.isNotEmpty
+                  ? report.sessions.length
+                  : report.sessionsCount;
+
+              return Container(
                 margin: const EdgeInsets.only(bottom: 16),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.grey.shade200),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
+                      color: Colors.black.withValues(alpha: 0.04),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
                   ],
                 ),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         CircleAvatar(
                           radius: 20,
-                          backgroundColor: report['color'] as Color,
+                          backgroundColor: AppColors.primary.withValues(
+                            alpha: 0.12,
+                          ),
                           child: Text(
-                            (report['name'] as String)[0],
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            sessionCount > 0 ? sessionCount.toString() : '0',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -884,14 +989,17 @@ class MenteesPastSessionsTab extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                report['name'] as String,
+                                report.weekStartDate != null
+                                    ? 'Week of ${_formatDate(report.weekStartDate!)}'
+                                    : 'Weekly report',
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
+                              const SizedBox(height: 2),
                               Text(
-                                report['date'] as String,
+                                _formatDate(report.createdAt),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.grey[500],
@@ -906,85 +1014,80 @@ class MenteesPastSessionsTab extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8F5E9),
+                            color: report.hasRisk
+                                ? Colors.red.shade50
+                                : Colors.green.shade50,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.check_circle_outline,
-                                size: 12,
-                                color: Color(0xFF2E7D32),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                report['status'] as String,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF2E7D32),
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            report.hasRisk ? 'Risk flagged' : 'Reported',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: report.hasRisk
+                                  ? Colors.red.shade700
+                                  : Colors.green.shade700,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     Row(
                       children: [
                         Icon(
-                          (report['type'] == 'Online')
-                              ? Icons.videocam_outlined
-                              : Icons.people_outline,
+                          Icons.people_outline,
                           size: 16,
                           color: AppColors.primary,
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          report['type'] as String,
+                          '$sessionCount mentee${sessionCount == 1 ? '' : 's'}',
                           style: TextStyle(
                             color: Colors.grey[600],
                             fontSize: 14,
                           ),
                         ),
-                        const SizedBox(width: 24),
-                        const Icon(
-                          Icons.access_time,
-                          size: 16,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          report['duration'] as String,
-                          style: TextStyle(
-                            color: Colors.grey[600],
-                            fontSize: 14,
+                        if (firstSession != null) ...[
+                          const SizedBox(width: 24),
+                          const Icon(
+                            Icons.verified_outlined,
+                            size: 16,
+                            color: AppColors.primary,
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Text(
+                            firstSession.status,
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 16),
-                    Divider(color: Colors.grey.shade100),
-                    TextButton(
-                      onPressed: () {},
-                      child: const Text(
-                        'View Notes',
+                    if ((report.notes ?? report.summary ?? '')
+                        .trim()
+                        .isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        report.notes ?? report.summary ?? '',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
+                          color: Colors.grey.shade700,
                           fontSize: 14,
+                          height: 1.4,
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }

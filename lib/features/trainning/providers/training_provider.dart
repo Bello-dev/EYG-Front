@@ -114,6 +114,38 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
     );
   }
 
+  /// Returns a map with `sectionId` and `moduleId` for the next module
+  /// in reading order, or `null` when current is the last.
+  Map<String, String>? nextModuleRef(String moduleId) {
+    final course = state.selectedCourse;
+    if (course == null) return null;
+    final flat = <Map<String, String>>[];
+    for (final section in course.sections) {
+      for (final module in section.modules) {
+        flat.add({'sectionId': section.id, 'moduleId': module.id});
+      }
+    }
+    final idx = flat.indexWhere((m) => m['moduleId'] == moduleId);
+    if (idx == -1 || idx + 1 >= flat.length) return null;
+    return flat[idx + 1];
+  }
+
+  /// Returns a map with `sectionId` and `moduleId` for the previous module
+  /// in reading order, or `null` when current is the first.
+  Map<String, String>? prevModuleRef(String moduleId) {
+    final course = state.selectedCourse;
+    if (course == null) return null;
+    final flat = <Map<String, String>>[];
+    for (final section in course.sections) {
+      for (final module in section.modules) {
+        flat.add({'sectionId': section.id, 'moduleId': module.id});
+      }
+    }
+    final idx = flat.indexWhere((m) => m['moduleId'] == moduleId);
+    if (idx <= 0) return null;
+    return flat[idx - 1];
+  }
+
   Future<void> loadCourses() async {
     state = state.copyWith(isLoading: true, errorMessage: null);
 
@@ -223,6 +255,21 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
     await loadCourseDetail(courseId);
   }
 
+  /// Load final quiz questions (GET /training/courses/{courseId}/final-quiz/).
+  /// This endpoint returns quiz questions only if unlock conditions are met.
+  Future<QuizModel?> loadFinalQuiz(String courseId) async {
+    try {
+      final quiz = await _repository.getFinalQuiz(courseId);
+      return quiz;
+    } on ApiException catch (e) {
+      state = state.copyWith(errorMessage: e.message);
+      return null;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return null;
+    }
+  }
+
   Future<QuizAttemptModel?> submitSectionQuiz({
     required String courseId,
     required String sectionId,
@@ -298,6 +345,89 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
       lastQuizWasFinal: false,
       errorMessage: null,
     );
+  }
+
+  /// **DEBUG ONLY**: Auto-complete all modules and quizzes for rapid testing.
+  /// Completes all modules by setting max progress, then auto-answers all quizzes.
+  Future<void> testCompleteAllModulesForCertification({
+    required String courseId,
+    void Function(String)? onProgress,
+  }) async {
+    try {
+      final course = state.selectedCourse;
+      if (course == null) {
+        onProgress?.call('❌ Error: Course not loaded');
+        return;
+      }
+
+      // Step 1: Complete all modules
+      int moduleIndex = 0;
+      for (final section in course.sections) {
+        for (final module in section.modules) {
+          moduleIndex++;
+          onProgress?.call(
+            '📚 Completing module $moduleIndex/${course.moduleCount}: ${module.title}',
+          );
+
+          // Set max progress based on module type
+          int posSeconds = 0;
+          int scrollPercent = 0;
+          List<int> pagesViewed = [];
+
+          if (module.type == 'VIDEO_MP4' || module.type == 'AUDIO_MP3') {
+            // For video/audio: set position to near end (98%+)
+            posSeconds = ((module.durationMinutes ?? 10) * 60 * 98) ~/ 100;
+          } else if (module.type == 'PDF_DOC') {
+            // For PDF: mark all pages as viewed
+            pagesViewed = List.generate(20, (i) => i);
+          } else if (module.type == 'TEXT_ARTICLE') {
+            // For text: set scroll to 100% + time spent
+            scrollPercent = 100;
+          }
+
+          await saveModuleProgress(
+            courseId: courseId,
+            moduleId: module.id,
+            positionSeconds: posSeconds,
+            scrollPercent: scrollPercent,
+            pagesViewed: pagesViewed.isNotEmpty ? pagesViewed : null,
+            timeSpentSeconds: 60,
+          );
+        }
+      }
+
+      onProgress?.call('✅ All modules completed!');
+
+      // Step 2: Auto-answer all section quizzes
+      int sectionIndex = 0;
+      for (final section in course.sections) {
+        sectionIndex++;
+        if (section.quiz != null) {
+          onProgress?.call('🧠 Auto-answering section $sectionIndex quiz...');
+          try {
+            final answers = <String, String>{};
+            for (final question in section.quiz!.questions) {
+              // Answer with first option (A) — backend usually accepts any valid option
+              answers[question.id] = 'A';
+            }
+            await submitSectionQuiz(
+              courseId: courseId,
+              sectionId: section.id,
+              quizId: section.quiz!.id,
+              answers: answers,
+            );
+            onProgress?.call('✅ Section $sectionIndex quiz passed!');
+          } catch (e) {
+            onProgress?.call('⚠️ Section $sectionIndex quiz failed: $e');
+          }
+        }
+      }
+
+      onProgress?.call('🎓 Ready for final quiz! Refresh to proceed.');
+    } catch (e) {
+      onProgress?.call('❌ Error during test completion: $e');
+      state = state.copyWith(errorMessage: 'Test completion failed: $e');
+    }
   }
 }
 
