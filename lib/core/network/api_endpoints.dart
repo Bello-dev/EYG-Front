@@ -81,6 +81,15 @@ abstract class ApiEndpoints {
   static String deleteSupervisionLink(String linkId) =>
       '/mentors/links/$linkId/delete/';
 
+  /// Onboarding mentor candidates (certified mentors)
+  /// GET /mentors/onboarding/mentor-candidates/?query=&locality=&limit=
+  static const String onboardingMentorCandidates =
+      '/mentors/onboarding/mentor-candidates/';
+
+  /// Onboarding assignment status for current user
+  /// GET /mentors/onboarding/status/
+  static const String onboardingStatus = '/mentors/onboarding/status/';
+
   // ============================================
   // TRAINING / LMS ENDPOINTS (/api/training/)
   // ============================================

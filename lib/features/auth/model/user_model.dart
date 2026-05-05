@@ -27,7 +27,7 @@ class UserModel {
       id: '',
       phone: '',
       displayName: '',
-      role: UserRole.mentor,
+      role: UserRole.mentee,
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
@@ -35,25 +35,25 @@ class UserModel {
   /// Creates a user from backend JSON (camelCase keys)
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
       id: json['id'] as String,
-      phone: json['phone'] as String? ?? '',
+      phone: phone,
       email: json['email'] as String?,
-      displayName: json['displayName'] as String? ?? '',
-      firstName: json['firstName'] as String?,
-      lastName: json['lastName'] as String?,
-      photoUrl: json['photoUrl'] as String?,
+      displayName: displayName,
+      firstName: firstName,
+      lastName: lastName,
+      photoUrl: photoUrl,
       bio: json['bio'] as String?,
       role: UserRole.fromString(json['role'] as String? ?? 'MENTOR'),
       dateOfBirth: json['dateOfBirth'] != null
           ? DateTime.parse(json['dateOfBirth'] as String)
           : null,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
+      createdAt: createdAtRaw != null
+        ? DateTime.parse(createdAtRaw)
           : DateTime.now(),
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
+      updatedAt: updatedAtRaw != null
+        ? DateTime.parse(updatedAtRaw)
           : DateTime.now(),
-      profileComplete: json['profileComplete'] as bool? ?? false,
-      isBanned: json['isBanned'] as bool? ?? false,
+      profileComplete: profileComplete,
+      isBanned: isBanned,
     );
   /// UUID identifier
   final String id;
@@ -186,6 +186,7 @@ class UserModel {
 
 /// User role enumeration — matches backend ROLE_CHOICES
 enum UserRole {
+  mentee('MENTEE'),
   mentor('MENTOR'),
   sectorChief('SECTOR_CHIEF'),
   adminHq('ADMIN_HQ'),
@@ -198,6 +199,8 @@ enum UserRole {
   /// Display-friendly label
   String get label {
     switch (this) {
+      case UserRole.mentee:
+        return 'Mentee';
       case UserRole.mentor:
         return 'Mentor';
       case UserRole.sectorChief:
@@ -211,6 +214,6 @@ enum UserRole {
 
   static UserRole fromString(String value) => UserRole.values.firstWhere(
       (role) => role.value == value,
-      orElse: () => UserRole.mentor,
+      orElse: () => UserRole.mentee,
     );
 }
