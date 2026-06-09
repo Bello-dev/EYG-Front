@@ -23,19 +23,16 @@ class SettingsModel {
   });
 
   /// Creates default/empty settings
-  factory SettingsModel.defaults() {
-    return const SettingsModel(
+  factory SettingsModel.defaults() => const SettingsModel(
       userName: '',
       userLocation: '',
       userPhone: '',
       userEmail: '',
       userRegion: '',
     );
-  }
 
   /// Creates settings from JSON map
-  factory SettingsModel.fromJson(Map<String, dynamic> json) {
-    return SettingsModel(
+  factory SettingsModel.fromJson(Map<String, dynamic> json) => SettingsModel(
       userName: json['userName'] as String? ?? '',
       userLocation: json['userLocation'] as String? ?? '',
       userPhone: json['userPhone'] as String? ?? '',
@@ -50,7 +47,6 @@ class SettingsModel {
       language: json['language'] as String? ?? 'English',
       appVersion: json['appVersion'] as String? ?? '1.0.2',
     );
-  }
   /// User profile info
   final String userName;
   final String userLocation;

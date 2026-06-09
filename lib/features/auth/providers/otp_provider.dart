@@ -248,4 +248,4 @@ class OtpNotifier extends StateNotifier<OtpState> {
 }
 
 /// OTP provider
-final otpProvider = StateNotifierProvider<OtpNotifier, OtpState>((ref) => OtpNotifier(ref));
+final otpProvider = StateNotifierProvider<OtpNotifier, OtpState>(OtpNotifier.new);

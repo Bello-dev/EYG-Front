@@ -20,7 +20,6 @@ class LockedFeatureCard extends StatelessWidget {
         border: Border.all(
           color: Colors.grey.shade300,
           width: 1.5,
-          strokeAlign: BorderSide.strokeAlignInside,
         ),
         // Dashed border effect would require custom painter
       ),

@@ -13,8 +13,7 @@ class SupervisionLinkModel {
     required this.createdAt,
   });
 
-  factory SupervisionLinkModel.fromJson(Map<String, dynamic> json) {
-    return SupervisionLinkModel(
+  factory SupervisionLinkModel.fromJson(Map<String, dynamic> json) => SupervisionLinkModel(
       id: json['id'] as String,
       mentorId: json['mentor'] as String? ??
           json['mentorId'] as String? ??
@@ -28,7 +27,6 @@ class SupervisionLinkModel {
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now(),
     );
-  }
   /// UUID
   final String id;
 

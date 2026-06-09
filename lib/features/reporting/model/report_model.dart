@@ -2,43 +2,91 @@
 ///
 /// Matches the Django backend `/reports/mine/` and `/reports/submit/`.
 /// Represents a weekly mentorship report submitted by a mentor.
-class ReportModel {
+class ReportSessionInputModel {
+  const ReportSessionInputModel({required this.menteeId, required this.status});
 
+  final String menteeId;
+  final String status;
+
+  Map<String, dynamic> toJson() => {'mentee_id': menteeId, 'status': status};
+}
+
+class ReportSessionModel {
+  const ReportSessionModel({
+    required this.id,
+    required this.menteeId,
+    this.menteeName,
+    required this.status,
+  });
+
+  factory ReportSessionModel.fromJson(
+    Map<String, dynamic> json,
+  ) => ReportSessionModel(
+    id: json['id'] as String,
+    menteeId: json['mentee'] as String? ?? json['menteeId'] as String? ?? '',
+    menteeName: json['mentee_name'] as String? ?? json['menteeName'] as String?,
+    status: json['status'] as String? ?? 'PRESENT',
+  );
+
+  final String id;
+  final String menteeId;
+  final String? menteeName;
+  final String status;
+}
+
+class ReportModel {
   const ReportModel({
     required this.id,
     required this.mentorId,
     this.mentorName,
     this.week,
+    this.weekStartDate,
     this.sessionsCount = 0,
+    this.sessions = const [],
     this.summary,
     this.challenges,
     this.highlights,
+    this.notes,
     this.hasRisk = false,
     this.riskFlag,
     required this.createdAt,
   });
 
-  factory ReportModel.fromJson(Map<String, dynamic> json) {
-    return ReportModel(
-      id: json['id'] as String,
-      mentorId: json['mentorId'] as String? ??
-          json['mentor'] as String? ??
-          '',
-      mentorName: json['mentorName'] as String?,
-      week: json['week'] as String?,
-      sessionsCount: json['sessionsCount'] as int? ?? 0,
-      summary: json['summary'] as String?,
-      challenges: json['challenges'] as String?,
-      highlights: json['highlights'] as String?,
-      hasRisk: json['hasRisk'] as bool? ?? false,
-      riskFlag: json['riskFlag'] != null
-          ? RiskFlagModel.fromJson(json['riskFlag'] as Map<String, dynamic>)
-          : null,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : DateTime.now(),
-    );
-  }
+  factory ReportModel.fromJson(Map<String, dynamic> json) => ReportModel(
+    id: json['id'] as String,
+    mentorId: json['mentorId'] as String? ?? json['mentor'] as String? ?? '',
+    mentorName: json['mentorName'] as String?,
+    week: json['week'] as String?,
+    weekStartDate: json['week_start_date'] != null
+        ? DateTime.parse(json['week_start_date'] as String)
+        : json['weekStartDate'] != null
+        ? DateTime.parse(json['weekStartDate'] as String)
+        : null,
+    sessions:
+        (json['sessions'] as List<dynamic>?)
+            ?.map(
+              (item) =>
+                  ReportSessionModel.fromJson(item as Map<String, dynamic>),
+            )
+            .toList() ??
+        const [],
+    sessionsCount:
+        json['sessionsCount'] as int? ??
+        json['sessions_count'] as int? ??
+        (json['sessions'] is List ? (json['sessions'] as List).length : 0),
+    summary: json['summary'] as String? ?? json['notes'] as String?,
+    challenges: json['challenges'] as String?,
+    highlights: json['highlights'] as String?,
+    notes: json['notes'] as String?,
+    hasRisk: json['hasRisk'] as bool? ?? false,
+    riskFlag: json['riskFlag'] != null
+        ? RiskFlagModel.fromJson(json['riskFlag'] as Map<String, dynamic>)
+        : null,
+    createdAt: json['createdAt'] != null
+        ? DateTime.parse(json['createdAt'] as String)
+        : DateTime.now(),
+  );
+
   /// UUID
   final String id;
 
@@ -51,8 +99,14 @@ class ReportModel {
   /// ISO week string (e.g., "2025-W03")
   final String? week;
 
+  /// Week start date for backend report records.
+  final DateTime? weekStartDate;
+
   /// Number of mentoring sessions this week
   final int sessionsCount;
+
+  /// Nested session attendance records returned by backend.
+  final List<ReportSessionModel> sessions;
 
   /// Summary text
   final String? summary;
@@ -62,6 +116,9 @@ class ReportModel {
 
   /// Highlights / achievements
   final String? highlights;
+
+  /// Backend notes field.
+  final String? notes;
 
   /// Whether a risk flag was auto-raised
   final bool hasRisk;
@@ -73,17 +130,29 @@ class ReportModel {
   final DateTime createdAt;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'mentorId': mentorId,
-        'mentorName': mentorName,
-        'week': week,
-        'sessionsCount': sessionsCount,
-        'summary': summary,
-        'challenges': challenges,
-        'highlights': highlights,
-        'hasRisk': hasRisk,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'mentorId': mentorId,
+    'mentorName': mentorName,
+    'week': week,
+    'weekStartDate': weekStartDate?.toIso8601String(),
+    'sessionsCount': sessionsCount,
+    'sessions': sessions
+        .map(
+          (session) => {
+            'id': session.id,
+            'menteeId': session.menteeId,
+            'menteeName': session.menteeName,
+            'status': session.status,
+          },
+        )
+        .toList(),
+    'summary': summary,
+    'challenges': challenges,
+    'highlights': highlights,
+    'notes': notes,
+    'hasRisk': hasRisk,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   @override
   String toString() => 'ReportModel(id: $id, week: $week)';
@@ -98,7 +167,6 @@ class ReportModel {
 
 /// Risk Flag — auto-raised or manually created
 class RiskFlagModel {
-
   const RiskFlagModel({
     required this.id,
     required this.reportId,
@@ -113,29 +181,23 @@ class RiskFlagModel {
     required this.createdAt,
   });
 
-  factory RiskFlagModel.fromJson(Map<String, dynamic> json) {
-    return RiskFlagModel(
-      id: json['id'] as String,
-      reportId: json['reportId'] as String? ??
-          json['report'] as String? ??
-          '',
-      mentorId: json['mentorId'] as String?,
-      mentorName: json['mentorName'] as String?,
-      reason: json['reason'] as String?,
-      severity: RiskSeverity.fromString(
-        json['severity'] as String? ?? 'MEDIUM',
-      ),
-      isResolved: json['isResolved'] as bool? ?? false,
-      resolvedBy: json['resolvedBy'] as String?,
-      resolutionNote: json['resolutionNote'] as String?,
-      resolvedAt: json['resolvedAt'] != null
-          ? DateTime.parse(json['resolvedAt'] as String)
-          : null,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : DateTime.now(),
-    );
-  }
+  factory RiskFlagModel.fromJson(Map<String, dynamic> json) => RiskFlagModel(
+    id: json['id'] as String,
+    reportId: json['reportId'] as String? ?? json['report'] as String? ?? '',
+    mentorId: json['mentorId'] as String?,
+    mentorName: json['mentorName'] as String?,
+    reason: json['reason'] as String?,
+    severity: RiskSeverity.fromString(json['severity'] as String? ?? 'MEDIUM'),
+    isResolved: json['isResolved'] as bool? ?? false,
+    resolvedBy: json['resolvedBy'] as String?,
+    resolutionNote: json['resolutionNote'] as String?,
+    resolvedAt: json['resolvedAt'] != null
+        ? DateTime.parse(json['resolvedAt'] as String)
+        : null,
+    createdAt: json['createdAt'] != null
+        ? DateTime.parse(json['createdAt'] as String)
+        : DateTime.now(),
+  );
   final String id;
   final String reportId;
   final String? mentorId;
@@ -149,17 +211,17 @@ class RiskFlagModel {
   final DateTime createdAt;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'reportId': reportId,
-        'mentorId': mentorId,
-        'reason': reason,
-        'severity': severity.value,
-        'isResolved': isResolved,
-        'resolvedBy': resolvedBy,
-        'resolutionNote': resolutionNote,
-        'resolvedAt': resolvedAt?.toIso8601String(),
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'reportId': reportId,
+    'mentorId': mentorId,
+    'reason': reason,
+    'severity': severity.value,
+    'isResolved': isResolved,
+    'resolvedBy': resolvedBy,
+    'resolutionNote': resolutionNote,
+    'resolvedAt': resolvedAt?.toIso8601String(),
+    'createdAt': createdAt.toIso8601String(),
+  };
 }
 
 /// Risk severity levels
@@ -185,8 +247,6 @@ enum RiskSeverity {
     }
   }
 
-  static RiskSeverity fromString(String value) => RiskSeverity.values.firstWhere(
-      (s) => s.value == value,
-      orElse: () => RiskSeverity.medium,
-    );
+  static RiskSeverity fromString(String value) => RiskSeverity.values
+      .firstWhere((s) => s.value == value, orElse: () => RiskSeverity.medium);
 }

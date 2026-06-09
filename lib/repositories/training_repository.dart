@@ -7,7 +7,6 @@ import '../features/trainning/model/training_models.dart';
 
 /// Training Repository.
 class TrainingRepository {
-
   TrainingRepository({required ApiClient apiClient}) : _apiClient = apiClient;
   final ApiClient _apiClient;
 
@@ -96,6 +95,162 @@ class TrainingRepository {
     }
   }
 
+  /// Retrieve the current progress for a single module.
+  Future<ModuleProgressModel> getModuleProgress({
+    required String courseId,
+    required String moduleId,
+  }) async {
+    try {
+      final response = await _apiClient.get(
+        ApiEndpoints.moduleProgress(courseId, moduleId),
+      );
+      return ModuleProgressModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// List all progress records for the current course.
+  Future<List<ModuleProgressModel>> listModuleProgress(String courseId) async {
+    try {
+      final response = await _apiClient.get(
+        ApiEndpoints.listModuleProgress(courseId),
+      );
+
+      if (response.data is List<dynamic>) {
+        return (response.data as List<dynamic>)
+            .map(
+              (item) =>
+                  ModuleProgressModel.fromJson(item as Map<String, dynamic>),
+            )
+            .toList();
+      }
+
+      final data = response.data as Map<String, dynamic>;
+      final results = data['results'];
+      if (results is List<dynamic>) {
+        return results
+            .map(
+              (item) =>
+                  ModuleProgressModel.fromJson(item as Map<String, dynamic>),
+            )
+            .toList();
+      }
+
+      return const [];
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Save module position immediately when a learner opens or reads a module.
+  Future<ModuleProgressModel> saveModulePosition({
+    required String courseId,
+    required String moduleId,
+    int? positionSeconds,
+    int? scrollPercent,
+    List<int>? pagesViewed,
+    int? timeSpentSeconds,
+  }) async {
+    try {
+      final data = <String, dynamic>{};
+      if (positionSeconds != null) data['position_seconds'] = positionSeconds;
+      if (scrollPercent != null) data['scroll_percent'] = scrollPercent;
+      if (pagesViewed != null && pagesViewed.isNotEmpty) {
+        data['pages_viewed'] = pagesViewed;
+      }
+      if (timeSpentSeconds != null)
+        data['time_spent_seconds'] = timeSpentSeconds;
+
+      final response = await _apiClient.post(
+        ApiEndpoints.saveModulePosition(courseId, moduleId),
+        data: data,
+      );
+      return ModuleProgressModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Update module progress with content-type specific values.
+  Future<ModuleProgressModel> updateModuleProgress({
+    required String courseId,
+    required String moduleId,
+    int? lastPositionSeconds,
+    int? timeSpentSeconds,
+    int? durationSeconds,
+    int? lastPageViewed,
+    int? totalPages,
+    List<int>? pagesViewed,
+    int? scrollPercent,
+  }) async {
+    try {
+      final data = <String, dynamic>{};
+      if (lastPositionSeconds != null) {
+        data['last_position_seconds'] = lastPositionSeconds;
+      }
+      if (timeSpentSeconds != null)
+        data['time_spent_seconds'] = timeSpentSeconds;
+      if (durationSeconds != null) data['duration_seconds'] = durationSeconds;
+      if (lastPageViewed != null) data['last_page_viewed'] = lastPageViewed;
+      if (totalPages != null) data['total_pages'] = totalPages;
+      if (pagesViewed != null && pagesViewed.isNotEmpty) {
+        data['pages_viewed'] = pagesViewed;
+      }
+      if (scrollPercent != null) data['scroll_percent'] = scrollPercent;
+
+      final response = await _apiClient.post(
+        ApiEndpoints.updateModuleProgress(courseId, moduleId),
+        data: data,
+      );
+      return ModuleProgressModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
   /// Submit section quiz answers.
   ///
   /// [answers] maps question UUID -> selected option letter.
@@ -106,16 +261,35 @@ class TrainingRepository {
     String? quizId,
   }) async {
     try {
+      final data = <String, dynamic>{'answers': answers};
+      if (sectionId != null) data['section_id'] = sectionId;
+      if (quizId != null) data['quiz_id'] = quizId;
+
       final response = await _apiClient.post(
         ApiEndpoints.sectionQuiz(courseId),
-        data: {
-          'answers': answers,
-          'section_id': ?sectionId,
-          'quiz_id': ?quizId,
-        },
+        data: data,
       );
 
       return QuizAttemptModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Fetch final quiz questions (GET /training/courses/{courseId}/final-quiz/).
+  Future<QuizModel> getFinalQuiz(String courseId) async {
+    try {
+      final response = await _apiClient.get(ApiEndpoints.finalQuiz(courseId));
+      return QuizModel.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
@@ -222,7 +396,6 @@ class TrainingRepository {
 }
 
 class FinalQuizUnlockResult {
-
   const FinalQuizUnlockResult({
     required this.canUnlock,
     required this.unlockReason,
@@ -234,13 +407,22 @@ class FinalQuizUnlockResult {
   factory FinalQuizUnlockResult.fromJson(Map<String, dynamic> json) {
     final details = json['details'] as Map<String, dynamic>? ?? const {};
     return FinalQuizUnlockResult(
-      canUnlock: json['can_unlock'] as bool? ?? false,
-      unlockReason: json['unlock_reason'] as String?,
+      canUnlock:
+          json['can_unlock'] as bool? ?? json['canUnlock'] as bool? ?? false,
+      unlockReason:
+          json['unlock_reason'] as String? ?? json['unlockReason'] as String?,
       globalProgressPercent:
-          (details['global_progress_percent'] as num?)?.toDouble() ?? 0,
-      minRequired: (details['min_required'] as num?)?.toDouble() ?? 0,
+          (details['global_progress_percent'] as num?)?.toDouble() ??
+          (details['globalProgressPercent'] as num?)?.toDouble() ??
+          0,
+      minRequired:
+          (details['min_required'] as num?)?.toDouble() ??
+          (details['minRequired'] as num?)?.toDouble() ??
+          0,
       allSectionQuizzesPassed:
-          details['all_section_quizzes_passed'] as bool? ?? false,
+          details['all_section_quizzes_passed'] as bool? ??
+          details['allSectionQuizzesPassed'] as bool? ??
+          false,
     );
   }
   final bool canUnlock;

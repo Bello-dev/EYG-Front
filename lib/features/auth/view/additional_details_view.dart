@@ -99,7 +99,7 @@ class _AdditionalDetailsViewState
                       ),
                 ),
                 const SizedBox(height: 16),
-                Container(
+                DecoratedBox(
                   decoration: BoxDecoration(
                     color: Colors.grey.shade50,
                     borderRadius: BorderRadius.circular(12),
@@ -124,11 +124,11 @@ class _AdditionalDetailsViewState
                   ),
                 ),
                 const SizedBox(height: 16),
-                Center(
+                const Center(
                   child: Text(
                     "Request a new mentor if yours isn't listed",
                     style: TextStyle(
-                      color: const Color(0xFF2CB5EA),
+                      color: Color(0xFF2CB5EA),
                       fontWeight: FontWeight.bold,
                     ),
                   ),

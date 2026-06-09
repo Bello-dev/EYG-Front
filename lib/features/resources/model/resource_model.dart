@@ -22,8 +22,7 @@ class ResourceModel {
     required this.updatedAt,
   });
 
-  factory ResourceModel.fromJson(Map<String, dynamic> json) {
-    return ResourceModel(
+  factory ResourceModel.fromJson(Map<String, dynamic> json) => ResourceModel(
       id: json['id'] as String,
       title: json['title'] as String,
       description: json['description'] as String?,
@@ -41,7 +40,6 @@ class ResourceModel {
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );
-  }
   final String id;
   final String title;
   final String? description;

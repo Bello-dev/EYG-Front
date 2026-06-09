@@ -197,5 +197,5 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
 /// Mentorship provider
 final mentorshipProvider =
     StateNotifierProvider<MentorshipNotifier, MentorshipState>(
-      (ref) => MentorshipNotifier(ref),
+      MentorshipNotifier.new,
     );

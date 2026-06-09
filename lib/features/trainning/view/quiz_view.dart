@@ -10,7 +10,6 @@ import '../providers/training_provider.dart';
 
 /// Quiz View — section quiz submission and final quiz status.
 class QuizView extends ConsumerStatefulWidget {
-
   const QuizView({
     super.key,
     required this.courseId,
@@ -27,6 +26,8 @@ class QuizView extends ConsumerStatefulWidget {
 
 class _QuizViewState extends ConsumerState<QuizView> {
   final Map<String, String> _answers = {};
+  QuizModel? _finalQuiz;
+  bool _finalQuizLoading = false;
 
   @override
   void initState() {
@@ -36,6 +37,21 @@ class _QuizViewState extends ConsumerState<QuizView> {
       final state = ref.read(trainingProvider);
       if (state.selectedCourse?.id != widget.courseId) {
         await notifier.loadCourseDetail(widget.courseId);
+      }
+
+      // If this is the final quiz, load the questions
+      if (widget.isFinalQuiz) {
+        setState(() {
+          _finalQuizLoading = true;
+        });
+        final quiz = await notifier.loadFinalQuiz(widget.courseId);
+        if (mounted) {
+          setState(() {
+            _finalQuiz = quiz;
+            _finalQuizLoading = false;
+          });
+        }
+        return;
       }
 
       final updated = ref.read(trainingProvider);
@@ -58,6 +74,8 @@ class _QuizViewState extends ConsumerState<QuizView> {
         resolvedSectionId ??= courseSections.isNotEmpty
             ? courseSections.first.id
             : null;
+        final quiz = _finalQuiz;
+        final questions = quiz?.questions ?? <QuizQuestionModel>[];
       }
 
       if (resolvedSectionId != null) {
@@ -110,6 +128,8 @@ class _QuizViewState extends ConsumerState<QuizView> {
     CourseModel? course,
   ) {
     final unlock = state.finalUnlockResult;
+    final quiz = _finalQuiz;
+    final questions = quiz?.questions ?? const <QuizQuestionModel>[];
 
     if (state.isLoading && course == null) {
       return const CourseDetailSkeleton();
@@ -139,108 +159,201 @@ class _QuizViewState extends ConsumerState<QuizView> {
         centerTitle: true,
         elevation: 0,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _SummaryCard(
-              title: 'Final quiz status',
-              icon: Icons.workspace_premium_rounded,
-              color: unlock.canUnlock ? Colors.green : Colors.orange,
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    unlock.canUnlock ? 'Unlocked and ready.' : 'Still locked.',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                  _SummaryCard(
+                    title: 'Final quiz status',
+                    icon: Icons.workspace_premium_rounded,
+                    color: unlock.canUnlock ? Colors.green : Colors.orange,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          unlock.canUnlock
+                              ? 'Unlocked and ready.'
+                              : 'Still locked.',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          unlock.unlockReason ?? 'All requirements are met.',
+                          style: TextStyle(color: Colors.grey.shade700),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Global progress: ${unlock.globalProgressPercent.toStringAsFixed(0)}%',
+                        ),
+                        Text(
+                          'Minimum required: ${unlock.minRequired.toStringAsFixed(0)}%',
+                        ),
+                        Text(
+                          unlock.allSectionQuizzesPassed
+                              ? 'All section quizzes passed.'
+                              : 'One or more section quizzes are still pending.',
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    unlock.unlockReason ?? 'All requirements are met.',
-                    style: TextStyle(color: Colors.grey.shade700),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Global progress: ${unlock.globalProgressPercent.toStringAsFixed(0)}%',
-                  ),
-                  Text(
-                    'Minimum required: ${unlock.minRequired.toStringAsFixed(0)}%',
-                  ),
-                  Text(
-                    unlock.allSectionQuizzesPassed
-                        ? 'All section quizzes passed.'
-                        : 'One or more section quizzes are still pending.',
+                  const SizedBox(height: 16),
+                  if (state.courseCompleted) ...[
+                    _SummaryCard(
+                      title: 'Course completed',
+                      icon: Icons.verified_rounded,
+                      color: Colors.green,
+                      child: Text(
+                        'Final score: ${state.finalCourseScore ?? state.lastQuizAttempt?.scorePercent ?? 0}%',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () => context.push(RoutePaths.certificates),
+                      icon: const Icon(Icons.download_rounded),
+                      label: const Text('Open certificate'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.green.shade700,
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                    ),
+                  ] else ...[
+                    if (_finalQuizLoading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (questions.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.grey.shade200),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Final quiz questions are loading or unavailable yet.',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Pull to refresh by reopening the screen once the unlock checks complete.',
+                              style: TextStyle(
+                                color: Colors.grey.shade700,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else ...[
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.grey.shade200),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.quiz_rounded,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Final Quiz',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Answer all ${questions.length} questions to unlock certification.',
+                                    style: TextStyle(
+                                      color: Colors.grey.shade700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      ...questions.asMap().entries.map(
+                        (entry) => _QuestionCard(
+                          index: entry.key + 1,
+                          question: entry.value,
+                          selectedAnswer: _answers[entry.value.id],
+                          onSelected: (answer) {
+                            setState(() {
+                              _answers[entry.value.id] = answer;
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => context.pop(),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    label: const Text('Back to Course'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      minimumSize: const Size.fromHeight(52),
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            if (state.courseCompleted) ...[
-              _SummaryCard(
-                title: 'Course completed',
-                icon: Icons.verified_rounded,
-                color: Colors.green,
-                child: Text(
-                  'Final score: ${state.finalCourseScore ?? state.lastQuizAttempt?.scorePercent ?? 0}%',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+          ),
+          if (!state.courseCompleted && questions.isNotEmpty)
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: FilledButton.icon(
+                  onPressed:
+                      _answers.length == questions.length && !state.isLoading
+                      ? () => _submitFinalQuiz()
+                      : null,
+                  icon: state.isLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.send_rounded),
+                  label: Text(
+                    state.isLoading ? 'Submitting...' : 'Submit Final Quiz',
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    disabledBackgroundColor: Colors.grey.shade300,
+                    minimumSize: const Size.fromHeight(52),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: () => context.push(RoutePaths.certificates),
-                icon: const Icon(Icons.download_rounded),
-                label: const Text('Open certificate'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.green.shade700,
-                  minimumSize: const Size.fromHeight(52),
-                ),
-              ),
-            ] else ...[
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Final quiz questions are not exposed by the current API payload.',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'The backend can validate and grade the final quiz once the question payload is available. For now, the frontend shows unlock status and certificate state only.',
-                      style: TextStyle(
-                        color: Colors.grey.shade700,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () => context.pop(),
-              icon: const Icon(Icons.arrow_back_rounded),
-              label: const Text('Back to Course'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                minimumSize: const Size.fromHeight(52),
-              ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -338,15 +451,15 @@ class _QuizViewState extends ConsumerState<QuizView> {
             padding: const EdgeInsets.all(16),
             itemCount: questions.length,
             itemBuilder: (context, index) => _QuestionCard(
-                index: index + 1,
-                question: questions[index],
-                selectedAnswer: _answers[questions[index].id],
-                onSelected: (answer) {
-                  setState(() {
-                    _answers[questions[index].id] = answer;
-                  });
-                },
-              ),
+              index: index + 1,
+              question: questions[index],
+              selectedAnswer: _answers[questions[index].id],
+              onSelected: (answer) {
+                setState(() {
+                  _answers[questions[index].id] = answer;
+                });
+              },
+            ),
           ),
         ),
 
@@ -449,20 +562,30 @@ class _QuizViewState extends ConsumerState<QuizView> {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 8),
-                    Text('Selected answer: $selectedAnswer'),
-                    const SizedBox(height: 4),
-                    Text(
-                      'The current API returns the selected answers and score only. Correct-answer review is not exposed yet.',
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 12,
-                      ),
-                    ),
+                    Text('Your response: $selectedAnswer'),
                   ],
                 ),
               ),
             );
           }),
+          if (!attempt.passed)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: 4, bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.orange.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.orange.shade200),
+              ),
+              child: Text(
+                'Please revise the different modules in this section, then come back and try again.',
+                style: TextStyle(
+                  color: Colors.orange.shade800,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           const SizedBox(height: 12),
           if (!attempt.passed)
             OutlinedButton.icon(
@@ -518,10 +641,28 @@ class _QuizViewState extends ConsumerState<QuizView> {
           answers: _answers,
         );
   }
+
+  Future<void> _submitFinalQuiz() async {
+    final quiz = _finalQuiz;
+    if (quiz == null) {
+      return;
+    }
+
+    final result = await ref
+        .read(trainingProvider.notifier)
+        .submitFinalQuiz(courseId: widget.courseId, answers: _answers);
+
+    if (!mounted || result == null) {
+      return;
+    }
+
+    setState(() {
+      _answers.clear();
+    });
+  }
 }
 
 class _SummaryCard extends StatelessWidget {
-
   const _SummaryCard({
     required this.title,
     required this.icon,
@@ -535,39 +676,38 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: color),
-              const SizedBox(width: 10),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                ),
+    width: double.infinity,
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: color.withValues(alpha: 0.25)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, color: color),
+            const SizedBox(width: 10),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: color,
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          child,
-        ],
-      ),
-    );
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        child,
+      ],
+    ),
+  );
 }
 
 class _QuestionCard extends StatelessWidget {
-
   const _QuestionCard({
     required this.index,
     required this.question,
@@ -581,124 +721,125 @@ class _QuestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: selectedAnswer != null
-              ? AppColors.primary.withValues(alpha: 0.3)
-              : Colors.grey.shade200,
-        ),
+    margin: const EdgeInsets.only(bottom: 16),
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: BorderSide(
+        color: selectedAnswer != null
+            ? AppColors.primary.withValues(alpha: 0.3)
+            : Colors.grey.shade200,
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Question header
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '$index',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Question header
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '$index',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    question.question,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      height: 1.4,
-                    ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  question.questionText,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    height: 1.4,
+                    color: AppColors.primary,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
 
-            // Options
-            ...question.options.map((entry) {
-              final isSelected = selectedAnswer == entry.key;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: InkWell(
-                  onTap: () => onSelected(entry.key),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
+          // Options
+          ...question.options.map((entry) {
+            final isSelected = selectedAnswer == entry.key;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: InkWell(
+                onTap: () => onSelected(entry.key),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.primary.withValues(alpha: 0.08)
+                        : Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
                       color: isSelected
-                          ? AppColors.primary.withValues(alpha: 0.08)
-                          : Colors.grey.shade50,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: isSelected
-                            ? AppColors.primary
-                            : Colors.grey.shade300,
-                      ),
+                          ? AppColors.primary
+                          : Colors.grey.shade300,
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isSelected
+                              ? AppColors.primary
+                              : Colors.grey.shade200,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          entry.key,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: isSelected
+                                ? Colors.white
+                                : Colors.grey.shade600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          entry.value,
+                          style: TextStyle(
+                            fontSize: 14,
                             color: isSelected
                                 ? AppColors.primary
-                                : Colors.grey.shade200,
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            entry.key,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: isSelected
-                                  ? Colors.white
-                                  : Colors.grey.shade600,
-                            ),
+                                : Colors.grey.shade800,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            entry.value,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : Colors.grey.shade800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
-              );
-            }),
-          ],
-        ),
+              ),
+            );
+          }),
+        ],
       ),
-    );
+    ),
+  );
 }

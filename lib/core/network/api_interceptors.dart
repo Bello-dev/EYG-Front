@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
+import 'dart:async';
 
 import '../../services/storage_service.dart';
+import '../auth/auth_session_manager.dart';
 import 'api_endpoints.dart';
 import 'api_exceptions.dart';
 
@@ -8,20 +10,22 @@ import 'api_exceptions.dart';
 ///
 /// Automatically attaches JWT tokens to requests and handles token refresh.
 class AuthInterceptor extends Interceptor {
-
-  AuthInterceptor({
-    required StorageService storageService,
-    required Dio dio,
-  })  : _storageService = storageService,
-        _dio = dio;
+  AuthInterceptor({required StorageService storageService, required Dio dio})
+    : _storageService = storageService,
+      _dio = dio;
   final StorageService _storageService;
   final Dio _dio;
+  Completer<bool>? _refreshCompleter;
 
   @override
   void onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    if (options.extra['skipAuth'] == true) {
+      return handler.next(options);
+    }
+
     // Skip auth for public endpoints
     final publicEndpoints = [
       ApiEndpoints.sendOtp,
@@ -46,22 +50,53 @@ class AuthInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
+    final isUnauthorized = err.response?.statusCode == 401;
+    final isRefreshRequest = err.requestOptions.path.contains(
+      ApiEndpoints.refreshToken,
+    );
+    final isAuthSkipped = err.requestOptions.extra['skipAuth'] == true;
+    final hasRetried = err.requestOptions.extra['hasRetried'] == true;
+
     // Handle 401 - try to refresh token
-    if (err.response?.statusCode == 401) {
+    if (isUnauthorized && !isRefreshRequest && !isAuthSkipped && !hasRetried) {
       try {
-        final refreshed = await _refreshToken();
+        final refreshed = await _refreshTokenOnce();
         if (refreshed) {
           // Retry the original request
           final retryResponse = await _retryRequest(err.requestOptions);
           return handler.resolve(retryResponse);
         }
+
+        await _storageService.deleteTokens();
+        AuthSessionManager.instance.notifySessionExpired();
       } catch (e) {
         // Refresh failed - clear tokens and propagate error
         await _storageService.deleteTokens();
+        AuthSessionManager.instance.notifySessionExpired();
       }
     }
 
     handler.next(err);
+  }
+
+  Future<bool> _refreshTokenOnce() async {
+    if (_refreshCompleter != null) {
+      return _refreshCompleter!.future;
+    }
+
+    final completer = Completer<bool>();
+    _refreshCompleter = completer;
+
+    try {
+      final refreshed = await _refreshToken();
+      completer.complete(refreshed);
+      return refreshed;
+    } catch (e) {
+      completer.complete(false);
+      rethrow;
+    } finally {
+      _refreshCompleter = null;
+    }
   }
 
   /// Refresh the access token using refresh token
@@ -104,12 +139,16 @@ class AuthInterceptor extends Interceptor {
   /// Retry the original request with new token
   Future<Response<dynamic>> _retryRequest(RequestOptions requestOptions) async {
     final accessToken = await _storageService.getAccessToken();
+    final retryExtra = Map<String, dynamic>.from(requestOptions.extra);
+    retryExtra['hasRetried'] = true;
+
     final options = Options(
       method: requestOptions.method,
       headers: {
         ...requestOptions.headers,
         'Authorization': 'Bearer $accessToken',
       },
+      extra: retryExtra,
     );
 
     return _dio.request<dynamic>(
@@ -183,9 +222,8 @@ class ErrorHandlerInterceptor extends Interceptor {
           });
 
           // Check for non-field errors
-          final nonFieldErrors = fieldErrors['non_field_errors'] ??
-              fieldErrors['detail'] ??
-              [];
+          final nonFieldErrors =
+              fieldErrors['non_field_errors'] ?? fieldErrors['detail'] ?? [];
 
           return ValidationException(
             message: nonFieldErrors.isNotEmpty
@@ -211,7 +249,8 @@ class ErrorHandlerInterceptor extends Interceptor {
           return BannedException(message: message);
         }
         return ForbiddenException(
-          message: message ?? 'You don\'t have permission to perform this action.',
+          message:
+              message ?? 'You don\'t have permission to perform this action.',
         );
 
       case 404:
@@ -223,7 +262,9 @@ class ErrorHandlerInterceptor extends Interceptor {
       case 429:
         final retryAfter = response.headers.value('Retry-After');
         return RateLimitException(
-          retryAfterSeconds: retryAfter != null ? int.tryParse(retryAfter) : null,
+          retryAfterSeconds: retryAfter != null
+              ? int.tryParse(retryAfter)
+              : null,
         );
 
       case 500:
@@ -256,7 +297,7 @@ class LoggingInterceptor extends Interceptor {
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
-    print('← ${response.statusCode} ${response.requestOptions.uri}');
+    print('← ${response} ${response.requestOptions.uri}');
     handler.next(response);
   }
 

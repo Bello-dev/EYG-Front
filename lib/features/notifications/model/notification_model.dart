@@ -12,8 +12,7 @@ class NotificationModel {
     required this.createdAt,
   });
 
-  factory NotificationModel.fromJson(Map<String, dynamic> json) {
-    return NotificationModel(
+  factory NotificationModel.fromJson(Map<String, dynamic> json) => NotificationModel(
       id: json['id'] as String,
       title: json['title'] as String,
       body: json['body'] as String,
@@ -23,7 +22,6 @@ class NotificationModel {
       isRead: json['isRead'] as bool? ?? false,
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
-  }
   final String id;
   final String title;
   final String body;

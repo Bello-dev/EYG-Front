@@ -8,8 +8,8 @@ void main() {
     phone: '+237612345678',
     displayName: 'Dr. Sarah Mentor',
     role: UserRole.mentor,
-    createdAt: DateTime(2024, 1),
-    updatedAt: DateTime(2024, 1),
+    createdAt: DateTime(2024),
+    updatedAt: DateTime(2024),
   );
 
   final sampleJson = {

@@ -20,7 +20,6 @@ abstract class AppTheme {
       // Color Scheme
       colorScheme: const ColorScheme.light(
         primary: AppColors.primary,
-        onPrimary: AppColors.white,
         primaryContainer: AppColors.primaryLight,
         onPrimaryContainer: AppColors.primaryDark,
         secondary: AppColors.equality,
@@ -32,7 +31,6 @@ abstract class AppTheme {
         tertiaryContainer: AppColors.impactLight,
         onTertiaryContainer: AppColors.impactDark,
         error: AppColors.error,
-        onError: AppColors.white,
         errorContainer: AppColors.errorLight,
         onErrorContainer: AppColors.error,
         surface: AppColors.surface,
@@ -208,7 +206,6 @@ abstract class AppTheme {
         errorContainer: AppColors.error,
         onErrorContainer: AppColors.errorLight,
         surface: AppColors.surfaceDark,
-        onSurface: AppColors.textPrimaryDark,
         surfaceContainerHighest: AppColors.surfaceVariantDark,
         onSurfaceVariant: AppColors.textSecondaryDark,
         outline: AppColors.grey600,

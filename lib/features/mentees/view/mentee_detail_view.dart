@@ -118,8 +118,9 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                     validator: (v) {
                       if (v == null || v.trim().isEmpty) return null;
                       final digits = v.replaceAll(RegExp(r'\D'), '');
-                      if (digits.length < 7)
+                      if (digits.length < 7) {
                         return 'Enter a valid phone number';
+                      }
                       return null;
                     },
                     decoration: const InputDecoration(

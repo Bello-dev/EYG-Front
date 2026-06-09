@@ -1,7 +1,7 @@
 /// API Endpoints for MentorHer Django Backend (Sprint 1)
 ///
-/// Server: http://37.60.250.220:8005
-/// Swagger UI: http://37.60.250.220:8005/api/docs/
+/// Server: https://backend.educateyounggirls.org
+/// Swagger UI: https://backend.educateyounggirls.org/api/docs/
 /// All JSON keys are camelCase. UUIDs for all IDs. ISO 8601 dates.
 abstract class ApiEndpoints {
   // ============================================
@@ -9,7 +9,7 @@ abstract class ApiEndpoints {
   // ============================================
 
   /// Base URL — resolved from EnvConfig at runtime
-  static const String baseUrl = 'http://37.60.250.220:8005/api';
+  static const String baseUrl = 'https://backend.educateyounggirls.org/api';
 
   // ============================================
   // AUTH ENDPOINTS (/api/auth/)
@@ -106,6 +106,41 @@ abstract class ApiEndpoints {
   /// GET /training/courses/{courseId}/progress/
   static String courseProgress(String courseId) =>
       '/training/courses/$courseId/progress/';
+
+  /// Get progress for a specific module.
+  /// GET /training/courses/{courseId}/modules/{moduleId}/progress/
+  static String moduleProgress(String courseId, String moduleId) =>
+      '/training/courses/$courseId/modules/$moduleId/progress/';
+
+  /// Update progress for a specific module.
+  /// POST /training/courses/{courseId}/modules/{moduleId}/progress/update/
+  static String updateModuleProgress(String courseId, String moduleId) =>
+      '/training/courses/$courseId/modules/$moduleId/progress/update/';
+
+  /// List all module progress for a course.
+  /// GET /training/courses/{courseId}/modules-progress/
+  static String listModuleProgress(String courseId) =>
+      '/training/courses/$courseId/modules-progress/';
+
+  /// Save current module position immediately.
+  /// POST /training/courses/{courseId}/modules/{moduleId}/save-position/
+  static String saveModulePosition(String courseId, String moduleId) =>
+      '/training/courses/$courseId/modules/$moduleId/save-position/';
+
+  /// Get the active session for a course.
+  /// GET /training/courses/{courseId}/active-session/
+  static String activeSession(String courseId) =>
+      '/training/courses/$courseId/active-session/';
+
+  /// Start or resume a session for a course.
+  /// POST /training/courses/{courseId}/sessions/start/
+  static String startSession(String courseId) =>
+      '/training/courses/$courseId/sessions/start/';
+
+  /// Pause the active session for a course.
+  /// POST /training/courses/{courseId}/sessions/pause/
+  static String pauseSession(String courseId) =>
+      '/training/courses/$courseId/sessions/pause/';
 
   /// Check whether the final quiz can be unlocked
   /// GET /training/courses/{courseId}/can-unlock-final/

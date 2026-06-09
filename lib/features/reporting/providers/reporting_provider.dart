@@ -8,7 +8,6 @@ import '../model/report_model.dart';
 
 /// Reporting state
 class ReportingState {
-
   const ReportingState({
     this.isLoading = false,
     this.errorMessage,
@@ -26,16 +25,15 @@ class ReportingState {
     List<ReportModel>? myReports,
     List<RiskFlagModel>? pendingRisks,
   }) => ReportingState(
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: errorMessage,
-      myReports: myReports ?? this.myReports,
-      pendingRisks: pendingRisks ?? this.pendingRisks,
-    );
+    isLoading: isLoading ?? this.isLoading,
+    errorMessage: errorMessage,
+    myReports: myReports ?? this.myReports,
+    pendingRisks: pendingRisks ?? this.pendingRisks,
+  );
 }
 
 /// Reporting Notifier
 class ReportingNotifier extends StateNotifier<ReportingState> {
-
   ReportingNotifier(this._ref) : super(const ReportingState());
   final Ref _ref;
 
@@ -49,7 +47,9 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
       state = state.copyWith(myReports: result.items, isLoading: false);
     } on DioException catch (e) {
       final apiError = e.error;
-      final msg = apiError is ApiException ? apiError.message : (e.message ?? 'Network error');
+      final msg = apiError is ApiException
+          ? apiError.message
+          : (e.message ?? 'Network error');
       AppLogger.e('Failed to load reports', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
     } on ApiException catch (e) {
@@ -82,7 +82,9 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
       return true;
     } on DioException catch (e) {
       final apiError = e.error;
-      final msg = apiError is ApiException ? apiError.message : (e.message ?? 'Network error');
+      final msg = apiError is ApiException
+          ? apiError.message
+          : (e.message ?? 'Network error');
       AppLogger.e('Failed to submit report', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;
@@ -92,6 +94,61 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
       return false;
     } catch (e) {
       AppLogger.e('Failed to submit report', e);
+      state = state.copyWith(errorMessage: e.toString(), isLoading: false);
+      return false;
+    }
+  }
+
+  /// Submit a mentoring session report using backend session payload.
+  Future<bool> submitSessionReport({
+    required DateTime weekStartDate,
+    required List<ReportSessionInputModel> sessions,
+    String? notes,
+    double? gpsLat,
+    double? gpsLong,
+  }) async {
+    state = state.copyWith(isLoading: true);
+
+    try {
+      final repo = _ref.read(reportRepositoryProvider);
+      await repo.submitSessionReport(
+        weekStartDate: weekStartDate,
+        sessions: sessions,
+        notes: notes,
+        gpsLat: gpsLat,
+        gpsLong: gpsLong,
+      );
+      await loadMyReports();
+      return true;
+    } on DioException catch (e) {
+      final apiError = e.error;
+      String msg;
+      if (apiError is ApiException) {
+        if (apiError.statusCode == 403) {
+          msg =
+              'You must be certified to submit session reports. Open My Certificates to view or complete certification, or contact your supervisor.';
+        } else {
+          msg = apiError.message;
+        }
+      } else {
+        msg = e.message ?? 'Network error';
+      }
+      AppLogger.e('Failed to submit session report', e);
+      state = state.copyWith(errorMessage: msg, isLoading: false);
+      return false;
+    } on ApiException catch (e) {
+      String msg;
+      if (e.statusCode == 403) {
+        msg =
+            'You must be certified to submit session reports. Open My Certificates to view or complete certification, or contact your supervisor.';
+      } else {
+        msg = e.message;
+      }
+      AppLogger.e('Failed to submit session report', e);
+      state = state.copyWith(errorMessage: msg, isLoading: false);
+      return false;
+    } catch (e) {
+      AppLogger.e('Failed to submit session report', e);
       state = state.copyWith(errorMessage: e.toString(), isLoading: false);
       return false;
     }
@@ -121,16 +178,15 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
 
     try {
       final repo = _ref.read(reportRepositoryProvider);
-      await repo.resolveRisk(
-        riskId: riskId,
-        resolutionNote: resolutionNote,
-      );
+      await repo.resolveRisk(riskId: riskId, resolutionNote: resolutionNote);
       await loadPendingRisks();
       state = state.copyWith(isLoading: false);
       return true;
     } on DioException catch (e) {
       final apiError = e.error;
-      final msg = apiError is ApiException ? apiError.message : (e.message ?? 'Network error');
+      final msg = apiError is ApiException
+          ? apiError.message
+          : (e.message ?? 'Network error');
       AppLogger.e('Failed to resolve risk', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;
@@ -148,4 +204,6 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
 
 /// Reporting provider
 final reportingProvider =
-    StateNotifierProvider<ReportingNotifier, ReportingState>((ref) => ReportingNotifier(ref));
+    StateNotifierProvider<ReportingNotifier, ReportingState>(
+      ReportingNotifier.new,
+    );

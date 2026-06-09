@@ -24,8 +24,7 @@ class MentorModel {
   });
 
   /// Creates from JSON
-  factory MentorModel.fromJson(Map<String, dynamic> json) {
-    return MentorModel(
+  factory MentorModel.fromJson(Map<String, dynamic> json) => MentorModel(
       user: UserModel.fromJson(json['user'] as Map<String, dynamic>),
       expertise: (json['expertise'] as List<dynamic>?)
               ?.map((e) => e as String)
@@ -49,7 +48,6 @@ class MentorModel {
           ['English'],
       tagline: json['tagline'] as String?,
     );
-  }
   /// User base data
   final UserModel user;
 

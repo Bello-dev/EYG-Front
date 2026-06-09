@@ -29,3 +29,39 @@ To ensure testers can access all authenticated features, backend must:
 - Gate this rule behind an environment flag (example: `GOOGLE_REVIEW_OTP_ENABLED=true`).
 - Restrict to the single email `reviewer@test.com` only.
 - Disable/remove rule after Google review approval.
+
+## Google Play Console (Restricted Access) - Copy/Paste
+
+Use the following values in the Google Play Console form.
+
+### Instruction name
+
+Google Play review access using fixed OTP account
+
+### Username, email address or phone number
+
+reviewer@test.com
+
+### Password
+
+123456
+
+### Instructions text (English)
+
+Use the test account below to access all restricted parts of the app.
+
+- Login method: Email + OTP
+- Email: reviewer@test.com
+- OTP code: 123456
+
+Steps:
+
+1. Open the app and choose login with email.
+2. Enter reviewer@test.com and continue.
+3. When asked for OTP, enter 123456.
+4. You will be logged in and can access authenticated/restricted features.
+
+Notes:
+
+- This account is reserved for Google Play review.
+- If access fails, please retry once and ensure internet connection is available.

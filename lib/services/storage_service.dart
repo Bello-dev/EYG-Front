@@ -35,7 +35,7 @@ class StorageService {
   }
 
   /// Get access token
-  Future<String?> getAccessToken() async => await _storage.read(key: _accessTokenKey);
+  Future<String?> getAccessToken() async => _storage.read(key: _accessTokenKey);
 
   /// Delete access token
   Future<void> deleteAccessToken() async {
@@ -52,7 +52,7 @@ class StorageService {
   }
 
   /// Get refresh token
-  Future<String?> getRefreshToken() async => await _storage.read(key: _refreshTokenKey);
+  Future<String?> getRefreshToken() async => _storage.read(key: _refreshTokenKey);
 
   /// Delete refresh token
   Future<void> deleteRefreshToken() async {
@@ -95,7 +95,7 @@ class StorageService {
   }
 
   /// Get user ID
-  Future<String?> getUserId() async => await _storage.read(key: _userIdKey);
+  Future<String?> getUserId() async => _storage.read(key: _userIdKey);
 
   /// Save phone number
   Future<void> savePhoneNumber(String phone) async {
@@ -103,7 +103,7 @@ class StorageService {
   }
 
   /// Get phone number
-  Future<String?> getPhoneNumber() async => await _storage.read(key: _phoneNumberKey);
+  Future<String?> getPhoneNumber() async => _storage.read(key: _phoneNumberKey);
 
   // ============================================
   // ONBOARDING
@@ -131,7 +131,7 @@ class StorageService {
   }
 
   /// Get session creation timestamp
-  Future<String?> getSessionCreatedAt() async => await _storage.read(key: _sessionCreatedAtKey);
+  Future<String?> getSessionCreatedAt() async => _storage.read(key: _sessionCreatedAtKey);
 
   /// Check if session is still valid (within 14 days)
   Future<bool> isSessionValid() async {

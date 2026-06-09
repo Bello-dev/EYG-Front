@@ -23,8 +23,7 @@ class UserModel {
   });
 
   /// Creates an empty user model (for initial state)
-  factory UserModel.empty() {
-    return UserModel(
+  factory UserModel.empty() => UserModel(
       id: '',
       phone: '',
       displayName: '',
@@ -32,25 +31,9 @@ class UserModel {
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
-  }
 
   /// Creates a user from backend JSON (camelCase keys)
-  factory UserModel.fromJson(Map<String, dynamic> json) {
-    final phone = (json['phone_number'] ?? json['phone'] ?? '') as String;
-    final displayName =
-      (json['display_name'] ?? json['displayName'] ?? '') as String;
-    final firstName = (json['first_name'] ?? json['firstName']) as String?;
-    final lastName = (json['last_name'] ?? json['lastName']) as String?;
-    final photoUrl = (json['photo_url'] ?? json['photoUrl']) as String?;
-    final profileComplete =
-      (json['profile_complete'] ?? json['profileComplete'] ?? false) as bool;
-    final isBanned = (json['is_banned'] ?? json['isBanned'] ?? false) as bool;
-    final createdAtRaw =
-      (json['created_at'] ?? json['createdAt']) as String?;
-    final updatedAtRaw =
-      (json['updated_at'] ?? json['updatedAt']) as String?;
-
-    return UserModel(
+  factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
       id: json['id'] as String,
       phone: phone,
       email: json['email'] as String?,
@@ -72,7 +55,6 @@ class UserModel {
       profileComplete: profileComplete,
       isBanned: isBanned,
     );
-  }
   /// UUID identifier
   final String id;
 

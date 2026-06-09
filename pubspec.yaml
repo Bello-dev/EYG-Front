@@ -1,7 +1,7 @@
 name: mentor_her
 description: "MentorHer - A mentorship platform helping young people stay in school, grow in leadership, and excel academically."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+6
 
 environment:
   sdk: ^3.10.4
@@ -61,6 +61,14 @@ dependencies:
 
   # Network image caching
   cached_network_image: ^3.4.1
+
+  # External links for LMS module resources
+  url_launcher: ^6.3.1
+
+  # Inline module media
+  video_player: ^2.9.2
+  just_audio: ^0.9.42
+  flutter_pdfview: ^1.3.2
 
   # Logging
   logger: ^2.5.0

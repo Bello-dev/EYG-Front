@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -18,9 +19,146 @@ class CourseDetailView extends ConsumerStatefulWidget {
 }
 
 class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
-  bool _hasCompletedSectionModules(TrainingState state, SectionModel section) => section.modules.every(
-      (module) => state.completedModuleIds.contains(module.id),
+  bool _hasCompletedSectionModules(TrainingState state, SectionModel section) =>
+      section.modules.every(
+        (module) => state.completedModuleIds.contains(module.id),
+      );
+
+  void _openSectionQuiz({
+    required CourseModel course,
+    required SectionModel section,
+    required bool sectionUnlocked,
+  }) {
+    if (!sectionUnlocked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Complete all modules in this section to unlock the quiz.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    ref.read(trainingProvider.notifier).setActiveSection(section.id);
+    context.push(RoutePaths.quizPath(course.id, sectionId: section.id));
+  }
+
+  void _openModule({
+    required CourseModel course,
+    required SectionModel section,
+    required ModuleModel module,
+  }) {
+    ref.read(trainingProvider.notifier).setActiveSection(section.id);
+    context.push(
+      RoutePaths.moduleDetailPath(course.id, module.id, sectionId: section.id),
     );
+  }
+
+  String _getModuleTypeLabel(String type) {
+    switch (type) {
+      case 'VIDEO_MP4':
+        return 'Video';
+      case 'AUDIO_MP3':
+        return 'Audio';
+      case 'PDF_DOC':
+        return 'PDF Document';
+      case 'TEXT_ARTICLE':
+        return 'Text Article';
+      default:
+        return type;
+    }
+  }
+
+  void _showTestDebugDialog(BuildContext context, String courseId) {
+    final log = <String>[];
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setState) {
+            return AlertDialog(
+              title: const Text('🧪 Test: Auto-Complete Course'),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'This will auto-complete all modules and section quizzes to test the certification flow.',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        width: double.maxFinite,
+                        height: 200,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        child: log.isEmpty
+                            ? const Center(
+                                child: Text(
+                                  'Logs will appear here...',
+                                  style: TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              )
+                            : ListView.builder(
+                                itemCount: log.length,
+                                itemBuilder: (_, idx) => Text(
+                                  log[idx],
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontFamily: 'monospace',
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: log.isEmpty ? null : () => Navigator.pop(ctx),
+                  child: const Text('Close'),
+                ),
+                if (log.isEmpty)
+                  FilledButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        log.add('⏳ Starting auto-completion...');
+                      });
+                      // ignore: unawaited_futures
+                      ref
+                          .read(trainingProvider.notifier)
+                          .testCompleteAllModulesForCertification(
+                            courseId: courseId,
+                            onProgress: (msg) {
+                              setState(() {
+                                log.add(msg);
+                              });
+                            },
+                          );
+                    },
+                    icon: const Icon(Icons.flash_on_rounded),
+                    label: const Text('Start Test'),
+                  ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
 
   @override
   void initState() {
@@ -73,7 +211,6 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Course header card
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -121,38 +258,18 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
-
-          if (state.courseCompleted && state.finalCourseScore != null)
-            Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.green.shade50,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.green.shade200),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.verified_rounded, color: Colors.green.shade700),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Course completed. Final score: ${state.finalCourseScore}%',
-                      style: TextStyle(
-                        color: Colors.green.shade800,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => context.push(RoutePaths.certificates),
-                    child: const Text('Certificate'),
-                  ),
-                ],
+          const SizedBox(height: 16),
+          // DEBUG: Test auto-completion button (development only)
+          if (kDebugMode)
+            OutlinedButton.icon(
+              onPressed: () => _showTestDebugDialog(context, course.id),
+              icon: const Icon(Icons.bug_report_rounded),
+              label: const Text('🧪 Test: Complete All'),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: Colors.orange.shade400),
               ),
             ),
-
+          const SizedBox(height: 24),
           const Text(
             'Sections',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
@@ -242,52 +359,69 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                       final moduleCompleted = state.completedModuleIds.contains(
                         module.id,
                       );
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => _openModule(
+                          course: course,
+                          section: section,
+                          module: module,
                         ),
-                        decoration: BoxDecoration(
-                          color: moduleCompleted
-                              ? Colors.green.shade50
-                              : Colors.grey.shade50,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: moduleCompleted
-                                ? Colors.green.shade200
-                                : Colors.grey.shade300,
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
                           ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                module.title,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w500,
+                          decoration: BoxDecoration(
+                            color: moduleCompleted
+                                ? Colors.green.shade50
+                                : Colors.grey.shade50,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: moduleCompleted
+                                  ? Colors.green.shade200
+                                  : Colors.grey.shade300,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      module.title,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${_getModuleTypeLabel(module.type)} · Tap to open',
+                                      style: TextStyle(
+                                        color: Colors.grey.shade600,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
-                            TextButton.icon(
-                              onPressed: moduleCompleted
-                                  ? null
-                                  : () {
-                                      ref
-                                          .read(trainingProvider.notifier)
-                                          .markModuleViewed(module.id);
-                                    },
-                              icon: Icon(
-                                moduleCompleted
-                                    ? Icons.check_circle_rounded
-                                    : Icons.radio_button_unchecked_rounded,
-                                size: 18,
-                              ),
-                              label: Text(
-                                moduleCompleted ? 'Done' : 'Mark done',
-                              ),
-                            ),
-                          ],
+                              // Icon(
+                              //   Icons.open_in_new_rounded,
+                              //   size: 18,
+                              //   color: Colors.grey.shade600,
+                              // ),
+                              if (moduleCompleted)
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 6),
+                                  child: Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 18,
+                                    color: Colors.green.shade700,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       );
                     }),
@@ -304,19 +438,11 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: sectionUnlocked
-                            ? () {
-                                ref
-                                    .read(trainingProvider.notifier)
-                                    .setActiveSection(section.id);
-                                context.push(
-                                  RoutePaths.quizPath(
-                                    course.id,
-                                    sectionId: section.id,
-                                  ),
-                                );
-                              }
-                            : null,
+                        onPressed: () => _openSectionQuiz(
+                          course: course,
+                          section: section,
+                          sectionUnlocked: sectionUnlocked,
+                        ),
                         icon: const Icon(Icons.quiz_rounded),
                         label: Text(
                           sectionCompleted
@@ -325,7 +451,6 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                         ),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.primary,
-                          disabledBackgroundColor: Colors.grey.shade300,
                         ),
                       ),
                     ),
@@ -388,21 +513,18 @@ class _StatChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: Colors.white, size: 16),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(color: Colors.white, fontSize: 13),
-          ),
-        ],
-      ),
-    );
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.2),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: Colors.white, size: 16),
+        const SizedBox(width: 6),
+        Text(label, style: const TextStyle(color: Colors.white, fontSize: 13)),
+      ],
+    ),
+  );
 }

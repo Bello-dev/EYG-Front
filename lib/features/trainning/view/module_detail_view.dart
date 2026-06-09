@@ -1,0 +1,1106 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_pdfview/flutter_pdfview.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
+import '../model/training_models.dart';
+import '../providers/training_provider.dart';
+
+class ModuleDetailView extends ConsumerStatefulWidget {
+  const ModuleDetailView({
+    required this.courseId,
+    required this.moduleId,
+    this.sectionId,
+    super.key,
+  });
+
+  final String courseId;
+  final String moduleId;
+  final String? sectionId;
+
+  @override
+  ConsumerState<ModuleDetailView> createState() => _ModuleDetailViewState();
+}
+
+class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
+  String? _preparedModuleId;
+  String? _contentError;
+
+  // Scroll controller to detect end of text articles
+  final ScrollController _scrollController = ScrollController();
+
+  VideoPlayerController? _videoController;
+  VoidCallback? _videoListener;
+  AudioPlayer? _audioPlayer;
+  StreamSubscription<PlayerState>? _audioStateSub;
+  Duration _audioPosition = Duration.zero;
+  Duration _audioDuration = Duration.zero;
+  String? _pdfFilePath;
+  bool _isPreparingInlineContent = false;
+  bool _localCompleted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() async {
+      final notifier = ref.read(trainingProvider.notifier);
+      final state = ref.read(trainingProvider);
+      if (state.selectedCourse?.id != widget.courseId) {
+        await notifier.loadCourseDetail(widget.courseId);
+      }
+      if (widget.sectionId != null) {
+        notifier.setActiveSection(widget.sectionId!);
+      }
+      await notifier.saveModuleProgress(
+        courseId: widget.courseId,
+        moduleId: widget.moduleId,
+      );
+    });
+
+    _scrollController.addListener(() {
+      final course = ref.read(trainingProvider).selectedCourse;
+      final module = _findModule(course, widget.moduleId, widget.sectionId);
+      if (module == null) return;
+      if (module.type == 'TEXT_ARTICLE' && _scrollController.hasClients) {
+        final pos = _scrollController.position;
+        if (pos.maxScrollExtent > 0 && pos.pixels >= pos.maxScrollExtent) {
+          _onContentCompleted(module);
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    if (_videoListener != null) {
+      _videoController?.removeListener(_videoListener!);
+    }
+    _videoController?.dispose();
+    _audioStateSub?.cancel();
+    _audioPlayer?.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(trainingProvider);
+    final course = state.selectedCourse;
+    final section = _findSection(course, widget.sectionId, widget.moduleId);
+    final module = _findModule(course, widget.moduleId, widget.sectionId);
+
+    if (module != null && _preparedModuleId != module.id) {
+      _preparedModuleId = module.id;
+      Future.microtask(() => _prepareInlineContent(module));
+    }
+
+    if (state.isLoading && course == null) {
+      return const Scaffold(body: CourseDetailSkeleton());
+    }
+
+    if (state.errorMessage != null && course == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Module')),
+        body: ErrorStateWidget(
+          message: state.errorMessage!,
+          onRetry: () => ref
+              .read(trainingProvider.notifier)
+              .loadCourseDetail(widget.courseId),
+        ),
+      );
+    }
+
+    if (course == null || module == null) {
+      return const Scaffold(
+        body: EmptyStateWidget(
+          title: 'Module Not Found',
+          subtitle: 'Re-open the course and try again.',
+          icon: Icons.menu_book_outlined,
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: Colors.grey.shade50,
+      appBar: AppBar(
+        title: Text(module.title),
+        centerTitle: true,
+        elevation: 0,
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeader(module: module, sectionTitle: section?.title),
+                    const SizedBox(height: 16),
+                    _buildModuleContent(context, module),
+                  ],
+                ),
+              ),
+            ),
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        final prev = ref
+                            .read(trainingProvider.notifier)
+                            .prevModuleRef(module.id);
+                        if (prev == null) return;
+                        context.push(
+                          RoutePaths.moduleDetailPath(
+                            widget.courseId,
+                            prev['moduleId']!,
+                            sectionId: prev['sectionId'],
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      label: const Text('Prev'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed:
+                          (state.completedModuleIds.contains(module.id) ||
+                              _localCompleted)
+                          ? () {
+                              final next = ref
+                                  .read(trainingProvider.notifier)
+                                  .nextModuleRef(module.id);
+                              if (next == null) return;
+                              context.push(
+                                RoutePaths.moduleDetailPath(
+                                  widget.courseId,
+                                  next['moduleId']!,
+                                  sectionId: next['sectionId'],
+                                ),
+                              );
+                            }
+                          : null,
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      label: const Text('Next'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        disabledBackgroundColor: Colors.grey.shade300,
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  SectionModel? _findSection(
+    CourseModel? course,
+    String? sectionId,
+    String moduleId,
+  ) {
+    if (course == null) {
+      return null;
+    }
+    if (sectionId != null) {
+      for (final section in course.sections) {
+        if (section.id == sectionId) {
+          return section;
+        }
+      }
+    }
+    for (final section in course.sections) {
+      if (section.modules.any((module) => module.id == moduleId)) {
+        return section;
+      }
+    }
+    return null;
+  }
+
+  ModuleModel? _findModule(
+    CourseModel? course,
+    String moduleId,
+    String? sectionId,
+  ) {
+    if (course == null) {
+      return null;
+    }
+    if (sectionId != null) {
+      for (final section in course.sections) {
+        if (section.id == sectionId) {
+          for (final module in section.modules) {
+            if (module.id == moduleId) {
+              return module;
+            }
+          }
+        }
+      }
+    }
+    for (final section in course.sections) {
+      for (final module in section.modules) {
+        if (module.id == moduleId) {
+          return module;
+        }
+      }
+    }
+    return null;
+  }
+
+  Widget _buildHeader({
+    required ModuleModel module,
+    required String? sectionTitle,
+  }) {
+    final color = _moduleColor(module.type);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [color, color.withValues(alpha: 0.75)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(_moduleIcon(module.type), color: Colors.white),
+              const SizedBox(width: 8),
+              Text(
+                _moduleLabel(module.type),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            module.title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+            ),
+          ),
+          if (sectionTitle != null) ...[
+            const SizedBox(height: 8),
+            Text(sectionTitle, style: const TextStyle(color: Colors.white70)),
+          ],
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              // _MetaChip(label: 'Order ${module.orderIndex}'),
+              if (module.durationMinutes != null)
+                _MetaChip(
+                  label: 'Time estimated : ${module.durationMinutes} min',
+                ),
+              if (module.fileSize > 0)
+                _MetaChip(label: _readableFileSize(module.fileSize)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModuleContent(BuildContext context, ModuleModel module) {
+    final text = module.textContent?.trim() ?? '';
+    if (module.type == 'TEXT_ARTICLE') {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: SelectableText.rich(
+          _buildMarkdownTextSpan(
+            context,
+            text.isNotEmpty
+                ? text
+                : 'No text content available for this module.',
+          ),
+          style: TextStyle(
+            color: Colors.grey.shade800,
+            height: 1.6,
+            fontSize: 15,
+          ),
+        ),
+      );
+    }
+
+    if (_contentError != null) {
+      return _buildContentError(module, _contentError!);
+    }
+
+    if (_isPreparingInlineContent) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    switch (module.type) {
+      case 'VIDEO_MP4':
+        return _buildVideoInline(module);
+      case 'AUDIO_MP3':
+        return _buildAudioInline(module);
+      case 'PDF_DOC':
+        return _buildPdfInline(module);
+      default:
+        return _buildGenericFallback(module);
+    }
+  }
+
+  Widget _buildVideoInline(ModuleModel module) {
+    final controller = _videoController;
+    if (controller == null || !controller.value.isInitialized) {
+      return _buildContentError(module, 'Video could not be initialized.');
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: controller.value.aspectRatio == 0
+                ? 16 / 9
+                : controller.value.aspectRatio,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: VideoPlayer(controller),
+            ),
+          ),
+          const SizedBox(height: 10),
+          VideoProgressIndicator(
+            controller,
+            allowScrubbing: true,
+            colors: VideoProgressColors(
+              playedColor: AppColors.primary,
+              bufferedColor: Colors.grey.shade400,
+              backgroundColor: Colors.grey.shade200,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              FilledButton.icon(
+                onPressed: () {
+                  if (controller.value.isPlaying) {
+                    controller.pause();
+                  } else {
+                    controller.play();
+                  }
+                  setState(() {});
+                },
+                icon: Icon(
+                  controller.value.isPlaying
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
+                ),
+                label: Text(controller.value.isPlaying ? 'Pause' : 'Play'),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                _formatDuration(controller.value.position),
+                style: TextStyle(color: Colors.grey.shade700),
+              ),
+              Text(
+                ' / ${_formatDuration(controller.value.duration)}',
+                style: TextStyle(color: Colors.grey.shade600),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAudioInline(ModuleModel module) {
+    final hasDuration = _audioDuration.inMilliseconds > 0;
+    final maxMs = hasDuration ? _audioDuration.inMilliseconds.toDouble() : 1.0;
+    final currentMs = _audioPosition.inMilliseconds
+        .clamp(0, maxMs.toInt())
+        .toDouble();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Audio lesson',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          Slider(
+            value: currentMs,
+            max: maxMs,
+            onChanged: hasDuration
+                ? (value) {
+                    _audioPlayer?.seek(Duration(milliseconds: value.toInt()));
+                  }
+                : null,
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(_formatDuration(_audioPosition)),
+              Text(_formatDuration(_audioDuration)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              FilledButton.icon(
+                onPressed: () async {
+                  final player = _audioPlayer;
+                  if (player == null) return;
+                  if (player.playing) {
+                    await player.pause();
+                  } else {
+                    await player.play();
+                  }
+                  if (mounted) {
+                    setState(() {});
+                  }
+                },
+                icon: Icon(
+                  _audioPlayer?.playing == true
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
+                ),
+                label: Text(_audioPlayer?.playing == true ? 'Pause' : 'Play'),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: () => _audioPlayer?.seek(Duration.zero),
+                icon: const Icon(Icons.restart_alt_rounded),
+                label: const Text('Restart'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPdfInline(ModuleModel module) {
+    if (_pdfFilePath == null) {
+      return _buildContentError(module, 'PDF file is not ready yet.');
+    }
+
+    return Container(
+      width: double.infinity,
+      height: 560,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: PDFView(
+          filePath: _pdfFilePath,
+          onPageChanged: (page, total) {
+            if (!mounted || page == null || total == null) return;
+            if (total > 0 && page == total - 1) {
+              _onContentCompleted(module);
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContentError(ModuleModel module, String message) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: Colors.grey.shade200),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          message,
+          style: TextStyle(
+            color: Colors.red.shade700,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (module.hasFile) ...[
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => _openExternal(module.contentFileUrl!),
+            icon: const Icon(Icons.open_in_new_rounded),
+            label: const Text('Open externally'),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Widget _buildGenericFallback(ModuleModel module) {
+    final hasFile = module.hasFile;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(_moduleIcon(module.type), color: AppColors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _moduleContentHint(module.type),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            hasFile
+                ? 'This module type is not yet fully supported inline. You can still open it below.'
+                : 'No external resource URL was provided for this module.',
+            style: TextStyle(color: Colors.grey.shade700, height: 1.4),
+          ),
+          if (hasFile) ...[
+            const SizedBox(height: 12),
+            SelectableText(
+              module.contentFileUrl!,
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => _openExternal(module.contentFileUrl!),
+              icon: const Icon(Icons.open_in_new_rounded),
+              label: const Text('Open resource'),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _prepareInlineContent(ModuleModel module) async {
+    await _videoController?.dispose();
+    _videoController = null;
+    await _audioPlayer?.dispose();
+    _audioPlayer = null;
+
+    setState(() {
+      _contentError = null;
+      _pdfFilePath = null;
+      _audioPosition = Duration.zero;
+      _audioDuration = Duration.zero;
+      _isPreparingInlineContent = module.type != 'TEXT_ARTICLE';
+    });
+
+    if (module.type == 'TEXT_ARTICLE') {
+      return;
+    }
+
+    if (!module.hasFile) {
+      setState(() {
+        _contentError = 'No content file URL provided for this module.';
+        _isPreparingInlineContent = false;
+      });
+      return;
+    }
+
+    try {
+      final uri = Uri.parse(module.contentFileUrl!);
+
+      if (module.type == 'VIDEO_MP4') {
+        final controller = VideoPlayerController.networkUrl(uri);
+        await controller.initialize();
+        await controller.setLooping(false);
+        _videoController = controller;
+        // attach listener to detect end-of-playback
+        _videoListener = () {
+          try {
+            if (!mounted) return;
+            final c = _videoController;
+            if (c == null || !c.value.isInitialized) return;
+            final pos = c.value.position;
+            final dur = c.value.duration;
+            if (dur.inMilliseconds > 0 &&
+                pos >= dur - const Duration(seconds: 1)) {
+              _onContentCompleted(module);
+            }
+          } catch (_) {}
+        };
+        controller.addListener(_videoListener!);
+      } else if (module.type == 'AUDIO_MP3') {
+        final player = AudioPlayer();
+        await player.setUrl(module.contentFileUrl!);
+        player.positionStream.listen((position) {
+          if (!mounted) return;
+          setState(() {
+            _audioPosition = position;
+          });
+        });
+        player.durationStream.listen((duration) {
+          if (!mounted) return;
+          setState(() {
+            _audioDuration = duration ?? Duration.zero;
+          });
+        });
+        _audioPlayer = player;
+        // listen for completion events
+        _audioStateSub = player.playerStateStream.listen((playerState) {
+          try {
+            final processing = playerState.processingState;
+            if (processing == ProcessingState.completed) {
+              _onContentCompleted(module);
+            }
+          } catch (_) {}
+        });
+      } else if (module.type == 'PDF_DOC') {
+        final tempDir = await getTemporaryDirectory();
+        final path =
+            '${tempDir.path}/lms_${module.id}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+        await Dio().download(module.contentFileUrl!, path);
+        _pdfFilePath = path;
+      }
+    } catch (e) {
+      _contentError = 'Unable to load module content: $e';
+    }
+
+    if (mounted) {
+      setState(() {
+        _isPreparingInlineContent = false;
+      });
+    }
+  }
+
+  Future<void> _onContentCompleted(ModuleModel module) async {
+    if (_localCompleted) return;
+    _localCompleted = true;
+    // persist to backend and refresh state
+    final completedNow = await ref
+        .read(trainingProvider.notifier)
+        .saveModuleProgress(courseId: widget.courseId, moduleId: module.id);
+    if (!mounted) return;
+    setState(() {});
+    if (completedNow) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Module completed.')));
+    }
+  }
+
+  Future<void> _openExternal(String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Invalid resource URL.')));
+      return;
+    }
+
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to open resource on this device.'),
+        ),
+      );
+    }
+  }
+
+  String _formatDuration(Duration duration) {
+    final totalSeconds = duration.inSeconds;
+    final minutes = (totalSeconds ~/ 60).toString().padLeft(2, '0');
+    final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  String _moduleLabel(String type) {
+    switch (type) {
+      case 'VIDEO_MP4':
+        return 'Video lesson';
+      case 'AUDIO_MP3':
+        return 'Audio lesson';
+      case 'PDF_DOC':
+        return 'PDF handout';
+      case 'TEXT_ARTICLE':
+        return 'Text lesson';
+      default:
+        return type;
+    }
+  }
+
+  String _moduleContentHint(String type) {
+    switch (type) {
+      case 'VIDEO_MP4':
+        return 'Video content';
+      case 'AUDIO_MP3':
+        return 'Audio content';
+      case 'PDF_DOC':
+        return 'PDF document';
+      default:
+        return 'Module content';
+    }
+  }
+
+  IconData _moduleIcon(String type) {
+    switch (type) {
+      case 'VIDEO_MP4':
+        return Icons.ondemand_video_rounded;
+      case 'AUDIO_MP3':
+        return Icons.headphones_rounded;
+      case 'PDF_DOC':
+        return Icons.picture_as_pdf_rounded;
+      case 'TEXT_ARTICLE':
+        return Icons.article_rounded;
+      default:
+        return Icons.menu_book_rounded;
+    }
+  }
+
+  Color _moduleColor(String type) {
+    switch (type) {
+      case 'VIDEO_MP4':
+        return Colors.red.shade600;
+      case 'AUDIO_MP3':
+        return Colors.deepPurple.shade500;
+      case 'PDF_DOC':
+        return Colors.orange.shade700;
+      case 'TEXT_ARTICLE':
+        return AppColors.integrity;
+      default:
+        return AppColors.primary;
+    }
+  }
+
+  String _readableFileSize(int bytes) {
+    if (bytes < 1024) {
+      return '$bytes B';
+    }
+    final kb = bytes / 1024;
+    if (kb < 1024) {
+      return '${kb.toStringAsFixed(1)} KB';
+    }
+    final mb = kb / 1024;
+    return '${mb.toStringAsFixed(1)} MB';
+  }
+
+  TextSpan _buildMarkdownTextSpan(BuildContext context, String markdown) {
+    final theme = Theme.of(context);
+    final baseStyle = TextStyle(
+      color: Colors.grey.shade800,
+      height: 1.6,
+      fontSize: 15,
+    );
+    final headingStyle =
+        theme.textTheme.titleLarge?.copyWith(
+          color: Colors.grey.shade900,
+          fontWeight: FontWeight.w700,
+        ) ??
+        const TextStyle(fontSize: 20, fontWeight: FontWeight.w700);
+
+    final spans = <InlineSpan>[];
+    final lines = markdown.replaceAll('\r\n', '\n').split('\n');
+
+    for (var index = 0; index < lines.length; index++) {
+      final line = lines[index];
+      if (line.trim().isEmpty) {
+        spans.add(const TextSpan(text: '\n'));
+        continue;
+      }
+
+      final headingMatch = RegExp(r'^(#{1,6})\s+(.*)$').firstMatch(line);
+      if (headingMatch != null) {
+        final level = headingMatch.group(1)!.length;
+        final content = headingMatch.group(2) ?? '';
+        spans.add(
+          TextSpan(
+            text: '',
+            style: headingStyle.copyWith(
+              fontSize: [22.0, 20.0, 18.0, 17.0, 16.0, 15.0][level - 1],
+            ),
+            children: [
+              TextSpan(text: content, style: headingStyle),
+              const TextSpan(text: '\n'),
+            ],
+          ),
+        );
+        continue;
+      }
+
+      final bulletMatch = RegExp(r'^([-*+])\s+(.*)$').firstMatch(line);
+      if (bulletMatch != null) {
+        spans.add(
+          TextSpan(
+            children: [
+              const TextSpan(text: '• '),
+              ..._parseInlineMarkdown(
+                bulletMatch.group(2) ?? '',
+                baseStyle,
+                theme,
+              ),
+              const TextSpan(text: '\n'),
+            ],
+            style: baseStyle,
+          ),
+        );
+        continue;
+      }
+
+      final orderedMatch = RegExp(r'^(\d+)\.\s+(.*)$').firstMatch(line);
+      if (orderedMatch != null) {
+        spans.add(
+          TextSpan(
+            children: [
+              TextSpan(text: '${orderedMatch.group(1)}. '),
+              ..._parseInlineMarkdown(
+                orderedMatch.group(2) ?? '',
+                baseStyle,
+                theme,
+              ),
+              const TextSpan(text: '\n'),
+            ],
+            style: baseStyle,
+          ),
+        );
+        continue;
+      }
+
+      final quoteMatch = RegExp(r'^>\s+(.*)$').firstMatch(line);
+      if (quoteMatch != null) {
+        spans.add(
+          TextSpan(
+            style: baseStyle.copyWith(
+              fontStyle: FontStyle.italic,
+              color: Colors.grey.shade700,
+            ),
+            children: [
+              const TextSpan(text: '“'),
+              ..._parseInlineMarkdown(
+                quoteMatch.group(1) ?? '',
+                baseStyle.copyWith(
+                  fontStyle: FontStyle.italic,
+                  color: Colors.grey.shade700,
+                ),
+                theme,
+              ),
+              const TextSpan(text: '”\n'),
+            ],
+          ),
+        );
+        continue;
+      }
+
+      spans.addAll([
+        ..._parseInlineMarkdown(line, baseStyle, theme),
+        const TextSpan(text: '\n'),
+      ]);
+
+      if (index != lines.length - 1) {
+        spans.add(const TextSpan(text: '\n'));
+      }
+    }
+
+    return TextSpan(style: baseStyle, children: spans);
+  }
+
+  List<InlineSpan> _parseInlineMarkdown(
+    String text,
+    TextStyle baseStyle,
+    ThemeData theme,
+  ) {
+    final spans = <InlineSpan>[];
+    var remaining = text;
+
+    while (remaining.isNotEmpty) {
+      final codeIndex = remaining.indexOf('`');
+      final strongIndex = remaining.indexOf('**');
+      final linkIndex = remaining.indexOf('[');
+      final italicIndex = remaining.indexOf('*');
+
+      final candidates = <int>[
+        if (codeIndex >= 0) codeIndex,
+        if (strongIndex >= 0) strongIndex,
+        if (linkIndex >= 0) linkIndex,
+        if (italicIndex >= 0) italicIndex,
+      ];
+
+      if (candidates.isEmpty) {
+        spans.add(TextSpan(text: remaining));
+        break;
+      }
+
+      final nextIndex = candidates.reduce((a, b) => a < b ? a : b);
+      if (nextIndex > 0) {
+        spans.add(TextSpan(text: remaining.substring(0, nextIndex)));
+        remaining = remaining.substring(nextIndex);
+        continue;
+      }
+
+      if (remaining.startsWith('**')) {
+        final endIndex = remaining.indexOf('**', 2);
+        if (endIndex > 2) {
+          spans.add(
+            TextSpan(
+              text: remaining.substring(2, endIndex),
+              style: baseStyle.copyWith(fontWeight: FontWeight.w700),
+            ),
+          );
+          remaining = remaining.substring(endIndex + 2);
+          continue;
+        }
+      }
+
+      if (remaining.startsWith('`')) {
+        final endIndex = remaining.indexOf('`', 1);
+        if (endIndex > 1) {
+          spans.add(
+            TextSpan(
+              text: remaining.substring(1, endIndex),
+              style: baseStyle.copyWith(
+                fontFamily: 'monospace',
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+              ),
+            ),
+          );
+          remaining = remaining.substring(endIndex + 1);
+          continue;
+        }
+      }
+
+      if (remaining.startsWith('[')) {
+        final closeBracket = remaining.indexOf(']');
+        final openParen = closeBracket >= 0
+            ? remaining.indexOf('(', closeBracket)
+            : -1;
+        final closeParen = openParen >= 0
+            ? remaining.indexOf(')', openParen)
+            : -1;
+        if (closeBracket > 0 &&
+            openParen == closeBracket + 1 &&
+            closeParen > openParen) {
+          final label = remaining.substring(1, closeBracket);
+          final url = remaining.substring(openParen + 1, closeParen);
+          spans.add(
+            TextSpan(
+              text: label,
+              style: baseStyle.copyWith(
+                color: AppColors.primary,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          );
+          spans.add(TextSpan(text: ' ($url)'));
+          remaining = remaining.substring(closeParen + 1);
+          continue;
+        }
+      }
+
+      if (remaining.startsWith('*')) {
+        final endIndex = remaining.indexOf('*', 1);
+        if (endIndex > 1) {
+          spans.add(
+            TextSpan(
+              text: remaining.substring(1, endIndex),
+              style: baseStyle.copyWith(fontStyle: FontStyle.italic),
+            ),
+          );
+          remaining = remaining.substring(endIndex + 1);
+          continue;
+        }
+      }
+
+      spans.add(TextSpan(text: remaining[0]));
+      remaining = remaining.substring(1);
+    }
+
+    return spans;
+  }
+}
+
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.2),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.w600,
+        fontSize: 12,
+      ),
+    ),
+  );
+}

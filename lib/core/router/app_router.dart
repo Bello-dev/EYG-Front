@@ -7,6 +7,11 @@ import '../../features/auth/view/login_view.dart';
 import '../../features/auth/view/otp_verification_view.dart';
 import '../../features/auth/view/profile_setup_view.dart';
 import '../../features/auth/view/registration_view.dart';
+import '../../features/admin/view/admin_dashboard_view.dart';
+import '../../features/admin/view/admin_mentees_view.dart';
+import '../../features/admin/view/admin_mentors_view.dart';
+import '../../features/admin/view/admin_risks_view.dart';
+import '../../features/admin/view/admin_sessions_view.dart';
 import '../../features/home/view/home_view.dart';
 import '../../features/mentees/view/add_mentee_view.dart';
 import '../../features/mentees/view/mentee_detail_view.dart';
@@ -24,7 +29,9 @@ import '../../features/shop/view/shop_view.dart';
 import '../../features/trainning/view/certificates_view.dart';
 import '../../features/trainning/view/course_detail_view.dart';
 import '../../features/trainning/view/courses_view.dart';
+import '../../features/trainning/view/module_detail_view.dart';
 import '../../features/trainning/view/quiz_view.dart';
+import '../di/current_user_provider.dart';
 import '../di/service_locator.dart';
 
 /// GoRouter route path constants
@@ -54,6 +61,7 @@ abstract class RoutePaths {
   // Training / LMS
   static const String courses = '/courses';
   static const String courseDetail = '/courses/:id';
+  static const String moduleDetail = '/courses/:id/modules/:moduleId';
   static const String quiz = '/courses/:id/quiz';
   static const String finalQuiz = '/courses/:id/final-quiz';
   static const String certificates = '/certificates';
@@ -74,12 +82,31 @@ abstract class RoutePaths {
   // Settings
   static const String settings = '/settings';
 
+  // Admin Dashboard
+  static const String adminDashboard = '/admin';
+  static const String adminMentors = '/admin/mentors';
+  static const String adminMentees = '/admin/mentees';
+  static const String adminRisks = '/admin/risks';
+  static const String adminSessions = '/admin/sessions';
+
   // Banned
   static const String banned = '/banned';
 
   // Helpers
   static String menteeDetailPath(String id) => '/mentees/$id';
   static String courseDetailPath(String id) => '/courses/$id';
+  static String moduleDetailPath(
+    String courseId,
+    String moduleId, {
+    String? sectionId,
+  }) {
+    final base = '/courses/$courseId/modules/$moduleId';
+    if (sectionId == null || sectionId.isEmpty) {
+      return base;
+    }
+    return '$base?section=$sectionId';
+  }
+
   static String quizPath(String courseId, {String? sectionId}) {
     final base = '/courses/$courseId/quiz';
     if (sectionId == null || sectionId.isEmpty) {
@@ -97,6 +124,7 @@ abstract class RoutePaths {
 /// GoRouter provider
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
+  final currentUserAsync = ref.watch(currentUserProvider);
 
   return GoRouter(
     initialLocation: RoutePaths.splash,
@@ -114,6 +142,26 @@ final routerProvider = Provider<GoRouter>((ref) {
           state.matchedLocation == RoutePaths.verifyPhone ||
           state.matchedLocation == RoutePaths.onboarding;
       final isSplash = state.matchedLocation == RoutePaths.splash;
+      final isAdminRoute = state.matchedLocation.startsWith('/admin');
+
+      if (isAdminRoute) {
+        if (isLoading || currentUserAsync.isLoading) {
+          return RoutePaths.splash;
+        }
+
+        if (authState == AppAuthState.unauthenticated) {
+          return RoutePaths.login;
+        }
+
+        final currentUser = currentUserAsync.value;
+        if (currentUser == null) {
+          return RoutePaths.home;
+        }
+
+        if (!currentUser.hasSupervisorAccess) {
+          return RoutePaths.home;
+        }
+      }
 
       if (isLoading) {
         return isSplash ? null : RoutePaths.splash;
@@ -258,6 +306,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: RoutePaths.moduleDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          final moduleId = state.pathParameters['moduleId']!;
+          return ModuleDetailView(
+            courseId: id,
+            moduleId: moduleId,
+            sectionId: state.uri.queryParameters['section'],
+          );
+        },
+      ),
+      GoRoute(
         path: RoutePaths.quiz,
         builder: (context, state) {
           final id = state.pathParameters['id']!;
@@ -328,6 +388,30 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.settings,
         builder: (context, state) => const SettingsView(),
+      ),
+
+      // ============================================
+      // ADMIN DASHBOARD
+      // ============================================
+      GoRoute(
+        path: RoutePaths.adminDashboard,
+        builder: (context, state) => const AdminDashboardView(),
+      ),
+      GoRoute(
+        path: RoutePaths.adminMentors,
+        builder: (context, state) => const AdminMentorsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.adminMentees,
+        builder: (context, state) => const AdminMenteesView(),
+      ),
+      GoRoute(
+        path: RoutePaths.adminRisks,
+        builder: (context, state) => const AdminRisksView(),
+      ),
+      GoRoute(
+        path: RoutePaths.adminSessions,
+        builder: (context, state) => const AdminSessionsView(),
       ),
 
       // ============================================

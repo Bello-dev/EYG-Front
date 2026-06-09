@@ -62,8 +62,7 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
       animation: _controller,
       builder: (context, child) => ShaderMask(
           blendMode: BlendMode.srcATop,
-          shaderCallback: (bounds) {
-            return LinearGradient(
+          shaderCallback: (bounds) => LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.centerRight,
               colors: [base, highlight, base],
@@ -72,8 +71,7 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
                 _controller.value,
                 (_controller.value + 0.3).clamp(0.0, 1.0),
               ],
-            ).createShader(bounds);
-          },
+            ).createShader(bounds),
           child: child,
         ),
       child: widget.child,

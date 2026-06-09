@@ -146,15 +146,15 @@ class CoursesListSkeleton extends StatelessWidget {
         child: Column(
           children: [
             // Filter chips
-            Padding(
-              padding: const EdgeInsets.all(16),
+            const Padding(
+              padding: EdgeInsets.all(16),
               child: Row(
                 children: [
-                  const ShimmerChip(width: 64),
-                  const SizedBox(width: 8),
-                  const ShimmerChip(width: 88),
-                  const SizedBox(width: 8),
-                  const ShimmerChip(width: 72),
+                  ShimmerChip(width: 64),
+                  SizedBox(width: 8),
+                  ShimmerChip(width: 88),
+                  SizedBox(width: 8),
+                  ShimmerChip(),
                 ],
               ),
             ),
@@ -442,7 +442,7 @@ class SettingsSkeleton extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (i < 2) Divider(height: 1, color: Color(0xFFEEEEEE)),
+                if (i < 2) const Divider(height: 1, color: Color(0xFFEEEEEE)),
               ],
               const SizedBox(height: 24),
             ],

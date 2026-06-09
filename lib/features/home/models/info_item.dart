@@ -14,14 +14,12 @@ class InfoItem {
   });
 
   /// Create from JSON (for API responses)
-  factory InfoItem.fromJson(Map<String, dynamic> json) {
-    return InfoItem(
+  factory InfoItem.fromJson(Map<String, dynamic> json) => InfoItem(
       id: json['id'] as String,
       title: json['title'] as String,
       content: json['content'] as String,
       iconName: json['icon_name'] as String,
     );
-  }
   final String id;
   final String title;
   final String content;
