@@ -3,7 +3,6 @@
 /// Matches the Django backend `/auth/me/` response format.
 /// All JSON keys are camelCase from the backend.
 class UserModel {
-
   /// Creates a user model
   const UserModel({
     required this.id,
@@ -24,37 +23,66 @@ class UserModel {
 
   /// Creates an empty user model (for initial state)
   factory UserModel.empty() => UserModel(
-      id: '',
-      phone: '',
-      displayName: '',
-      role: UserRole.mentee,
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    );
+    id: '',
+    phone: '',
+    displayName: '',
+    role: UserRole.mentee,
+    createdAt: DateTime.now(),
+    updatedAt: DateTime.now(),
+  );
 
   /// Creates a user from backend JSON (camelCase keys)
-  factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
-      id: json['id'] as String,
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    final id = json['id'] as String? ?? '';
+    final phone = json['phone'] as String? ?? '';
+    final email = json['email'] as String?;
+    final displayName =
+        json['displayName'] as String? ??
+        json['display_name'] as String? ??
+        phone;
+    final firstName =
+        json['firstName'] as String? ?? json['first_name'] as String?;
+    final lastName =
+        json['lastName'] as String? ?? json['last_name'] as String?;
+    final photoUrl =
+        json['photoUrl'] as String? ?? json['photo_url'] as String?;
+    final bio = json['bio'] as String?;
+    final role = UserRole.fromString(json['role'] as String? ?? 'MENTOR');
+    final dateOfBirth = json['dateOfBirth'] != null
+        ? DateTime.tryParse(json['dateOfBirth'] as String)
+        : null;
+    final createdAtRaw =
+        json['createdAt'] as String? ?? json['created_at'] as String?;
+    final updatedAtRaw =
+        json['updatedAt'] as String? ?? json['updated_at'] as String?;
+    final createdAt = createdAtRaw != null
+        ? DateTime.tryParse(createdAtRaw) ?? DateTime.now()
+        : DateTime.now();
+    final updatedAt = updatedAtRaw != null
+        ? DateTime.tryParse(updatedAtRaw) ?? DateTime.now()
+        : DateTime.now();
+    final profileComplete =
+        json['profileComplete'] == true || json['profile_complete'] == true;
+    final isBanned = json['isBanned'] == true || json['is_banned'] == true;
+
+    return UserModel(
+      id: id,
       phone: phone,
-      email: json['email'] as String?,
+      email: email,
       displayName: displayName,
       firstName: firstName,
       lastName: lastName,
       photoUrl: photoUrl,
-      bio: json['bio'] as String?,
-      role: UserRole.fromString(json['role'] as String? ?? 'MENTOR'),
-      dateOfBirth: json['dateOfBirth'] != null
-          ? DateTime.parse(json['dateOfBirth'] as String)
-          : null,
-      createdAt: createdAtRaw != null
-        ? DateTime.parse(createdAtRaw)
-          : DateTime.now(),
-      updatedAt: updatedAtRaw != null
-        ? DateTime.parse(updatedAtRaw)
-          : DateTime.now(),
+      bio: bio,
+      role: role,
+      dateOfBirth: dateOfBirth,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
       profileComplete: profileComplete,
       isBanned: isBanned,
     );
+  }
+
   /// UUID identifier
   final String id;
 
@@ -99,21 +127,21 @@ class UserModel {
 
   /// Converts user to JSON map
   Map<String, dynamic> toJson() => {
-      'id': id,
-      'phone': phone,
-      'email': email,
-      'displayName': displayName,
-      'firstName': firstName,
-      'lastName': lastName,
-      'photoUrl': photoUrl,
-      'bio': bio,
-      'role': role.value,
-      'dateOfBirth': dateOfBirth?.toIso8601String(),
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
-      'profileComplete': profileComplete,
-      'isBanned': isBanned,
-    };
+    'id': id,
+    'phone': phone,
+    'email': email,
+    'displayName': displayName,
+    'firstName': firstName,
+    'lastName': lastName,
+    'photoUrl': photoUrl,
+    'bio': bio,
+    'role': role.value,
+    'dateOfBirth': dateOfBirth?.toIso8601String(),
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+    'profileComplete': profileComplete,
+    'isBanned': isBanned,
+  };
 
   /// Creates a copy with optional overrides
   UserModel copyWith({
@@ -132,21 +160,21 @@ class UserModel {
     bool? profileComplete,
     bool? isBanned,
   }) => UserModel(
-      id: id ?? this.id,
-      phone: phone ?? this.phone,
-      email: email ?? this.email,
-      displayName: displayName ?? this.displayName,
-      firstName: firstName ?? this.firstName,
-      lastName: lastName ?? this.lastName,
-      photoUrl: photoUrl ?? this.photoUrl,
-      bio: bio ?? this.bio,
-      role: role ?? this.role,
-      dateOfBirth: dateOfBirth ?? this.dateOfBirth,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-      profileComplete: profileComplete ?? this.profileComplete,
-      isBanned: isBanned ?? this.isBanned,
-    );
+    id: id ?? this.id,
+    phone: phone ?? this.phone,
+    email: email ?? this.email,
+    displayName: displayName ?? this.displayName,
+    firstName: firstName ?? this.firstName,
+    lastName: lastName ?? this.lastName,
+    photoUrl: photoUrl ?? this.photoUrl,
+    bio: bio ?? this.bio,
+    role: role ?? this.role,
+    dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    profileComplete: profileComplete ?? this.profileComplete,
+    isBanned: isBanned ?? this.isBanned,
+  );
 
   /// Get full name
   String get fullName {
@@ -163,12 +191,10 @@ class UserModel {
   bool get isSectorChief => role == UserRole.sectorChief;
 
   /// Check if user has admin privileges (ADMIN_HQ or SUPER_ADMIN)
-  bool get isAdmin =>
-      role == UserRole.adminHq || role == UserRole.superAdmin;
+  bool get isAdmin => role == UserRole.adminHq || role == UserRole.superAdmin;
 
   /// Check if user has sector-chief-level privileges or higher
-  bool get hasSupervisorAccess =>
-      role == UserRole.sectorChief || isAdmin;
+  bool get hasSupervisorAccess => role == UserRole.sectorChief || isAdmin;
 
   @override
   String toString() =>
@@ -213,7 +239,7 @@ enum UserRole {
   }
 
   static UserRole fromString(String value) => UserRole.values.firstWhere(
-      (role) => role.value == value,
-      orElse: () => UserRole.mentee,
-    );
+    (role) => role.value == value,
+    orElse: () => UserRole.mentee,
+  );
 }
