@@ -22,12 +22,12 @@ abstract class EnvConfig {
   static String get apiBaseUrl {
     switch (flavor) {
       case 'prod':
-        return 'http://37.60.250.220:8005/api';
+        return 'https://backend.educateyounggirls.org/api';
       case 'staging':
-        return 'http://37.60.250.220:8005/api';
+        return 'https://backend.educateyounggirls.org/api';
       case 'dev':
       default:
-        return 'http://37.60.250.220:8005/api';
+        return 'https://backend.educateyounggirls.org/api';
     }
   }
 

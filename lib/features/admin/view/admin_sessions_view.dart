@@ -21,10 +21,7 @@ class AdminSessionsView extends ConsumerWidget {
     final analyticsAsync = ref.watch(adminSessionAnalyticsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Session Analytics'),
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Session Analytics'), elevation: 0),
       body: analyticsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Center(
@@ -42,32 +39,35 @@ class AdminSessionsView extends ConsumerWidget {
             ],
           ),
         ),
-        data: (analytics) => RefreshIndicator(
-          onRefresh: () async => ref.refresh(adminSessionAnalyticsProvider),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              spacing: 24,
-              children: [
-                // Overall Stats
-                _OverallStats(analytics: analytics),
-
-                // Weekly Breakdown
-                _WeeklyBreakdown(analytics: analytics),
-
-                // By Mentor
-                _ByMentorBreakdown(analytics: analytics),
-
-                // By Location
-                if (analytics.byLocation.isNotEmpty)
-                  _ByLocationBreakdown(analytics: analytics),
-
-                // Session Type Breakdown
-                _SessionTypeBreakdown(analytics: analytics),
-              ],
+        data: (analytics) {
+          return SafeArea(
+            child: RefreshIndicator(
+              onRefresh: () async => ref.refresh(adminSessionAnalyticsProvider),
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  MediaQuery.of(context).viewPadding.bottom + 24,
+                ),
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  _OverallStats(analytics: analytics),
+                  const SizedBox(height: 24),
+                  _WeeklyBreakdown(analytics: analytics),
+                  const SizedBox(height: 24),
+                  _ByMentorBreakdown(analytics: analytics),
+                  if (analytics.byLocation.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    _ByLocationBreakdown(analytics: analytics),
+                  ],
+                  const SizedBox(height: 24),
+                  _SessionTypeBreakdown(analytics: analytics),
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -104,8 +104,7 @@ class _OverallStats extends StatelessWidget {
             ),
             _StatCard(
               title: 'Attendance Rate',
-              value:
-                  '${(analytics.attendanceRate * 100).toStringAsFixed(1)}%',
+              value: '${(analytics.attendanceRate * 100).toStringAsFixed(1)}%',
               icon: Icons.check_circle,
               color: Colors.green,
             ),
@@ -152,22 +151,32 @@ class _StatCard extends StatelessWidget {
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
+          
         children: [
-          Icon(icon, color: color, size: 20),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+          Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              
+              
+              Icon(icon, color: color, size: 40),
+              Text(
+                value,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: color,
                   fontWeight: FontWeight.bold,
                 ),
+              ),
+             
+            ],
           ),
-          Text(
+           Text(
             title,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                ),
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -185,10 +194,7 @@ class _WeeklyBreakdown extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Weekly Trend',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        Text('Weekly Trend', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
         if (analytics.byWeek.isEmpty)
           Container(
@@ -200,71 +206,65 @@ class _WeeklyBreakdown extends StatelessWidget {
             child: Center(
               child: Text(
                 'No data available',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.grey[600],
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
               ),
             ),
           )
         else
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: analytics.byWeek.length,
-            itemBuilder: (context, index) {
-              final week = analytics.byWeek[index];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+          Column(
+            children: (analytics.byWeek as List<dynamic>)
+                .map((w) {
+                  final week = w as dynamic;
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Week of ${DateFormat('MMM d').format(week.weekStart)}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium
-                                ?.copyWith(fontWeight: FontWeight.w600),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Week of ${DateFormat('MMM d').format(week.weekStart)}',
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${week.totalHours.toStringAsFixed(1)} hours',
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(color: Colors.grey),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${week.totalHours.toStringAsFixed(1)} hours',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(color: Colors.grey),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.blue[100],
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '${week.count} sessions',
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: Colors.blue[700],
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
                           ),
                         ],
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.blue[100],
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '${week.count} sessions',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium
-                              ?.copyWith(
-                                color: Colors.blue[700],
-                                fontWeight: FontWeight.w600,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
+                    ),
+                  );
+                })
+                .cast<Widget>()
+                .toList(),
           ),
       ],
     );
@@ -281,10 +281,7 @@ class _ByMentorBreakdown extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'By Mentor',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        Text('By Mentor', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
         if (analytics.byMentor.isEmpty)
           Container(
@@ -296,76 +293,70 @@ class _ByMentorBreakdown extends StatelessWidget {
             child: Center(
               child: Text(
                 'No mentor data available',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.grey[600],
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
               ),
             ),
           )
         else
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: analytics.byMentor.length,
-            itemBuilder: (context, index) {
-              final mentor = analytics.byMentor[index];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              mentor.mentorName,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(fontWeight: FontWeight.w600),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+          Column(
+            children: (analytics.byMentor as List<dynamic>)
+                .map((m) {
+                  final mentor = m as dynamic;
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  mentor.mentorName,
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(fontWeight: FontWeight.w600),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${mentor.hours.toStringAsFixed(1)}h total',
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(color: Colors.grey),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${mentor.hours.toStringAsFixed(1)}h total',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(color: Colors.grey),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
                             ),
-                          ],
-                        ),
+                            decoration: BoxDecoration(
+                              color: Colors.green[100],
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '${mentor.sessions}',
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: Colors.green[700],
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.green[100],
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '${mentor.sessions}',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium
-                              ?.copyWith(
-                                color: Colors.green[700],
-                                fontWeight: FontWeight.w600,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
+                    ),
+                  );
+                })
+                .cast<Widget>()
+                .toList(),
           ),
       ],
     );
@@ -382,85 +373,83 @@ class _ByLocationBreakdown extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'By Location',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        Text('By Location', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
-        ListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: analytics.byLocation.length,
-          itemBuilder: (context, index) {
-            final location = analytics.byLocation[index];
-            return Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+        Column(
+          children: (analytics.byLocation as List<dynamic>)
+              .map((l) {
+                final location = l as dynamic;
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.location_on,
-                                  size: 16, color: Colors.red),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  location.location,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelMedium
-                                      ?.copyWith(fontWeight: FontWeight.w600),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.location_on,
+                                    size: 16,
+                                    color: Colors.red,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      location.location,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
                               ),
+                              if (location.latitude != null) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${location.latitude}, ${location.longitude}',
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(color: Colors.grey),
+                                ),
+                              ],
                             ],
                           ),
-                          if (location.latitude != null) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              '${location.latitude}, ${location.longitude}',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(color: Colors.grey),
-                            ),
-                          ],
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.orange[100],
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${location.sessions}',
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(
+                                  color: Colors.orange[700],
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.orange[100],
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '${location.sessions}',
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelMedium
-                            ?.copyWith(
-                              color: Colors.orange[700],
-                              fontWeight: FontWeight.w600,
-                            ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
+                  ),
+                );
+              })
+              .cast<Widget>()
+              .toList(),
         ),
       ],
     );
@@ -475,7 +464,9 @@ class _SessionTypeBreakdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final total = analytics.byType.total;
-    final inPersonPercent = total > 0 ? (analytics.byType.inPerson / total) : 0.0;
+    final inPersonPercent = total > 0
+        ? (analytics.byType.inPerson / total)
+        : 0.0;
     final remotePercent = total > 0 ? (analytics.byType.remote / total) : 0.0;
 
     return Column(
@@ -539,16 +530,16 @@ class _TypeRow extends StatelessWidget {
           children: [
             Text(
               label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
             Text(
               '$count (${(percentage * 100).toStringAsFixed(0)}%)',
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w600,
-                  ),
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),

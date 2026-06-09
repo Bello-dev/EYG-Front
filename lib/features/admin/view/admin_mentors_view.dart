@@ -23,10 +23,7 @@ class AdminMentorsView extends ConsumerWidget {
     final mentorsAsync = ref.watch(adminMentorsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mentors'),
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Mentors'), elevation: 0),
       body: mentorsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Center(
@@ -51,7 +48,11 @@ class AdminMentorsView extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.people_outline, size: 48, color: Colors.grey),
+                      const Icon(
+                        Icons.people_outline,
+                        size: 48,
+                        color: Colors.grey,
+                      ),
                       const SizedBox(height: 16),
                       Text(
                         'No mentors found',
@@ -77,10 +78,7 @@ class AdminMentorsView extends ConsumerWidget {
 class MentorCard extends StatelessWidget {
   final MentorStatsModel mentor;
 
-  const MentorCard({
-    Key? key,
-    required this.mentor,
-  }) : super(key: key);
+  const MentorCard({Key? key, required this.mentor}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -111,9 +109,9 @@ class MentorCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           mentor.email,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: Colors.grey,
-                              ),
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodySmall?.copyWith(color: Colors.grey),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -133,7 +131,7 @@ class MentorCard extends StatelessWidget {
                 physics: const NeverScrollableScrollPhysics(),
                 mainAxisSpacing: 8,
                 crossAxisSpacing: 8,
-                childAspectRatio: 2.5,
+                childAspectRatio: 2.2,
                 children: [
                   _StatTile(
                     label: 'Reports',
@@ -162,17 +160,13 @@ class MentorCard extends StatelessWidget {
               // Last Active & Activities
               Row(
                 children: [
-                  Icon(
-                    Icons.history,
-                    size: 16,
-                    color: Colors.grey,
-                  ),
+                  Icon(Icons.history, size: 16, color: Colors.grey),
                   const SizedBox(width: 6),
                   Text(
                     'Last active: ${_formatDate(mentor.lastActive)}',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Colors.grey,
-                        ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelSmall?.copyWith(color: Colors.grey),
                   ),
                 ],
               ),
@@ -195,9 +189,9 @@ class MentorCard extends StatelessWidget {
                       child: Text(
                         flag.typeLabel,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: Colors.red[700],
-                              fontWeight: FontWeight.w600,
-                            ),
+                          color: Colors.red[700],
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     );
                   }).toList(),
@@ -228,9 +222,9 @@ class MentorCard extends StatelessWidget {
                       Text(
                         'Inactive for 2+ weeks',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: Colors.orange[700],
-                              fontWeight: FontWeight.w600,
-                            ),
+                          color: Colors.orange[700],
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),
@@ -273,14 +267,18 @@ class _CertificationBadge extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.radio_button_unchecked, size: 14, color: Colors.grey),
+              const Icon(
+                Icons.radio_button_unchecked,
+                size: 14,
+                color: Colors.grey,
+              ),
               const SizedBox(width: 4),
               Text(
                 'Not Cert.',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: Colors.grey[700],
-                      fontWeight: FontWeight.w600,
-                    ),
+                  color: Colors.grey[700],
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -304,9 +302,9 @@ class _CertificationBadge extends StatelessWidget {
             Text(
               'Certified',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: Colors.green[700],
-                    fontWeight: FontWeight.w600,
-                  ),
+                color: Colors.green[700],
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
@@ -335,27 +333,34 @@ class _StatTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: Colors.grey[600],
-                ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: Colors.grey[600]),
           ),
           Text(
             value,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
           ),
           Text(
             secondary,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: Colors.grey[500],
-                  fontSize: 10,
-                ),
+              color: Colors.grey[500],
+              fontSize: 9,
+            ),
           ),
         ],
       ),

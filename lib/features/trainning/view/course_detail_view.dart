@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -259,14 +260,15 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
           ),
           const SizedBox(height: 16),
           // DEBUG: Test auto-completion button (development only)
-          OutlinedButton.icon(
-            onPressed: () => _showTestDebugDialog(context, course.id),
-            icon: const Icon(Icons.bug_report_rounded),
-            label: const Text('🧪 Test: Complete All'),
-            style: OutlinedButton.styleFrom(
-              side: BorderSide(color: Colors.orange.shade400),
+          if (kDebugMode)
+            OutlinedButton.icon(
+              onPressed: () => _showTestDebugDialog(context, course.id),
+              icon: const Icon(Icons.bug_report_rounded),
+              label: const Text('🧪 Test: Complete All'),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: Colors.orange.shade400),
+              ),
             ),
-          ),
           const SizedBox(height: 24),
           const Text(
             'Sections',

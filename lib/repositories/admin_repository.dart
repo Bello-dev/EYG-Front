@@ -13,17 +13,55 @@ class AdminRepository {
   /// Get week overview statistics
   Future<WeekOverviewModel> getWeekOverview({DateTime? weekStartDate}) async {
     try {
-      final params = <String, dynamic>{};
-      if (weekStartDate != null) {
-        params['week_start_date'] = weekStartDate.toIso8601String();
-      }
+      final response = await _dio.get(ApiEndpoints.dashboardStats);
+      final data = response.data as Map<String, dynamic>;
 
-      final response = await _dio.get(
-        '/dashboard/week/',
-        queryParameters: params,
+      final now = DateTime.now();
+      final requestedDate = weekStartDate ?? now;
+      final normalized = DateTime(
+        requestedDate.year,
+        requestedDate.month,
+        requestedDate.day,
       );
+      final weekStart = normalized.subtract(
+        Duration(days: normalized.weekday - DateTime.monday),
+      );
+      final weekEnd = weekStart.add(const Duration(days: 6));
 
-      return WeekOverviewModel.fromJson(response.data);
+      final totalReports = (data['total_reports'] as int?) ?? 0;
+      final approvedReports = (data['approved_reports'] as int?) ?? 0;
+      final flaggedReports = (data['flagged_reports'] as int?) ?? 0;
+      final processingReports =
+          (totalReports - approvedReports - flaggedReports).clamp(
+            0,
+            totalReports,
+          );
+
+      return WeekOverviewModel.fromJson({
+        'week_start_date': weekStart.toIso8601String(),
+        'week_end': weekEnd.toIso8601String(),
+        'reports': {
+          'total': totalReports,
+          'approved': approvedReports,
+          'flagged': flaggedReports,
+          'processing': processingReports,
+        },
+        // Session analytics endpoint is not available yet on backend dashboard API.
+        'sessions': {
+          'total': 0,
+          'present': 0,
+          'absent': 0,
+          'excused': 0,
+          'total_time_minutes': 0,
+        },
+        'risks': {
+          'total': (data['pending_risks'] as int?) ?? 0,
+          'pending': (data['pending_risks'] as int?) ?? 0,
+          'resolved': 0,
+          'by_type': <String, int>{},
+          'by_severity': <String, int>{},
+        },
+      });
     } catch (e) {
       rethrow;
     }
@@ -39,12 +77,12 @@ class AdminRepository {
       final params = <String, dynamic>{};
       if (searchQuery != null) params['search'] = searchQuery;
       if (certificationFilter != null) {
-        params['certification'] = certificationFilter;
+        params['certified'] = certificationFilter;
       }
       if (sortBy != null) params['sort_by'] = sortBy;
 
       final response = await _dio.get(
-        '/dashboard/mentors/',
+        ApiEndpoints.dashboardMentors,
         queryParameters: params,
       );
 
@@ -60,6 +98,20 @@ class AdminRepository {
     try {
       final response = await _dio.get('/dashboard/mentors/$mentorId/stats/');
       return MentorStatsModel.fromJson(response.data);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        final response = await _dio.get(ApiEndpoints.dashboardMentors);
+        final list = response.data as List<dynamic>;
+        final match = list.cast<Map<String, dynamic>?>().firstWhere(
+          (entry) =>
+              entry != null &&
+              (entry['id']?.toString() == mentorId ||
+                  entry['mentor_id']?.toString() == mentorId),
+          orElse: () => null,
+        );
+        if (match != null) return MentorStatsModel.fromJson(match);
+      }
+      rethrow;
     } catch (e) {
       rethrow;
     }
@@ -86,6 +138,11 @@ class AdminRepository {
 
       final list = response.data as List<dynamic>;
       return list.map((m) => MenteeStatsModel.fromJson(m)).toList();
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        return [];
+      }
+      rethrow;
     } catch (e) {
       rethrow;
     }
@@ -98,31 +155,20 @@ class AdminRepository {
     String? statusFilter,
   }) async {
     try {
-      final response = await _dio.get(ApiEndpoints.pendingRisks);
+      final params = <String, dynamic>{'status': statusFilter ?? 'all'};
+      if (typeFilter != null && typeFilter.isNotEmpty) {
+        params['type'] = typeFilter;
+      }
+
+      final response = await _dio.get(
+        ApiEndpoints.dashboardRisks,
+        queryParameters: params,
+      );
       final list = response.data as List<dynamic>;
 
-      return list.map((entry) {
-        final raw = entry as Map<String, dynamic>;
-
-        // Map reporting serializer shape -> admin model shape.
-        final mapped = <String, dynamic>{
-          'id': raw['id'],
-          'type': raw['risk_type'] ?? 'PROBLEM_NOTES',
-          'severity': raw['severity'] ?? 'MEDIUM',
-          'status': (raw['is_resolved'] as bool? ?? false)
-              ? 'RESOLVED'
-              : 'PENDING',
-          'mentee_id': raw['mentee']?.toString(),
-          'mentor_id': null,
-          'report_id': raw['report']?.toString(),
-          'notes': raw['resolution_notes'] as String?,
-          'created_at': raw['created_at'],
-          'resolved_at': raw['resolved_at'],
-          'resolution': raw['resolution_notes'],
-        };
-
-        return RiskFlagModel.fromJson(mapped);
-      }).toList();
+      return list
+          .map((entry) => RiskFlagModel.fromJson(entry as Map<String, dynamic>))
+          .toList();
     } catch (e) {
       rethrow;
     }
@@ -139,6 +185,16 @@ class AdminRepository {
       );
 
       return PerformanceTrendModel.fromJson(response.data);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        return PerformanceTrendModel(
+          reportsTrend: const [],
+          sessionsTrend: const [],
+          menteesTrend: const [],
+          risksTrend: const [],
+        );
+      }
+      rethrow;
     } catch (e) {
       rethrow;
     }
@@ -160,6 +216,18 @@ class AdminRepository {
       );
 
       return SessionAnalyticsModel.fromJson(response.data);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        return SessionAnalyticsModel(
+          totalSessions: 0,
+          byWeek: const [],
+          byMentor: const [],
+          byLocation: const [],
+          byType: SessionTypeBreakdownModel(inPerson: 0, remote: 0),
+          attendanceRate: 0,
+        );
+      }
+      rethrow;
     } catch (e) {
       rethrow;
     }

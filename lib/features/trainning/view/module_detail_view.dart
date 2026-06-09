@@ -149,7 +149,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                   children: [
                     _buildHeader(module: module, sectionTitle: section?.title),
                     const SizedBox(height: 16),
-                    _buildModuleContent(module),
+                    _buildModuleContent(context, module),
                   ],
                 ),
               ),
@@ -330,7 +330,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     );
   }
 
-  Widget _buildModuleContent(ModuleModel module) {
+  Widget _buildModuleContent(BuildContext context, ModuleModel module) {
     final text = module.textContent?.trim() ?? '';
     if (module.type == 'TEXT_ARTICLE') {
       return Container(
@@ -341,8 +341,13 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: Colors.grey.shade200),
         ),
-        child: SelectableText(
-          text.isNotEmpty ? text : 'No text content available for this module.',
+        child: SelectableText.rich(
+          _buildMarkdownTextSpan(
+            context,
+            text.isNotEmpty
+                ? text
+                : 'No text content available for this module.',
+          ),
           style: TextStyle(
             color: Colors.grey.shade800,
             height: 1.6,
@@ -842,6 +847,238 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
     final mb = kb / 1024;
     return '${mb.toStringAsFixed(1)} MB';
+  }
+
+  TextSpan _buildMarkdownTextSpan(BuildContext context, String markdown) {
+    final theme = Theme.of(context);
+    final baseStyle = TextStyle(
+      color: Colors.grey.shade800,
+      height: 1.6,
+      fontSize: 15,
+    );
+    final headingStyle =
+        theme.textTheme.titleLarge?.copyWith(
+          color: Colors.grey.shade900,
+          fontWeight: FontWeight.w700,
+        ) ??
+        const TextStyle(fontSize: 20, fontWeight: FontWeight.w700);
+
+    final spans = <InlineSpan>[];
+    final lines = markdown.replaceAll('\r\n', '\n').split('\n');
+
+    for (var index = 0; index < lines.length; index++) {
+      final line = lines[index];
+      if (line.trim().isEmpty) {
+        spans.add(const TextSpan(text: '\n'));
+        continue;
+      }
+
+      final headingMatch = RegExp(r'^(#{1,6})\s+(.*)$').firstMatch(line);
+      if (headingMatch != null) {
+        final level = headingMatch.group(1)!.length;
+        final content = headingMatch.group(2) ?? '';
+        spans.add(
+          TextSpan(
+            text: '',
+            style: headingStyle.copyWith(
+              fontSize: [22.0, 20.0, 18.0, 17.0, 16.0, 15.0][level - 1],
+            ),
+            children: [
+              TextSpan(text: content, style: headingStyle),
+              const TextSpan(text: '\n'),
+            ],
+          ),
+        );
+        continue;
+      }
+
+      final bulletMatch = RegExp(r'^([-*+])\s+(.*)$').firstMatch(line);
+      if (bulletMatch != null) {
+        spans.add(
+          TextSpan(
+            children: [
+              const TextSpan(text: '• '),
+              ..._parseInlineMarkdown(
+                bulletMatch.group(2) ?? '',
+                baseStyle,
+                theme,
+              ),
+              const TextSpan(text: '\n'),
+            ],
+            style: baseStyle,
+          ),
+        );
+        continue;
+      }
+
+      final orderedMatch = RegExp(r'^(\d+)\.\s+(.*)$').firstMatch(line);
+      if (orderedMatch != null) {
+        spans.add(
+          TextSpan(
+            children: [
+              TextSpan(text: '${orderedMatch.group(1)}. '),
+              ..._parseInlineMarkdown(
+                orderedMatch.group(2) ?? '',
+                baseStyle,
+                theme,
+              ),
+              const TextSpan(text: '\n'),
+            ],
+            style: baseStyle,
+          ),
+        );
+        continue;
+      }
+
+      final quoteMatch = RegExp(r'^>\s+(.*)$').firstMatch(line);
+      if (quoteMatch != null) {
+        spans.add(
+          TextSpan(
+            style: baseStyle.copyWith(
+              fontStyle: FontStyle.italic,
+              color: Colors.grey.shade700,
+            ),
+            children: [
+              const TextSpan(text: '“'),
+              ..._parseInlineMarkdown(
+                quoteMatch.group(1) ?? '',
+                baseStyle.copyWith(
+                  fontStyle: FontStyle.italic,
+                  color: Colors.grey.shade700,
+                ),
+                theme,
+              ),
+              const TextSpan(text: '”\n'),
+            ],
+          ),
+        );
+        continue;
+      }
+
+      spans.addAll([
+        ..._parseInlineMarkdown(line, baseStyle, theme),
+        const TextSpan(text: '\n'),
+      ]);
+
+      if (index != lines.length - 1) {
+        spans.add(const TextSpan(text: '\n'));
+      }
+    }
+
+    return TextSpan(style: baseStyle, children: spans);
+  }
+
+  List<InlineSpan> _parseInlineMarkdown(
+    String text,
+    TextStyle baseStyle,
+    ThemeData theme,
+  ) {
+    final spans = <InlineSpan>[];
+    var remaining = text;
+
+    while (remaining.isNotEmpty) {
+      final codeIndex = remaining.indexOf('`');
+      final strongIndex = remaining.indexOf('**');
+      final linkIndex = remaining.indexOf('[');
+      final italicIndex = remaining.indexOf('*');
+
+      final candidates = <int>[
+        if (codeIndex >= 0) codeIndex,
+        if (strongIndex >= 0) strongIndex,
+        if (linkIndex >= 0) linkIndex,
+        if (italicIndex >= 0) italicIndex,
+      ];
+
+      if (candidates.isEmpty) {
+        spans.add(TextSpan(text: remaining));
+        break;
+      }
+
+      final nextIndex = candidates.reduce((a, b) => a < b ? a : b);
+      if (nextIndex > 0) {
+        spans.add(TextSpan(text: remaining.substring(0, nextIndex)));
+        remaining = remaining.substring(nextIndex);
+        continue;
+      }
+
+      if (remaining.startsWith('**')) {
+        final endIndex = remaining.indexOf('**', 2);
+        if (endIndex > 2) {
+          spans.add(
+            TextSpan(
+              text: remaining.substring(2, endIndex),
+              style: baseStyle.copyWith(fontWeight: FontWeight.w700),
+            ),
+          );
+          remaining = remaining.substring(endIndex + 2);
+          continue;
+        }
+      }
+
+      if (remaining.startsWith('`')) {
+        final endIndex = remaining.indexOf('`', 1);
+        if (endIndex > 1) {
+          spans.add(
+            TextSpan(
+              text: remaining.substring(1, endIndex),
+              style: baseStyle.copyWith(
+                fontFamily: 'monospace',
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+              ),
+            ),
+          );
+          remaining = remaining.substring(endIndex + 1);
+          continue;
+        }
+      }
+
+      if (remaining.startsWith('[')) {
+        final closeBracket = remaining.indexOf(']');
+        final openParen = closeBracket >= 0
+            ? remaining.indexOf('(', closeBracket)
+            : -1;
+        final closeParen = openParen >= 0
+            ? remaining.indexOf(')', openParen)
+            : -1;
+        if (closeBracket > 0 &&
+            openParen == closeBracket + 1 &&
+            closeParen > openParen) {
+          final label = remaining.substring(1, closeBracket);
+          final url = remaining.substring(openParen + 1, closeParen);
+          spans.add(
+            TextSpan(
+              text: label,
+              style: baseStyle.copyWith(
+                color: AppColors.primary,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          );
+          spans.add(TextSpan(text: ' ($url)'));
+          remaining = remaining.substring(closeParen + 1);
+          continue;
+        }
+      }
+
+      if (remaining.startsWith('*')) {
+        final endIndex = remaining.indexOf('*', 1);
+        if (endIndex > 1) {
+          spans.add(
+            TextSpan(
+              text: remaining.substring(1, endIndex),
+              style: baseStyle.copyWith(fontStyle: FontStyle.italic),
+            ),
+          );
+          remaining = remaining.substring(endIndex + 1);
+          continue;
+        }
+      }
+
+      spans.add(TextSpan(text: remaining[0]));
+      remaining = remaining.substring(1);
+    }
+
+    return spans;
   }
 }
 

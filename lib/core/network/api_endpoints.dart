@@ -1,7 +1,7 @@
 /// API Endpoints for MentorHer Django Backend (Sprint 1)
 ///
-/// Server: http://37.60.250.220:8005
-/// Swagger UI: http://37.60.250.220:8005/api/docs/
+/// Server: https://backend.educateyounggirls.org
+/// Swagger UI: https://backend.educateyounggirls.org/api/docs/
 /// All JSON keys are camelCase. UUIDs for all IDs. ISO 8601 dates.
 abstract class ApiEndpoints {
   // ============================================
@@ -9,7 +9,7 @@ abstract class ApiEndpoints {
   // ============================================
 
   /// Base URL — resolved from EnvConfig at runtime
-  static const String baseUrl = 'http://37.60.250.220:8005/api';
+  static const String baseUrl = 'https://backend.educateyounggirls.org/api';
 
   // ============================================
   // AUTH ENDPOINTS (/api/auth/)
