@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -117,7 +119,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
     if (state.errorMessage != null && course == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Module')),
+        appBar: AppBar(title: Text(tr('training.module_fallback'))),
         body: ErrorStateWidget(
           message: state.errorMessage!,
           onRetry: () => ref
@@ -128,10 +130,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
 
     if (course == null || module == null) {
-      return const Scaffold(
+      return Scaffold(
         body: EmptyStateWidget(
-          title: 'Module Not Found',
-          subtitle: 'Re-open the course and try again.',
+          title: tr('training.module_not_found_title'),
+          subtitle: tr('training.module_not_found_subtitle'),
           icon: Icons.menu_book_outlined,
         ),
       );
@@ -160,7 +162,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             Expanded(
               child: SingleChildScrollView(
                 controller: _scrollController,
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
+                padding: context.listPagePadding,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -203,7 +205,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                         );
                       },
                       icon: const Icon(Icons.arrow_back_rounded),
-                      label: const Text('Prev'),
+                      label: Text(tr('training.module_prev')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.white,
                         side: BorderSide(
@@ -233,7 +235,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                             }
                           : null,
                       icon: const Icon(Icons.arrow_forward_rounded),
-                      label: const Text('Next'),
+                      label: Text(tr('training.module_next')),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.white,
                         foregroundColor: AppColors.primaryDeep,
@@ -401,10 +403,17 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                 runSpacing: 8,
                 children: [
                   if (module.durationMinutes != null)
-                    _MetaChip(label: 'Estimated ${module.durationMinutes} min'),
+                    _MetaChip(
+                      label: tr(
+                        'training.module_estimated_minutes',
+                        namedArgs: {
+                          'minutes': '${module.durationMinutes}',
+                        },
+                      ),
+                    ),
                   if (module.fileSize > 0)
                     _MetaChip(label: _readableFileSize(module.fileSize)),
-                  if (module.isAssetReady) const _MetaChip(label: 'Ready'),
+                  if (module.isAssetReady) _MetaChip(label: tr('training.module_ready')),
                 ],
               ),
             ],
@@ -430,7 +439,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             context,
             text.isNotEmpty
                 ? text
-                : 'No text content available for this module.',
+                : tr('training.module_no_text'),
           ),
           style: TextStyle(
             color: Colors.grey.shade800,
@@ -477,7 +486,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
     final controller = _videoController;
     if (controller == null || !controller.value.isInitialized) {
-      return _buildContentError(module, 'Video could not be initialized.');
+      return _buildContentError(module, tr('training.module_video_init_error'));
     }
 
     return Container(
@@ -527,7 +536,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                       ? Icons.pause_rounded
                       : Icons.play_arrow_rounded,
                 ),
-                label: Text(controller.value.isPlaying ? 'Pause' : 'Play'),
+                label: Text(
+                  controller.value.isPlaying
+                      ? tr('training.module_pause')
+                      : tr('training.module_play'),
+                ),
               ),
               const SizedBox(width: 10),
               Text(
@@ -560,13 +573,13 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.lock_open_rounded, color: AppColors.primary),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Secure video player',
+                  tr('training.module_secure_video_title'),
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                 ),
               ),
@@ -575,8 +588,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           const SizedBox(height: 10),
           Text(
             module.isAssetReady
-                ? 'This Bunny Stream lesson opens through the signed player provided by the backend.'
-                : 'This video is still processing. Try again in a few minutes.',
+                ? tr('training.module_secure_video_ready')
+                : tr('training.module_secure_video_processing'),
             style: TextStyle(color: Colors.grey.shade700, height: 1.4),
           ),
           if (resourceUrl != null) ...[
@@ -595,7 +608,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                     }
                   : null,
               icon: const Icon(Icons.play_circle_outline_rounded),
-              label: const Text('Open secure video'),
+              label: Text(tr('training.module_open_secure_video')),
               style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
             ),
           ],
@@ -622,8 +635,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Audio lesson',
+          Text(
+            tr('training.module_audio_lesson'),
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           const SizedBox(height: 8),
@@ -664,13 +677,17 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                       ? Icons.pause_rounded
                       : Icons.play_arrow_rounded,
                 ),
-                label: Text(_audioPlayer?.playing == true ? 'Pause' : 'Play'),
+                label: Text(
+                  _audioPlayer?.playing == true
+                      ? tr('training.module_pause')
+                      : tr('training.module_play'),
+                ),
               ),
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: () => _audioPlayer?.seek(Duration.zero),
                 icon: const Icon(Icons.restart_alt_rounded),
-                label: const Text('Restart'),
+                label: Text(tr('training.module_restart')),
               ),
             ],
           ),
@@ -681,7 +698,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
   Widget _buildPdfInline(ModuleModel module) {
     if (_pdfFilePath == null) {
-      return _buildContentError(module, 'PDF file is not ready yet.');
+      return _buildContentError(module, tr('training.module_pdf_not_ready'));
     }
 
     return Container(
@@ -742,7 +759,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           FilledButton.icon(
             onPressed: () => _openExternal(module.resourceUrl!),
             icon: const Icon(Icons.open_in_new_rounded),
-            label: const Text('Open externally'),
+            label: Text(tr('training.module_open_externally')),
           ),
         ],
       ],
@@ -782,8 +799,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           const SizedBox(height: 10),
           Text(
             hasFile
-                ? 'This module type is not yet fully supported inline. You can still open it below.'
-                : 'No external resource URL was provided for this module.',
+                ? tr('training.module_unsupported_inline')
+                : tr('training.module_no_resource_url'),
             style: TextStyle(color: Colors.grey.shade700, height: 1.4),
           ),
           if (hasFile) ...[
@@ -796,7 +813,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             FilledButton.icon(
               onPressed: () => _openExternal(resourceUrl),
               icon: const Icon(Icons.open_in_new_rounded),
-              label: const Text('Open resource'),
+              label: Text(tr('training.module_open_resource')),
               style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
             ),
           ],
@@ -827,7 +844,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
     if (!module.hasFile) {
       setState(() {
-        _contentError = 'No content file URL provided for this module.';
+        _contentError = tr('training.module_no_file_url');
         _isPreparingInlineContent = false;
       });
       return;
@@ -910,7 +927,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         _pdfFilePath = path;
       }
     } catch (e) {
-      _contentError = 'Unable to load module content: $e';
+      _contentError = tr(
+        'training.module_load_error',
+        namedArgs: {'error': '$e'},
+      );
     }
 
     if (mounted) {
@@ -955,7 +975,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     if (completedNow) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Module completed.')));
+      ).showSnackBar(SnackBar(content: Text(tr('training.module_completed'))));
     }
   }
 
@@ -964,16 +984,14 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     if (uri == null) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Invalid resource URL.')));
+      ).showSnackBar(SnackBar(content: Text(tr('training.module_invalid_url'))));
       return false;
     }
 
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to open resource on this device.'),
-        ),
+        SnackBar(content: Text(tr('training.module_open_failed'))),
       );
     }
     return opened;
@@ -1006,13 +1024,13 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   String _moduleLabel(String type) {
     switch (type) {
       case 'VIDEO_MP4':
-        return 'Video lesson';
+        return tr('training.module_type_video_lesson');
       case 'AUDIO_MP3':
-        return 'Audio lesson';
+        return tr('training.module_type_audio_lesson');
       case 'PDF_DOC':
-        return 'PDF handout';
+        return tr('training.module_type_pdf_handout');
       case 'TEXT_ARTICLE':
-        return 'Text lesson';
+        return tr('training.module_type_text_lesson');
       default:
         return type;
     }
@@ -1021,13 +1039,13 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   String _moduleContentHint(String type) {
     switch (type) {
       case 'VIDEO_MP4':
-        return 'Video content';
+        return tr('training.module_hint_video');
       case 'AUDIO_MP3':
-        return 'Audio content';
+        return tr('training.module_hint_audio');
       case 'PDF_DOC':
-        return 'PDF document';
+        return tr('training.module_hint_pdf');
       default:
-        return 'Module content';
+        return tr('training.module_hint_default');
     }
   }
 

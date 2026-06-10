@@ -2,6 +2,8 @@
 ///
 /// Matches the Django backend `/mentors/mentees/` response.
 /// A mentee is a young girl being mentored.
+import 'package:easy_localization/easy_localization.dart';
+
 class MenteeModel {
 
   const MenteeModel({
@@ -154,13 +156,13 @@ enum SchoolStatus {
   String get label {
     switch (this) {
       case SchoolStatus.enrolled:
-        return 'Enrolled';
+        return tr('mentee.school_status_enrolled');
       case SchoolStatus.dropoutRisk:
-        return 'Dropout Risk';
+        return tr('mentee.school_status_dropout_risk');
       case SchoolStatus.droppedOut:
-        return 'Dropped Out';
+        return tr('mentee.school_status_dropped_out');
       case SchoolStatus.graduated:
-        return 'Graduated';
+        return tr('mentee.school_status_graduated');
     }
   }
 

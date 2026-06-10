@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:intl_phone_field/countries.dart';
 
@@ -56,7 +57,8 @@ class _CountrySelectorBottomSheetState
 
   @override
   Widget build(BuildContext context) => Container(
-    height: MediaQuery.of(context).size.height * 0.75,
+    height:
+        MediaQuery.of(context).size.height * context.bottomSheetHeightFactor,
     decoration: const BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

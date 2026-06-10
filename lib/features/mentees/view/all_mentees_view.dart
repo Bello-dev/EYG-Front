@@ -1,6 +1,8 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:mentor_her/core/router/app_router.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
 import 'package:mentor_her/features/mentees/model/mentee_model.dart';
@@ -15,8 +17,19 @@ class AllMenteesView extends ConsumerStatefulWidget {
 }
 
 class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
-  String _selectedFilter = 'All Mentees';
-  final List<String> _filters = ['All Mentees', 'Enrolled', 'Dropout Risk'];
+  String _selectedFilter = 'all';
+  final List<String> _filters = ['all', 'enrolled', 'dropout_risk'];
+
+  String _filterLabel(String filter) {
+    switch (filter) {
+      case 'enrolled':
+        return tr('all_mentees.filter_enrolled');
+      case 'dropout_risk':
+        return tr('all_mentees.filter_dropout_risk');
+      default:
+        return tr('all_mentees.filter_all');
+    }
+  }
 
   @override
   void initState() {
@@ -31,11 +44,11 @@ class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
     final state = ref.watch(mentorshipProvider);
     final allMentees = state.mentees;
 
-    final filteredMentees = _selectedFilter == 'Enrolled'
+    final filteredMentees = _selectedFilter == 'enrolled'
         ? allMentees
               .where((m) => m.schoolStatus == SchoolStatus.enrolled)
               .toList()
-        : _selectedFilter == 'Dropout Risk'
+        : _selectedFilter == 'dropout_risk'
         ? allMentees
               .where((m) => m.schoolStatus == SchoolStatus.dropoutRisk)
               .toList()
@@ -44,8 +57,8 @@ class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text(
-          'My Mentees',
+        title: Text(
+          tr('all_mentees.title'),
           style: TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
@@ -86,7 +99,10 @@ class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
           // Filter Tabs
           Container(
             height: 40,
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            margin: EdgeInsets.symmetric(
+              horizontal: context.pageHorizontalPadding,
+              vertical: 8,
+            ),
             child: Row(
               children: _filters.map((filter) {
                 final isSelected = _selectedFilter == filter;
@@ -110,7 +126,7 @@ class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            filter,
+                            _filterLabel(filter),
                             style: TextStyle(
                               color: isSelected
                                   ? Colors.white
@@ -159,7 +175,7 @@ class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
                             onPressed: () => ref
                                 .read(mentorshipProvider.notifier)
                                 .loadMentees(),
-                            child: const Text('Retry'),
+                            child: Text(tr('all_mentees.retry')),
                           ),
                         ],
                       ),
@@ -170,7 +186,7 @@ class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
                 if (filteredMentees.isEmpty) {
                   return Center(
                     child: Text(
-                      'No mentees found for this filter.',
+                      tr('all_mentees.empty_filter'),
                       style: TextStyle(color: Colors.grey[600]),
                     ),
                   );
@@ -180,7 +196,7 @@ class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
                   onRefresh: () =>
                       ref.read(mentorshipProvider.notifier).loadMentees(),
                   child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: context.listPagePadding,
                     itemCount: filteredMentees.length,
                     itemBuilder: (context, index) {
                       final mentee = filteredMentees[index];
@@ -260,7 +276,7 @@ class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    mentee.schoolName ?? 'No school',
+                    mentee.schoolName ?? tr('all_mentees.no_school'),
                     style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                   ),
                 ],

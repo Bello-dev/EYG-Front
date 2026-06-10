@@ -2,6 +2,8 @@
 ///
 /// Matches the Django backend `/reports/mine/` and `/reports/submit/`.
 /// Represents a weekly mentorship report submitted by a mentor.
+import 'package:easy_localization/easy_localization.dart';
+
 class ReportSessionInputModel {
   const ReportSessionInputModel({required this.menteeId, required this.status});
 
@@ -245,13 +247,13 @@ enum RiskSeverity {
   String get label {
     switch (this) {
       case RiskSeverity.low:
-        return 'Low';
+        return tr('reporting.severity_low');
       case RiskSeverity.medium:
-        return 'Medium';
+        return tr('reporting.severity_medium');
       case RiskSeverity.high:
-        return 'High';
+        return tr('reporting.severity_high');
       case RiskSeverity.critical:
-        return 'Critical';
+        return tr('reporting.severity_critical');
     }
   }
 

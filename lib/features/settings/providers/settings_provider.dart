@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -78,7 +79,7 @@ class SettingsNotifier extends StateNotifier<SettingsUIState> {
       );
     } catch (e) {
       state = state.copyWith(
-        errorMessage: 'Failed to load settings',
+        errorMessage: tr('settings.load_failed'),
         state: SettingsState.error,
         isLoading: false,
       );
@@ -175,7 +176,7 @@ class SettingsNotifier extends StateNotifier<SettingsUIState> {
       return true;
     } catch (e) {
       state = state.copyWith(
-        errorMessage: 'Failed to download certificate',
+        errorMessage: tr('settings.download_failed'),
         isLoading: false,
       );
       return false;
@@ -196,7 +197,7 @@ class SettingsNotifier extends StateNotifier<SettingsUIState> {
       return true;
     } catch (e) {
       state = state.copyWith(
-        errorMessage: 'Failed to change password. Please try again.',
+        errorMessage: tr('settings.change_password_failed'),
         isLoading: false,
       );
       return false;
@@ -219,7 +220,7 @@ class SettingsNotifier extends StateNotifier<SettingsUIState> {
       return true;
     } catch (e) {
       state = state.copyWith(
-        errorMessage: 'Failed to log out',
+        errorMessage: tr('settings.logout_failed'),
         isLoading: false,
       );
       return false;

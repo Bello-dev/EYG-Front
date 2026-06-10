@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 
@@ -41,8 +42,7 @@ class SettingsView extends ConsumerWidget {
             end: Alignment.bottomCenter,
           ),
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+        child: ResponsivePageScroll(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -246,7 +246,12 @@ class SettingsView extends ConsumerWidget {
         final currentCode = context.locale.languageCode;
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            padding: EdgeInsets.fromLTRB(
+              context.pageHorizontalPadding,
+              20,
+              context.pageHorizontalPadding,
+              24,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,14 +275,14 @@ class SettingsView extends ConsumerWidget {
                 const SizedBox(height: 18),
                 _LanguageOption(
                   label: tr('settings.english'),
-                  subtitle: 'English',
+                  subtitle: tr('settings.english'),
                   selected: currentCode == 'en',
                   onTap: () => Navigator.pop(sheetContext, 'en'),
                 ),
                 const SizedBox(height: 10),
                 _LanguageOption(
                   label: tr('settings.french'),
-                  subtitle: 'Français',
+                  subtitle: tr('settings.french'),
                   selected: currentCode == 'fr',
                   onTap: () => Navigator.pop(sheetContext, 'fr'),
                 ),

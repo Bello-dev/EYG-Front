@@ -43,21 +43,20 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
       items: const [
         OnboardingItem(
           id: '1',
-          title: 'Empowering Girls',
-          description:
-              'Empowering girls through education and global mentorship.',
+          title: 'onboarding.slide1_title',
+          description: 'onboarding.slide1_description',
           imagePath: 'assets/images/onboarding1.png',
         ),
         OnboardingItem(
           id: '2',
-          title: 'Global Mentorship',
-          description: 'Connect with mentors worldwide to achieve your goals.',
+          title: 'onboarding.slide2_title',
+          description: 'onboarding.slide2_description',
           imagePath: 'assets/images/onboarding2.png',
         ),
         OnboardingItem(
           id: '3',
-          title: 'Achieve Your Dreams',
-          description: 'Unlock your potential and achieve your dreams.',
+          title: 'onboarding.slide3_title',
+          description: 'onboarding.slide3_description',
           imagePath: 'assets/images/onboarding3.png',
         ),
       ],

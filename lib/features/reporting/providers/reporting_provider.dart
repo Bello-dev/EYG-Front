@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/service_locator.dart';
@@ -49,7 +50,7 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
       final apiError = e.error;
       final msg = apiError is ApiException
           ? apiError.message
-          : (e.message ?? 'Network error');
+          : (e.message ?? tr('common.network_error'));
       AppLogger.e('Failed to load reports', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
     } on ApiException catch (e) {
@@ -84,7 +85,7 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
       final apiError = e.error;
       final msg = apiError is ApiException
           ? apiError.message
-          : (e.message ?? 'Network error');
+          : (e.message ?? tr('common.network_error'));
       AppLogger.e('Failed to submit report', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;
@@ -131,7 +132,7 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
           msg = apiError.message;
         }
       } else {
-        msg = e.message ?? 'Network error';
+        msg = e.message ?? tr('common.network_error');
       }
       AppLogger.e('Failed to submit session report', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
@@ -186,7 +187,7 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
       final apiError = e.error;
       final msg = apiError is ApiException
           ? apiError.message
-          : (e.message ?? 'Network error');
+          : (e.message ?? tr('common.network_error'));
       AppLogger.e('Failed to resolve risk', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;

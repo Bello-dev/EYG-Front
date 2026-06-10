@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -84,7 +85,7 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
     return RefreshIndicator(
       onRefresh: () => ref.read(reportingProvider.notifier).loadMyReports(),
       child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+        padding: context.listPagePadding,
         itemCount: state.myReports.length,
         itemBuilder: (context, index) {
           final report = state.myReports[index];
@@ -169,21 +170,5 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
     );
   }
 
-  String _formatDate(DateTime dt) {
-    final months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${months[dt.month - 1]} ${dt.day}, ${dt.year}';
-  }
+  String _formatDate(DateTime dt) => DateFormat('MMM d, yyyy').format(dt);
 }

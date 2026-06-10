@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/service_locator.dart';
@@ -94,7 +95,7 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
   Future<bool> completeSetup() async {
     if (!state.isBasicInfoComplete) {
       state = state.copyWith(
-        errorMessage: 'Please enter a display name',
+        errorMessage: tr('profile_setup.name_required'),
       );
       return false;
     }
@@ -122,7 +123,7 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
     } catch (e) {
       AppLogger.e('Unexpected error completing profile', e);
       state = state.copyWith(
-        errorMessage: 'Connection error. Please try again.',
+        errorMessage: tr('common.connection_error_short'),
         isLoading: false,
       );
       return false;

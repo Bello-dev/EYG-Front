@@ -1,3 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,7 +32,7 @@ class _ShopViewState extends ConsumerState<ShopView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Shop'),
+        title: Text(tr('shop.title')),
         backgroundColor: AppColors.background,
       ),
       body: DecoratedBox(
@@ -75,9 +77,13 @@ class _ShopViewState extends ConsumerState<ShopView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Wallet card
             Container(
-              margin: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              margin: EdgeInsets.fromLTRB(
+                context.pageHorizontalPadding,
+                8,
+                context.pageHorizontalPadding,
+                20,
+              ),
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
@@ -97,13 +103,18 @@ class _ShopViewState extends ConsumerState<ShopView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Your Balance',
-                    style: TextStyle(color: Colors.white70, fontSize: 14),
+                  Text(
+                    tr('shop.balance_label'),
+                    style: const TextStyle(color: Colors.white70, fontSize: 14),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${state.wallet?.balance ?? 0} Germs',
+                    tr(
+                      'shop.balance_amount',
+                      namedArgs: {
+                        'balance': '${state.wallet?.balance ?? 0}',
+                      },
+                    ),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 32,
@@ -112,7 +123,7 @@ class _ShopViewState extends ConsumerState<ShopView> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Earn more by completing activities',
+                    tr('shop.balance_hint'),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.7),
                       fontSize: 13,
@@ -121,24 +132,23 @@ class _ShopViewState extends ConsumerState<ShopView> {
                 ],
               ),
             ),
-
-            // Items section
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: context.pageHorizontalPadding,
+              ),
               child: Text(
-                'Available Items',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                tr('shop.available_items'),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
             ),
             const SizedBox(height: 12),
-
             if (state.items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(32),
+              Padding(
+                padding: const EdgeInsets.all(32),
                 child: Center(
                   child: Text(
-                    'No items available right now.',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    tr('shop.empty_items'),
+                    style: const TextStyle(color: AppColors.textSecondary),
                   ),
                 ),
               )
@@ -146,9 +156,11 @@ class _ShopViewState extends ConsumerState<ShopView> {
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
+                padding: EdgeInsets.symmetric(
+                horizontal: context.pageHorizontalPadding,
+              ),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: context.gridColumns2to4,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
                   childAspectRatio: 0.78,
@@ -166,8 +178,8 @@ class _ShopViewState extends ConsumerState<ShopView> {
                           .purchaseItem(item.id);
                       if (ok && mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Purchase successful! 🎉'),
+                          SnackBar(
+                            content: Text(tr('shop.purchase_success')),
                             backgroundColor: AppColors.impact,
                           ),
                         );
@@ -215,7 +227,6 @@ class _ShopItemCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Item icon
           Container(
             width: double.infinity,
             height: 72,
@@ -261,7 +272,7 @@ class _ShopItemCard extends StatelessWidget {
                     backgroundColor: AppColors.primary,
                     textStyle: const TextStyle(fontSize: 12),
                   ),
-                  child: const Text('Buy'),
+                  child: Text(tr('shop.buy')),
                 ),
               ),
             ],

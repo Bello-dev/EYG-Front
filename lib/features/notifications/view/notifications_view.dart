@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/notification_model.dart';
@@ -55,12 +56,12 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
             end: Alignment.bottomCenter,
           ),
         ),
-        child: _buildBody(state),
+        child: _buildBody(context, state),
       ),
     );
   }
 
-  Widget _buildBody(NotificationState state) {
+  Widget _buildBody(BuildContext context, NotificationState state) {
     if (state.errorMessage != null && state.notifications.isEmpty) {
       return ErrorStateWidget(
         message: state.errorMessage!,
@@ -87,7 +88,7 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
         await ref.read(notificationProvider.notifier).loadUnreadCount();
       },
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+        padding: context.listPagePadding,
         itemCount: state.notifications.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {

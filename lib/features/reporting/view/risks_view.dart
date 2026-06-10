@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/report_model.dart';
@@ -46,12 +47,12 @@ class _RisksViewState extends ConsumerState<RisksView> {
             end: Alignment.bottomCenter,
           ),
         ),
-        child: _buildBody(state),
+        child: _buildBody(context, state),
       ),
     );
   }
 
-  Widget _buildBody(ReportingState state) {
+  Widget _buildBody(BuildContext context, ReportingState state) {
     if (state.isLoading && state.pendingRisks.isEmpty) {
       return const ReportsListSkeleton();
     }
@@ -67,7 +68,7 @@ class _RisksViewState extends ConsumerState<RisksView> {
     return RefreshIndicator(
       onRefresh: () => ref.read(reportingProvider.notifier).loadPendingRisks(),
       child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+        padding: context.listPagePadding,
         itemCount: state.pendingRisks.length,
         itemBuilder: (context, index) {
           final risk = state.pendingRisks[index];

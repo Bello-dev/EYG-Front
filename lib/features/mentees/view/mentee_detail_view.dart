@@ -1,6 +1,8 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_loading.dart';
 import '../../mentees/model/mentee_model.dart';
@@ -19,7 +21,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
   String? _validateFullName(String? value) {
     final name = value?.trim() ?? '';
     if (name.isEmpty) {
-      return 'Name is required';
+      return tr('add_mentee.name_required');
     }
 
     final parts = name
@@ -27,7 +29,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
         .where((p) => p.isNotEmpty)
         .toList();
     if (parts.length < 2) {
-      return 'Enter first and last name';
+      return tr('add_mentee.full_name_min_words');
     }
 
     return null;
@@ -69,9 +71,9 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Edit Mentee',
+                          tr('mentee_detail.edit_title'),
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
@@ -89,8 +91,8 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                     controller: fullNameCtrl,
                     textCapitalization: TextCapitalization.words,
                     validator: _validateFullName,
-                    decoration: const InputDecoration(
-                      labelText: 'Full Name',
+                    decoration: InputDecoration(
+                      labelText: tr('mentee_detail.full_name'),
                       prefixIcon: Icon(Icons.person_outline),
                     ),
                   ),
@@ -102,12 +104,12 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                       if (v == null || v.trim().isEmpty) return null;
                       final parsed = int.tryParse(v.trim());
                       if (parsed == null || parsed < 5 || parsed > 25) {
-                        return 'Enter a valid age (5-25)';
+                        return tr('add_mentee.age_invalid');
                       }
                       return null;
                     },
-                    decoration: const InputDecoration(
-                      labelText: 'Age',
+                    decoration: InputDecoration(
+                      labelText: tr('mentee_detail.age'),
                       prefixIcon: Icon(Icons.cake_outlined),
                     ),
                   ),
@@ -119,20 +121,20 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                       if (v == null || v.trim().isEmpty) return null;
                       final digits = v.replaceAll(RegExp(r'\D'), '');
                       if (digits.length < 7) {
-                        return 'Enter a valid phone number';
+                        return tr('add_mentee.phone_invalid');
                       }
                       return null;
                     },
-                    decoration: const InputDecoration(
-                      labelText: 'Phone',
+                    decoration: InputDecoration(
+                      labelText: tr('mentee_detail.phone'),
                       prefixIcon: Icon(Icons.phone_outlined),
                     ),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<SchoolStatus>(
                     initialValue: selectedStatus,
-                    decoration: const InputDecoration(
-                      labelText: 'School Status',
+                    decoration: InputDecoration(
+                      labelText: tr('mentee_detail.school_status'),
                       prefixIcon: Icon(Icons.school_outlined),
                     ),
                     items: SchoolStatus.values
@@ -152,8 +154,8 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                   if (selectedStatus == SchoolStatus.enrolled)
                     TextFormField(
                       controller: schoolCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'School Name',
+                      decoration: InputDecoration(
+                        labelText: tr('mentee_detail.school_name'),
                         prefixIcon: Icon(Icons.location_city_outlined),
                       ),
                     ),
@@ -192,16 +194,16 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                               if (success) {
                                 Navigator.pop(context);
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     content: Text(
-                                      'Mentee updated successfully',
+                                      tr('mentee_detail.update_success'),
                                     ),
                                   ),
                                 );
                               } else {
                                 final message =
                                     ref.read(mentorshipProvider).errorMessage ??
-                                    'Unable to update mentee.';
+                                    tr('mentee_detail.update_failed');
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(content: Text(message)),
                                 );
@@ -217,7 +219,11 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                               ),
                             )
                           : const Icon(Icons.save_outlined),
-                      label: Text(isSubmitting ? 'Saving…' : 'Save Changes'),
+                      label: Text(
+                        isSubmitting
+                            ? tr('mentee_detail.saving')
+                            : tr('mentee_detail.save_changes'),
+                      ),
                     ),
                   ),
                 ],
@@ -271,14 +277,13 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
             color: Colors.grey.shade500,
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Mentee not found',
+          Text(
+            tr('mentee_detail.not_found_title'),
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Text(
-            errorMessage ??
-                'This mentee may have been removed or is unavailable right now.',
+            errorMessage ?? tr('mentee_detail.not_found_body'),
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.grey.shade600),
           ),
@@ -289,12 +294,12 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
               OutlinedButton(
                 onPressed: () =>
                     ref.read(mentorshipProvider.notifier).loadMentees(),
-                child: const Text('Retry'),
+                child: Text(tr('common.retry')),
               ),
               const SizedBox(width: 8),
               FilledButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Back'),
+                child: Text(tr('common.back')),
               ),
             ],
           ),
@@ -344,7 +349,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
           pinned: true,
           actions: [
             IconButton(
-              tooltip: 'Edit mentee',
+              tooltip: tr('mentee_detail.tooltip_edit'),
               onPressed: () => _openEditMenteeSheet(mentee),
               icon: const Icon(Icons.edit_outlined),
             ),
@@ -410,18 +415,29 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
 
         // ── Detail Cards ──
         SliverPadding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(
+            context.pageHorizontalPadding,
+            16,
+            context.pageHorizontalPadding,
+            context.viewPadding.bottom + 24,
+          ),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
               // Personal Info
               _InfoCard(
-                title: 'Personal Information',
+                title: tr('mentee_detail.personal_info'),
                 icon: Icons.person_outline_rounded,
                 children: [
-                  _InfoRow('Full Name', mentee.fullName),
+                  _InfoRow(tr('mentee_detail.full_name'), mentee.fullName),
                   if (mentee.age != null)
-                    _InfoRow('Age', '${mentee.age} years'),
-                  _InfoRow('Status', mentee.schoolStatus.label),
+                    _InfoRow(
+                      tr('mentee_detail.age'),
+                      tr(
+                        'mentee_detail.age_years',
+                        namedArgs: {'age': '${mentee.age}'},
+                      ),
+                    ),
+                  _InfoRow(tr('mentee_detail.status'), mentee.schoolStatus.label),
                 ],
               ),
               const SizedBox(height: 12),
@@ -429,12 +445,13 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
               // School Info
               if (mentee.schoolStatus == SchoolStatus.enrolled)
                 _InfoCard(
-                  title: 'School Information',
+                  title: tr('mentee_detail.school_info'),
                   icon: Icons.school_outlined,
                   children: [
                     if (mentee.schoolName != null)
-                      _InfoRow('School', mentee.schoolName!),
-                    if (mentee.grade != null) _InfoRow('Grade', mentee.grade!),
+                      _InfoRow(tr('mentee_detail.school'), mentee.schoolName!),
+                    if (mentee.grade != null)
+                      _InfoRow(tr('mentee_detail.grade'), mentee.grade!),
                   ],
                 ),
               const SizedBox(height: 12),
@@ -442,7 +459,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
               // Notes
               if (mentee.notes != null && mentee.notes!.isNotEmpty)
                 _InfoCard(
-                  title: 'Notes',
+                  title: tr('mentee_detail.notes'),
                   icon: Icons.notes_outlined,
                   children: [
                     Padding(
@@ -464,11 +481,17 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
 
               // Dates
               _InfoCard(
-                title: 'Dates',
+                title: tr('mentee_detail.dates'),
                 icon: Icons.calendar_today_outlined,
                 children: [
-                  _InfoRow('Added On', _formatDate(mentee.createdAt)),
-                  _InfoRow('Last Updated', _formatDate(mentee.updatedAt)),
+                  _InfoRow(
+                    tr('mentee_detail.added_on'),
+                    _formatDate(mentee.createdAt),
+                  ),
+                  _InfoRow(
+                    tr('mentee_detail.last_updated'),
+                    _formatDate(mentee.updatedAt),
+                  ),
                 ],
               ),
             ]),

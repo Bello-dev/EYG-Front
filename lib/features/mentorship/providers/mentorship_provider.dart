@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/service_locator.dart';
@@ -74,7 +75,7 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
       if (apiError is ApiException) {
         return apiError.message;
       }
-      return error.message ?? (fallback ?? 'Network error');
+      return error.message ?? (fallback ?? tr('common.network_error'));
     }
     return fallback ?? error.toString();
   }
@@ -94,7 +95,7 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
       final result = await repo.getMentees();
       state = state.copyWith(mentees: result.items, isLoading: false);
     } on DioException catch (e) {
-      final msg = _friendlyError(e, fallback: 'Network error');
+      final msg = _friendlyError(e, fallback: tr('common.network_error'));
       AppLogger.e('Failed to load mentees', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
     } on ApiException catch (e) {
@@ -134,7 +135,7 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
       await loadMentees();
       return true;
     } on DioException catch (e) {
-      final msg = _friendlyError(e, fallback: 'Network error');
+      final msg = _friendlyError(e, fallback: tr('common.network_error'));
       AppLogger.e('Failed to add mentee', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;
@@ -163,7 +164,7 @@ class MentorshipNotifier extends StateNotifier<MentorshipState> {
       await loadMentees();
       return true;
     } on DioException catch (e) {
-      final msg = _friendlyError(e, fallback: 'Network error');
+      final msg = _friendlyError(e, fallback: tr('common.network_error'));
       AppLogger.e('Failed to update mentee', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;

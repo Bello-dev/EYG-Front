@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/service_locator.dart';
@@ -52,7 +53,7 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
       );
     } on DioException catch (e) {
       final apiError = e.error;
-      final msg = apiError is ApiException ? apiError.message : (e.message ?? 'Network error');
+      final msg = apiError is ApiException ? apiError.message : (e.message ?? tr('common.network_error'));
       AppLogger.e('Failed to load notifications', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
     } on ApiException catch (e) {

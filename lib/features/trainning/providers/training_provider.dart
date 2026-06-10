@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/current_user_provider.dart';
@@ -445,7 +446,12 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
       onProgress?.call('🎓 Ready for final quiz! Refresh to proceed.');
     } catch (e) {
       onProgress?.call('❌ Error during test completion: $e');
-      state = state.copyWith(errorMessage: 'Test completion failed: $e');
+      state = state.copyWith(
+        errorMessage: tr(
+          'training.test_completion_failed',
+          namedArgs: {'error': '$e'},
+        ),
+      );
     }
   }
 }

@@ -8,10 +8,12 @@
 /// - Performance trends
 library;
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../provider/admin_provider.dart';
@@ -27,7 +29,7 @@ class AdminDashboardView extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Admin Dashboard'),
+        title: Text(tr('admin.dashboard_title')),
         backgroundColor: AppColors.background,
       ),
       body: DecoratedBox(
@@ -52,7 +54,7 @@ class AdminDashboardView extends ConsumerWidget {
             await Future.delayed(const Duration(milliseconds: 500));
           },
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+            padding: context.listPagePadding,
             child: Column(
               spacing: 24,
               children: [
@@ -130,8 +132,8 @@ class _AdminHero extends StatelessWidget {
                 color: AppColors.white.withValues(alpha: 0.13),
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: const Text(
-                'HQ supervision',
+              child: Text(
+                tr('admin.hero_badge'),
                 style: TextStyle(
                   color: AppColors.white,
                   fontSize: 12,
@@ -141,7 +143,7 @@ class _AdminHero extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              'Monitor mentors, sessions, risks and certification flow.',
+              tr('admin.hero_headline'),
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 color: AppColors.white,
                 fontWeight: FontWeight.w900,
@@ -150,7 +152,7 @@ class _AdminHero extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              'Use this dashboard to detect gaps early and coordinate follow-up actions.',
+              tr('admin.hero_subtitle'),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: AppColors.white.withValues(alpha: 0.84),
                 height: 1.45,
@@ -176,7 +178,7 @@ class _WeekOverviewCards extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        'This Week\'s Overview',
+        tr('admin.overview_title'),
         style: Theme.of(context).textTheme.titleLarge?.copyWith(
           color: AppColors.textPrimary,
           fontWeight: FontWeight.w900,
@@ -189,32 +191,40 @@ class _WeekOverviewCards extends StatelessWidget {
           spacing: 12,
           children: [
             _StatCard(
-              label: 'Reports',
+              label: tr('admin.stat_reports'),
               value: '${overview.reports.total}',
-              subtitle: '${overview.reports.approved} approved',
+              subtitle: tr(
+                'admin.stat_reports_approved',
+                namedArgs: {'count': '${overview.reports.approved}'},
+              ),
               color: AppColors.impact,
               icon: Icons.assignment_turned_in,
             ),
             _StatCard(
-              label: 'Sessions',
+              label: tr('admin.stat_sessions'),
               value: '${overview.sessions.total}',
               subtitle: '${overview.sessions.totalHours.toStringAsFixed(1)}h',
               color: AppColors.primary,
               icon: Icons.group,
             ),
             _StatCard(
-              label: 'Attendance',
+              label: tr('admin.stat_attendance'),
               value:
                   '${(overview.sessions.attendanceRate * 100).toStringAsFixed(0)}%',
-              subtitle:
-                  '${overview.sessions.present}/${overview.sessions.total} present',
+              subtitle: tr(
+                'admin.stat_attendance_present',
+                namedArgs: {
+                  'present': '${overview.sessions.present}',
+                  'total': '${overview.sessions.total}',
+                },
+              ),
               color: AppColors.equalityDark,
               icon: Icons.check_circle,
             ),
             _StatCard(
-              label: 'Risks',
+              label: tr('admin.stat_risks'),
               value: '${overview.risks.pending}',
-              subtitle: 'pending attention',
+              subtitle: tr('admin.stat_risks_pending'),
               color: AppColors.empowerment,
               icon: Icons.warning,
             ),
@@ -311,7 +321,7 @@ class _QuickActionsRow extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        'Quick Actions',
+        tr('admin.quick_actions'),
         style: Theme.of(context).textTheme.titleLarge?.copyWith(
           color: AppColors.textPrimary,
           fontWeight: FontWeight.w900,
@@ -319,29 +329,29 @@ class _QuickActionsRow extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       GridView.count(
-        crossAxisCount: 2,
+        crossAxisCount: context.gridColumns2to4,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         children: [
           _ActionButton(
-            label: 'View Mentors',
+            label: tr('admin.action_view_mentors'),
             icon: Icons.people,
             onTap: () => context.push(RoutePaths.adminMentors),
           ),
           _ActionButton(
-            label: 'View Mentees',
+            label: tr('admin.action_view_mentees'),
             icon: Icons.girl,
             onTap: () => context.push(RoutePaths.adminMentees),
           ),
           _ActionButton(
-            label: 'Risk Flags',
+            label: tr('admin.action_risk_flags'),
             icon: Icons.flag,
             onTap: () => context.push(RoutePaths.adminRisks),
           ),
           _ActionButton(
-            label: 'Sessions',
+            label: tr('admin.action_sessions'),
             icon: Icons.calendar_today,
             onTap: () => context.push(RoutePaths.adminSessions),
           ),
@@ -419,7 +429,7 @@ class _PendingRisksAlert extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Pending Risks Alert',
+                tr('admin.pending_risks_title'),
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                   color: AppColors.empowermentDark,
                   fontWeight: FontWeight.bold,
@@ -427,7 +437,10 @@ class _PendingRisksAlert extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '$count risks require attention',
+                tr(
+                  'admin.pending_risks_count',
+                  namedArgs: {'count': '$count'},
+                ),
                 style: Theme.of(
                   context,
                 ).textTheme.bodySmall?.copyWith(color: AppColors.empowerment),
@@ -437,7 +450,7 @@ class _PendingRisksAlert extends StatelessWidget {
         ),
         TextButton(
           onPressed: () => context.push('/admin/risks'),
-          child: const Text('Review'),
+          child: Text(tr('admin.review')),
         ),
       ],
     ),
@@ -463,32 +476,31 @@ class _DashboardInfoSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Admin Dashboard Guide',
+          tr('admin.guide_title'),
           style: Theme.of(
             context,
           ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
-        const _InfoItem(
+        _InfoItem(
           number: '1',
-          title: 'Monitor Mentors',
-          description:
-              'View mentor activity, reports, and certification status',
+          title: tr('admin.guide_step1_title'),
+          description: tr('admin.guide_step1_desc'),
         ),
-        const _InfoItem(
+        _InfoItem(
           number: '2',
-          title: 'Track Mentees',
-          description: 'Identify duplicates and monitor engagement',
+          title: tr('admin.guide_step2_title'),
+          description: tr('admin.guide_step2_desc'),
         ),
-        const _InfoItem(
+        _InfoItem(
           number: '3',
-          title: 'Respond to Risks',
-          description: 'Flag at-risk mentors/mentees and trigger interventions',
+          title: tr('admin.guide_step3_title'),
+          description: tr('admin.guide_step3_desc'),
         ),
-        const _InfoItem(
+        _InfoItem(
           number: '4',
-          title: 'Analyze Trends',
-          description: 'Review performance metrics and attendance patterns',
+          title: tr('admin.guide_step4_title'),
+          description: tr('admin.guide_step4_desc'),
         ),
       ],
     ),
@@ -562,7 +574,7 @@ class _LoadingOverview extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        'This Week\'s Overview',
+        tr('admin.overview_title'),
         style: Theme.of(context).textTheme.titleMedium,
       ),
       const SizedBox(height: 12),
@@ -603,7 +615,7 @@ class _ErrorWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Failed to load dashboard',
+          tr('admin.dashboard_error'),
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: AppColors.empowermentDark,
             fontWeight: FontWeight.bold,

@@ -2,6 +2,8 @@
 ///
 /// Matches the Django backend `/auth/me/` response format.
 /// All JSON keys are camelCase from the backend.
+import 'package:easy_localization/easy_localization.dart';
+
 class UserModel {
   /// Creates a user model
   const UserModel({
@@ -230,15 +232,15 @@ enum UserRole {
   String get label {
     switch (this) {
       case UserRole.mentee:
-        return 'Mentee';
+        return tr('auth.role_mentee');
       case UserRole.mentor:
-        return 'Mentor';
+        return tr('auth.role_mentor');
       case UserRole.sectorChief:
-        return 'Sector Chief';
+        return tr('auth.role_sector_chief');
       case UserRole.adminHq:
-        return 'Admin HQ';
+        return tr('auth.role_admin_hq');
       case UserRole.superAdmin:
-        return 'Super Admin';
+        return tr('auth.role_super_admin');
     }
   }
 

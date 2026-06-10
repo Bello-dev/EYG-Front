@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mentor_her/core/di/current_user_provider.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
 
 /// Greeting Section Widget
@@ -28,14 +29,14 @@ class GreetingSection extends ConsumerWidget {
 
     return userAsyncValue.when(
       data: (user) {
-        final displayName = user?.displayName ?? 'Guest';
+        final displayName = user?.displayName ?? tr('home.guest');
         return _GreetingHero(
           title: '${_getGreeting()}, $displayName',
           subtitle: tr('home.greeting_subtitle'),
         );
       },
       loading: () => Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20),
+        margin: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -66,7 +67,7 @@ class GreetingSection extends ConsumerWidget {
         ),
       ),
       error: (error, stackTrace) => _GreetingHero(
-        title: '${_getGreeting()}, Guest',
+        title: '${_getGreeting()}, ${tr('home.guest')}',
         subtitle: tr('home.greeting_subtitle'),
       ),
     );
@@ -81,7 +82,7 @@ class _GreetingHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.symmetric(horizontal: 20),
+    margin: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
     padding: const EdgeInsets.all(22),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
@@ -140,9 +141,9 @@ class _GreetingHero extends StatelessWidget {
                   color: AppColors.white.withValues(alpha: 0.16),
                 ),
               ),
-              child: const Text(
-                'Mentor dashboard',
-                style: TextStyle(
+              child: Text(
+                tr('home.dashboard_badge'),
+                style: const TextStyle(
                   color: AppColors.white,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -168,17 +169,17 @@ class _GreetingHero extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            const Wrap(
+            Wrap(
               spacing: 10,
               runSpacing: 10,
               children: [
                 _HeroPill(
                   icon: Icons.verified_user_outlined,
-                  label: 'Secure learning',
+                  label: tr('home.secure_learning'),
                 ),
                 _HeroPill(
                   icon: Icons.auto_graph_rounded,
-                  label: 'Track progress',
+                  label: tr('home.track_progress'),
                 ),
               ],
             ),

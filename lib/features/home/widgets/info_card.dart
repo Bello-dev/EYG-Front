@@ -1,4 +1,6 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
 import 'package:mentor_her/features/home/models/info_item.dart';
 
@@ -11,7 +13,9 @@ class InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(20),
+    padding: EdgeInsets.all(
+      context.responsiveValue(compact: 16.0, medium: 20.0),
+    ),
     decoration: BoxDecoration(
       gradient: LinearGradient(
         colors: [
@@ -58,7 +62,7 @@ class InfoCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    info.title,
+                    tr(info.title),
                     style: const TextStyle(
                       color: AppColors.primaryDark,
                       fontSize: 13,
@@ -74,7 +78,7 @@ class InfoCard extends StatelessWidget {
 
             // Content
             Text(
-              info.content,
+              tr(info.content),
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 color: AppColors.textPrimary,
                 height: 1.5,

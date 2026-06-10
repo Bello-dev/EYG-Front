@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../providers/reporting_provider.dart';
 
@@ -80,8 +81,7 @@ class _SubmitReportViewState extends ConsumerState<SubmitReportView> {
             end: Alignment.bottomCenter,
           ),
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+        child: ResponsivePageScroll(
           child: Form(
             key: _formKey,
             child: Container(

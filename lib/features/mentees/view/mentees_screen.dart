@@ -1,7 +1,9 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
@@ -42,7 +44,7 @@ class _MenteesScreenState extends ConsumerState<MenteesScreen> {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('My Mentees'),
+        title: Text(tr('mentees_screen.title')),
         centerTitle: true,
         elevation: 0,
         actions: [
@@ -73,10 +75,10 @@ class _MenteesScreenState extends ConsumerState<MenteesScreen> {
     // Empty state
     if (state.mentees.isEmpty) {
       return EmptyStateWidget(
-        title: 'No Mentees Yet',
-        subtitle: 'Start by adding your first mentee to track their progress.',
+        title: tr('mentees_screen.empty_title'),
+        subtitle: tr('mentees_screen.empty_subtitle'),
         icon: Icons.people_outline_rounded,
-        actionLabel: 'Add Mentee',
+        actionLabel: tr('mentees_screen.add_mentee'),
         onAction: () => context.push(RoutePaths.addMentee),
       );
     }
@@ -88,13 +90,18 @@ class _MenteesScreenState extends ConsumerState<MenteesScreen> {
         children: [
           // Search bar
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(
+              context.pageHorizontalPadding,
+              16,
+              context.pageHorizontalPadding,
+              0,
+            ),
             child: TextField(
               controller: _searchController,
               onChanged: (q) =>
                   ref.read(mentorshipProvider.notifier).setSearchQuery(q),
               decoration: InputDecoration(
-                hintText: 'Search mentees...',
+                hintText: tr('mentees_screen.search_hint'),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
@@ -113,7 +120,9 @@ class _MenteesScreenState extends ConsumerState<MenteesScreen> {
                   borderRadius: BorderRadius.circular(24),
                   borderSide: BorderSide.none,
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: context.pageHorizontalPadding,
+                ),
               ),
             ),
           ),
@@ -126,7 +135,7 @@ class _MenteesScreenState extends ConsumerState<MenteesScreen> {
                 final mentee = state.filteredMentees[index];
                 return _MenteeCard(
                   name: mentee.fullName,
-                  school: mentee.schoolName ?? 'No school',
+                  school: mentee.schoolName ?? tr('mentees_screen.no_school'),
                   grade: mentee.grade,
                   age: mentee.age,
                   onTap: () => context.push(
@@ -188,7 +197,13 @@ class _MenteeCard extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
         ),
         subtitle: Text(
-          [school, if (grade != null) 'Grade $grade', if (age != null) '$age yrs']
+          [
+            school,
+            if (grade != null)
+              tr('mentees_screen.grade', namedArgs: {'grade': grade!}),
+            if (age != null)
+              tr('mentees_screen.age_yrs', namedArgs: {'age': '$age'}),
+          ]
               .join(' · '),
           style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
         ),

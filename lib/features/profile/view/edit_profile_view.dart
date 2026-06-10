@@ -1,3 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -66,7 +68,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.background,
     appBar: AppBar(
-      title: const Text('Edit Profile'),
+      title: Text(tr('profile.edit_title')),
       backgroundColor: AppColors.background,
     ),
     body: DecoratedBox(
@@ -86,7 +88,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
           : Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+                padding: context.listPagePadding,
                 children: [
                   Container(
                     padding: const EdgeInsets.all(20),
@@ -146,33 +148,33 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
                         const SizedBox(height: 28),
                         _field(
                           controller: _displayNameCtrl,
-                          label: 'Display Name',
+                          label: tr('profile.display_name'),
                           icon: Icons.badge_outlined,
                           required: true,
                         ),
                         const SizedBox(height: 16),
                         _field(
                           controller: _firstNameCtrl,
-                          label: 'First Name',
+                          label: tr('profile.first_name'),
                           icon: Icons.person_outline_rounded,
                         ),
                         const SizedBox(height: 16),
                         _field(
                           controller: _lastNameCtrl,
-                          label: 'Last Name',
+                          label: tr('profile.last_name'),
                           icon: Icons.person_outline_rounded,
                         ),
                         const SizedBox(height: 16),
                         _field(
                           controller: _emailCtrl,
-                          label: 'Email',
+                          label: tr('profile.email'),
                           icon: Icons.email_outlined,
                           keyboardType: TextInputType.emailAddress,
                         ),
                         const SizedBox(height: 16),
                         _field(
                           controller: _bioCtrl,
-                          label: 'Bio',
+                          label: tr('profile.bio'),
                           icon: Icons.info_outline_rounded,
                           maxLines: 3,
                         ),
@@ -180,7 +182,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
                         FilledButton.icon(
                           onPressed: _isLoading ? null : _save,
                           icon: const Icon(Icons.check_rounded),
-                          label: const Text('Save Changes'),
+                          label: Text(tr('profile.save_changes')),
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             minimumSize: const Size.fromHeight(52),
@@ -260,7 +262,9 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
       ),
     ),
     validator: required
-        ? (v) => (v == null || v.trim().isEmpty) ? '$label is required' : null
+        ? (v) => (v == null || v.trim().isEmpty)
+              ? tr('profile.field_required', namedArgs: {'label': label})
+              : null
         : null,
   );
 
@@ -291,8 +295,8 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
       if (mounted) {
         ref.invalidate(currentUserProvider);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile updated successfully!'),
+          SnackBar(
+            content: Text(tr('profile.update_success')),
             backgroundColor: AppColors.success,
           ),
         );
@@ -302,7 +306,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Failed to update profile. Please try again.';
+          _errorMessage = tr('profile.update_failed');
         });
       }
     }

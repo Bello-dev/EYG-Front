@@ -1,6 +1,8 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../providers/shop_provider.dart';
@@ -29,7 +31,7 @@ class _EventsViewState extends ConsumerState<EventsView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Events'),
+        title: Text(tr('shop.events_title')),
         backgroundColor: AppColors.background,
       ),
       body: DecoratedBox(
@@ -44,20 +46,20 @@ class _EventsViewState extends ConsumerState<EventsView> {
             end: Alignment.bottomCenter,
           ),
         ),
-        child: _buildBody(state),
+        child: _buildBody(context, state),
       ),
     );
   }
 
-  Widget _buildBody(ShopState state) {
+  Widget _buildBody(BuildContext context, ShopState state) {
     if (state.isLoading && state.events.isEmpty) {
       return const EventsListSkeleton();
     }
 
     if (state.events.isEmpty) {
-      return const EmptyStateWidget(
-        title: 'No Upcoming Events',
-        subtitle: 'Check back later for new events and activities.',
+      return EmptyStateWidget(
+        title: tr('shop.events_empty_title'),
+        subtitle: tr('shop.events_empty_subtitle'),
         icon: Icons.event_outlined,
       );
     }
@@ -65,7 +67,7 @@ class _EventsViewState extends ConsumerState<EventsView> {
     return RefreshIndicator(
       onRefresh: () => ref.read(shopProvider.notifier).loadEvents(),
       child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+        padding: context.listPagePadding,
         itemCount: state.events.length,
         itemBuilder: (context, index) {
           final event = state.events[index];
@@ -167,7 +169,7 @@ class _EventsViewState extends ConsumerState<EventsView> {
                                     ),
                                     foregroundColor: AppColors.textSecondary,
                                   ),
-                                  child: const Text('Unregister'),
+                                  child: Text(tr('shop.unregister')),
                                 )
                               : FilledButton(
                                   onPressed: () => ref
@@ -179,7 +181,7 @@ class _EventsViewState extends ConsumerState<EventsView> {
                                     ),
                                     backgroundColor: AppColors.primary,
                                   ),
-                                  child: const Text('Register'),
+                                  child: Text(tr('shop.register')),
                                 ),
                         ),
                       ],

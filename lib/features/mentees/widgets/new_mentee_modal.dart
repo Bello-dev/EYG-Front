@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
 import 'package:mentor_her/features/mentees/model/mentee_model.dart';
 import 'package:mentor_her/features/mentorship/providers/mentorship_provider.dart';
@@ -55,8 +56,8 @@ class _NewMenteeModalState extends ConsumerState<NewMenteeModal> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
-        left: 24,
-        right: 24,
+        left: context.pageHorizontalPadding,
+        right: context.pageHorizontalPadding,
         top: 24,
         bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
       ),
@@ -81,9 +82,9 @@ class _NewMenteeModalState extends ConsumerState<NewMenteeModal> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'New Mentee Profile',
-                    style: TextStyle(
+                  Text(
+                    tr('add_mentee.new_profile_title'),
+                    style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: Colors.black,
@@ -390,7 +391,7 @@ class _NewMenteeModalState extends ConsumerState<NewMenteeModal> {
     }
 
     final error =
-        ref.read(mentorshipProvider).errorMessage ?? 'Unable to add mentee.';
+        ref.read(mentorshipProvider).errorMessage ?? tr('add_mentee.unable_to_add');
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
   }
 }

@@ -1,6 +1,8 @@
 /// Dashboard data models for admin/staff views
 library;
 
+import 'package:easy_localization/easy_localization.dart';
+
 String _asString(dynamic value, {String fallback = ''}) {
   if (value == null) return fallback;
   final str = value.toString().trim();
@@ -237,7 +239,7 @@ class MentorStatsModel {
           'phone_number',
           'phoneNumber',
         ]),
-        fallback: 'Unknown mentor',
+        fallback: tr('admin.unknown_mentor'),
       ),
       email: _asString(_get(json, ['email', 'phone_number', 'phoneNumber'])),
       phone: _asString(_get(json, ['phone', 'phone_number', 'phoneNumber'])),
@@ -357,7 +359,7 @@ class MenteeStatsModel {
       menteeId: _asString(_get(json, ['mentee_id', 'id']), fallback: 'unknown'),
       name: _asString(
         _get(json, ['name', 'full_name', 'display_name', 'displayName']),
-        fallback: 'Unknown mentee',
+        fallback: tr('admin.unknown_mentee'),
       ),
       phone: _asString(_get(json, ['phone', 'phone_number', 'phoneNumber'])),
       age: _get(json, ['age']) == null ? null : _asInt(_get(json, ['age'])),
@@ -367,7 +369,7 @@ class MenteeStatsModel {
       ),
       primaryMentor: _asString(
         _get(json, ['primary_mentor', 'primaryMentor']),
-        fallback: 'Unassigned',
+        fallback: tr('admin.unassigned'),
       ),
       otherMentors:
           (_get(json, ['other_mentors', 'otherMentors']) as List<dynamic>? ??
@@ -499,27 +501,38 @@ class RiskFlagModel {
   String get typeLabel {
     switch (type) {
       case 'MISSING_REPORTS':
-        return 'Missing Reports';
+        return tr('admin.risk_missing_reports');
       case 'MENTOR_ABSENT':
-        return 'Mentor Absent';
+        return tr('admin.risk_mentor_absent');
       case 'MENTEE_ABSENT':
-        return 'Mentee Absent';
+        return tr('admin.risk_mentee_absent');
       case 'PROBLEM_NOTES':
-        return 'Problem Notes';
+        return tr('admin.risk_problem_notes');
       case 'ABSENTEEISM':
-        return 'Absenteeism';
+        return tr('admin.risk_absenteeism');
       case 'GPS_MISMATCH':
-        return 'GPS Mismatch';
+        return tr('admin.risk_gps_mismatch');
       case 'DROPOUT':
-        return 'Dropout';
+        return tr('admin.risk_dropout');
       default:
         return type;
     }
   }
 
   String get severityLabel {
-    if (severity.isEmpty) return 'Unknown';
-    return severity[0].toUpperCase() + severity.substring(1).toLowerCase();
+    switch (severity.toUpperCase()) {
+      case 'LOW':
+        return tr('admin.severity_low');
+      case 'MEDIUM':
+        return tr('admin.severity_medium');
+      case 'HIGH':
+        return tr('admin.severity_high');
+      case 'CRITICAL':
+        return tr('admin.severity_critical');
+      default:
+        if (severity.isEmpty) return tr('admin.severity_unknown');
+        return severity[0].toUpperCase() + severity.substring(1).toLowerCase();
+    }
   }
 
   bool get isPending => status == 'PENDING' || status == 'FLAGGED';
@@ -702,7 +715,7 @@ class MentorSessionModel {
           'display_name',
           'displayName',
         ]),
-        fallback: 'Unknown mentor',
+        fallback: tr('admin.unknown_mentor'),
       ),
       sessions: _asInt(_get(json, ['sessions'])),
       hours: _asDouble(_get(json, ['hours'])),
@@ -732,7 +745,7 @@ class LocationSessionModel {
 
   factory LocationSessionModel.fromJson(Map<String, dynamic> json) {
     return LocationSessionModel(
-      location: _asString(json['location'], fallback: 'Unknown location'),
+      location: _asString(json['location'], fallback: tr('admin.unknown_location')),
       sessions: _asInt(_get(json, ['sessions'])),
       latitude: _get(json, ['latitude']) == null
           ? null

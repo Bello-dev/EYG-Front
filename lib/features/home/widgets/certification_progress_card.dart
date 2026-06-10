@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:mentor_her/features/home/models/certification_progress.dart';
 
 /// Certification Progress Card Widget
@@ -71,7 +72,7 @@ class CertificationProgressCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    progress.badgeText,
+                    tr(progress.badgeText),
                     style: const TextStyle(
                       color: Color(0xFF2CB5EA),
                       fontSize: 12,
@@ -86,7 +87,9 @@ class CertificationProgressCard extends StatelessWidget {
 
           // Content
           Padding(
-            padding: const EdgeInsets.all(20.0),
+            padding: EdgeInsets.all(
+              context.responsiveValue(compact: 16.0, medium: 20.0),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -97,7 +100,7 @@ class CertificationProgressCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        progress.title,
+                        tr(progress.title),
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: Colors.black,

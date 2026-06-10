@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/service_locator.dart';
@@ -118,8 +119,8 @@ class OtpNotifier extends StateNotifier<OtpState> {
 
     if (normalizedIdentifier.isEmpty) {
       final errorMsg = finalChannel == AuthChannel.email
-          ? 'Please enter your email'
-          : 'Please enter your phone number';
+          ? tr('auth.email_required')
+          : tr('auth.phone_required');
       state = state.copyWith(errorMessage: errorMsg);
       return false;
     }
@@ -156,8 +157,7 @@ class OtpNotifier extends StateNotifier<OtpState> {
     } catch (e) {
       AppLogger.e('Unexpected error sending OTP', e);
       state = state.copyWith(
-        errorMessage:
-            'Connection error. Please check your internet and try again.',
+        errorMessage: tr('common.connection_error'),
         status: OtpStatus.error,
         isLoading: false,
       );
@@ -169,14 +169,17 @@ class OtpNotifier extends StateNotifier<OtpState> {
   Future<bool> verifyOtp() async {
     if (state.otpCode.length != 6) {
       state = state.copyWith(
-        errorMessage: 'Please enter the complete 6-digit OTP',
+        errorMessage: tr('otp_verification.incomplete_code'),
       );
       return false;
     }
 
     if (isReviewerTestAccount && state.otpCode != kReviewerFixedOtp) {
       state = state.copyWith(
-        errorMessage: 'For reviewer@test.com, use OTP $kReviewerFixedOtp',
+        errorMessage: tr(
+          'otp_verification.reviewer_otp_hint',
+          namedArgs: {'otp': kReviewerFixedOtp},
+        ),
       );
       return false;
     }
@@ -212,8 +215,7 @@ class OtpNotifier extends StateNotifier<OtpState> {
     } catch (e) {
       AppLogger.e('Unexpected error verifying OTP', e);
       state = state.copyWith(
-        errorMessage:
-            'Connection error. Please check your internet and try again.',
+        errorMessage: tr('common.connection_error'),
         status: OtpStatus.error,
         isLoading: false,
       );

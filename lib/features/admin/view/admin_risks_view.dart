@@ -7,10 +7,12 @@
 /// - Audit trail of resolutions
 library;
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
@@ -25,7 +27,7 @@ class AdminRisksView extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Risk Flags'),
+        title: Text(tr('admin.risks_title')),
         backgroundColor: AppColors.background,
         actions: [
           Padding(
@@ -33,7 +35,10 @@ class AdminRisksView extends ConsumerWidget {
             child: Center(
               child: Text(
                 risksAsync.maybeWhen(
-                  data: (risks) => '${risks.length} pending',
+                  data: (risks) => tr(
+                    'admin.risks_pending_count',
+                    namedArgs: {'count': '${risks.length}'},
+                  ),
                   orElse: () => '',
                 ),
                 style: Theme.of(context).textTheme.labelMedium,
@@ -62,11 +67,11 @@ class AdminRisksView extends ConsumerWidget {
               children: [
                 const Icon(Icons.error, size: 48, color: Colors.red),
                 const SizedBox(height: 16),
-                Text('Failed to load risks: $err'),
+                Text(tr('admin.risks_error', namedArgs: {'error': '$err'})),
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () => ref.refresh(adminPendingRisksProvider),
-                  child: const Text('Retry'),
+                  child: Text(tr('common.retry')),
                 ),
               ],
             ),
@@ -89,12 +94,12 @@ class AdminRisksView extends ConsumerWidget {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'No pending risks',
+                          tr('admin.risks_empty_title'),
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'All flagged issues are resolved',
+                          tr('admin.risks_empty_subtitle'),
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: AppColors.textSecondary),
                         ),
@@ -102,7 +107,7 @@ class AdminRisksView extends ConsumerWidget {
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+                    padding: context.listPagePadding,
                     itemCount: risks.length,
                     itemBuilder: (context, index) {
                       final risk = risks[index];
@@ -138,11 +143,11 @@ class _RiskFlagCardState extends ConsumerState<RiskFlagCard> {
   String _actionLabel(String action) {
     switch (action) {
       case 'follow_up':
-        return 'Needs Follow-up';
+        return tr('admin.action_follow_up');
       case 'intervention_started':
-        return 'Intervention Started';
+        return tr('admin.action_intervention');
       case 'resolved':
-        return 'Resolved';
+        return tr('admin.action_resolved');
       default:
         return action;
     }
@@ -157,7 +162,9 @@ class _RiskFlagCardState extends ConsumerState<RiskFlagCard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Risk marked as: ${_actionLabel(action)}'),
+            content: Text(
+              tr('admin.risk_marked', namedArgs: {'action': _actionLabel(action)}),
+            ),
             backgroundColor: Colors.green,
             duration: const Duration(seconds: 2),
           ),
@@ -167,7 +174,7 @@ class _RiskFlagCardState extends ConsumerState<RiskFlagCard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed: $e'),
+            content: Text(tr('admin.risk_failed', namedArgs: {'error': '$e'})),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 3),
           ),
@@ -278,7 +285,12 @@ class _RiskFlagCardState extends ConsumerState<RiskFlagCard> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'Created: ${_formatDate(widget.risk.createdAt)}',
+                      tr(
+                        'admin.risk_created',
+                        namedArgs: {
+                          'date': _formatDate(widget.risk.createdAt),
+                        },
+                      ),
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -300,14 +312,23 @@ class _RiskFlagCardState extends ConsumerState<RiskFlagCard> {
               children: [
                 // Details
                 if (widget.risk.mentorId != null)
-                  _DetailRow(label: 'Mentor ID', value: widget.risk.mentorId!),
+                  _DetailRow(
+                    label: tr('admin.detail_mentor_id'),
+                    value: widget.risk.mentorId!,
+                  ),
                 if (widget.risk.menteeId != null)
-                  _DetailRow(label: 'Mentee ID', value: widget.risk.menteeId!),
+                  _DetailRow(
+                    label: tr('admin.detail_mentee_id'),
+                    value: widget.risk.menteeId!,
+                  ),
                 if (widget.risk.reportId != null)
-                  _DetailRow(label: 'Report ID', value: widget.risk.reportId!),
+                  _DetailRow(
+                    label: tr('admin.detail_report_id'),
+                    value: widget.risk.reportId!,
+                  ),
                 if (widget.risk.notes != null)
                   _DetailRow(
-                    label: 'Notes',
+                    label: tr('admin.detail_notes'),
                     value: widget.risk.notes!,
                     isLong: true,
                   ),
@@ -325,7 +346,7 @@ class _RiskFlagCardState extends ConsumerState<RiskFlagCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Resolution',
+                          tr('admin.resolution_title'),
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
                                 color: AppColors.impactDark,
@@ -340,7 +361,12 @@ class _RiskFlagCardState extends ConsumerState<RiskFlagCard> {
                         if (widget.risk.resolvedAt != null) ...[
                           const SizedBox(height: 4),
                           Text(
-                            'Resolved: ${_formatDate(widget.risk.resolvedAt!)}',
+                            tr(
+                              'admin.resolved_at',
+                              namedArgs: {
+                                'date': _formatDate(widget.risk.resolvedAt!),
+                              },
+                            ),
                             style: Theme.of(context).textTheme.labelSmall
                                 ?.copyWith(color: AppColors.impactDark),
                           ),
@@ -354,7 +380,7 @@ class _RiskFlagCardState extends ConsumerState<RiskFlagCard> {
                 if (widget.risk.isPending) ...[
                   const SizedBox(height: 12),
                   Text(
-                    'Mark Action:',
+                    tr('admin.mark_action'),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
@@ -364,17 +390,17 @@ class _RiskFlagCardState extends ConsumerState<RiskFlagCard> {
                     spacing: 8,
                     children: [
                       _ActionButton(
-                        label: 'Needs Follow-up',
+                        label: tr('admin.action_follow_up'),
                         isProcessing: _isProcessing,
                         onPressed: () => _markAction('follow_up'),
                       ),
                       _ActionButton(
-                        label: 'Intervention Started',
+                        label: tr('admin.action_intervention'),
                         isProcessing: _isProcessing,
                         onPressed: () => _markAction('intervention_started'),
                       ),
                       _ActionButton(
-                        label: 'Resolved',
+                        label: tr('admin.action_resolved'),
                         isProcessing: _isProcessing,
                         color: AppColors.impact,
                         onPressed: () => _markAction('resolved'),
@@ -408,9 +434,16 @@ class _RiskFlagCardState extends ConsumerState<RiskFlagCard> {
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final diff = now.difference(date);
-    if (diff.inDays == 0) return 'Today at ${DateFormat('HH:mm').format(date)}';
-    if (diff.inDays == 1) return 'Yesterday';
-    if (diff.inDays < 7) return '${diff.inDays} days ago';
+    if (diff.inDays == 0) {
+      return tr(
+        'common.today_at',
+        namedArgs: {'time': DateFormat('HH:mm').format(date)},
+      );
+    }
+    if (diff.inDays == 1) return tr('common.yesterday');
+    if (diff.inDays < 7) {
+      return tr('common.days_ago', namedArgs: {'days': '${diff.inDays}'});
+    }
     return DateFormat('MMM d, HH:mm').format(date);
   }
 }

@@ -1,7 +1,9 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
@@ -100,7 +102,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(section?.title ?? 'Section Quiz'),
+        title: Text(section?.title ?? tr('training.quiz_section_fallback')),
         backgroundColor: AppColors.background,
       ),
       body: _buildSectionQuizBody(state, course, section, questions),
@@ -142,9 +144,9 @@ class _QuizViewState extends ConsumerState<QuizView> {
     }
 
     if (course == null || unlock == null) {
-      return const EmptyStateWidget(
-        title: 'Final Quiz',
-        subtitle: 'Open the course again to refresh final unlock status.',
+      return EmptyStateWidget(
+        title: tr('training.quiz_final_title'),
+        subtitle: tr('training.quiz_final_empty_subtitle'),
         icon: Icons.workspace_premium_outlined,
       );
     }
@@ -152,19 +154,20 @@ class _QuizViewState extends ConsumerState<QuizView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Final Quiz'),
+        title: Text(tr('training.quiz_final_title')),
         backgroundColor: AppColors.background,
       ),
       body: Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
+              padding: context.listPagePadding,
+              child: ResponsiveWidthLimiter(
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _SummaryCard(
-                    title: 'Final quiz status',
+                    title: tr('training.quiz_final_status'),
                     icon: Icons.workspace_premium_rounded,
                     color: unlock.canUnlock
                         ? AppColors.success
@@ -174,8 +177,8 @@ class _QuizViewState extends ConsumerState<QuizView> {
                       children: [
                         Text(
                           unlock.canUnlock
-                              ? 'Unlocked and ready.'
-                              : 'Still locked.',
+                              ? tr('training.quiz_unlocked_ready')
+                              : tr('training.quiz_still_locked'),
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
@@ -183,22 +186,34 @@ class _QuizViewState extends ConsumerState<QuizView> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          unlock.unlockReason ?? 'All requirements are met.',
+                          unlock.unlockReason ??
+                              tr('training.quiz_unlock_reason_default'),
                           style: const TextStyle(
                             color: AppColors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Global progress: ${unlock.globalProgressPercent.toStringAsFixed(0)}%',
+                          tr(
+                            'training.quiz_global_progress',
+                            namedArgs: {
+                              'percent': unlock.globalProgressPercent
+                                  .toStringAsFixed(0),
+                            },
+                          ),
                         ),
                         Text(
-                          'Minimum required: ${unlock.minRequired.toStringAsFixed(0)}%',
+                          tr(
+                            'training.quiz_minimum_required',
+                            namedArgs: {
+                              'percent': unlock.minRequired.toStringAsFixed(0),
+                            },
+                          ),
                         ),
                         Text(
                           unlock.allSectionQuizzesPassed
-                              ? 'All section quizzes passed.'
-                              : 'One or more section quizzes are still pending.',
+                              ? tr('training.quiz_all_sections_passed')
+                              : tr('training.quiz_sections_pending'),
                         ),
                       ],
                     ),
@@ -206,11 +221,17 @@ class _QuizViewState extends ConsumerState<QuizView> {
                   const SizedBox(height: 16),
                   if (state.courseCompleted) ...[
                     _SummaryCard(
-                      title: 'Course completed',
+                      title: tr('training.quiz_course_completed'),
                       icon: Icons.verified_rounded,
                       color: AppColors.success,
                       child: Text(
-                        'Final score: ${state.finalCourseScore ?? state.lastQuizAttempt?.scorePercent ?? 0}%',
+                        tr(
+                          'training.quiz_final_score',
+                          namedArgs: {
+                            'score':
+                                '${state.finalCourseScore ?? state.lastQuizAttempt?.scorePercent ?? 0}',
+                          },
+                        ),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -221,7 +242,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                     FilledButton.icon(
                       onPressed: () => context.push(RoutePaths.certificates),
                       icon: const Icon(Icons.download_rounded),
-                      label: const Text('Open certificate'),
+                      label: Text(tr('training.open_certificate')),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.success,
                         minimumSize: const Size.fromHeight(52),
@@ -246,13 +267,13 @@ class _QuizViewState extends ConsumerState<QuizView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Final quiz questions are loading or unavailable yet.',
+                            Text(
+                              tr('training.quiz_questions_unavailable'),
                               style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Pull to refresh by reopening the screen once the unlock checks complete.',
+                              tr('training.quiz_refresh_hint'),
                               style: TextStyle(
                                 color: AppColors.textSecondary,
                                 height: 1.4,
@@ -280,15 +301,20 @@ class _QuizViewState extends ConsumerState<QuizView> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'Final Quiz',
+                                  Text(
+                                    tr('training.quiz_final_title'),
                                     style: TextStyle(
                                       fontWeight: FontWeight.w700,
                                       fontSize: 16,
                                     ),
                                   ),
                                   Text(
-                                    'Answer all ${questions.length} questions to unlock certification.',
+                                    tr(
+                                      'training.quiz_answer_all',
+                                      namedArgs: {
+                                        'count': '${questions.length}',
+                                      },
+                                    ),
                                     style: TextStyle(
                                       color: Colors.grey.shade700,
                                     ),
@@ -318,13 +344,14 @@ class _QuizViewState extends ConsumerState<QuizView> {
                   FilledButton.icon(
                     onPressed: () => context.pop(),
                     icon: const Icon(Icons.arrow_back_rounded),
-                    label: const Text('Back to Course'),
+                    label: Text(tr('training.quiz_back_to_course')),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       minimumSize: const Size.fromHeight(52),
                     ),
                   ),
                 ],
+                ),
               ),
             ),
           ),
@@ -345,7 +372,9 @@ class _QuizViewState extends ConsumerState<QuizView> {
                         )
                       : const Icon(Icons.send_rounded),
                   label: Text(
-                    state.isLoading ? 'Submitting...' : 'Submit Final Quiz',
+                    state.isLoading
+                        ? tr('training.quiz_submitting')
+                        : tr('training.quiz_submit_final'),
                   ),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primary,
@@ -380,9 +409,9 @@ class _QuizViewState extends ConsumerState<QuizView> {
     }
 
     if (course == null || section == null) {
-      return const EmptyStateWidget(
-        title: 'Section Quiz',
-        subtitle: 'Select a section from the course detail view.',
+      return EmptyStateWidget(
+        title: tr('training.quiz_section_fallback'),
+        subtitle: tr('training.quiz_section_empty_subtitle'),
         icon: Icons.quiz_outlined,
       );
     }
@@ -401,9 +430,9 @@ class _QuizViewState extends ConsumerState<QuizView> {
     }
 
     if (questions.isEmpty) {
-      return const EmptyStateWidget(
-        title: 'No Quiz Available',
-        subtitle: 'This section does not have quiz questions yet.',
+      return EmptyStateWidget(
+        title: tr('training.quiz_no_quiz_title'),
+        subtitle: tr('training.quiz_no_quiz_subtitle'),
         icon: Icons.quiz_outlined,
       );
     }
@@ -428,7 +457,13 @@ class _QuizViewState extends ConsumerState<QuizView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${_answers.length} of ${questions.length} answered',
+                      tr(
+                        'training.quiz_answered_progress',
+                        namedArgs: {
+                          'answered': '${_answers.length}',
+                          'total': '${questions.length}',
+                        },
+                      ),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
@@ -450,7 +485,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
 
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: context.listPagePadding,
             itemCount: questions.length,
             itemBuilder: (context, index) => _QuestionCard(
               index: index + 1,
@@ -484,8 +519,14 @@ class _QuizViewState extends ConsumerState<QuizView> {
                   : const Icon(Icons.send_rounded),
               label: Text(
                 state.isLoading
-                    ? 'Submitting…'
-                    : 'Submit Section Quiz (${_answers.length}/${questions.length})',
+                    ? tr('training.quiz_submitting_ellipsis')
+                    : tr(
+                        'training.quiz_submit_section',
+                        namedArgs: {
+                          'answered': '${_answers.length}',
+                          'total': '${questions.length}',
+                        },
+                      ),
               ),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primary,
@@ -510,12 +551,15 @@ class _QuizViewState extends ConsumerState<QuizView> {
     final attempt = state.lastQuizAttempt!;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SummaryCard(
-            title: attempt.passed ? 'Section passed' : 'Section failed',
+      padding: context.listPagePadding,
+      child: ResponsiveWidthLimiter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SummaryCard(
+              title: attempt.passed
+                ? tr('training.quiz_section_passed')
+                : tr('training.quiz_section_failed'),
             icon: attempt.passed
                 ? Icons.celebration_rounded
                 : Icons.replay_rounded,
@@ -524,7 +568,10 @@ class _QuizViewState extends ConsumerState<QuizView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Score: ${attempt.scorePercent}%',
+                  tr(
+                    'training.quiz_score',
+                    namedArgs: {'percent': '${attempt.scorePercent}'},
+                  ),
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
@@ -533,20 +580,27 @@ class _QuizViewState extends ConsumerState<QuizView> {
                 const SizedBox(height: 6),
                 Text(
                   attempt.passed
-                      ? 'You passed this section quiz.'
-                      : 'You need at least ${section.quiz?.minPassScore ?? course.minPassScore}% to pass this section quiz.',
+                      ? tr('training.quiz_passed_message')
+                      : tr(
+                          'training.quiz_failed_message',
+                          namedArgs: {
+                            'min':
+                                '${section.quiz?.minPassScore ?? course.minPassScore}',
+                          },
+                        ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Your answers',
+          Text(
+            tr('training.quiz_your_answers'),
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
           ...questions.map((question) {
-            final selectedAnswer = attempt.answers[question.id] ?? 'No answer';
+            final selectedAnswer =
+                attempt.answers[question.id] ?? tr('training.quiz_no_answer');
             return Card(
               margin: const EdgeInsets.only(bottom: 10),
               elevation: 0,
@@ -564,7 +618,12 @@ class _QuizViewState extends ConsumerState<QuizView> {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 8),
-                    Text('Your response: $selectedAnswer'),
+                    Text(
+                      tr(
+                        'training.quiz_your_response',
+                        namedArgs: {'answer': selectedAnswer},
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -583,7 +642,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                 ),
               ),
               child: Text(
-                'Please revise the different modules in this section, then come back and try again.',
+                tr('training.quiz_retry_hint'),
                 style: TextStyle(
                   color: AppColors.warning,
                   fontWeight: FontWeight.w600,
@@ -598,7 +657,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                 ref.read(trainingProvider.notifier).clearQuizResult();
               },
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Retry section quiz'),
+              label: Text(tr('training.quiz_retry_button')),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
               ),
@@ -607,7 +666,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
           FilledButton.icon(
             onPressed: () => context.pop(),
             icon: const Icon(Icons.arrow_back_rounded),
-            label: const Text('Back to Course'),
+            label: Text(tr('training.quiz_back_to_course')),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primary,
               minimumSize: const Size.fromHeight(48),
@@ -618,7 +677,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
             FilledButton.icon(
               onPressed: () => context.push(RoutePaths.certificates),
               icon: const Icon(Icons.workspace_premium_rounded),
-              label: const Text('Open certificate'),
+              label: Text(tr('training.open_certificate')),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.success,
                 minimumSize: const Size.fromHeight(48),
@@ -626,6 +685,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
             ),
           ],
         ],
+        ),
       ),
     );
   }

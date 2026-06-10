@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -75,7 +76,7 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
     return RefreshIndicator(
       onRefresh: () => ref.read(trainingProvider.notifier).loadCourses(),
       child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        padding: context.listPagePadding,
         itemCount: state.courses.length + 1,
         itemBuilder: (context, index) {
           if (index == 0) {
@@ -304,15 +305,24 @@ class _CourseCard extends StatelessWidget {
               children: [
                 _MetaPill(
                   icon: Icons.view_module_outlined,
-                  label: '$moduleCount modules',
+                  label: tr(
+                    'training.modules_count',
+                    namedArgs: {'count': '$moduleCount'},
+                  ),
                 ),
                 _MetaPill(
                   icon: Icons.layers_outlined,
-                  label: '$sectionCount sections',
+                  label: tr(
+                    'training.sections_count',
+                    namedArgs: {'count': '$sectionCount'},
+                  ),
                 ),
                 _MetaPill(
                   icon: Icons.lock_open_rounded,
-                  label: 'Final at $minGlobalProgress%',
+                  label: tr(
+                    'training.final_at',
+                    namedArgs: {'percent': '$minGlobalProgress'},
+                  ),
                   emphasized: true,
                 ),
               ],

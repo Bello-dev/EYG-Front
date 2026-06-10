@@ -1,9 +1,11 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/di/current_user_provider.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/model/user_model.dart';
@@ -38,13 +40,15 @@ class AppHeader extends ConsumerWidget {
       if (value.isNotEmpty) return value;
     }
 
-    return 'MentorHer';
+    return tr('home.header_fallback_name');
   }
 
   String _getInitials(UserModel? user) {
     final displayName = _getDisplayName(user);
 
-    if (displayName == 'MentorHer') return 'MH';
+    if (displayName == tr('home.header_fallback_name')) {
+      return tr('home.header_fallback_initials');
+    }
 
     final initials = displayName
         .split(RegExp(r'\s+'))
@@ -63,7 +67,7 @@ class AppHeader extends ConsumerWidget {
           : fallback.toUpperCase();
     }
 
-    return 'MH';
+    return tr('home.header_fallback_initials');
   }
 
   @override
@@ -71,7 +75,12 @@ class AppHeader extends ConsumerWidget {
     final userAsyncValue = ref.watch(currentUserProvider);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+      padding: EdgeInsets.fromLTRB(
+        context.pageHorizontalPadding,
+        14,
+        context.pageHorizontalPadding,
+        10,
+      ),
       child: Row(
         children: [
           Container(
@@ -87,7 +96,8 @@ class AppHeader extends ConsumerWidget {
             child: userAsyncValue.when(
               data: (user) {
                 final displayName = _getDisplayName(user);
-                final roleLabel = user?.role.label ?? 'Mon profil';
+                final roleLabel =
+                    user?.role.label ?? tr('home.header_profile_fallback');
                 final initials = _getInitials(user);
 
                 return GestureDetector(
@@ -192,8 +202,8 @@ class AppHeader extends ConsumerWidget {
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: const Text(
-                    'MH',
+                  child: Text(
+                    tr('home.header_fallback_initials'),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 13,

@@ -8,10 +8,12 @@
 /// - Risk status
 library;
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
@@ -26,7 +28,7 @@ class AdminMenteesView extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Mentees'),
+        title: Text(tr('admin.mentees_title')),
         backgroundColor: AppColors.background,
       ),
       body: DecoratedBox(
@@ -49,11 +51,11 @@ class AdminMenteesView extends ConsumerWidget {
               children: [
                 const Icon(Icons.error, size: 48, color: Colors.red),
                 const SizedBox(height: 16),
-                Text('Failed to load mentees: $err'),
+                Text(tr('admin.mentees_error', namedArgs: {'error': '$err'})),
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () => ref.refresh(adminMenteesProvider),
-                  child: const Text('Retry'),
+                  child: Text(tr('common.retry')),
                 ),
               ],
             ),
@@ -72,14 +74,14 @@ class AdminMenteesView extends ConsumerWidget {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'No mentees found',
+                          tr('admin.mentees_empty'),
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ],
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+                    padding: context.listPagePadding,
                     itemCount: mentees.length,
                     itemBuilder: (context, index) {
                       final mentee = mentees[index];
@@ -151,7 +153,7 @@ class MenteeCard extends StatelessWidget {
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
-                              'Age ${mentee.age}',
+                              tr('admin.age_badge', namedArgs: {'age': '${mentee.age}'}),
                               style: Theme.of(context).textTheme.labelSmall
                                   ?.copyWith(
                                     color: AppColors.primaryDark,
@@ -196,7 +198,7 @@ class MenteeCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'At Risk',
+                        tr('admin.at_risk'),
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: AppColors.empowermentDark,
                           fontWeight: FontWeight.w600,
@@ -239,7 +241,10 @@ class MenteeCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Primary: ${mentee.primaryMentor}',
+                  tr(
+                    'admin.primary_mentor',
+                    namedArgs: {'name': mentee.primaryMentor},
+                  ),
                   style: Theme.of(context).textTheme.bodySmall,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -269,7 +274,7 @@ class MenteeCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Also mentored by:',
+                        tr('admin.also_mentored_by'),
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: AppColors.warning,
                           fontWeight: FontWeight.w600,
@@ -303,7 +308,7 @@ class MenteeCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Last Attendance',
+                    tr('admin.last_attendance'),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: AppColors.textSecondary,
                     ),
@@ -320,7 +325,7 @@ class MenteeCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    'Sessions (30d)',
+                    tr('admin.sessions_30d'),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: AppColors.textSecondary,
                     ),
@@ -355,7 +360,12 @@ class MenteeCard extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'No attendance for ${mentee.daysSinceLastAttendance} days',
+                      tr(
+                        'admin.overdue_attendance',
+                        namedArgs: {
+                          'days': '${mentee.daysSinceLastAttendance}',
+                        },
+                      ),
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: AppColors.empowermentDark,
                         fontWeight: FontWeight.w600,
@@ -389,25 +399,27 @@ class MenteeCard extends StatelessWidget {
   String _formatSchoolStatus(String status) {
     switch (status) {
       case 'IN_SCHOOL':
-        return '🏫 In School';
+        return tr('admin.school_in_school');
       case 'OUT_OF_SCHOOL':
-        return '📍 Out of School';
+        return tr('admin.school_out_of_school');
       case 'DROPOUT_RISK':
-        return '⚠️ Dropout Risk';
+        return tr('admin.school_dropout_risk');
       case 'GRADUATED':
-        return '✅ Graduated';
+        return tr('admin.school_graduated');
       default:
         return status;
     }
   }
 
   String _formatDate(DateTime? date) {
-    if (date == null) return 'Never';
+    if (date == null) return tr('common.never');
     final now = DateTime.now();
     final diff = now.difference(date);
-    if (diff.inDays == 0) return 'Today';
-    if (diff.inDays == 1) return 'Yesterday';
-    if (diff.inDays < 7) return '${diff.inDays} days ago';
+    if (diff.inDays == 0) return tr('common.today');
+    if (diff.inDays == 1) return tr('common.yesterday');
+    if (diff.inDays < 7) {
+      return tr('common.days_ago', namedArgs: {'days': '${diff.inDays}'});
+    }
     return DateFormat('MMM d, yyyy').format(date);
   }
 }

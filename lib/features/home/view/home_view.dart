@@ -1,7 +1,9 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../mentees/view/mentees_view.dart';
@@ -96,9 +98,10 @@ class _HomeViewState extends ConsumerState<HomeView> {
         // Scrollable Content
         Expanded(
           child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+            child: ResponsiveWidthLimiter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                 const SizedBox(height: 6),
 
                 // Greeting Section
@@ -108,13 +111,15 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
                 // Available Courses Section
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.pageHorizontalPadding,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const _SectionTitle(
-                        eyebrow: 'Learning path',
-                        title: 'Available Courses',
+                      _SectionTitle(
+                        eyebrow: tr('home.learning_path_eyebrow'),
+                        title: tr('home.available_courses'),
                       ),
                       const SizedBox(height: 16),
                       _buildCoursesSection(trainingState, context),
@@ -125,20 +130,22 @@ class _HomeViewState extends ConsumerState<HomeView> {
                 const SizedBox(height: 28),
 
                 // Locked Features
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.pageHorizontalPadding,
+                  ),
                   child: _SectionTitle(
-                    eyebrow: 'Unlock as you grow',
-                    title: 'Features',
+                    eyebrow: tr('home.unlock_eyebrow'),
+                    title: tr('home.features'),
                   ),
                 ),
                 const SizedBox(height: 16),
                 ...MockHomeData.lockedFeatures.map(
                   (feature) => Padding(
-                    padding: const EdgeInsets.only(
-                      bottom: 16.0,
-                      left: 20,
-                      right: 20,
+                    padding: EdgeInsets.only(
+                      bottom: 16,
+                      left: context.pageHorizontalPadding,
+                      right: context.pageHorizontalPadding,
                     ),
                     child: LockedFeatureCard(feature: feature),
                   ),
@@ -147,20 +154,22 @@ class _HomeViewState extends ConsumerState<HomeView> {
                 const SizedBox(height: 10),
 
                 // Info Cards
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.pageHorizontalPadding,
+                  ),
                   child: _SectionTitle(
-                    eyebrow: 'Field guidance',
-                    title: 'Tips & Resources',
+                    eyebrow: tr('home.field_guidance_eyebrow'),
+                    title: tr('home.tips_resources'),
                   ),
                 ),
                 const SizedBox(height: 16),
                 ...MockHomeData.infoItems.map(
                   (info) => Padding(
-                    padding: const EdgeInsets.only(
-                      bottom: 16.0,
-                      left: 20,
-                      right: 20,
+                    padding: EdgeInsets.only(
+                      bottom: 16,
+                      left: context.pageHorizontalPadding,
+                      right: context.pageHorizontalPadding,
                     ),
                     child: InfoCard(info: info),
                   ),
@@ -170,6 +179,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
               ],
             ),
           ),
+        ),
         ),
       ],
     );
@@ -212,7 +222,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                 onPressed: () =>
                     ref.read(trainingProvider.notifier).loadCourses(),
                 icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
+                label: Text(tr('home.retry')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red.shade700,
                   foregroundColor: Colors.white,
@@ -253,7 +263,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
             ),
             const SizedBox(height: 12),
             Text(
-              'No Courses Available',
+              tr('home.no_courses_title'),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: AppColors.textPrimary,
@@ -261,7 +271,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Check back later for new training content.',
+              tr('home.no_courses_subtitle'),
               style: Theme.of(
                 context,
               ).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
@@ -423,8 +433,8 @@ class _CourseCard extends StatelessWidget {
                           color: AppColors.impact.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: const Text(
-                          'Open course',
+                        child: Text(
+                          tr('home.open_course'),
                           style: TextStyle(
                             color: AppColors.impactDark,
                             fontSize: 11,
@@ -481,15 +491,24 @@ class _CourseCard extends StatelessWidget {
               children: [
                 _CourseMetaPill(
                   icon: Icons.view_module_outlined,
-                  label: '$moduleCount modules',
+                  label: tr(
+                    'home.modules_count',
+                    namedArgs: {'count': '$moduleCount'},
+                  ),
                 ),
                 _CourseMetaPill(
                   icon: Icons.layers_outlined,
-                  label: '$sectionCount sections',
+                  label: tr(
+                    'home.sections_count',
+                    namedArgs: {'count': '$sectionCount'},
+                  ),
                 ),
                 _CourseMetaPill(
                   icon: Icons.lock_open_rounded,
-                  label: 'Unlock at $minGlobalProgress%',
+                  label: tr(
+                    'home.unlock_at',
+                    namedArgs: {'percent': '$minGlobalProgress'},
+                  ),
                   emphasized: true,
                 ),
               ],

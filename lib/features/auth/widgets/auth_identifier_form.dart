@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl_phone_field/countries.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 
 /// Shared contact form for auth flows.
 ///
@@ -37,6 +38,88 @@ class AuthIdentifierForm extends StatelessWidget {
   final String phoneRequiredHintText;
   final double fieldRadius;
   final Color fieldFillColor;
+
+  Widget _countryPicker(BuildContext context) => InkWell(
+    onTap: onOpenCountryPicker,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      decoration: BoxDecoration(
+        color: fieldFillColor,
+        border: Border.all(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(fieldRadius),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '+${selectedCountry.dialCode}',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(width: 4),
+          const Icon(
+            Icons.keyboard_arrow_down,
+            size: 18,
+            color: Colors.blueGrey,
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _phoneField(BuildContext context) => TextField(
+    controller: phoneController,
+    keyboardType: TextInputType.phone,
+    decoration: InputDecoration(
+      hintText: tr('auth.phone_hint'),
+      prefixIcon: const Icon(Icons.phone_in_talk_outlined, size: 18),
+      filled: true,
+      fillColor: fieldFillColor,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 14,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(fieldRadius),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(fieldRadius),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(fieldRadius),
+        borderSide: const BorderSide(
+          color: Color(0xFF2CB5EA),
+          width: 2,
+        ),
+      ),
+    ),
+    onChanged: onPhoneChanged,
+  );
+
+  Widget _phoneSection(BuildContext context) {
+    final stackVertically = context.screenWidth < 400;
+
+    if (stackVertically) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _countryPicker(context),
+          const SizedBox(height: 8),
+          _phoneField(context),
+        ],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _countryPicker(context),
+        const SizedBox(width: 8),
+        Expanded(child: _phoneField(context)),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Column(
@@ -126,6 +209,7 @@ class AuthIdentifierForm extends StatelessWidget {
       Center(
         child: Text(
           noEmailFallbackText,
+          textAlign: TextAlign.center,
           style: TextStyle(
             color: Colors.blueGrey.shade500,
             fontSize: 12,
@@ -141,69 +225,7 @@ class AuthIdentifierForm extends StatelessWidget {
         ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
       ),
       const SizedBox(height: 8),
-      Row(
-        children: [
-          InkWell(
-            onTap: onOpenCountryPicker,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              decoration: BoxDecoration(
-                color: fieldFillColor,
-                border: Border.all(color: Colors.grey.shade300),
-                borderRadius: BorderRadius.circular(fieldRadius),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '+${selectedCountry.dialCode}',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.keyboard_arrow_down,
-                    size: 18,
-                    color: Colors.blueGrey,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: phoneController,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                hintText: tr('auth.phone_hint'),
-                prefixIcon: const Icon(Icons.phone_in_talk_outlined, size: 18),
-                filled: true,
-                fillColor: fieldFillColor,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 14,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(fieldRadius),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(fieldRadius),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(fieldRadius),
-                  borderSide: const BorderSide(
-                    color: Color(0xFF2CB5EA),
-                    width: 2,
-                  ),
-                ),
-              ),
-              onChanged: onPhoneChanged,
-            ),
-          ),
-        ],
-      ),
+      _phoneSection(context),
       if (!hasEmailInput) ...[
         const SizedBox(height: 14),
         Text(

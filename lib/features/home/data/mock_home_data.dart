@@ -10,10 +10,10 @@ class MockHomeData {
   static const CertificationProgress
   certificationProgress = CertificationProgress(
     id: 'cert_001',
-    title: 'Safeguarding Basics',
+    title: 'home.cert_title',
     imageUrl:
         'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800',
-    badgeText: 'CERTIFICATION IN PROGRESS',
+    badgeText: 'home.cert_badge',
     progressPercentage: 40,
     currentModule: 2,
     totalModules: 5,
@@ -25,19 +25,17 @@ class MockHomeData {
   static const List<LockedFeature> lockedFeatures = [
     LockedFeature(
       id: 'feature_001',
-      title: 'Impact Reporting',
-      description:
-          'Complete your certification training to unlock reporting tools and view mentee data.',
+      title: 'home.locked_impact_title',
+      description: 'home.locked_impact_desc',
       iconName: 'lock',
-      unlockCondition: 'Complete certification training',
+      unlockCondition: 'home.locked_impact_condition',
     ),
     LockedFeature(
       id: 'feature_002',
-      title: 'Advanced Analytics',
-      description:
-          'Track your mentorship impact with detailed analytics and insights.',
+      title: 'home.locked_analytics_title',
+      description: 'home.locked_analytics_desc',
       iconName: 'analytics',
-      unlockCondition: 'Complete 3 mentorship sessions',
+      unlockCondition: 'home.locked_analytics_condition',
     ),
   ];
 
@@ -45,16 +43,14 @@ class MockHomeData {
   static const List<InfoItem> infoItems = [
     InfoItem(
       id: 'info_001',
-      title: 'WHY CERTIFICATION MATTERS',
-      content:
-          '"Ensuring safety and quality mentorship creates a foundation of trust for every girl we serve."',
+      title: 'home.info_cert_title',
+      content: 'home.info_cert_content',
       iconName: 'verified',
     ),
     InfoItem(
       id: 'info_002',
-      title: 'MENTORSHIP TIP',
-      content:
-          'Regular check-ins help build stronger relationships with your mentees.',
+      title: 'home.info_tip_title',
+      content: 'home.info_tip_content',
       iconName: 'lightbulb',
     ),
   ];

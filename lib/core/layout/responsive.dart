@@ -1,0 +1,269 @@
+import 'package:flutter/material.dart';
+
+/// Shared breakpoints for phone / tablet / desktop layouts.
+abstract final class AppBreakpoints {
+  static const double compact = 600;
+  static const double medium = 900;
+  static const double expanded = 1200;
+}
+
+extension ResponsiveContext on BuildContext {
+  Size get screenSize => MediaQuery.sizeOf(this);
+
+  double get screenWidth => screenSize.width;
+
+  double get screenHeight => screenSize.height;
+
+  EdgeInsets get viewPadding => MediaQuery.paddingOf(this);
+
+  EdgeInsets get viewInsets => MediaQuery.viewInsetsOf(this);
+
+  bool get isCompactWidth => screenWidth < AppBreakpoints.compact;
+
+  bool get isMediumWidth =>
+      screenWidth >= AppBreakpoints.compact &&
+      screenWidth < AppBreakpoints.medium;
+
+  bool get isExpandedWidth => screenWidth >= AppBreakpoints.medium;
+
+  bool get isCompactHeight => screenHeight < 640;
+
+  /// Max readable width for form-heavy screens.
+  double get contentMaxWidth {
+    if (screenWidth >= AppBreakpoints.expanded) return 560;
+    if (screenWidth >= AppBreakpoints.medium) return 520;
+    return screenWidth;
+  }
+
+  /// Max width for list/dashboard pages on tablet and desktop.
+  double get pageMaxWidth {
+    if (screenWidth >= AppBreakpoints.expanded) return 960;
+    if (screenWidth >= AppBreakpoints.medium) return 720;
+    return double.infinity;
+  }
+
+  double get pageHorizontalPadding {
+    if (screenWidth < 360) return 16;
+    if (screenWidth < AppBreakpoints.compact) return 20;
+    if (screenWidth < AppBreakpoints.medium) return 32;
+    return 48;
+  }
+
+  EdgeInsets get listPagePadding => EdgeInsets.fromLTRB(
+    pageHorizontalPadding,
+    8,
+    pageHorizontalPadding,
+    viewPadding.bottom + 24,
+  );
+
+  EdgeInsets pageInsets({
+    double top = 0,
+    double bottom = 0,
+  }) =>
+      EdgeInsets.fromLTRB(
+        pageHorizontalPadding,
+        top,
+        pageHorizontalPadding,
+        bottom,
+      );
+
+  /// 2 columns on phone, 3 on tablet, 4 on desktop.
+  int get gridColumns2to4 => responsiveValue(compact: 2, medium: 3, expanded: 4);
+
+  /// 1 column on phone, 2 on tablet+.
+  int get gridColumns1to2 => responsiveValue(compact: 1, medium: 2, expanded: 2);
+
+  /// Admin stat cards: 2 on phone, 3 tablet, 4 desktop.
+  int get statGridColumns => gridColumns2to4;
+
+  double get bottomSheetHeightFactor =>
+      isCompactHeight ? 0.92 : 0.75;
+
+  T responsiveValue<T>({
+    required T compact,
+    T? medium,
+    T? expanded,
+  }) {
+    if (screenWidth >= AppBreakpoints.expanded && expanded != null) {
+      return expanded;
+    }
+    if (screenWidth >= AppBreakpoints.compact && medium != null) {
+      return medium;
+    }
+    return compact;
+  }
+}
+
+/// Centers page content and caps width on larger screens.
+class ResponsiveContent extends StatelessWidget {
+  const ResponsiveContent({
+    super.key,
+    required this.child,
+    this.maxWidth,
+    this.alignment = Alignment.topCenter,
+  });
+
+  final Widget child;
+  final double? maxWidth;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: alignment,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: maxWidth ?? context.contentMaxWidth,
+      ),
+      child: child,
+    ),
+  );
+}
+
+/// Limits width on tablets/desktops without adding padding.
+class ResponsiveWidthLimiter extends StatelessWidget {
+  const ResponsiveWidthLimiter({
+    super.key,
+    required this.child,
+    this.maxWidth,
+  });
+
+  final Widget child;
+  final double? maxWidth;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: maxWidth ?? context.pageMaxWidth,
+      ),
+      child: child,
+    ),
+  );
+}
+
+/// Scrollable page body with keyboard-safe padding and optional min height.
+class ResponsiveScrollPage extends StatelessWidget {
+  const ResponsiveScrollPage({
+    super.key,
+    required this.child,
+    this.padding,
+    this.minHeight,
+    this.centerContent = true,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  final double? minHeight;
+  final bool centerContent;
+
+  @override
+  Widget build(BuildContext context) {
+    final horizontal = context.pageHorizontalPadding;
+    final bottomInset = context.viewInsets.bottom;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final resolvedMinHeight =
+            minHeight ??
+            (constraints.maxHeight - context.viewPadding.vertical).clamp(
+              0,
+              double.infinity,
+            );
+
+        final content = centerContent
+            ? ResponsiveContent(child: child)
+            : child;
+
+        return SingleChildScrollView(
+          padding:
+              padding ??
+              EdgeInsets.fromLTRB(
+                horizontal,
+                16,
+                horizontal,
+                16 + bottomInset,
+              ),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: resolvedMinHeight),
+            child: content,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Standard scroll page: responsive padding + width limit for list/dashboard UIs.
+class ResponsivePageScroll extends StatelessWidget {
+  const ResponsivePageScroll({
+    super.key,
+    required this.child,
+    this.padding,
+    this.physics,
+    this.controller,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  final ScrollPhysics? physics;
+  final ScrollController? controller;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    controller: controller,
+    physics: physics ?? const AlwaysScrollableScrollPhysics(),
+    padding: padding ?? context.listPagePadding,
+    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+    child: ResponsiveWidthLimiter(child: child),
+  );
+}
+
+/// Footer row that wraps on very narrow widths.
+class ResponsiveFooterActions extends StatelessWidget {
+  const ResponsiveFooterActions({
+    super.key,
+    required this.leading,
+    required this.action,
+    this.alignment = WrapAlignment.center,
+  });
+
+  final Widget leading;
+  final Widget action;
+  final WrapAlignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.screenWidth < 360) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          leading,
+          action,
+        ],
+      );
+    }
+
+    return Wrap(
+      alignment: alignment,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 4,
+      runSpacing: 4,
+      children: [leading, action],
+    );
+  }
+}
+
+/// Builds a responsive grid delegate for card grids (shop, admin, etc.).
+SliverGridDelegate responsiveCardGridDelegate(BuildContext context) =>
+    SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: context.gridColumns2to4,
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      childAspectRatio: context.responsiveValue(
+        compact: 0.78,
+        medium: 0.85,
+        expanded: 0.9,
+      ),
+    );

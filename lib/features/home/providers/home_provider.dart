@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Home State
@@ -63,12 +64,12 @@ class HomeNotifier extends StateNotifier<HomeState> {
         upcomingSessionsCount: 2,
         completedGoalsCount: 5,
         unreadNotificationsCount: 3,
-        quoteOfTheDay: 'Education is the passport to the future.',
+        quoteOfTheDay: tr('home.quote_of_the_day'),
       );
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Failed to load dashboard',
+        errorMessage: tr('home.dashboard_error'),
       );
     }
   }

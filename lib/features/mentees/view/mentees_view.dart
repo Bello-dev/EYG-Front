@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:mentor_her/core/router/app_router.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
 import 'package:mentor_her/core/theme/app_text_styles.dart';
@@ -55,7 +56,12 @@ class _MenteesViewState extends State<MenteesView>
           children: [
             const AppHeader(),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+              padding: EdgeInsets.fromLTRB(
+                context.pageHorizontalPadding,
+                10,
+                context.pageHorizontalPadding,
+                16,
+              ),
               child: Container(
                 height: 52,
                 decoration: BoxDecoration(
@@ -212,9 +218,15 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
               .toList(),
           notes: [
             if (sessionNotes.isNotEmpty) sessionNotes,
-            'Format: $sessionLabel',
+            tr(
+              'mentees.session_format_value',
+              namedArgs: {'format': sessionLabel},
+            ),
             if (_selectedTime != null)
-              'Time: ${_selectedTime!.format(context)}',
+              tr(
+                'mentees.session_time_value',
+                namedArgs: {'time': _selectedTime!.format(context)},
+              ),
           ].join(' • '),
         );
 
@@ -275,7 +287,9 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: EdgeInsets.symmetric(
+            horizontal: context.pageHorizontalPadding,
+          ),
           child: Column(
             children: [
               _buildReportSection(mentees, reportingState),
@@ -972,23 +986,7 @@ class _QuickInfo extends StatelessWidget {
 class MenteesPastSessionsTab extends StatelessWidget {
   const MenteesPastSessionsTab({super.key});
 
-  String _formatDate(DateTime dt) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${months[dt.month - 1]} ${dt.day}, ${dt.year}';
-  }
+  String _formatDate(DateTime dt) => DateFormat('MMM d, yyyy').format(dt);
 
   @override
   Widget build(BuildContext context) => Consumer(

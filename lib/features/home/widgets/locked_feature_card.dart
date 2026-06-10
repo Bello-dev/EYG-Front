@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
 import 'package:mentor_her/features/home/models/locked_feature.dart';
 
@@ -12,7 +13,9 @@ class LockedFeatureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(18),
+    padding: EdgeInsets.all(
+      context.responsiveValue(compact: 14.0, medium: 18.0),
+    ),
     decoration: BoxDecoration(
       color: AppColors.surface.withValues(alpha: 0.94),
       borderRadius: BorderRadius.circular(24),
@@ -54,7 +57,7 @@ class LockedFeatureCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      feature.title,
+                      tr(feature.title),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppColors.textPrimary,
@@ -87,7 +90,7 @@ class LockedFeatureCard extends StatelessWidget {
 
               // Description
               Text(
-                feature.description,
+                tr(feature.description),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: AppColors.textSecondary,
                   height: 1.42,

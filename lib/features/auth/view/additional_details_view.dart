@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mentor_her/core/di/service_locator.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:mentor_her/core/router/app_router.dart';
+import 'package:mentor_her/core/widgets/auth_page_shell.dart';
 import 'package:mentor_her/features/auth/providers/profile_setup_provider.dart';
 
 /// Additional Details View
@@ -235,7 +237,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
   Widget build(BuildContext context) {
     final profileState = ref.watch(profileSetupProvider);
 
-    return Scaffold(
+    return AuthPageShell(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -259,12 +261,10 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
         backgroundColor: Colors.transparent,
         iconTheme: const IconThemeData(color: Colors.black),
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+      body: ResponsiveScrollPage(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
               Text(
                 tr('additional_details.title'),
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
@@ -324,23 +324,37 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                 ),
               ),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildOptionButton(
-                      tr('additional_details.yes'),
-                      true,
+              context.isCompactWidth
+                  ? Column(
+                      children: [
+                        _buildOptionButton(
+                          tr('additional_details.yes'),
+                          true,
+                        ),
+                        const SizedBox(height: 12),
+                        _buildOptionButton(
+                          tr('additional_details.no'),
+                          false,
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(
+                          child: _buildOptionButton(
+                            tr('additional_details.yes'),
+                            true,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _buildOptionButton(
+                            tr('additional_details.no'),
+                            false,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _buildOptionButton(
-                      tr('additional_details.no'),
-                      false,
-                    ),
-                  ),
-                ],
-              ),
 
               const SizedBox(height: 32),
 
@@ -404,7 +418,6 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
             ],
           ),
         ),
-      ),
     );
   }
 

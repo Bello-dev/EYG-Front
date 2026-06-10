@@ -1,3 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,10 +33,8 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
   }) {
     if (!sectionUnlocked) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Complete all modules in this section to unlock the quiz.',
-          ),
+        SnackBar(
+          content: Text(tr('training.unlock_quiz_snackbar')),
         ),
       );
       return;
@@ -58,13 +58,13 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
   String _getModuleTypeLabel(String type) {
     switch (type) {
       case 'VIDEO_MP4':
-        return 'Video';
+        return tr('training.module_type_video');
       case 'AUDIO_MP3':
-        return 'Audio';
+        return tr('training.module_type_audio');
       case 'PDF_DOC':
-        return 'PDF Document';
+        return tr('training.module_type_pdf');
       case 'TEXT_ARTICLE':
-        return 'Text Article';
+        return tr('training.module_type_text');
       default:
         return type;
     }
@@ -77,7 +77,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: const Text('🧪 Test: Auto-Complete Course'),
+          title: Text(tr('training.debug_title')),
           content: SizedBox(
             width: double.maxFinite,
             child: SingleChildScrollView(
@@ -85,9 +85,9 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'This will auto-complete all modules and section quizzes to test the certification flow.',
-                    style: TextStyle(fontSize: 13),
+                  Text(
+                    tr('training.debug_body'),
+                    style: const TextStyle(fontSize: 13),
                   ),
                   const SizedBox(height: 16),
                   Container(
@@ -100,9 +100,9 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                       border: Border.all(color: Colors.grey.shade300),
                     ),
                     child: log.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
-                              'Logs will appear here...',
+                              tr('training.debug_logs_placeholder'),
                               style: TextStyle(
                                 color: Colors.grey,
                                 fontSize: 12,
@@ -127,7 +127,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
           actions: [
             TextButton(
               onPressed: log.isEmpty ? null : () => Navigator.pop(ctx),
-              child: const Text('Close'),
+              child: Text(tr('common.close')),
             ),
             if (log.isEmpty)
               FilledButton.icon(
@@ -148,7 +148,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                       );
                 },
                 icon: const Icon(Icons.flash_on_rounded),
-                label: const Text('Start Test'),
+                label: Text(tr('training.debug_start')),
               ),
           ],
         ),
@@ -172,7 +172,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(course?.title ?? 'Course'),
+        title: Text(course?.title ?? tr('training.course_fallback')),
         backgroundColor: AppColors.background,
       ),
       body: DecoratedBox(
@@ -208,14 +208,14 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
 
     final course = state.selectedCourse;
     if (course == null) {
-      return const EmptyStateWidget(
-        title: 'Course Not Found',
+      return EmptyStateWidget(
+        title: tr('training.course_not_found'),
         icon: Icons.search_off_rounded,
       );
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+      padding: context.listPagePadding,
       children: [
         _CourseHero(course: course),
         const SizedBox(height: 18),
@@ -223,7 +223,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
           OutlinedButton.icon(
             onPressed: () => _showTestDebugDialog(context, course.id),
             icon: const Icon(Icons.bug_report_rounded),
-            label: const Text('Test: Complete All'),
+            label: Text(tr('training.debug_button')),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.warning,
               side: const BorderSide(color: AppColors.warning),
@@ -231,9 +231,9 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
           ),
           const SizedBox(height: 22),
         ],
-        const _SectionHeader(
-          title: 'Sections',
-          subtitle: 'Complete every module to unlock each section quiz.',
+        _SectionHeader(
+          title: tr('training.sections_title'),
+          subtitle: tr('training.sections_subtitle'),
         ),
         const SizedBox(height: 14),
         ...course.sections.map((section) {
@@ -328,8 +328,8 @@ class _CourseHero extends StatelessWidget {
                 color: AppColors.white.withValues(alpha: 0.13),
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: const Text(
-                'Certification path',
+              child: Text(
+                tr('training.certification_path'),
                 style: TextStyle(
                   color: AppColors.white,
                   fontSize: 12,
@@ -363,15 +363,24 @@ class _CourseHero extends StatelessWidget {
               children: [
                 _StatChip(
                   icon: Icons.book_outlined,
-                  label: '${course.moduleCount} modules',
+                  label: tr(
+                    'training.modules_count',
+                    namedArgs: {'count': '${course.moduleCount}'},
+                  ),
                 ),
                 _StatChip(
                   icon: Icons.view_list_rounded,
-                  label: '${course.sectionCount} sections',
+                  label: tr(
+                    'training.sections_count',
+                    namedArgs: {'count': '${course.sectionCount}'},
+                  ),
                 ),
                 _StatChip(
                   icon: Icons.workspace_premium_outlined,
-                  label: 'Final at ${course.minGlobalProgress}%',
+                  label: tr(
+                    'training.final_at',
+                    namedArgs: {'percent': '${course.minGlobalProgress}'},
+                  ),
                 ),
               ],
             ),
@@ -393,7 +402,7 @@ class _SectionHeader extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        'LEARNING FLOW',
+        tr('training.learning_flow'),
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
           color: AppColors.primaryDark,
           fontWeight: FontWeight.w900,
@@ -483,7 +492,7 @@ class _SectionCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    section.description ?? 'Section learning path',
+                    section.description ?? tr('training.section_fallback_desc'),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: AppColors.textSecondary,
                       height: 1.4,
@@ -508,7 +517,10 @@ class _SectionCard extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Section progress: $progress%',
+          tr(
+            'training.section_progress',
+            namedArgs: {'percent': '$progress'},
+          ),
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w800,
@@ -526,8 +538,8 @@ class _SectionCard extends StatelessWidget {
         }),
         if (completed) ...[
           const SizedBox(height: 4),
-          const Text(
-            'Section quiz passed',
+          Text(
+            tr('training.quiz_passed'),
             style: TextStyle(
               color: AppColors.impactDark,
               fontWeight: FontWeight.w800,
@@ -540,7 +552,11 @@ class _SectionCard extends StatelessWidget {
           child: FilledButton.icon(
             onPressed: onQuizTap,
             icon: const Icon(Icons.quiz_rounded),
-            label: Text(completed ? 'Retake Quiz' : 'Start Section Quiz'),
+            label: Text(
+              completed
+                  ? tr('training.retake_quiz')
+                  : tr('training.start_section_quiz'),
+            ),
             style: FilledButton.styleFrom(
               backgroundColor: unlocked ? AppColors.primary : AppColors.grey400,
               foregroundColor: AppColors.white,
@@ -551,7 +567,7 @@ class _SectionCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 9),
             child: Text(
-              'Complete all required modules to unlock the quiz.',
+              tr('training.unlock_quiz_hint'),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: AppColors.warning,
                 fontWeight: FontWeight.w700,
@@ -628,7 +644,10 @@ class _ModuleRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '$typeLabel · Tap to open',
+                    tr(
+                      'training.module_tap_hint',
+                      namedArgs: {'type': typeLabel},
+                    ),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppColors.textSecondary,
                     ),
@@ -684,7 +703,9 @@ class _FinalQuizPanel extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          completed ? 'Certificate ready' : 'Final certification quiz',
+          completed
+              ? tr('training.certificate_ready')
+              : tr('training.final_cert_title'),
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             color: AppColors.white,
             fontWeight: FontWeight.w900,
@@ -693,8 +714,8 @@ class _FinalQuizPanel extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           completed
-              ? 'Your certificate is available in the certificate center.'
-              : lockedReason ?? 'Finish the course requirements to unlock it.',
+              ? tr('training.certificate_available')
+              : lockedReason ?? tr('training.final_unlock_default'),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: AppColors.white.withValues(alpha: 0.82),
             height: 1.4,
@@ -706,7 +727,11 @@ class _FinalQuizPanel extends StatelessWidget {
           child: FilledButton.icon(
             onPressed: onPressed,
             icon: const Icon(Icons.arrow_forward_rounded),
-            label: Text(completed ? 'Open certificate' : 'Open final quiz'),
+            label: Text(
+              completed
+                  ? tr('training.open_certificate')
+                  : tr('training.open_final_quiz'),
+            ),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.white,
               foregroundColor: completed || canUnlock
@@ -731,10 +756,10 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = completed
-        ? 'Completed'
+        ? tr('training.status_completed')
         : unlocked
-        ? 'Quiz open'
-        : 'Locked';
+        ? tr('training.status_quiz_open')
+        : tr('training.status_locked');
     final color = completed
         ? AppColors.impactDark
         : unlocked

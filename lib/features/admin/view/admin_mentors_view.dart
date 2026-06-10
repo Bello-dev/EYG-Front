@@ -8,11 +8,13 @@
 /// - Risk flags
 library;
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
@@ -27,7 +29,7 @@ class AdminMentorsView extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Mentors'),
+        title: Text(tr('admin.mentors_title')),
         backgroundColor: AppColors.background,
       ),
       body: DecoratedBox(
@@ -50,11 +52,11 @@ class AdminMentorsView extends ConsumerWidget {
               children: [
                 const Icon(Icons.error, size: 48, color: Colors.red),
                 const SizedBox(height: 16),
-                Text('Failed to load mentors: $err'),
+                Text(tr('admin.mentors_error', namedArgs: {'error': '$err'})),
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () => ref.refresh(adminMentorsProvider),
-                  child: const Text('Retry'),
+                  child: Text(tr('common.retry')),
                 ),
               ],
             ),
@@ -73,14 +75,14 @@ class AdminMentorsView extends ConsumerWidget {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'No mentors found',
+                          tr('admin.mentors_empty'),
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ],
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+                    padding: context.listPagePadding,
                     itemCount: mentors.length,
                     itemBuilder: (context, index) {
                       final mentor = mentors[index];
@@ -159,7 +161,7 @@ class MentorCard extends StatelessWidget {
 
             // Stats Grid
             GridView.count(
-              crossAxisCount: 2,
+              crossAxisCount: context.responsiveValue(compact: 2, medium: 2),
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 8,
@@ -167,24 +169,27 @@ class MentorCard extends StatelessWidget {
               childAspectRatio: 2.2,
               children: [
                 _StatTile(
-                  label: 'Reports',
+                  label: tr('admin.stat_reports'),
                   value: '${mentor.totalReports}',
-                  secondary: 'this week: ${mentor.reportsThisWeek}',
+                  secondary: tr(
+                    'admin.stat_reports_week',
+                    namedArgs: {'count': '${mentor.reportsThisWeek}'},
+                  ),
                 ),
                 _StatTile(
-                  label: 'Mentees',
+                  label: tr('admin.stat_mentees'),
                   value: '${mentor.activeMentees}/${mentor.totalMentees}',
-                  secondary: 'active/total',
+                  secondary: tr('admin.stat_mentees_ratio'),
                 ),
                 _StatTile(
-                  label: 'Hours',
+                  label: tr('admin.stat_hours'),
                   value: '${mentor.totalHours.toStringAsFixed(1)}h',
-                  secondary: 'total mentoring',
+                  secondary: tr('admin.stat_hours_secondary'),
                 ),
                 _StatTile(
-                  label: 'XP',
+                  label: tr('admin.stat_xp'),
                   value: '${mentor.xpBalance}',
-                  secondary: 'balance',
+                  secondary: tr('admin.stat_xp_secondary'),
                 ),
               ],
             ),
@@ -200,7 +205,12 @@ class MentorCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  'Last active: ${_formatDate(mentor.lastActive)}',
+                  tr(
+                    'admin.last_active',
+                    namedArgs: {
+                      'date': _formatDate(mentor.lastActive),
+                    },
+                  ),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -257,7 +267,7 @@ class MentorCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'Inactive for 2+ weeks',
+                      tr('admin.inactive_warning'),
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: AppColors.warning,
                         fontWeight: FontWeight.w600,
@@ -274,12 +284,14 @@ class MentorCard extends StatelessWidget {
   );
 
   String _formatDate(DateTime? date) {
-    if (date == null) return 'Never';
+    if (date == null) return tr('common.never');
     final now = DateTime.now();
     final diff = now.difference(date);
-    if (diff.inDays == 0) return 'Today';
-    if (diff.inDays == 1) return 'Yesterday';
-    if (diff.inDays < 7) return '${diff.inDays} days ago';
+    if (diff.inDays == 0) return tr('common.today');
+    if (diff.inDays == 1) return tr('common.yesterday');
+    if (diff.inDays < 7) {
+      return tr('common.days_ago', namedArgs: {'days': '${diff.inDays}'});
+    }
     return DateFormat('MMM d').format(date);
   }
 }
@@ -292,7 +304,7 @@ class _CertificationBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!isCertified) {
       return Tooltip(
-        message: 'Not Certified',
+        message: tr('admin.tooltip_not_certified'),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
@@ -309,7 +321,7 @@ class _CertificationBadge extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               Text(
-                'Not Cert.',
+                tr('admin.badge_not_cert'),
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: Colors.grey[700],
                   fontWeight: FontWeight.w600,
@@ -322,7 +334,7 @@ class _CertificationBadge extends StatelessWidget {
     }
 
     return Tooltip(
-      message: 'Certified',
+      message: tr('admin.tooltip_certified'),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
@@ -335,7 +347,7 @@ class _CertificationBadge extends StatelessWidget {
             const Icon(Icons.check_circle, size: 14, color: Colors.green),
             const SizedBox(width: 4),
             Text(
-              'Certified',
+              tr('admin.badge_certified'),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: Colors.green[700],
                 fontWeight: FontWeight.w600,

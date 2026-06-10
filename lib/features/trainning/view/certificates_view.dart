@@ -1,3 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,7 +33,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('My Certificates'),
+        title: Text(tr('training.certificates_title')),
         backgroundColor: AppColors.background,
       ),
       body: DecoratedBox(
@@ -57,7 +59,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+      padding: context.listPagePadding,
       children: [
         currentUser.when(
           data: (user) => _buildRoleBanner(user?.role.value ?? 'MENTOR'),
@@ -65,9 +67,9 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
           error: (_, _) => const SizedBox.shrink(),
         ),
         if (state.certificates.isEmpty)
-          const EmptyStateWidget(
-            title: 'No Certificates Yet',
-            subtitle: 'Complete courses and pass quizzes to earn certificates.',
+          EmptyStateWidget(
+            title: tr('training.certificates_empty_title'),
+            subtitle: tr('training.certificates_empty_subtitle'),
             icon: Icons.emoji_events_outlined,
           )
         else
@@ -107,7 +109,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                 title: Text(
                   cert.courseTitle.isNotEmpty
                       ? cert.courseTitle
-                      : 'Certificate',
+                      : tr('training.certificate_fallback'),
                   style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.w900,
@@ -119,7 +121,14 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Certificate ${cert.certificateNumber.isNotEmpty ? cert.certificateNumber : cert.id}',
+                        tr(
+                          'training.certificate_number',
+                          namedArgs: {
+                            'number': cert.certificateNumber.isNotEmpty
+                                ? cert.certificateNumber
+                                : cert.id,
+                          },
+                        ),
                         style: TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 13,
@@ -127,7 +136,10 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Issued ${_formatDate(cert.createdAt)}',
+                        tr(
+                          'training.certificate_issued',
+                          namedArgs: {'date': _formatDate(cert.createdAt)},
+                        ),
                         style: TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 13,
@@ -136,8 +148,8 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                       const SizedBox(height: 4),
                       Text(
                         cert.pdfUrl != null && cert.pdfUrl!.isNotEmpty
-                            ? 'PDF available'
-                            : 'PDF generation pending',
+                            ? tr('training.pdf_available')
+                            : tr('training.pdf_pending'),
                         style: TextStyle(
                           color: AppColors.impactDark,
                           fontSize: 12,
@@ -157,8 +169,11 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                       SnackBar(
                         content: Text(
                           cert.pdfUrl != null && cert.pdfUrl!.isNotEmpty
-                              ? 'Opening certificate PDF for ${cert.courseTitle}. '
-                              : 'Certificate PDF is not ready yet.',
+                              ? tr(
+                                  'training.pdf_opening',
+                                  namedArgs: {'course': cert.courseTitle},
+                                )
+                              : tr('training.pdf_not_ready'),
                         ),
                       ),
                     );
@@ -203,8 +218,8 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
           Expanded(
             child: Text(
               isMentor
-                  ? 'Mentor role is active.'
-                  : 'Finish the course to unlock your Mentor role.',
+                  ? tr('training.role_active')
+                  : tr('training.role_unlock'),
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w600,
@@ -216,21 +231,5 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
     );
   }
 
-  String _formatDate(DateTime dt) {
-    final months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${months[dt.month - 1]} ${dt.day}, ${dt.year}';
-  }
+  String _formatDate(DateTime dt) => DateFormat('MMM d, yyyy').format(dt);
 }

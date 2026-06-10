@@ -5,7 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:mentor_her/core/router/app_router.dart';
+import 'package:mentor_her/core/theme/app_colors.dart';
+import 'package:mentor_her/core/widgets/auth_page_shell.dart';
 import 'package:mentor_her/features/auth/providers/profile_setup_provider.dart';
 
 /// Profile Setup View
@@ -25,9 +28,9 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
   final TextEditingController _lastNameController = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
   XFile? _selectedImage;
-  String? _selectedLanguage = 'English';
+  String? _selectedLanguage = 'en';
 
-  final List<String> _languages = ['English', 'French'];
+  static const _languageOptions = ['en', 'fr'];
 
   @override
   void initState() {
@@ -70,33 +73,28 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
   Widget build(BuildContext context) {
     final profileState = ref.watch(profileSetupProvider);
 
-    return Scaffold(
+    final avatarSize = context.responsiveValue(compact: 96.0, medium: 120.0);
+
+    return AuthPageShell(
       appBar: AppBar(
         title: Text(
           tr('profile_setup.app_title'),
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.bold,
-            color: Colors.black,
+            color: AppColors.textPrimary,
           ),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => context.pop(),
         ),
         elevation: 0,
         backgroundColor: Colors.transparent,
-        iconTheme: const IconThemeData(color: Colors.black),
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+      body: ResponsiveScrollPage(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
                       Text(
                         tr('profile_setup.title'),
                         style: Theme.of(context).textTheme.headlineMedium
@@ -113,17 +111,16 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                         ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
                       ),
 
-                      const SizedBox(height: 40),
+                      SizedBox(height: context.isCompactHeight ? 24 : 40),
 
-                      // Image Picker
                       Center(
                         child: GestureDetector(
                           onTap: _pickImage,
                           child: Stack(
                             children: [
                               Container(
-                                width: 120,
-                                height: 120,
+                                width: avatarSize,
+                                height: avatarSize,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: Colors.white,
@@ -280,10 +277,10 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                             value: _selectedLanguage,
                             isExpanded: true,
                             icon: const Icon(Icons.keyboard_arrow_down),
-                            items: _languages
+                            items: _languageOptions
                                 .map(
-                                  (language) => DropdownMenuItem(
-                                    value: language,
+                                  (languageCode) => DropdownMenuItem(
+                                    value: languageCode,
                                     child: Row(
                                       children: [
                                         const Icon(
@@ -292,7 +289,11 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                                           size: 20,
                                         ),
                                         const SizedBox(width: 12),
-                                        Text(language),
+                                        Text(
+                                          languageCode == 'fr'
+                                              ? tr('settings.french')
+                                              : tr('settings.english'),
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -337,35 +338,29 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                       ],
 
                       const SizedBox(height: 24),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Continue Button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _displayNameController.text.trim().isNotEmpty
-                      ? _continue
-                      : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2CB5EA),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  child: Text(tr('profile_setup.continue')),
-                ),
-              ),
-            ],
-          ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _displayNameController.text.trim().isNotEmpty
+                              ? _continue
+                              : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          child: Text(tr('profile_setup.continue')),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+          ],
         ),
       ),
     );

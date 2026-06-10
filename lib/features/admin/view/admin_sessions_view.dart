@@ -1,10 +1,12 @@
 /// Admin sessions analytics view.
 library;
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../provider/admin_provider.dart';
 
@@ -18,7 +20,7 @@ class AdminSessionsView extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Session Analytics'),
+        title: Text(tr('admin.sessions_title')),
         backgroundColor: AppColors.background,
       ),
       body: DecoratedBox(
@@ -36,7 +38,7 @@ class AdminSessionsView extends ConsumerWidget {
         child: analyticsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (err, stack) => _ErrorState(
-            message: 'Failed to load analytics: $err',
+            message: tr('admin.sessions_error', namedArgs: {'error': '$err'}),
             onRetry: () => ref.refresh(adminSessionAnalyticsProvider),
           ),
           data: (analytics) => SafeArea(
@@ -81,10 +83,10 @@ class _OverallStats extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _SectionTitle('Overall Statistics'),
+      _SectionTitle(tr('admin.overall_stats')),
       const SizedBox(height: 12),
       GridView.count(
-        crossAxisCount: 2,
+        crossAxisCount: context.gridColumns2to4,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
         shrinkWrap: true,
@@ -92,25 +94,25 @@ class _OverallStats extends StatelessWidget {
         childAspectRatio: 1.65,
         children: [
           _StatCard(
-            title: 'Total Sessions',
+            title: tr('admin.total_sessions'),
             value: '${analytics.totalSessions}',
             icon: Icons.event_rounded,
             color: AppColors.info,
           ),
           _StatCard(
-            title: 'Attendance Rate',
+            title: tr('admin.attendance_rate'),
             value: '${(analytics.attendanceRate * 100).toStringAsFixed(1)}%',
             icon: Icons.verified_rounded,
             color: AppColors.success,
           ),
           _StatCard(
-            title: 'In-Person',
+            title: tr('admin.in_person'),
             value: '${analytics.byType.inPerson}',
             icon: Icons.location_on_rounded,
             color: AppColors.warning,
           ),
           _StatCard(
-            title: 'Remote',
+            title: tr('admin.remote'),
             value: '${analytics.byType.remote}',
             icon: Icons.videocam_rounded,
             color: AppColors.empowerment,
@@ -128,15 +130,26 @@ class _WeeklyBreakdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _AnalyticsSection(
-    title: 'Weekly Trend',
+    title: tr('admin.weekly_trend'),
     empty: analytics.byWeek.isEmpty,
-    emptyText: 'No data available',
+    emptyText: tr('admin.no_data'),
     children: (analytics.byWeek as List<dynamic>).map((w) {
       final week = w as dynamic;
       return _MetricRow(
-        title: 'Week of ${DateFormat('MMM d').format(week.weekStart)}',
-        subtitle: '${week.totalHours.toStringAsFixed(1)} hours',
-        badge: '${week.count} sessions',
+        title: tr(
+          'admin.week_of',
+          namedArgs: {
+            'date': DateFormat('MMM d').format(week.weekStart),
+          },
+        ),
+        subtitle: tr(
+          'admin.hours',
+          namedArgs: {'hours': week.totalHours.toStringAsFixed(1)},
+        ),
+        badge: tr(
+          'admin.sessions_count',
+          namedArgs: {'count': '${week.count}'},
+        ),
         color: AppColors.info,
       );
     }).toList(),
@@ -150,14 +163,17 @@ class _ByMentorBreakdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _AnalyticsSection(
-    title: 'By Mentor',
+    title: tr('admin.by_mentor'),
     empty: analytics.byMentor.isEmpty,
-    emptyText: 'No mentor data available',
+    emptyText: tr('admin.no_mentor_data'),
     children: (analytics.byMentor as List<dynamic>).map((m) {
       final mentor = m as dynamic;
       return _MetricRow(
         title: mentor.mentorName,
-        subtitle: '${mentor.hours.toStringAsFixed(1)}h total',
+        subtitle: tr(
+          'admin.hours_total',
+          namedArgs: {'hours': mentor.hours.toStringAsFixed(1)},
+        ),
         badge: '${mentor.sessions}',
         color: AppColors.success,
       );
@@ -172,13 +188,13 @@ class _ByLocationBreakdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _AnalyticsSection(
-    title: 'By Location',
+    title: tr('admin.by_location'),
     empty: false,
-    emptyText: 'No location data available',
+    emptyText: tr('admin.no_location_data'),
     children: (analytics.byLocation as List<dynamic>).map((l) {
       final location = l as dynamic;
       final subtitle = location.latitude == null
-          ? 'Location sessions'
+          ? tr('admin.location_sessions')
           : '${location.latitude}, ${location.longitude}';
       return _MetricRow(
         title: location.location,
@@ -205,20 +221,20 @@ class _SessionTypeBreakdown extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionTitle('Session Type Breakdown'),
+        _SectionTitle(tr('admin.type_breakdown')),
         const SizedBox(height: 12),
         _SurfaceCard(
           child: Column(
             children: [
               _TypeRow(
-                label: 'In-Person',
+                label: tr('admin.in_person'),
                 count: analytics.byType.inPerson,
                 percentage: inPersonPercent,
                 color: AppColors.warning,
               ),
               const SizedBox(height: 16),
               _TypeRow(
-                label: 'Remote',
+                label: tr('admin.remote'),
                 count: analytics.byType.remote,
                 percentage: remotePercent,
                 color: AppColors.empowerment,
@@ -510,7 +526,7 @@ class _ErrorState extends StatelessWidget {
             style: const TextStyle(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: onRetry, child: const Text('Retry')),
+          FilledButton(onPressed: onRetry, child: Text(tr('common.retry'))),
         ],
       ),
     ),
