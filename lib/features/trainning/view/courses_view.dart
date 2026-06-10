@@ -29,13 +29,25 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
     final state = ref.watch(trainingProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Courses'),
-        centerTitle: true,
-        elevation: 0,
+        title: const Text('Training'),
+        backgroundColor: AppColors.background,
       ),
-      body: _buildBody(state),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.background,
+              AppColors.surfaceTint,
+              AppColors.backgroundWarm,
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: _buildBody(state),
+      ),
     );
   }
 
@@ -62,10 +74,14 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
     return RefreshIndicator(
       onRefresh: () => ref.read(trainingProvider.notifier).loadCourses(),
       child: ListView.builder(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: state.courses.length,
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        itemCount: state.courses.length + 1,
         itemBuilder: (context, index) {
-          final course = state.courses[index];
+          if (index == 0) {
+            return _CoursesHero(courseCount: state.courses.length);
+          }
+
+          final course = state.courses[index - 1];
           return _CourseCard(
             title: course.title,
             description: course.description ?? '',
@@ -80,8 +96,75 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
   }
 }
 
-class _CourseCard extends StatelessWidget {
+class _CoursesHero extends StatelessWidget {
+  const _CoursesHero({required this.courseCount});
 
+  final int courseCount;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 18),
+    padding: const EdgeInsets.all(22),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [
+          AppColors.primaryDeep,
+          AppColors.primaryDark,
+          AppColors.primary,
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderRadius: BorderRadius.circular(30),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.primary.withValues(alpha: 0.18),
+          blurRadius: 30,
+          offset: const Offset(0, 16),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: AppColors.white.withValues(alpha: 0.13),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            '$courseCount active learning path${courseCount > 1 ? 's' : ''}',
+            style: const TextStyle(
+              color: AppColors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          'Build skills, unlock quizzes, earn certification.',
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            color: AppColors.white,
+            fontWeight: FontWeight.w900,
+            height: 1.13,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Courses are synchronized with the backend LMS and use protected content access.',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppColors.white.withValues(alpha: 0.82),
+            height: 1.45,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _CourseCard extends StatelessWidget {
   const _CourseCard({
     required this.title,
     required this.description,
@@ -98,90 +181,183 @@ class _CourseCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey.shade200),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Course icon + title
-              Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: AppColors.integrity.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.menu_book_rounded,
-                      color: AppColors.integrity,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 16,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '$moduleCount modules',
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '$sectionCount sections · final unlock at $minGlobalProgress%',
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 14),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(26),
+      border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.primary.withValues(alpha: 0.08),
+          blurRadius: 28,
+          offset: const Offset(0, 14),
+        ),
+      ],
+    ),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(26),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primary.withValues(alpha: 0.18),
+                        AppColors.equality.withValues(alpha: 0.18),
                       ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
+                    borderRadius: BorderRadius.circular(18),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: Colors.grey),
-                ],
-              ),
-              if (description.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 14,
-                    height: 1.4,
+                  child: const Icon(
+                    Icons.menu_book_rounded,
+                    color: AppColors.primary,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.impact.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Text(
+                          'Open course',
+                          style: TextStyle(
+                            color: AppColors.impactDark,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w900,
+                              height: 1.25,
+                            ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: AppColors.primary,
+                    size: 19,
                   ),
                 ),
               ],
+            ),
+            if (description.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(
+                description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                  height: 1.45,
+                ),
+              ),
             ],
-          ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _MetaPill(
+                  icon: Icons.view_module_outlined,
+                  label: '$moduleCount modules',
+                ),
+                _MetaPill(
+                  icon: Icons.layers_outlined,
+                  label: '$sectionCount sections',
+                ),
+                _MetaPill(
+                  icon: Icons.lock_open_rounded,
+                  label: 'Final at $minGlobalProgress%',
+                  emphasized: true,
+                ),
+              ],
+            ),
+          ],
         ),
       ),
-    );
+    ),
+  );
+}
+
+class _MetaPill extends StatelessWidget {
+  const _MetaPill({
+    required this.icon,
+    required this.label,
+    this.emphasized = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(
+      color: emphasized
+          ? AppColors.equality.withValues(alpha: 0.16)
+          : AppColors.surfaceVariant,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          icon,
+          size: 14,
+          color: emphasized ? AppColors.equalityDark : AppColors.textSecondary,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: TextStyle(
+            color: emphasized
+                ? AppColors.equalityDark
+                : AppColors.textSecondary,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    ),
+  );
 }

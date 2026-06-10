@@ -1,75 +1,88 @@
 import 'package:flutter/material.dart';
+import 'package:mentor_her/core/theme/app_colors.dart';
 import 'package:mentor_her/features/home/models/info_item.dart';
 
 /// Info Card Widget
 ///
 /// Displays informational content with an icon and decorative background
 class InfoCard extends StatelessWidget {
-
   const InfoCard({super.key, required this.info});
   final InfoItem info;
 
   @override
   Widget build(BuildContext context) => Container(
-      margin: const EdgeInsets.symmetric(horizontal: 24.0),
-      padding: const EdgeInsets.all(20.0),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border(left: BorderSide(color: Colors.red.shade700, width: 4)),
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        colors: [
+          AppColors.surface,
+          AppColors.primaryLight.withValues(alpha: 0.46),
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
       ),
-      child: Stack(
-        children: [
-          // Decorative circle (background)
-          Positioned(
-            right: -20,
-            bottom: -20,
-            child: Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade200.withValues(alpha: 0.5),
-                shape: BoxShape.circle,
-              ),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+    ),
+    child: Stack(
+      children: [
+        Positioned(
+          right: -20,
+          bottom: -20,
+          child: Container(
+            width: 100,
+            height: 100,
+            decoration: BoxDecoration(
+              color: AppColors.equality.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
             ),
           ),
+        ),
 
-          // Content
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Icon and Title
-              Row(
-                children: [
-                  Icon(info.icon, color: Colors.red.shade700, size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      info.title,
-                      style: TextStyle(
-                        color: Colors.red.shade700,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                      ),
+        // Content
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Icon and Title
+            Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.11),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(info.icon, color: AppColors.primary, size: 18),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    info.title,
+                    style: const TextStyle(
+                      color: AppColors.primaryDark,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
                     ),
                   ),
-                ],
-              ),
-
-              const SizedBox(height: 12),
-
-              // Content
-              Text(
-                info.content,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Colors.black87,
-                  height: 1.5,
                 ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            // Content
+            Text(
+              info.content,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: AppColors.textPrimary,
+                height: 1.5,
               ),
-            ],
-          ),
-        ],
-      ),
-    );
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
 }

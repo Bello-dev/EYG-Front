@@ -1,4 +1,5 @@
 /// Dashboard data models for admin/staff views
+library;
 
 String _asString(dynamic value, {String fallback = ''}) {
   if (value == null) return fallback;
@@ -47,11 +48,6 @@ dynamic _get(Map<String, dynamic> json, List<String> keys) {
 // ===================================================================
 
 class WeekOverviewModel {
-  final DateTime weekStartDate;
-  final DateTime weekEndDate;
-  final ReportsStatsModel reports;
-  final SessionsStatsModel sessions;
-  final RisksStatsModel risks;
 
   WeekOverviewModel({
     required this.weekStartDate,
@@ -82,23 +78,22 @@ class WeekOverviewModel {
       ),
     );
   }
+  final DateTime weekStartDate;
+  final DateTime weekEndDate;
+  final ReportsStatsModel reports;
+  final SessionsStatsModel sessions;
+  final RisksStatsModel risks;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'week_start_date': weekStartDate.toIso8601String(),
       'week_end': weekEndDate.toIso8601String(),
       'reports': reports.toJson(),
       'sessions': sessions.toJson(),
       'risks': risks.toJson(),
     };
-  }
 }
 
 class ReportsStatsModel {
-  final int total;
-  final int approved;
-  final int flagged;
-  final int processing;
 
   ReportsStatsModel({
     required this.total,
@@ -115,25 +110,22 @@ class ReportsStatsModel {
       processing: _asInt(json['processing']),
     );
   }
+  final int total;
+  final int approved;
+  final int flagged;
+  final int processing;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'total': total,
       'approved': approved,
       'flagged': flagged,
       'processing': processing,
     };
-  }
 
   int get pendingReview => flagged + processing;
 }
 
 class SessionsStatsModel {
-  final int total;
-  final int present;
-  final int absent;
-  final int excused;
-  final int totalTimeMinutes;
 
   SessionsStatsModel({
     required this.total,
@@ -154,27 +146,25 @@ class SessionsStatsModel {
       ),
     );
   }
+  final int total;
+  final int present;
+  final int absent;
+  final int excused;
+  final int totalTimeMinutes;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'total': total,
       'present': present,
       'absent': absent,
       'excused': excused,
       'total_time_minutes': totalTimeMinutes,
     };
-  }
 
   double get attendanceRate => total > 0 ? present / total : 0.0;
   double get totalHours => totalTimeMinutes / 60.0;
 }
 
 class RisksStatsModel {
-  final int total;
-  final int pending;
-  final int resolved;
-  final Map<String, int> byType;
-  final Map<String, int> bySeverity;
 
   RisksStatsModel({
     required this.total,
@@ -195,16 +185,19 @@ class RisksStatsModel {
       ),
     );
   }
+  final int total;
+  final int pending;
+  final int resolved;
+  final Map<String, int> byType;
+  final Map<String, int> bySeverity;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'total': total,
       'pending': pending,
       'resolved': resolved,
       'by_type': byType,
       'by_severity': bySeverity,
     };
-  }
 }
 
 // ===================================================================
@@ -212,20 +205,6 @@ class RisksStatsModel {
 // ===================================================================
 
 class MentorStatsModel {
-  final String mentorId;
-  final String name;
-  final String email;
-  final String? phone;
-  final bool isCertified;
-  final int totalReports;
-  final int reportsThisWeek;
-  final int totalMentees;
-  final int activeMentees;
-  final DateTime? lastReportDate;
-  final DateTime? lastActive;
-  final double totalHours;
-  final int xpBalance;
-  final List<RiskFlagModel> riskFlags;
 
   MentorStatsModel({
     required this.mentorId,
@@ -314,9 +293,22 @@ class MentorStatsModel {
           [],
     );
   }
+  final String mentorId;
+  final String name;
+  final String email;
+  final String? phone;
+  final bool isCertified;
+  final int totalReports;
+  final int reportsThisWeek;
+  final int totalMentees;
+  final int activeMentees;
+  final DateTime? lastReportDate;
+  final DateTime? lastActive;
+  final double totalHours;
+  final int xpBalance;
+  final List<RiskFlagModel> riskFlags;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'mentor_id': mentorId,
       'name': name,
       'email': email,
@@ -332,7 +324,6 @@ class MentorStatsModel {
       'xp_balance': xpBalance,
       'risk_flags': riskFlags.map((r) => r.toJson()).toList(),
     };
-  }
 
   bool get hasRisks => riskFlags.isNotEmpty;
   bool get isInactive =>
@@ -346,17 +337,6 @@ class MentorStatsModel {
 // ===================================================================
 
 class MenteeStatsModel {
-  final String menteeId;
-  final String name;
-  final String? phone;
-  final int? age;
-  final String schoolStatus;
-  final String primaryMentor;
-  final List<String> otherMentors;
-  final DateTime? lastAttendanceDate;
-  final int sessionsInPastMonth;
-  final String riskStatus;
-  final int daysSinceLastAttendance;
 
   MenteeStatsModel({
     required this.menteeId,
@@ -410,9 +390,19 @@ class MenteeStatsModel {
       ),
     );
   }
+  final String menteeId;
+  final String name;
+  final String? phone;
+  final int? age;
+  final String schoolStatus;
+  final String primaryMentor;
+  final List<String> otherMentors;
+  final DateTime? lastAttendanceDate;
+  final int sessionsInPastMonth;
+  final String riskStatus;
+  final int daysSinceLastAttendance;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'mentee_id': menteeId,
       'name': name,
       'phone': phone,
@@ -425,7 +415,6 @@ class MenteeStatsModel {
       'risk_status': riskStatus,
       'days_since_last_attendance': daysSinceLastAttendance,
     };
-  }
 
   bool get isDuplicate => otherMentors.isNotEmpty;
   bool get isAtRisk => riskStatus == 'FLAGGED';
@@ -437,18 +426,6 @@ class MenteeStatsModel {
 // ===================================================================
 
 class RiskFlagModel {
-  final String id;
-  final String
-  type; // MISSING_REPORTS, MENTOR_ABSENT, MENTEE_ABSENT, PROBLEM_NOTES
-  final String severity; // LOW, MEDIUM, HIGH, CRITICAL
-  final String status; // PENDING, FLAGGED, RESOLVED
-  final String? menteeId;
-  final String? mentorId;
-  final String? reportId;
-  final String? notes;
-  final DateTime createdAt;
-  final DateTime? resolvedAt;
-  final String? resolution;
 
   RiskFlagModel({
     required this.id,
@@ -492,9 +469,20 @@ class RiskFlagModel {
       ),
     );
   }
+  final String id;
+  final String
+  type; // MISSING_REPORTS, MENTOR_ABSENT, MENTEE_ABSENT, PROBLEM_NOTES
+  final String severity; // LOW, MEDIUM, HIGH, CRITICAL
+  final String status; // PENDING, FLAGGED, RESOLVED
+  final String? menteeId;
+  final String? mentorId;
+  final String? reportId;
+  final String? notes;
+  final DateTime createdAt;
+  final DateTime? resolvedAt;
+  final String? resolution;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'id': id,
       'type': type,
       'severity': severity,
@@ -507,7 +495,6 @@ class RiskFlagModel {
       'resolved_at': resolvedAt?.toIso8601String(),
       'resolution': resolution,
     };
-  }
 
   String get typeLabel {
     switch (type) {
@@ -543,10 +530,6 @@ class RiskFlagModel {
 // ===================================================================
 
 class PerformanceTrendModel {
-  final List<TrendPointModel> reportsTrend;
-  final List<TrendPointModel> sessionsTrend;
-  final List<TrendPointModel> menteesTrend;
-  final List<TrendPointModel> risksTrend;
 
   PerformanceTrendModel({
     required this.reportsTrend,
@@ -579,20 +562,20 @@ class PerformanceTrendModel {
           [],
     );
   }
+  final List<TrendPointModel> reportsTrend;
+  final List<TrendPointModel> sessionsTrend;
+  final List<TrendPointModel> menteesTrend;
+  final List<TrendPointModel> risksTrend;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'reports_trend': reportsTrend.map((t) => t.toJson()).toList(),
       'sessions_trend': sessionsTrend.map((t) => t.toJson()).toList(),
       'mentees_trend': menteesTrend.map((t) => t.toJson()).toList(),
       'risks_trend': risksTrend.map((t) => t.toJson()).toList(),
     };
-  }
 }
 
 class TrendPointModel {
-  final DateTime date;
-  final double value;
 
   TrendPointModel({required this.date, required this.value});
 
@@ -603,10 +586,10 @@ class TrendPointModel {
       value: _asDouble(json['value']),
     );
   }
+  final DateTime date;
+  final double value;
 
-  Map<String, dynamic> toJson() {
-    return {'date': date.toIso8601String(), 'value': value};
-  }
+  Map<String, dynamic> toJson() => {'date': date.toIso8601String(), 'value': value};
 }
 
 // ===================================================================
@@ -614,12 +597,6 @@ class TrendPointModel {
 // ===================================================================
 
 class SessionAnalyticsModel {
-  final int totalSessions;
-  final List<WeeklySessionModel> byWeek;
-  final List<MentorSessionModel> byMentor;
-  final List<LocationSessionModel> byLocation;
-  final SessionTypeBreakdownModel byType;
-  final double attendanceRate;
 
   SessionAnalyticsModel({
     required this.totalSessions,
@@ -662,9 +639,14 @@ class SessionAnalyticsModel {
       ),
     );
   }
+  final int totalSessions;
+  final List<WeeklySessionModel> byWeek;
+  final List<MentorSessionModel> byMentor;
+  final List<LocationSessionModel> byLocation;
+  final SessionTypeBreakdownModel byType;
+  final double attendanceRate;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'total_sessions': totalSessions,
       'by_week': byWeek.map((w) => w.toJson()).toList(),
       'by_mentor': byMentor.map((m) => m.toJson()).toList(),
@@ -672,13 +654,9 @@ class SessionAnalyticsModel {
       'by_type': byType.toJson(),
       'attendance_rate': attendanceRate,
     };
-  }
 }
 
 class WeeklySessionModel {
-  final DateTime weekStart;
-  final int count;
-  final double totalHours;
 
   WeeklySessionModel({
     required this.weekStart,
@@ -694,21 +672,18 @@ class WeeklySessionModel {
       totalHours: _asDouble(_get(json, ['total_hours', 'totalHours'])),
     );
   }
+  final DateTime weekStart;
+  final int count;
+  final double totalHours;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'week_start': weekStart.toIso8601String(),
       'count': count,
       'total_hours': totalHours,
     };
-  }
 }
 
 class MentorSessionModel {
-  final String mentorId;
-  final String mentorName;
-  final int sessions;
-  final double hours;
 
   MentorSessionModel({
     required this.mentorId,
@@ -733,22 +708,20 @@ class MentorSessionModel {
       hours: _asDouble(_get(json, ['hours'])),
     );
   }
+  final String mentorId;
+  final String mentorName;
+  final int sessions;
+  final double hours;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'mentor_id': mentorId,
       'mentor_name': mentorName,
       'sessions': sessions,
       'hours': hours,
     };
-  }
 }
 
 class LocationSessionModel {
-  final String location;
-  final int sessions;
-  final double? latitude;
-  final double? longitude;
 
   LocationSessionModel({
     required this.location,
@@ -769,20 +742,20 @@ class LocationSessionModel {
           : _asDouble(_get(json, ['longitude'])),
     );
   }
+  final String location;
+  final int sessions;
+  final double? latitude;
+  final double? longitude;
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'location': location,
       'sessions': sessions,
       'latitude': latitude,
       'longitude': longitude,
     };
-  }
 }
 
 class SessionTypeBreakdownModel {
-  final int inPerson;
-  final int remote;
 
   SessionTypeBreakdownModel({required this.inPerson, required this.remote});
 
@@ -792,10 +765,10 @@ class SessionTypeBreakdownModel {
       remote: _asInt(_get(json, ['remote'])),
     );
   }
+  final int inPerson;
+  final int remote;
 
-  Map<String, dynamic> toJson() {
-    return {'in_person': inPerson, 'remote': remote};
-  }
+  Map<String, dynamic> toJson() => {'in_person': inPerson, 'remote': remote};
 
   int get total => inPerson + remote;
 }

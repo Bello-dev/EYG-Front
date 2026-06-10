@@ -56,7 +56,7 @@ class ReportRepository {
         );
       }
 
-      throw ApiException(message: 'Unexpected reports response format');
+      throw const ApiException(message: 'Unexpected reports response format');
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;

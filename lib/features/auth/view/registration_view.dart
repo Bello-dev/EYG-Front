@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl_phone_field/countries.dart';
 import 'package:mentor_her/core/router/app_router.dart';
+import 'package:mentor_her/core/theme/app_colors.dart';
 import 'package:mentor_her/features/auth/providers/otp_provider.dart';
 import 'package:mentor_her/features/auth/widgets/auth_identifier_form.dart';
 import 'package:mentor_her/features/auth/widgets/country_selector_bottom_sheet.dart';
@@ -91,7 +92,7 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
       final error = ref.read(otpProvider).errorMessage;
       if (error != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error), backgroundColor: Colors.red),
+          SnackBar(content: Text(error), backgroundColor: AppColors.error),
         );
       }
     }
@@ -110,12 +111,11 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
     final otpState = ref.watch(otpProvider);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        backgroundColor: AppColors.background,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () {
             ref.read(otpProvider.notifier).reset();
             context.go(RoutePaths.onboarding);
@@ -130,7 +130,7 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
                   width: 24,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF2CB5EA),
+                    color: AppColors.primary,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -139,7 +139,7 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
                   width: 4,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.withValues(alpha: 0.3),
+                    color: AppColors.primary.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -148,7 +148,7 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
                   width: 4,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.withValues(alpha: 0.3),
+                    color: AppColors.primary.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -157,8 +157,20 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
           ),
         ],
       ),
-      body: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.background,
+              AppColors.surfaceTint,
+              AppColors.backgroundWarm,
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 minHeight:
@@ -175,47 +187,64 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
                         style: Theme.of(context).textTheme.headlineMedium
                             ?.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: Colors.black,
+                              color: AppColors.textPrimary,
                             ),
                       ),
                       const SizedBox(height: 12),
                       Text(
                         tr('registration.subtitle'),
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 32),
-                      AuthIdentifierForm(
-                        emailController: _emailController,
-                        phoneController: _phoneController,
-                        selectedCountry: _selectedCountry,
-                        onOpenCountryPicker: _openCountryPicker,
-                        onEmailChanged: (val) {
-                          setState(() {
-                            final trimmed = val.trim();
-                            _isValidEmail =
-                                trimmed.isNotEmpty &&
-                                _isValidEmailFormat(trimmed);
-                          });
-                        },
-                        onPhoneChanged: (val) {
-                          setState(() {
-                            _isValidNumber =
-                                val.replaceAll(RegExp(r'[^\d]'), '').length >=
-                                8;
-                          });
-                        },
-                        hasEmailInput: _hasEmailInput,
-                        hasValidEmail: _hasValidEmail,
-                        isReviewerEmailEntered: _isReviewerEmailEntered,
-                        reviewerFixedOtp: kReviewerFixedOtp,
-                        noEmailFallbackText:
-                            'No email? Use your phone number instead.',
-                        phoneRequiredHintText:
-                            'Email is empty, so a valid phone number is required.',
-                        fieldRadius: 12,
-                        fieldFillColor: Colors.grey.shade50,
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(
+                            color: AppColors.primary.withValues(alpha: 0.08),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.07),
+                              blurRadius: 28,
+                              offset: const Offset(0, 14),
+                            ),
+                          ],
+                        ),
+                        child: AuthIdentifierForm(
+                          emailController: _emailController,
+                          phoneController: _phoneController,
+                          selectedCountry: _selectedCountry,
+                          onOpenCountryPicker: _openCountryPicker,
+                          onEmailChanged: (val) {
+                            setState(() {
+                              final trimmed = val.trim();
+                              _isValidEmail =
+                                  trimmed.isNotEmpty &&
+                                  _isValidEmailFormat(trimmed);
+                            });
+                          },
+                          onPhoneChanged: (val) {
+                            setState(() {
+                              _isValidNumber =
+                                  val.replaceAll(RegExp(r'[^\d]'), '').length >=
+                                  8;
+                            });
+                          },
+                          hasEmailInput: _hasEmailInput,
+                          hasValidEmail: _hasValidEmail,
+                          isReviewerEmailEntered: _isReviewerEmailEntered,
+                          reviewerFixedOtp: kReviewerFixedOtp,
+                          noEmailFallbackText:
+                              'No email? Use your phone number instead.',
+                          phoneRequiredHintText:
+                              'Email is empty, so a valid phone number is required.',
+                          fieldRadius: 18,
+                          fieldFillColor: AppColors.surfaceVariant,
+                        ),
                       ),
 
                       const SizedBox(height: 24),
@@ -226,22 +255,26 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
                           padding: const EdgeInsets.all(12),
                           margin: const EdgeInsets.only(bottom: 16),
                           decoration: BoxDecoration(
-                            color: Colors.red.shade50,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.red.shade200),
+                            color: AppColors.error.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: AppColors.error.withValues(alpha: 0.2),
+                            ),
                           ),
                           child: Row(
                             children: [
                               Icon(
                                 Icons.error_outline,
-                                color: Colors.red.shade700,
+                                color: AppColors.error,
                                 size: 20,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   otpState.errorMessage!,
-                                  style: TextStyle(color: Colors.red.shade700),
+                                  style: const TextStyle(
+                                    color: AppColors.error,
+                                  ),
                                 ),
                               ),
                             ],
@@ -252,22 +285,25 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.lightBlue.shade50.withValues(
-                            alpha: 0.5,
+                          color: AppColors.primary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: AppColors.primary.withValues(alpha: 0.12),
                           ),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.lightBlue.shade100),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.info_outline, color: Colors.blue),
+                            const Icon(
+                              Icons.info_outline,
+                              color: AppColors.primary,
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
                                 tr('registration.info'),
                                 style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: Colors.blueGrey),
+                                    ?.copyWith(color: AppColors.textSecondary),
                               ),
                             ),
                           ],
@@ -285,11 +321,11 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
                               ? _sendCode
                               : null,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2CB5EA),
+                            backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(18),
                             ),
                             textStyle: const TextStyle(
                               fontSize: 16,
@@ -317,7 +353,9 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
                         children: [
                           Text(
                             'Already have an account?',
-                            style: TextStyle(color: Colors.grey.shade600),
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                           TextButton(
                             onPressed: () => context.go(RoutePaths.login),
@@ -335,6 +373,7 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
               ),
             ),
           ),
+        ),
       ),
     );
   }

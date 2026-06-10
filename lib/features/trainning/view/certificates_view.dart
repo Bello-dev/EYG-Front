@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/current_user_provider.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../providers/training_provider.dart';
 
@@ -28,13 +29,25 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
     final currentUser = ref.watch(currentUserProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('My Certificates'),
-        centerTitle: true,
-        elevation: 0,
+        backgroundColor: AppColors.background,
       ),
-      body: _buildBody(state, currentUser),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.background,
+              AppColors.surfaceTint,
+              AppColors.backgroundWarm,
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: _buildBody(state, currentUser),
+      ),
     );
   }
 
@@ -44,12 +57,12 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
     }
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
       children: [
         currentUser.when(
           data: (user) => _buildRoleBanner(user?.role.value ?? 'MENTOR'),
           loading: () => _buildRoleBanner(null),
-          error: (_, __) => const SizedBox.shrink(),
+          error: (_, _) => const SizedBox.shrink(),
         ),
         if (state.certificates.isEmpty)
           const EmptyStateWidget(
@@ -60,12 +73,21 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
         else
           ...List.generate(state.certificates.length, (index) {
             final cert = state.certificates[index];
-            return Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: Colors.amber.shade200),
+            return Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(
+                  color: AppColors.equality.withValues(alpha: 0.22),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.equality.withValues(alpha: 0.1),
+                    blurRadius: 28,
+                    offset: const Offset(0, 14),
+                  ),
+                ],
               ),
               child: ListTile(
                 contentPadding: const EdgeInsets.all(16),
@@ -73,12 +95,12 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: Colors.amber.shade50,
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.equality.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(18),
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.workspace_premium_rounded,
-                    color: Colors.amber.shade700,
+                    color: AppColors.equalityDark,
                     size: 28,
                   ),
                 ),
@@ -86,7 +108,10 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                   cert.courseTitle.isNotEmpty
                       ? cert.courseTitle
                       : 'Certificate',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
                 subtitle: Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -96,7 +121,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                       Text(
                         'Certificate ${cert.certificateNumber.isNotEmpty ? cert.certificateNumber : cert.id}',
                         style: TextStyle(
-                          color: Colors.grey.shade700,
+                          color: AppColors.textSecondary,
                           fontSize: 13,
                         ),
                       ),
@@ -104,7 +129,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                       Text(
                         'Issued ${_formatDate(cert.createdAt)}',
                         style: TextStyle(
-                          color: Colors.grey.shade600,
+                          color: AppColors.textSecondary,
                           fontSize: 13,
                         ),
                       ),
@@ -114,7 +139,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                             ? 'PDF available'
                             : 'PDF generation pending',
                         style: TextStyle(
-                          color: Colors.green.shade700,
+                          color: AppColors.impactDark,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -123,7 +148,10 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                   ),
                 ),
                 trailing: IconButton(
-                  icon: const Icon(Icons.download_rounded, color: Colors.grey),
+                  icon: const Icon(
+                    Icons.download_rounded,
+                    color: AppColors.textSecondary,
+                  ),
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
@@ -151,10 +179,19 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isMentor
-              ? [Colors.green.shade600, Colors.green.shade400]
-              : [Colors.blueGrey.shade700, Colors.blueGrey.shade500],
+              ? [AppColors.impactDark, AppColors.impact]
+              : [AppColors.primaryDeep, AppColors.primaryDark],
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: (isMentor ? AppColors.impact : AppColors.primary).withValues(
+              alpha: 0.16,
+            ),
+            blurRadius: 28,
+            offset: const Offset(0, 14),
+          ),
+        ],
       ),
       child: Row(
         children: [

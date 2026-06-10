@@ -64,143 +64,169 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.grey.shade50,
+    backgroundColor: AppColors.background,
     appBar: AppBar(
       title: const Text('Edit Profile'),
-      centerTitle: true,
-      elevation: 0,
+      backgroundColor: AppColors.background,
     ),
-    body: _isLoading
-        ? const Center(child: CircularProgressIndicator())
-        : Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                // ── Avatar placeholder ──
-                Center(
-                  child: Stack(
-                    children: [
-                      CircleAvatar(
-                        radius: 50,
-                        backgroundColor: AppColors.primary.withValues(
-                          alpha: 0.12,
-                        ),
-                        child: const Icon(
-                          Icons.person_rounded,
-                          size: 48,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
-                          child: const Icon(
-                            Icons.camera_alt_rounded,
-                            size: 18,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 28),
-
-                // ── Display Name ──
-                _field(
-                  controller: _displayNameCtrl,
-                  label: 'Display Name',
-                  icon: Icons.badge_outlined,
-                  required: true,
-                ),
-                const SizedBox(height: 16),
-
-                // ── First Name ──
-                _field(
-                  controller: _firstNameCtrl,
-                  label: 'First Name',
-                  icon: Icons.person_outline_rounded,
-                ),
-                const SizedBox(height: 16),
-
-                // ── Last Name ──
-                _field(
-                  controller: _lastNameCtrl,
-                  label: 'Last Name',
-                  icon: Icons.person_outline_rounded,
-                ),
-                const SizedBox(height: 16),
-
-                // ── Email ──
-                _field(
-                  controller: _emailCtrl,
-                  label: 'Email',
-                  icon: Icons.email_outlined,
-                  keyboardType: TextInputType.emailAddress,
-                ),
-                const SizedBox(height: 16),
-
-                // ── Bio ──
-                _field(
-                  controller: _bioCtrl,
-                  label: 'Bio',
-                  icon: Icons.info_outline_rounded,
-                  maxLines: 3,
-                ),
-                const SizedBox(height: 32),
-
-                // ── Save ──
-                FilledButton.icon(
-                  onPressed: _isLoading ? null : _save,
-                  icon: const Icon(Icons.check_rounded),
-                  label: const Text('Save Changes'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-
-                // ── Error ──
-                if (_errorMessage != null) ...[
-                  const SizedBox(height: 16),
+    body: DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.background,
+            AppColors.surfaceTint,
+            AppColors.backgroundWarm,
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+                children: [
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.red.shade50,
-                      border: Border.all(color: Colors.red.shade300),
-                      borderRadius: BorderRadius.circular(8),
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.08),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.07),
+                          blurRadius: 28,
+                          offset: const Offset(0, 14),
+                        ),
+                      ],
                     ),
-                    child: Row(
+                    child: Column(
                       children: [
-                        Icon(Icons.error_outline, color: Colors.red.shade700),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            _errorMessage!,
-                            style: TextStyle(
-                              color: Colors.red.shade700,
-                              fontSize: 14,
+                        Center(
+                          child: Stack(
+                            children: [
+                              CircleAvatar(
+                                radius: 50,
+                                backgroundColor: AppColors.primary.withValues(
+                                  alpha: 0.12,
+                                ),
+                                child: const Icon(
+                                  Icons.person_rounded,
+                                  size: 48,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: AppColors.surface,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.camera_alt_rounded,
+                                    size: 18,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        _field(
+                          controller: _displayNameCtrl,
+                          label: 'Display Name',
+                          icon: Icons.badge_outlined,
+                          required: true,
+                        ),
+                        const SizedBox(height: 16),
+                        _field(
+                          controller: _firstNameCtrl,
+                          label: 'First Name',
+                          icon: Icons.person_outline_rounded,
+                        ),
+                        const SizedBox(height: 16),
+                        _field(
+                          controller: _lastNameCtrl,
+                          label: 'Last Name',
+                          icon: Icons.person_outline_rounded,
+                        ),
+                        const SizedBox(height: 16),
+                        _field(
+                          controller: _emailCtrl,
+                          label: 'Email',
+                          icon: Icons.email_outlined,
+                          keyboardType: TextInputType.emailAddress,
+                        ),
+                        const SizedBox(height: 16),
+                        _field(
+                          controller: _bioCtrl,
+                          label: 'Bio',
+                          icon: Icons.info_outline_rounded,
+                          maxLines: 3,
+                        ),
+                        const SizedBox(height: 32),
+                        FilledButton.icon(
+                          onPressed: _isLoading ? null : _save,
+                          icon: const Icon(Icons.check_rounded),
+                          label: const Text('Save Changes'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            minimumSize: const Size.fromHeight(52),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
                             ),
                           ),
                         ),
+                        if (_errorMessage != null) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.error.withValues(alpha: 0.08),
+                              border: Border.all(
+                                color: AppColors.error.withValues(alpha: 0.2),
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.error_outline,
+                                  color: AppColors.error,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    _errorMessage!,
+                                    style: const TextStyle(
+                                      color: AppColors.error,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
-          ),
+    ),
   );
 
   Widget _field({
@@ -219,14 +245,18 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
       labelText: label,
       prefixIcon: Icon(icon),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppColors.surfaceVariant,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(
+          color: AppColors.primary.withValues(alpha: 0.08),
+        ),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(
+          color: AppColors.primary.withValues(alpha: 0.08),
+        ),
       ),
     ),
     validator: required
@@ -263,7 +293,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Profile updated successfully!'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppColors.success,
           ),
         );
         context.pop();

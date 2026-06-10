@@ -264,9 +264,7 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
   Future<bool> completeModule({
     required String courseId,
     required String moduleId,
-  }) {
-    return saveModuleProgress(courseId: courseId, moduleId: moduleId);
-  }
+  }) => saveModuleProgress(courseId: courseId, moduleId: moduleId);
 
   void setActiveSection(String sectionId) {
     state = state.copyWith(activeSectionId: sectionId, errorMessage: null);
@@ -382,7 +380,7 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
       }
 
       // Step 1: Complete all modules
-      int moduleIndex = 0;
+      var moduleIndex = 0;
       for (final section in course.sections) {
         for (final module in section.modules) {
           moduleIndex++;
@@ -391,9 +389,9 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
           );
 
           // Set max progress based on module type
-          int posSeconds = 0;
-          int scrollPercent = 0;
-          List<int> pagesViewed = [];
+          var posSeconds = 0;
+          var scrollPercent = 0;
+          var pagesViewed = <int>[];
 
           if (module.type == 'VIDEO_MP4' || module.type == 'AUDIO_MP3') {
             // For video/audio: set position to near end (98%+)
@@ -420,7 +418,7 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
       onProgress?.call('✅ All modules completed!');
 
       // Step 2: Auto-answer all section quizzes
-      int sectionIndex = 0;
+      var sectionIndex = 0;
       for (final section in course.sections) {
         sectionIndex++;
         if (section.quiz != null) {

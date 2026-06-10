@@ -27,13 +27,25 @@ class _EventsViewState extends ConsumerState<EventsView> {
     final state = ref.watch(shopProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Events'),
-        centerTitle: true,
-        elevation: 0,
+        backgroundColor: AppColors.background,
       ),
-      body: _buildBody(state),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.background,
+              AppColors.surfaceTint,
+              AppColors.backgroundWarm,
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: _buildBody(state),
+      ),
     );
   }
 
@@ -53,16 +65,25 @@ class _EventsViewState extends ConsumerState<EventsView> {
     return RefreshIndicator(
       onRefresh: () => ref.read(shopProvider.notifier).loadEvents(),
       child: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
         itemCount: state.events.length,
         itemBuilder: (context, index) {
           final event = state.events[index];
-          return Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: Colors.grey.shade200),
+          return Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(
+                color: AppColors.empowerment.withValues(alpha: 0.1),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.empowerment.withValues(alpha: 0.06),
+                  blurRadius: 24,
+                  offset: const Offset(0, 12),
+                ),
+              ],
             ),
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -74,7 +95,7 @@ class _EventsViewState extends ConsumerState<EventsView> {
                     height: 64,
                     decoration: BoxDecoration(
                       color: AppColors.empowerment.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(18),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -105,7 +126,8 @@ class _EventsViewState extends ConsumerState<EventsView> {
                         Text(
                           event.title,
                           style: const TextStyle(
-                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w900,
                             fontSize: 15,
                           ),
                           maxLines: 2,
@@ -118,13 +140,13 @@ class _EventsViewState extends ConsumerState<EventsView> {
                               Icon(
                                 Icons.location_on_outlined,
                                 size: 14,
-                                color: Colors.grey.shade600,
+                                color: AppColors.textSecondary,
                               ),
                               const SizedBox(width: 4),
                               Text(
                                 event.location!,
                                 style: TextStyle(
-                                  color: Colors.grey.shade600,
+                                  color: AppColors.textSecondary,
                                   fontSize: 13,
                                 ),
                               ),
@@ -143,7 +165,7 @@ class _EventsViewState extends ConsumerState<EventsView> {
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 16,
                                     ),
-                                    foregroundColor: Colors.grey,
+                                    foregroundColor: AppColors.textSecondary,
                                   ),
                                   child: const Text('Unregister'),
                                 )

@@ -45,18 +45,30 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false,
-      body: SafeArea(
+    backgroundColor: AppColors.background,
+    resizeToAvoidBottomInset: false,
+    body: DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.background,
+            AppColors.surfaceTint,
+            AppColors.backgroundWarm,
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: SafeArea(
         child: Column(
           children: [
             Expanded(child: _buildBody()),
-            // Bottom Navigation Bar
             BottomNavBar(currentIndex: _currentNavIndex, onTap: _onNavTap),
           ],
         ),
       ),
-    );
+    ),
+  );
 
   Widget _buildBody() {
     switch (_currentNavIndex) {
@@ -87,25 +99,22 @@ class _HomeViewState extends ConsumerState<HomeView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
 
                 // Greeting Section
                 const GreetingSection(),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 26),
 
                 // Available Courses Section
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Available Courses',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
+                      const _SectionTitle(
+                        eyebrow: 'Learning path',
+                        title: 'Available Courses',
                       ),
                       const SizedBox(height: 16),
                       _buildCoursesSection(trainingState, context),
@@ -113,51 +122,49 @@ class _HomeViewState extends ConsumerState<HomeView> {
                   ),
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 28),
 
                 // Locked Features
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: Text(
-                    'Features',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  child: _SectionTitle(
+                    eyebrow: 'Unlock as you grow',
+                    title: 'Features',
                   ),
                 ),
                 const SizedBox(height: 16),
-                ...MockHomeData.lockedFeatures.map((feature) => Padding(
+                ...MockHomeData.lockedFeatures.map(
+                  (feature) => Padding(
                     padding: const EdgeInsets.only(
                       bottom: 16.0,
-                      left: 24.0,
-                      right: 24.0,
+                      left: 20,
+                      right: 20,
                     ),
                     child: LockedFeatureCard(feature: feature),
-                  )),
+                  ),
+                ),
 
-                const SizedBox(height: 4),
+                const SizedBox(height: 10),
 
                 // Info Cards
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: Text(
-                    'Tips & Resources',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  child: _SectionTitle(
+                    eyebrow: 'Field guidance',
+                    title: 'Tips & Resources',
                   ),
                 ),
                 const SizedBox(height: 16),
-                ...MockHomeData.infoItems.map((info) => Padding(
+                ...MockHomeData.infoItems.map(
+                  (info) => Padding(
                     padding: const EdgeInsets.only(
                       bottom: 16.0,
-                      left: 24.0,
-                      right: 24.0,
+                      left: 20,
+                      right: 20,
                     ),
                     child: InfoCard(info: info),
-                  )),
+                  ),
+                ),
 
                 const SizedBox(height: 24),
               ],
@@ -174,9 +181,9 @@ class _HomeViewState extends ConsumerState<HomeView> {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.red.shade50,
-          border: Border.all(color: Colors.red.shade200),
-          borderRadius: BorderRadius.circular(12),
+          color: AppColors.errorLight,
+          border: Border.all(color: AppColors.error.withValues(alpha: 0.18)),
+          borderRadius: BorderRadius.circular(22),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,19 +240,23 @@ class _HomeViewState extends ConsumerState<HomeView> {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
         decoration: BoxDecoration(
-          color: Colors.grey.shade50,
-          border: Border.all(color: Colors.grey.shade300),
-          borderRadius: BorderRadius.circular(12),
+          color: AppColors.surface,
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Column(
           children: [
-            Icon(Icons.school_outlined, size: 48, color: Colors.grey.shade400),
+            Icon(
+              Icons.school_outlined,
+              size: 48,
+              color: AppColors.primary.withValues(alpha: 0.55),
+            ),
             const SizedBox(height: 12),
             Text(
               'No Courses Available',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: Colors.grey.shade700,
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -253,7 +264,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
               'Check back later for new training content.',
               style: Theme.of(
                 context,
-              ).textTheme.bodyMedium?.copyWith(color: Colors.grey.shade600),
+              ).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
               textAlign: TextAlign.center,
             ),
           ],
@@ -263,77 +274,81 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
     // Course list
     return Column(
-      children: state.courses.map((course) => Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: _CourseCard(
-            title: course.title,
-            description: course.description ?? '',
-            moduleCount: course.moduleCount,
-            sectionCount: course.sectionCount,
-            minGlobalProgress: course.minGlobalProgress,
-            onTap: () => context.push(RoutePaths.courseDetailPath(course.id)),
-          ),
-        )).toList(),
+      children: state.courses
+          .map(
+            (course) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _CourseCard(
+                title: course.title,
+                description: course.description ?? '',
+                moduleCount: course.moduleCount,
+                sectionCount: course.sectionCount,
+                minGlobalProgress: course.minGlobalProgress,
+                onTap: () =>
+                    context.push(RoutePaths.courseDetailPath(course.id)),
+              ),
+            ),
+          )
+          .toList(),
     );
   }
 
   Widget _buildCourseCardSkeleton() => Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade300,
-              borderRadius: BorderRadius.circular(12),
-            ),
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: Colors.grey.shade300,
+            borderRadius: BorderRadius.circular(12),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  height: 14,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: 14,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(6),
                 ),
-                const SizedBox(height: 8),
-                Container(
-                  height: 12,
-                  width: 100,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                height: 12,
+                width: 100,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(6),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade300,
-              shape: BoxShape.circle,
-            ),
+        ),
+        Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: Colors.grey.shade300,
+            shape: BoxShape.circle,
           ),
-        ],
-      ),
-    );
+        ),
+      ],
+    ),
+  );
 }
 
 class _CourseCard extends StatelessWidget {
-
   const _CourseCard({
     required this.title,
     required this.description,
@@ -350,89 +365,212 @@ class _CourseCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey.shade200),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Course icon + title
-              Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: AppColors.integrity.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.menu_book_rounded,
-                      color: AppColors.integrity,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 16,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '$moduleCount modules',
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '$sectionCount sections · final unlock at $minGlobalProgress%',
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(26),
+      border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.primary.withValues(alpha: 0.08),
+          blurRadius: 28,
+          offset: const Offset(0, 14),
+        ),
+      ],
+    ),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(26),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primary.withValues(alpha: 0.18),
+                        AppColors.equality.withValues(alpha: 0.18),
                       ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
+                    borderRadius: BorderRadius.circular(18),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: Colors.grey),
-                ],
-              ),
-              if (description.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 14,
-                    height: 1.4,
+                  child: const Icon(
+                    Icons.menu_book_rounded,
+                    color: AppColors.primary,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.impact.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Text(
+                          'Open course',
+                          style: TextStyle(
+                            color: AppColors.impactDark,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w900,
+                              height: 1.25,
+                            ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: AppColors.primary,
+                    size: 19,
                   ),
                 ),
               ],
+            ),
+            if (description.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(
+                description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                  height: 1.45,
+                ),
+              ),
             ],
-          ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _CourseMetaPill(
+                  icon: Icons.view_module_outlined,
+                  label: '$moduleCount modules',
+                ),
+                _CourseMetaPill(
+                  icon: Icons.layers_outlined,
+                  label: '$sectionCount sections',
+                ),
+                _CourseMetaPill(
+                  icon: Icons.lock_open_rounded,
+                  label: 'Unlock at $minGlobalProgress%',
+                  emphasized: true,
+                ),
+              ],
+            ),
+          ],
         ),
       ),
-    );
+    ),
+  );
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.eyebrow, required this.title});
+
+  final String eyebrow;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        eyebrow.toUpperCase(),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: AppColors.primaryDark,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 1.2,
+        ),
+      ),
+      const SizedBox(height: 5),
+      Text(
+        title,
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+    ],
+  );
+}
+
+class _CourseMetaPill extends StatelessWidget {
+  const _CourseMetaPill({
+    required this.icon,
+    required this.label,
+    this.emphasized = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(
+      color: emphasized
+          ? AppColors.equality.withValues(alpha: 0.16)
+          : AppColors.surfaceVariant,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          icon,
+          size: 14,
+          color: emphasized ? AppColors.equalityDark : AppColors.textSecondary,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: TextStyle(
+            color: emphasized
+                ? AppColors.equalityDark
+                : AppColors.textSecondary,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    ),
+  );
 }

@@ -1,4 +1,5 @@
 /// Repository for admin dashboard API calls
+library;
 
 import 'package:dio/dio.dart';
 
@@ -6,9 +7,9 @@ import '../core/network/api_endpoints.dart';
 import '../features/admin/model/admin_models.dart';
 
 class AdminRepository {
-  final Dio _dio;
 
   AdminRepository(this._dio);
+  final Dio _dio;
 
   /// Get week overview statistics
   Future<WeekOverviewModel> getWeekOverview({DateTime? weekStartDate}) async {
@@ -250,25 +251,19 @@ class AdminRepository {
   }
 
   /// Mark risk as "Needs follow-up"
-  Future<void> markRiskNeedsFollowUp(String riskId) async {
-    return resolveRisk(
+  Future<void> markRiskNeedsFollowUp(String riskId) async => resolveRisk(
       riskId,
       status: 'FLAGGED',
       notes: 'Marked for follow-up',
     );
-  }
 
   /// Mark risk as "Intervention started"
-  Future<void> markRiskInterventionStarted(String riskId) async {
-    return resolveRisk(
+  Future<void> markRiskInterventionStarted(String riskId) async => resolveRisk(
       riskId,
       status: 'FLAGGED',
       notes: 'Intervention started',
     );
-  }
 
   /// Mark risk as resolved
-  Future<void> markRiskResolved(String riskId, {String? notes}) async {
-    return resolveRisk(riskId, status: 'RESOLVED', notes: notes);
-  }
+  Future<void> markRiskResolved(String riskId, {String? notes}) async => resolveRisk(riskId, status: 'RESOLVED', notes: notes);
 }

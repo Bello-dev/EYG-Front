@@ -28,13 +28,25 @@ class _ShopViewState extends ConsumerState<ShopView> {
     final state = ref.watch(shopProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Shop'),
-        centerTitle: true,
-        elevation: 0,
+        backgroundColor: AppColors.background,
       ),
-      body: _buildBody(state),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.background,
+              AppColors.surfaceTint,
+              AppColors.backgroundWarm,
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: _buildBody(state),
+      ),
     );
   }
 
@@ -65,7 +77,7 @@ class _ShopViewState extends ConsumerState<ShopView> {
           children: [
             // Wallet card
             Container(
-              margin: const EdgeInsets.all(16),
+              margin: const EdgeInsets.fromLTRB(20, 8, 20, 20),
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
@@ -73,12 +85,12 @@ class _ShopViewState extends ConsumerState<ShopView> {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(30),
                 boxShadow: [
                   BoxShadow(
                     color: AppColors.equality.withValues(alpha: 0.3),
-                    blurRadius: 12,
-                    offset: const Offset(0, 6),
+                    blurRadius: 30,
+                    offset: const Offset(0, 16),
                   ),
                 ],
               ),
@@ -112,7 +124,7 @@ class _ShopViewState extends ConsumerState<ShopView> {
 
             // Items section
             const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: 20),
               child: Text(
                 'Available Items',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
@@ -126,7 +138,7 @@ class _ShopViewState extends ConsumerState<ShopView> {
                 child: Center(
                   child: Text(
                     'No items available right now.',
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: AppColors.textSecondary),
                   ),
                 ),
               )
@@ -134,7 +146,7 @@ class _ShopViewState extends ConsumerState<ShopView> {
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   mainAxisSpacing: 12,
@@ -173,7 +185,6 @@ class _ShopViewState extends ConsumerState<ShopView> {
 }
 
 class _ShopItemCard extends StatelessWidget {
-
   const _ShopItemCard({
     required this.name,
     required this.price,
@@ -186,66 +197,77 @@ class _ShopItemCard extends StatelessWidget {
   final VoidCallback onPurchase;
 
   @override
-  Widget build(BuildContext context) => Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey.shade200),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Item icon
-            Container(
-              width: double.infinity,
-              height: 72,
-              decoration: BoxDecoration(
-                color: AppColors.equality.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.card_giftcard_rounded,
-                size: 36,
-                color: AppColors.equality,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-            ),
-            const Spacer(),
-            Row(
-              children: [
-                Text(
-                  '$price 💎',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.equalityDark,
-                    fontSize: 15,
-                  ),
-                ),
-                const Spacer(),
-                SizedBox(
-                  height: 32,
-                  child: FilledButton(
-                    onPressed: onPurchase,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      backgroundColor: AppColors.primary,
-                      textStyle: const TextStyle(fontSize: 12),
-                    ),
-                    child: const Text('Buy'),
-                  ),
-                ),
-              ],
-            ),
-          ],
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppColors.equality.withValues(alpha: 0.16)),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.equality.withValues(alpha: 0.08),
+          blurRadius: 24,
+          offset: const Offset(0, 12),
         ),
+      ],
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Item icon
+          Container(
+            width: double.infinity,
+            height: 72,
+            decoration: BoxDecoration(
+              color: AppColors.equality.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(
+              Icons.card_giftcard_rounded,
+              size: 36,
+              color: AppColors.equality,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w900,
+              fontSize: 14,
+            ),
+          ),
+          const Spacer(),
+          Row(
+            children: [
+              Text(
+                '$price 💎',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.equalityDark,
+                  fontSize: 15,
+                ),
+              ),
+              const Spacer(),
+              SizedBox(
+                height: 32,
+                child: FilledButton(
+                  onPressed: onPurchase,
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    backgroundColor: AppColors.primary,
+                    textStyle: const TextStyle(fontSize: 12),
+                  ),
+                  child: const Text('Buy'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
-    );
+    ),
+  );
 }

@@ -297,7 +297,7 @@ class LoggingInterceptor extends Interceptor {
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
-    print('← ${response} ${response.requestOptions.uri}');
+    print('← $response ${response.requestOptions.uri}');
     handler.next(response);
   }
 

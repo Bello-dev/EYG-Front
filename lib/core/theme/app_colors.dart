@@ -47,9 +47,10 @@ abstract class AppColors {
   // ============================================
 
   /// Primary color used throughout the app (Cerulean)
-  static const Color primary = Color(0xFF29ABE2);
-  static const Color primaryLight = Color(0xFF6BD4FF);
-  static const Color primaryDark = Color(0xFF0077A9);
+  static const Color primary = Color(0xFF15AAE5);
+  static const Color primaryLight = Color(0xFFE8F7FD);
+  static const Color primaryDark = Color(0xFF0B5F82);
+  static const Color primaryDeep = Color(0xFF0E171B);
 
   // ============================================
   // NEUTRAL COLORS (From Figma)
@@ -118,9 +119,12 @@ abstract class AppColors {
   // ============================================
 
   /// Light theme backgrounds
-  static const Color background = Color(0xFFFFFFFF);
-  static const Color surface = Color(0xFFF5F5F5);
-  static const Color surfaceVariant = Color(0xFFFAFAFA);
+  static const Color background = Color(0xFFF8FBFC);
+  static const Color backgroundWarm = Color(0xFFFFFBF1);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color surfaceElevated = Color(0xFFFFFFFF);
+  static const Color surfaceTint = Color(0xFFEFF8FC);
+  static const Color surfaceVariant = Color(0xFFF3F6F7);
 
   /// Dark theme backgrounds
   static const Color backgroundDark = Color(0xFF121212);
@@ -132,9 +136,9 @@ abstract class AppColors {
   // ============================================
 
   /// Light theme text
-  static const Color textPrimary = Color(0xFF212121);
-  static const Color textSecondary = Color(0xFF757575);
-  static const Color textHint = Color(0xFFBDBDBD);
+  static const Color textPrimary = Color(0xFF0E171B);
+  static const Color textSecondary = Color(0xFF5B6A70);
+  static const Color textHint = Color(0xFF98A6AC);
   static const Color textDisabled = Color(0xFF9E9E9E);
 
   /// Dark theme text
@@ -150,6 +154,7 @@ abstract class AppColors {
   static const Color divider = Color(0xFFE0E0E0);
   static const Color dividerDark = Color(0xFF424242);
   static const Color shadow = Color(0x1A000000);
+  static const Color softShadow = Color(0x1415AAE5);
   static const Color overlay = Color(0x80000000);
   static const Color transparent = Colors.transparent;
 

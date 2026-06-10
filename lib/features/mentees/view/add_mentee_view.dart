@@ -54,162 +54,196 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
     final state = ref.watch(mentorshipProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text('add_mentee.title'.tr()),
-        centerTitle: true,
-        elevation: 0,
+        backgroundColor: AppColors.background,
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            // ── Illustration ──
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.person_add_rounded,
-                    size: 48,
-                    color: AppColors.primary,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.background,
+              AppColors.surfaceTint,
+              AppColors.backgroundWarm,
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.08),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'add_mentee.subtitle'.tr(),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.07),
+                      blurRadius: 28,
+                      offset: const Offset(0, 14),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // ── Full Name ──
-            TextFormField(
-              controller: _nameCtrl,
-              textCapitalization: TextCapitalization.words,
-              decoration: _inputDecoration(
-                label: 'add_mentee.full_name'.tr(),
-                icon: Icons.person_outline_rounded,
-              ),
-              validator: _validateFullName,
-            ),
-            const SizedBox(height: 16),
-
-            // ── Age ──
-            TextFormField(
-              controller: _ageCtrl,
-              keyboardType: TextInputType.number,
-              decoration: _inputDecoration(
-                label: 'add_mentee.age'.tr(),
-                icon: Icons.cake_outlined,
-              ),
-              validator: (v) {
-                if (v == null || v.trim().isEmpty) return null; // optional
-                final n = int.tryParse(v.trim());
-                if (n == null || n < 5 || n > 25) {
-                  return 'add_mentee.age_invalid'.tr();
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-
-            // ── Phone Number ──
-            TextFormField(
-              controller: _phoneCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: _inputDecoration(
-                label: 'add_mentee.phone'.tr(),
-                icon: Icons.phone_outlined,
-              ),
-              validator: (v) {
-                if (v == null || v.trim().isEmpty) return null; // optional
-                // Basic phone validation - at least 7 digits
-                final digits = v.replaceAll(RegExp(r'\D'), '');
-                if (digits.length < 7) {
-                  return 'add_mentee.phone_invalid'.tr();
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-
-            DropdownButtonFormField<SchoolStatus>(
-              initialValue: _schoolStatus,
-              decoration: _inputDecoration(
-                label: 'add_mentee.school_status'.tr(),
-                icon: Icons.school_outlined,
-              ),
-              items: SchoolStatus.values
-                  .map((s) => DropdownMenuItem(value: s, child: Text(s.label)))
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) setState(() => _schoolStatus = v);
-              },
-            ),
-            const SizedBox(height: 16),
-
-            // ── School Name ──
-            if (_schoolStatus == SchoolStatus.enrolled) ...[
-              TextFormField(
-                controller: _schoolCtrl,
-                textCapitalization: TextCapitalization.words,
-                decoration: _inputDecoration(
-                  label: 'add_mentee.school_name'.tr(),
-                  icon: Icons.location_city_outlined,
+                  ],
                 ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            const SizedBox(height: 32),
-
-            // ── Submit ──
-            FilledButton.icon(
-              onPressed: state.isLoading ? null : _submit,
-              icon: state.isLoading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
+                child: Column(
+                  children: [
+                    Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(26),
                       ),
-                    )
-                  : const Icon(Icons.check_rounded),
-              label: Text(
-                state.isLoading
-                    ? 'add_mentee.saving'.tr()
-                    : 'add_mentee.submit'.tr(),
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                minimumSize: const Size.fromHeight(52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                      child: const Icon(
+                        Icons.person_add_rounded,
+                        size: 42,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'add_mentee.subtitle'.tr(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // ── Full Name ──
+                    TextFormField(
+                      controller: _nameCtrl,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: _inputDecoration(
+                        label: 'add_mentee.full_name'.tr(),
+                        icon: Icons.person_outline_rounded,
+                      ),
+                      validator: _validateFullName,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ── Age ──
+                    TextFormField(
+                      controller: _ageCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: _inputDecoration(
+                        label: 'add_mentee.age'.tr(),
+                        icon: Icons.cake_outlined,
+                      ),
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) return null;
+                        final n = int.tryParse(v.trim());
+                        if (n == null || n < 5 || n > 25) {
+                          return 'add_mentee.age_invalid'.tr();
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ── Phone Number ──
+                    TextFormField(
+                      controller: _phoneCtrl,
+                      keyboardType: TextInputType.phone,
+                      decoration: _inputDecoration(
+                        label: 'add_mentee.phone'.tr(),
+                        icon: Icons.phone_outlined,
+                      ),
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) return null;
+                        final digits = v.replaceAll(RegExp(r'\D'), '');
+                        if (digits.length < 7) {
+                          return 'add_mentee.phone_invalid'.tr();
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    DropdownButtonFormField<SchoolStatus>(
+                      initialValue: _schoolStatus,
+                      decoration: _inputDecoration(
+                        label: 'add_mentee.school_status'.tr(),
+                        icon: Icons.school_outlined,
+                      ),
+                      items: SchoolStatus.values
+                          .map(
+                            (s) => DropdownMenuItem(
+                              value: s,
+                              child: Text(s.label),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _schoolStatus = v);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ── School Name ──
+                    if (_schoolStatus == SchoolStatus.enrolled) ...[
+                      TextFormField(
+                        controller: _schoolCtrl,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: _inputDecoration(
+                          label: 'add_mentee.school_name'.tr(),
+                          icon: Icons.location_city_outlined,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    const SizedBox(height: 32),
+
+                    // ── Submit ──
+                    FilledButton.icon(
+                      onPressed: state.isLoading ? null : _submit,
+                      icon: state.isLoading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.check_rounded),
+                      label: Text(
+                        state.isLoading
+                            ? 'add_mentee.saving'.tr()
+                            : 'add_mentee.submit'.tr(),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                    ),
+
+                    // ── Error message ──
+                    if (state.errorMessage != null) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        state.errorMessage!,
+                        style: const TextStyle(color: AppColors.error),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ),
-
-            // ── Error message ──
-            if (state.errorMessage != null) ...[
-              const SizedBox(height: 16),
-              Text(
-                state.errorMessage!,
-                style: const TextStyle(color: Colors.red),
-                textAlign: TextAlign.center,
-              ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -222,14 +256,14 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
     labelText: label,
     prefixIcon: Icon(icon),
     filled: true,
-    fillColor: Colors.white,
+    fillColor: AppColors.surfaceVariant,
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: Colors.grey.shade300),
+      borderRadius: BorderRadius.circular(18),
+      borderSide: BorderSide(color: AppColors.primary.withValues(alpha: 0.08)),
     ),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: Colors.grey.shade300),
+      borderRadius: BorderRadius.circular(18),
+      borderSide: BorderSide(color: AppColors.primary.withValues(alpha: 0.08)),
     ),
   );
 

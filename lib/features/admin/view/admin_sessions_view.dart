@@ -1,54 +1,53 @@
-/// Admin sessions analytics view
-///
-/// Displays session data aggregated by:
-/// - Weekly trends
-/// - By mentor
-/// - By location
-/// - Session type breakdown
-/// - Attendance rate
+/// Admin sessions analytics view.
+library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../provider/admin_provider.dart';
 
 class AdminSessionsView extends ConsumerWidget {
-  const AdminSessionsView({Key? key}) : super(key: key);
+  const AdminSessionsView({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final analyticsAsync = ref.watch(adminSessionAnalyticsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Session Analytics'), elevation: 0),
-      body: analyticsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error, size: 48, color: Colors.red),
-              const SizedBox(height: 16),
-              Text('Failed to load analytics: $err'),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => ref.refresh(adminSessionAnalyticsProvider),
-                child: const Text('Retry'),
-              ),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Session Analytics'),
+        backgroundColor: AppColors.background,
+      ),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.background,
+              AppColors.surfaceTint,
+              AppColors.backgroundWarm,
             ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
           ),
         ),
-        data: (analytics) {
-          return SafeArea(
+        child: analyticsAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (err, stack) => _ErrorState(
+            message: 'Failed to load analytics: $err',
+            onRetry: () => ref.refresh(adminSessionAnalyticsProvider),
+          ),
+          data: (analytics) => SafeArea(
             child: RefreshIndicator(
               onRefresh: () async => ref.refresh(adminSessionAnalyticsProvider),
               child: ListView(
                 padding: EdgeInsets.fromLTRB(
-                  16,
-                  16,
-                  16,
-                  MediaQuery.of(context).viewPadding.bottom + 24,
+                  20,
+                  8,
+                  20,
+                  MediaQuery.of(context).viewPadding.bottom + 28,
                 ),
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
@@ -66,61 +65,166 @@ class AdminSessionsView extends ConsumerWidget {
                 ],
               ),
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }
 }
 
 class _OverallStats extends StatelessWidget {
+  const _OverallStats({required this.analytics});
+
   final dynamic analytics;
 
-  const _OverallStats({required this.analytics});
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _SectionTitle('Overall Statistics'),
+      const SizedBox(height: 12),
+      GridView.count(
+        crossAxisCount: 2,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        childAspectRatio: 1.65,
+        children: [
+          _StatCard(
+            title: 'Total Sessions',
+            value: '${analytics.totalSessions}',
+            icon: Icons.event_rounded,
+            color: AppColors.info,
+          ),
+          _StatCard(
+            title: 'Attendance Rate',
+            value: '${(analytics.attendanceRate * 100).toStringAsFixed(1)}%',
+            icon: Icons.verified_rounded,
+            color: AppColors.success,
+          ),
+          _StatCard(
+            title: 'In-Person',
+            value: '${analytics.byType.inPerson}',
+            icon: Icons.location_on_rounded,
+            color: AppColors.warning,
+          ),
+          _StatCard(
+            title: 'Remote',
+            value: '${analytics.byType.remote}',
+            icon: Icons.videocam_rounded,
+            color: AppColors.empowerment,
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+class _WeeklyBreakdown extends StatelessWidget {
+  const _WeeklyBreakdown({required this.analytics});
+
+  final dynamic analytics;
+
+  @override
+  Widget build(BuildContext context) => _AnalyticsSection(
+    title: 'Weekly Trend',
+    empty: analytics.byWeek.isEmpty,
+    emptyText: 'No data available',
+    children: (analytics.byWeek as List<dynamic>).map((w) {
+      final week = w as dynamic;
+      return _MetricRow(
+        title: 'Week of ${DateFormat('MMM d').format(week.weekStart)}',
+        subtitle: '${week.totalHours.toStringAsFixed(1)} hours',
+        badge: '${week.count} sessions',
+        color: AppColors.info,
+      );
+    }).toList(),
+  );
+}
+
+class _ByMentorBreakdown extends StatelessWidget {
+  const _ByMentorBreakdown({required this.analytics});
+
+  final dynamic analytics;
+
+  @override
+  Widget build(BuildContext context) => _AnalyticsSection(
+    title: 'By Mentor',
+    empty: analytics.byMentor.isEmpty,
+    emptyText: 'No mentor data available',
+    children: (analytics.byMentor as List<dynamic>).map((m) {
+      final mentor = m as dynamic;
+      return _MetricRow(
+        title: mentor.mentorName,
+        subtitle: '${mentor.hours.toStringAsFixed(1)}h total',
+        badge: '${mentor.sessions}',
+        color: AppColors.success,
+      );
+    }).toList(),
+  );
+}
+
+class _ByLocationBreakdown extends StatelessWidget {
+  const _ByLocationBreakdown({required this.analytics});
+
+  final dynamic analytics;
+
+  @override
+  Widget build(BuildContext context) => _AnalyticsSection(
+    title: 'By Location',
+    empty: false,
+    emptyText: 'No location data available',
+    children: (analytics.byLocation as List<dynamic>).map((l) {
+      final location = l as dynamic;
+      final subtitle = location.latitude == null
+          ? 'Location sessions'
+          : '${location.latitude}, ${location.longitude}';
+      return _MetricRow(
+        title: location.location,
+        subtitle: subtitle,
+        badge: '${location.sessions}',
+        color: AppColors.warning,
+        icon: Icons.location_on_rounded,
+      );
+    }).toList(),
+  );
+}
+
+class _SessionTypeBreakdown extends StatelessWidget {
+  const _SessionTypeBreakdown({required this.analytics});
+
+  final dynamic analytics;
 
   @override
   Widget build(BuildContext context) {
+    final total = analytics.byType.total;
+    final inPersonPercent = total > 0 ? analytics.byType.inPerson / total : 0.0;
+    final remotePercent = total > 0 ? analytics.byType.remote / total : 0.0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Overall Statistics',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        _SectionTitle('Session Type Breakdown'),
         const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 1.8,
-          children: [
-            _StatCard(
-              title: 'Total Sessions',
-              value: '${analytics.totalSessions}',
-              icon: Icons.event,
-              color: Colors.blue,
-            ),
-            _StatCard(
-              title: 'Attendance Rate',
-              value: '${(analytics.attendanceRate * 100).toStringAsFixed(1)}%',
-              icon: Icons.check_circle,
-              color: Colors.green,
-            ),
-            _StatCard(
-              title: 'In-Person',
-              value: '${analytics.byType.inPerson}',
-              icon: Icons.location_on,
-              color: Colors.orange,
-            ),
-            _StatCard(
-              title: 'Remote',
-              value: '${analytics.byType.remote}',
-              icon: Icons.videocam,
-              color: Colors.purple,
-            ),
-          ],
+        _SurfaceCard(
+          child: Column(
+            children: [
+              _TypeRow(
+                label: 'In-Person',
+                count: analytics.byType.inPerson,
+                percentage: inPersonPercent,
+                color: AppColors.warning,
+              ),
+              const SizedBox(height: 16),
+              _TypeRow(
+                label: 'Remote',
+                count: analytics.byType.remote,
+                percentage: remotePercent,
+                color: AppColors.empowerment,
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -128,11 +232,6 @@ class _OverallStats extends StatelessWidget {
 }
 
 class _StatCard extends StatelessWidget {
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
-
   const _StatCard({
     required this.title,
     required this.value,
@@ -140,379 +239,159 @@ class _StatCard extends StatelessWidget {
     required this.color,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        border: Border.all(color: color.withOpacity(0.3)),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-          
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              
-              
-              Icon(icon, color: color, size: 40),
-              Text(
-                value,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-             
-            ],
-          ),
-           Text(
-            title,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WeeklyBreakdown extends StatelessWidget {
-  final dynamic analytics;
-
-  const _WeeklyBreakdown({required this.analytics});
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Weekly Trend', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 12),
-        if (analytics.byWeek.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.grey[100],
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Center(
-              child: Text(
-                'No data available',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
-              ),
-            ),
-          )
-        else
-          Column(
-            children: (analytics.byWeek as List<dynamic>)
-                .map((w) {
-                  final week = w as dynamic;
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Week of ${DateFormat('MMM d').format(week.weekStart)}',
-                                style: Theme.of(context).textTheme.labelMedium
-                                    ?.copyWith(fontWeight: FontWeight.w600),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${week.totalHours.toStringAsFixed(1)} hours',
-                                style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(color: Colors.grey),
-                              ),
-                            ],
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.blue[100],
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              '${week.count} sessions',
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    color: Colors.blue[700],
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                })
-                .cast<Widget>()
-                .toList(),
-          ),
-      ],
-    );
-  }
-}
-
-class _ByMentorBreakdown extends StatelessWidget {
-  final dynamic analytics;
-
-  const _ByMentorBreakdown({required this.analytics});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('By Mentor', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 12),
-        if (analytics.byMentor.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.grey[100],
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Center(
-              child: Text(
-                'No mentor data available',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
-              ),
-            ),
-          )
-        else
-          Column(
-            children: (analytics.byMentor as List<dynamic>)
-                .map((m) {
-                  final mentor = m as dynamic;
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  mentor.mentorName,
-                                  style: Theme.of(context).textTheme.labelMedium
-                                      ?.copyWith(fontWeight: FontWeight.w600),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${mentor.hours.toStringAsFixed(1)}h total',
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(color: Colors.grey),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.green[100],
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              '${mentor.sessions}',
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    color: Colors.green[700],
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                })
-                .cast<Widget>()
-                .toList(),
-          ),
-      ],
-    );
-  }
-}
-
-class _ByLocationBreakdown extends StatelessWidget {
-  final dynamic analytics;
-
-  const _ByLocationBreakdown({required this.analytics});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('By Location', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 12),
-        Column(
-          children: (analytics.byLocation as List<dynamic>)
-              .map((l) {
-                final location = l as dynamic;
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.location_on,
-                                    size: 16,
-                                    color: Colors.red,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      location.location,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (location.latitude != null) ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${location.latitude}, ${location.longitude}',
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(color: Colors.grey),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.orange[100],
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            '${location.sessions}',
-                            style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(
-                                  color: Colors.orange[700],
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              })
-              .cast<Widget>()
-              .toList(),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      border: Border.all(color: color.withValues(alpha: 0.16)),
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(
+          color: color.withValues(alpha: 0.07),
+          blurRadius: 24,
+          offset: const Offset(0, 12),
         ),
       ],
-    );
-  }
-}
-
-class _SessionTypeBreakdown extends StatelessWidget {
-  final dynamic analytics;
-
-  const _SessionTypeBreakdown({required this.analytics});
-
-  @override
-  Widget build(BuildContext context) {
-    final total = analytics.byType.total;
-    final inPersonPercent = total > 0
-        ? (analytics.byType.inPerson / total)
-        : 0.0;
-    final remotePercent = total > 0 ? (analytics.byType.remote / total) : 0.0;
-
-    return Column(
+    ),
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
+        Icon(icon, color: color, size: 30),
         Text(
-          'Session Type Breakdown',
-          style: Theme.of(context).textTheme.titleMedium,
+          value,
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w900,
+          ),
         ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                // In-Person
-                _TypeRow(
-                  label: 'In-Person',
-                  count: analytics.byType.inPerson,
-                  percentage: inPersonPercent,
-                  color: Colors.orange,
-                ),
-                const SizedBox(height: 16),
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
-                // Remote
-                _TypeRow(
-                  label: 'Remote',
-                  count: analytics.byType.remote,
-                  percentage: remotePercent,
-                  color: Colors.purple,
+class _AnalyticsSection extends StatelessWidget {
+  const _AnalyticsSection({
+    required this.title,
+    required this.empty,
+    required this.emptyText,
+    required this.children,
+  });
+
+  final String title;
+  final bool empty;
+  final String emptyText;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _SectionTitle(title),
+      const SizedBox(height: 12),
+      if (empty)
+        _SurfaceCard(
+          child: Center(
+            child: Text(
+              emptyText,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+            ),
+          ),
+        )
+      else
+        ...children,
+    ],
+  );
+}
+
+class _MetricRow extends StatelessWidget {
+  const _MetricRow({
+    required this.title,
+    required this.subtitle,
+    required this.badge,
+    required this.color,
+    this.icon,
+  });
+
+  final String title;
+  final String subtitle;
+  final String badge;
+  final Color color;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: _SurfaceCard(
+      borderColor: color.withValues(alpha: 0.12),
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, color: color, size: 20),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-      ],
-    );
-  }
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              badge,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _TypeRow extends StatelessWidget {
-  final String label;
-  final int count;
-  final double percentage;
-  final Color color;
-
   const _TypeRow({
     required this.label,
     required this.count,
@@ -520,37 +399,120 @@ class _TypeRow extends StatelessWidget {
     required this.color,
   });
 
+  final String label;
+  final int count;
+  final double percentage;
+  final Color color;
+
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              label,
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w800,
             ),
-            Text(
-              '$count (${(percentage * 100).toStringAsFixed(0)}%)',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w600,
-              ),
+          ),
+          Text(
+            '$count (${(percentage * 100).toStringAsFixed(0)}%)',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w900,
             ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        LinearProgressIndicator(
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: LinearProgressIndicator(
           value: percentage,
-          minHeight: 8,
-          backgroundColor: color.withOpacity(0.1),
+          minHeight: 9,
+          backgroundColor: color.withValues(alpha: 0.12),
           valueColor: AlwaysStoppedAnimation<Color>(color),
         ),
+      ),
+    ],
+  );
+}
+
+class _SurfaceCard extends StatelessWidget {
+  const _SurfaceCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.borderColor,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color? borderColor;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: padding,
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(
+        color: borderColor ?? AppColors.primary.withValues(alpha: 0.08),
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.primary.withValues(alpha: 0.05),
+          blurRadius: 22,
+          offset: const Offset(0, 10),
+        ),
       ],
-    );
-  }
+    ),
+    child: child,
+  );
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    title,
+    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+      color: AppColors.textPrimary,
+      fontWeight: FontWeight.w900,
+    ),
+  );
+}
+
+class _ErrorState extends StatelessWidget {
+  const _ErrorState({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.error_outline, size: 48, color: AppColors.error),
+          const SizedBox(height: 16),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      ),
+    ),
+  );
 }

@@ -8,7 +8,6 @@ import '../providers/shop_provider.dart';
 
 /// Event Detail View — shows full event info with register/unregister
 class EventDetailView extends ConsumerWidget {
-
   const EventDetailView({super.key, required this.eventId});
   final String eventId;
 
@@ -18,12 +17,13 @@ class EventDetailView extends ConsumerWidget {
     final event = state.events.isEmpty
         ? null
         : state.events.cast<EventModel?>().firstWhere(
-              (e) => e!.id == eventId,
-              orElse: () => null,
-            );
+            (e) => e!.id == eventId,
+            orElse: () => null,
+          );
 
     if (event == null) {
       return Scaffold(
+        backgroundColor: AppColors.background,
         appBar: AppBar(),
         body: const ShimmerLoading(
           child: Padding(
@@ -43,7 +43,7 @@ class EventDetailView extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppColors.background,
       body: CustomScrollView(
         slivers: [
           // ── Hero Header ──
@@ -54,11 +54,12 @@ class EventDetailView extends ConsumerWidget {
               background: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                     colors: [
+                      AppColors.primaryDeep,
                       AppColors.primary,
-                      AppColors.primary.withValues(alpha: 0.6),
+                      AppColors.empowerment,
                     ],
                   ),
                 ),
@@ -79,9 +80,10 @@ class EventDetailView extends ConsumerWidget {
                           event.title,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w900,
                             color: Colors.white,
+                            height: 1.12,
                           ),
                         ),
                       ),
@@ -89,59 +91,60 @@ class EventDetailView extends ConsumerWidget {
                   ),
                 ),
               ),
-              title: Text(
-                event.title,
-                style: const TextStyle(fontSize: 16),
-              ),
+              title: Text(event.title, style: const TextStyle(fontSize: 16)),
             ),
           ),
 
           // ── Content ──
           SliverPadding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 // Date & Location
-                Card(
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: Colors.grey.shade200),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        _InfoRow(
-                          icon: Icons.calendar_today_rounded,
-                          label: 'Date',
-                          value: _formatDateRange(
-                            event.startDate,
-                            event.endDate,
-                          ),
-                        ),
-                        if (event.location != null) ...[
-                          const SizedBox(height: 12),
-                          _InfoRow(
-                            icon: Icons.location_on_rounded,
-                            label: 'Location',
-                            value: event.location!,
-                          ),
-                        ],
-                        if (event.maxParticipants != null) ...[
-                          const SizedBox(height: 12),
-                          _InfoRow(
-                            icon: Icons.people_rounded,
-                            label: 'Capacity',
-                            value:
-                                '${event.currentParticipants ?? 0} / ${event.maxParticipants}',
-                          ),
-                        ],
-                      ],
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(
+                      color: AppColors.empowerment.withValues(alpha: 0.12),
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.empowerment.withValues(alpha: 0.08),
+                        blurRadius: 26,
+                        offset: const Offset(0, 14),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      _InfoRow(
+                        icon: Icons.calendar_today_rounded,
+                        label: 'Date',
+                        value: _formatDateRange(event.startDate, event.endDate),
+                      ),
+                      if (event.location != null) ...[
+                        const SizedBox(height: 14),
+                        _InfoRow(
+                          icon: Icons.location_on_rounded,
+                          label: 'Location',
+                          value: event.location!,
+                        ),
+                      ],
+                      if (event.maxParticipants != null) ...[
+                        const SizedBox(height: 14),
+                        _InfoRow(
+                          icon: Icons.people_rounded,
+                          label: 'Capacity',
+                          value:
+                              '${event.currentParticipants ?? 0} / ${event.maxParticipants}',
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
 
                 // Status chips
                 Wrap(
@@ -151,36 +154,46 @@ class EventDetailView extends ConsumerWidget {
                       Chip(
                         avatar: const Icon(Icons.upcoming, size: 16),
                         label: const Text('Upcoming'),
-                        backgroundColor: Colors.green.shade50,
-                        side: BorderSide(color: Colors.green.shade200),
+                        backgroundColor: AppColors.success.withValues(
+                          alpha: 0.1,
+                        ),
+                        side: BorderSide(
+                          color: AppColors.success.withValues(alpha: 0.2),
+                        ),
                       )
                     else
                       Chip(
                         avatar: const Icon(Icons.history, size: 16),
                         label: const Text('Past'),
-                        backgroundColor: Colors.grey.shade100,
+                        backgroundColor: AppColors.surfaceVariant,
                       ),
                     if (event.isRegistered)
                       Chip(
                         avatar: const Icon(
                           Icons.check_circle,
                           size: 16,
-                          color: Colors.green,
+                          color: AppColors.success,
                         ),
                         label: const Text('Registered'),
-                        backgroundColor: Colors.green.shade50,
-                        side: BorderSide(color: Colors.green.shade200),
+                        backgroundColor: AppColors.success.withValues(
+                          alpha: 0.1,
+                        ),
+                        side: BorderSide(
+                          color: AppColors.success.withValues(alpha: 0.2),
+                        ),
                       ),
                     if (event.isFull && !event.isRegistered)
                       Chip(
                         avatar: const Icon(
                           Icons.block,
                           size: 16,
-                          color: Colors.red,
+                          color: AppColors.error,
                         ),
                         label: const Text('Full'),
-                        backgroundColor: Colors.red.shade50,
-                        side: BorderSide(color: Colors.red.shade200),
+                        backgroundColor: AppColors.error.withValues(alpha: 0.1),
+                        side: BorderSide(
+                          color: AppColors.error.withValues(alpha: 0.2),
+                        ),
                       ),
                   ],
                 ),
@@ -191,16 +204,16 @@ class EventDetailView extends ConsumerWidget {
                   Text(
                     'About this event',
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.grey.shade800,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     event.description!,
                     style: TextStyle(
-                      color: Colors.grey.shade700,
+                      color: AppColors.textSecondary,
                       height: 1.5,
                       fontSize: 14,
                     ),
@@ -209,8 +222,7 @@ class EventDetailView extends ConsumerWidget {
                 ],
 
                 // Register / Unregister button
-                if (event.isUpcoming)
-                  _buildActionButton(ref, state, event),
+                if (event.isUpcoming) _buildActionButton(ref, state, event),
               ]),
             ),
           ),
@@ -219,25 +231,20 @@ class EventDetailView extends ConsumerWidget {
     );
   }
 
-  Widget _buildActionButton(
-    WidgetRef ref,
-    ShopState state,
-    EventModel event,
-  ) {
+  Widget _buildActionButton(WidgetRef ref, ShopState state, EventModel event) {
     if (event.isRegistered) {
       return OutlinedButton.icon(
         onPressed: state.isLoading
             ? null
-            : () => ref
-                .read(shopProvider.notifier)
-                .unregisterFromEvent(event.id),
+            : () =>
+                  ref.read(shopProvider.notifier).unregisterFromEvent(event.id),
         icon: const Icon(Icons.cancel_outlined),
         label: const Text('Unregister'),
         style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.red,
+          foregroundColor: AppColors.error,
           minimumSize: const Size.fromHeight(52),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(18),
           ),
         ),
       );
@@ -246,8 +253,7 @@ class EventDetailView extends ConsumerWidget {
     return FilledButton.icon(
       onPressed: state.isLoading || event.isFull
           ? null
-          : () =>
-              ref.read(shopProvider.notifier).registerForEvent(event.id),
+          : () => ref.read(shopProvider.notifier).registerForEvent(event.id),
       icon: state.isLoading
           ? const SizedBox(
               width: 18,
@@ -262,9 +268,7 @@ class EventDetailView extends ConsumerWidget {
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.primary,
         minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
     );
   }
@@ -278,7 +282,6 @@ class EventDetailView extends ConsumerWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-
   const _InfoRow({
     required this.icon,
     required this.label,
@@ -290,29 +293,44 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 20, color: AppColors.primary),
-        const SizedBox(width: 12),
-        Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: AppColors.empowerment.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(15),
+        ),
+        child: Icon(icon, size: 20, color: AppColors.empowerment),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               label,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 12,
-                color: Colors.grey.shade500,
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.2,
               ),
             ),
+            const SizedBox(height: 2),
             Text(
               value,
               style: const TextStyle(
-                fontWeight: FontWeight.w500,
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w800,
                 fontSize: 14,
+                height: 1.25,
               ),
             ),
           ],
         ),
-      ],
-    );
+      ),
+    ],
+  );
 }

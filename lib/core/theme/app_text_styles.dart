@@ -10,7 +10,7 @@ abstract class AppTextStyles {
   // FONT FAMILY
   // ============================================
 
-  static const String fontFamily = 'Roboto';
+  static const String fontFamily = 'Verdana';
 
   // ============================================
   // DISPLAY STYLES
@@ -51,8 +51,8 @@ abstract class AppTextStyles {
   static const TextStyle headlineLarge = TextStyle(
     fontFamily: fontFamily,
     fontSize: 32,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.45,
     height: 1.25,
   );
 
@@ -60,8 +60,8 @@ abstract class AppTextStyles {
   static const TextStyle headlineMedium = TextStyle(
     fontFamily: fontFamily,
     fontSize: 28,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.35,
     height: 1.29,
   );
 
@@ -69,8 +69,8 @@ abstract class AppTextStyles {
   static const TextStyle headlineSmall = TextStyle(
     fontFamily: fontFamily,
     fontSize: 24,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.25,
     height: 1.33,
   );
 
@@ -82,8 +82,8 @@ abstract class AppTextStyles {
   static const TextStyle titleLarge = TextStyle(
     fontFamily: fontFamily,
     fontSize: 22,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.2,
     height: 1.27,
   );
 
@@ -91,8 +91,8 @@ abstract class AppTextStyles {
   static const TextStyle titleMedium = TextStyle(
     fontFamily: fontFamily,
     fontSize: 16,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0.15,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     height: 1.5,
   );
 
@@ -177,7 +177,7 @@ abstract class AppTextStyles {
     fontSize: 14,
     fontWeight: FontWeight.w600,
     letterSpacing: 1.25,
-    height: 1.43, 
+    height: 1.43,
     color: AppColors.white,
   );
 

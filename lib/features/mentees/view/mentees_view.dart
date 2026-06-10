@@ -36,68 +36,81 @@ class _MenteesViewState extends State<MenteesView>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
-    body: SafeArea(
-      child: Column(
-        children: [
-          const AppHeader(),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF5F7FA),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.all(4),
-              child: TabBar(
-                controller: _tabController,
-                indicator: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
+    backgroundColor: AppColors.background,
+    body: DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.background,
+            AppColors.surfaceTint,
+            AppColors.backgroundWarm,
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: SafeArea(
+        child: Column(
+          children: [
+            const AppHeader(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+              child: Container(
+                height: 52,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryDeep,
+                  borderRadius: BorderRadius.circular(24),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 2,
-                      offset: const Offset(0, 1),
+                      color: AppColors.primaryDeep.withValues(alpha: 0.14),
+                      blurRadius: 22,
+                      offset: const Offset(0, 12),
                     ),
                   ],
                 ),
-                indicatorSize: TabBarIndicatorSize.tab,
-                labelColor: Colors.black,
-                unselectedLabelColor: Colors.grey[600],
-                labelStyle: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  fontFamily: AppTextStyles.fontFamily,
+                padding: const EdgeInsets.all(5),
+                child: TabBar(
+                  controller: _tabController,
+                  indicator: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  labelColor: AppColors.primaryDeep,
+                  unselectedLabelColor: AppColors.white.withValues(alpha: 0.7),
+                  labelStyle: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                    fontFamily: AppTextStyles.fontFamily,
+                  ),
+                  unselectedLabelStyle: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    fontFamily: AppTextStyles.fontFamily,
+                  ),
+                  dividerColor: Colors.transparent,
+                  padding: EdgeInsets.zero,
+                  labelPadding: EdgeInsets.zero,
+                  splashBorderRadius: BorderRadius.circular(20),
+                  tabs: const [
+                    Tab(text: 'Management'),
+                    Tab(text: 'Past Sessions'),
+                  ],
                 ),
-                unselectedLabelStyle: const TextStyle(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                  fontFamily: AppTextStyles.fontFamily,
-                ),
-                dividerColor: Colors.transparent,
-                padding: EdgeInsets.zero,
-                labelPadding: EdgeInsets.zero,
-                splashBorderRadius: BorderRadius.circular(8),
-                tabs: const [
-                  Tab(text: 'Management'),
-                  Tab(text: 'Past Sessions'),
+              ),
+            ),
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                physics: const BouncingScrollPhysics(),
+                children: const [
+                  MenteesManagementTab(),
+                  MenteesPastSessionsTab(),
                 ],
               ),
             ),
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              physics: const BouncingScrollPhysics(),
-              children: const [
-                MenteesManagementTab(),
-                MenteesPastSessionsTab(),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );
@@ -254,7 +267,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
             children: [
               _buildReportSection(mentees, reportingState),
@@ -274,20 +287,45 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
   ) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: AppColors.primary),
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(28),
+      border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.primary.withValues(alpha: 0.08),
+          blurRadius: 28,
+          offset: const Offset(0, 14),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Report a Session',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
-          ),
+        Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: const Icon(
+                Icons.assignment_turned_in_outlined,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Report a Session',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         const Text(
@@ -299,8 +337,8 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF0F4F8),
-            borderRadius: BorderRadius.circular(8),
+            color: AppColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Wrap(
             spacing: 8,
@@ -382,8 +420,8 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
         const SizedBox(height: 8),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: const Color(0xFFF0F4F8),
-            borderRadius: BorderRadius.circular(8),
+            color: AppColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Row(
             children: [
@@ -415,8 +453,8 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
         Container(
           height: 100,
           decoration: BoxDecoration(
-            color: const Color(0xFFF0F4F8),
-            borderRadius: BorderRadius.circular(8),
+            color: AppColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(20),
           ),
           child: TextField(
             controller: _notesController,
@@ -443,7 +481,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(20),
               ),
               elevation: 0,
             ),
@@ -468,26 +506,46 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.primary),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.07),
+            blurRadius: 26,
+            offset: const Offset(0, 12),
+          ),
+        ],
       ),
       child: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'My Mentees',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
-              Text(
-                '${mentees.length} Active',
-                style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.impact.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '${mentees.length} Active',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.impactDark,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ),
             ],
           ),
@@ -562,7 +620,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                   fontSize: 14,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(20),
                 ),
               ),
             ),
@@ -591,9 +649,9 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
         margin: const EdgeInsets.only(bottom: 16),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isExpanded ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade200),
+          color: isExpanded ? AppColors.surfaceTint : AppColors.surfaceVariant,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -602,7 +660,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
               children: [
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.2),
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.14),
                   child: Text(
                     mentee.fullName.isNotEmpty
                         ? mentee.fullName.substring(0, 1).toUpperCase()
@@ -620,12 +678,15 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.black,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                       Text(
                         'Mentee since ${mentee.createdAt.day}/${mentee.createdAt.month}/${mentee.createdAt.year}',
-                        style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -772,8 +833,8 @@ class _ReportField extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF0F4F8),
-            borderRadius: BorderRadius.circular(8),
+            color: AppColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(18),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -782,12 +843,12 @@ class _ReportField extends StatelessWidget {
                 value,
                 style: TextStyle(
                   color: value == 'dd/mm/yyyy' || value == '--:--'
-                      ? Colors.grey[400]
-                      : Colors.black87,
+                      ? AppColors.textHint
+                      : AppColors.textPrimary,
                   fontSize: 14,
                 ),
               ),
-              Icon(icon, size: 16, color: Colors.grey[500]),
+              Icon(icon, size: 16, color: AppColors.textSecondary),
             ],
           ),
         ),
@@ -814,13 +875,14 @@ class _FormatToggle extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
-        color: active ? Colors.white : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        color: active ? AppColors.white : Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
         boxShadow: active
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 2,
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
                 ),
               ]
             : [],
@@ -831,13 +893,13 @@ class _FormatToggle extends StatelessWidget {
           Icon(
             icon,
             size: 16,
-            color: active ? AppColors.primary : Colors.grey[600],
+            color: active ? AppColors.primary : AppColors.textSecondary,
           ),
           const SizedBox(width: 8),
           Text(
             label,
             style: TextStyle(
-              color: active ? AppColors.primary : Colors.grey[600],
+              color: active ? AppColors.primary : AppColors.textSecondary,
               fontWeight: FontWeight.w600,
               fontSize: 14,
             ),
@@ -859,16 +921,20 @@ class _QuickInfo extends StatelessWidget {
     children: [
       Text(
         label,
-        style: TextStyle(
+        style: const TextStyle(
           fontSize: 10,
-          color: Colors.grey[500],
+          color: AppColors.textSecondary,
           fontWeight: FontWeight.bold,
         ),
       ),
       const SizedBox(height: 4),
       Text(
         value,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textPrimary,
+        ),
       ),
     ],
   );
@@ -896,198 +962,192 @@ class MenteesPastSessionsTab extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Consumer(
-      builder: (context, ref, _) {
-        final reportingState = ref.watch(reportingProvider);
+  Widget build(BuildContext context) => Consumer(
+    builder: (context, ref, _) {
+      final reportingState = ref.watch(reportingProvider);
 
-        return RefreshIndicator(
-          onRefresh: () => ref.read(reportingProvider.notifier).loadMyReports(),
-          child: ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: reportingState.myReports.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Past Reports',
+      return RefreshIndicator(
+        onRefresh: () => ref.read(reportingProvider.notifier).loadMyReports(),
+        child: ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: reportingState.myReports.length + 1,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Past Reports',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () =>
+                          ref.read(reportingProvider.notifier).loadMyReports(),
+                      icon: const Icon(
+                        Icons.refresh,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
+                      label: const Text(
+                        'Refresh',
                         style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                          fontSize: 14,
                         ),
                       ),
-                      TextButton.icon(
-                        onPressed: () => ref
-                            .read(reportingProvider.notifier)
-                            .loadMyReports(),
-                        icon: const Icon(
-                          Icons.refresh,
-                          size: 16,
-                          color: AppColors.primary,
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            final report = reportingState.myReports[index - 1];
+            final firstSession = report.sessions.isNotEmpty
+                ? report.sessions.first
+                : null;
+            final sessionCount = report.sessions.isNotEmpty
+                ? report.sessions.length
+                : report.sessionsCount;
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.grey.shade200),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 20,
+                        backgroundColor: AppColors.primary.withValues(
+                          alpha: 0.12,
                         ),
-                        label: const Text(
-                          'Refresh',
-                          style: TextStyle(
+                        child: Text(
+                          sessionCount > 0 ? sessionCount.toString() : '0',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
                             color: AppColors.primary,
-                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              report.weekStartDate != null
+                                  ? 'Week of ${_formatDate(report.weekStartDate!)}'
+                                  : 'Weekly report',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _formatDate(report.createdAt),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey[500],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: report.hasRisk
+                              ? Colors.red.shade50
+                              : Colors.green.shade50,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          report.hasRisk ? 'Risk flagged' : 'Reported',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: report.hasRisk
+                                ? Colors.red.shade700
+                                : Colors.green.shade700,
                           ),
                         ),
                       ),
                     ],
                   ),
-                );
-              }
-
-              final report = reportingState.myReports[index - 1];
-              final firstSession = report.sessions.isNotEmpty
-                  ? report.sessions.first
-                  : null;
-              final sessionCount = report.sessions.isNotEmpty
-                  ? report.sessions.length
-                  : report.sessionsCount;
-
-              return Container(
-                margin: const EdgeInsets.only(bottom: 16),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 20,
-                          backgroundColor: AppColors.primary.withValues(
-                            alpha: 0.12,
-                          ),
-                          child: Text(
-                            sessionCount > 0 ? sessionCount.toString() : '0',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                report.weekStartDate != null
-                                    ? 'Week of ${_formatDate(report.weekStartDate!)}'
-                                    : 'Weekly report',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                _formatDate(report.createdAt),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey[500],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: report.hasRisk
-                                ? Colors.red.shade50
-                                : Colors.green.shade50,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            report.hasRisk ? 'Risk flagged' : 'Reported',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: report.hasRisk
-                                  ? Colors.red.shade700
-                                  : Colors.green.shade700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.people_outline,
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.people_outline,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '$sessionCount mentee${sessionCount == 1 ? '' : 's'}',
+                        style: TextStyle(color: Colors.grey[600], fontSize: 14),
+                      ),
+                      if (firstSession != null) ...[
+                        const SizedBox(width: 24),
+                        const Icon(
+                          Icons.verified_outlined,
                           size: 16,
                           color: AppColors.primary,
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '$sessionCount mentee${sessionCount == 1 ? '' : 's'}',
+                          firstSession.status,
                           style: TextStyle(
                             color: Colors.grey[600],
                             fontSize: 14,
                           ),
                         ),
-                        if (firstSession != null) ...[
-                          const SizedBox(width: 24),
-                          const Icon(
-                            Icons.verified_outlined,
-                            size: 16,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            firstSession.status,
-                            style: TextStyle(
-                              color: Colors.grey[600],
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
                       ],
-                    ),
-                    if ((report.notes ?? report.summary ?? '')
-                        .trim()
-                        .isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        report.notes ?? report.summary ?? '',
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.grey.shade700,
-                          fontSize: 14,
-                          height: 1.4,
-                        ),
-                      ),
                     ],
+                  ),
+                  if ((report.notes ?? report.summary ?? '')
+                      .trim()
+                      .isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      report.notes ?? report.summary ?? '',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.grey.shade700,
+                        fontSize: 14,
+                        height: 1.4,
+                      ),
+                    ),
                   ],
-                ),
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    },
+  );
 }

@@ -64,7 +64,6 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
           blendMode: BlendMode.srcATop,
           shaderCallback: (bounds) => LinearGradient(
               begin: Alignment.topLeft,
-              end: Alignment.centerRight,
               colors: [base, highlight, base],
               stops: [
                 (_controller.value - 0.3).clamp(0.0, 1.0),

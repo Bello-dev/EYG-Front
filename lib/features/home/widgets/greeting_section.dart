@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mentor_her/core/di/current_user_provider.dart';
+import 'package:mentor_her/core/theme/app_colors.dart';
 
 /// Greeting Section Widget
 ///
@@ -28,76 +29,193 @@ class GreetingSection extends ConsumerWidget {
     return userAsyncValue.when(
       data: (user) {
         final displayName = user?.displayName ?? 'Guest';
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${_getGreeting()}, $displayName',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                tr('home.greeting_subtitle'),
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
-              ),
-            ],
-          ),
+        return _GreetingHero(
+          title: '${_getGreeting()}, $displayName',
+          subtitle: tr('home.greeting_subtitle'),
         );
       },
-      loading: () => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                height: 28,
-                width: 200,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade200,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                height: 16,
-                width: 280,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade200,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-            ],
-          ),
+      loading: () => Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
         ),
-      error: (error, stackTrace) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${_getGreeting()}, Guest',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 28,
+              width: 220,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceVariant,
+                borderRadius: BorderRadius.circular(999),
               ),
-              const SizedBox(height: 8),
-              Text(
-                tr('home.greeting_subtitle'),
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              height: 16,
+              width: 280,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceVariant,
+                borderRadius: BorderRadius.circular(999),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
+      error: (error, stackTrace) => _GreetingHero(
+        title: '${_getGreeting()}, Guest',
+        subtitle: tr('home.greeting_subtitle'),
+      ),
     );
   }
+}
+
+class _GreetingHero extends StatelessWidget {
+  const _GreetingHero({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.symmetric(horizontal: 20),
+    padding: const EdgeInsets.all(22),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [
+          AppColors.primaryDeep,
+          AppColors.primaryDark,
+          AppColors.primary,
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderRadius: BorderRadius.circular(30),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.primary.withValues(alpha: 0.2),
+          blurRadius: 30,
+          offset: const Offset(0, 16),
+        ),
+      ],
+    ),
+    child: Stack(
+      children: [
+        Positioned(
+          right: -28,
+          top: -36,
+          child: Container(
+            height: 128,
+            width: 128,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.white.withValues(alpha: 0.08),
+            ),
+          ),
+        ),
+        Positioned(
+          right: 36,
+          bottom: -48,
+          child: Container(
+            height: 108,
+            width: 108,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.equality.withValues(alpha: 0.18),
+            ),
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: AppColors.white.withValues(alpha: 0.13),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: AppColors.white.withValues(alpha: 0.16),
+                ),
+              ),
+              child: const Text(
+                'Mentor dashboard',
+                style: TextStyle(
+                  color: AppColors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.4,
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: AppColors.white,
+                fontWeight: FontWeight.w900,
+                height: 1.12,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              subtitle,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.white.withValues(alpha: 0.84),
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                _HeroPill(
+                  icon: Icons.verified_user_outlined,
+                  label: 'Secure learning',
+                ),
+                _HeroPill(
+                  icon: Icons.auto_graph_rounded,
+                  label: 'Track progress',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+class _HeroPill extends StatelessWidget {
+  const _HeroPill({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+    decoration: BoxDecoration(
+      color: AppColors.white.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: AppColors.white, size: 15),
+        const SizedBox(width: 7),
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppColors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
 }

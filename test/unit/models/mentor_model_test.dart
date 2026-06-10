@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/mentorship/model/mentor_model.dart';
 import 'package:mentor_her/features/auth/model/user_model.dart';
+import 'package:mentor_her/features/mentorship/model/mentor_model.dart';
 
 void main() {
   final sampleUser = UserModel(

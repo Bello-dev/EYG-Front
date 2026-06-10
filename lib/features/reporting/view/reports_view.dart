@@ -29,11 +29,10 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
     final state = ref.watch(reportingProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('My Reports'),
-        centerTitle: true,
-        elevation: 0,
+        backgroundColor: AppColors.background,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(RoutePaths.submitReport),
@@ -42,7 +41,20 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
-      body: _buildBody(state),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.background,
+              AppColors.surfaceTint,
+              AppColors.backgroundWarm,
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: _buildBody(state),
+      ),
     );
   }
 
@@ -61,7 +73,8 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
     if (state.myReports.isEmpty) {
       return EmptyStateWidget(
         title: 'No Reports Yet',
-        subtitle: 'Submit your weekly report to track your mentoring activities.',
+        subtitle:
+            'Submit your weekly report to track your mentoring activities.',
         icon: Icons.assessment_outlined,
         actionLabel: 'Submit Report',
         onAction: () => context.push(RoutePaths.submitReport),
@@ -71,16 +84,25 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
     return RefreshIndicator(
       onRefresh: () => ref.read(reportingProvider.notifier).loadMyReports(),
       child: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
         itemCount: state.myReports.length,
         itemBuilder: (context, index) {
           final report = state.myReports[index];
-          return Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: Colors.grey.shade200),
+          return Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(
+                color: AppColors.impact.withValues(alpha: 0.1),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.impact.withValues(alpha: 0.06),
+                  blurRadius: 24,
+                  offset: const Offset(0, 12),
+                ),
+              ],
             ),
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -102,7 +124,7 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
                           '${report.sessionsCount} sessions',
                           style: const TextStyle(
                             color: AppColors.impact,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w800,
                             fontSize: 13,
                           ),
                         ),
@@ -110,11 +132,12 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
                       const Spacer(),
                       Text(
                         _formatDate(report.createdAt),
-                          style: TextStyle(
-                            color: Colors.grey.shade500,
-                            fontSize: 12,
-                          ),
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
                         ),
+                      ),
                     ],
                   ),
                   if (report.summary != null && report.summary!.isNotEmpty) ...[
@@ -123,8 +146,8 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
                       report.summary!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.grey.shade700,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
                         fontSize: 14,
                         height: 1.4,
                       ),
@@ -141,8 +164,18 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
 
   String _formatDate(DateTime dt) {
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${months[dt.month - 1]} ${dt.day}, ${dt.year}';
   }

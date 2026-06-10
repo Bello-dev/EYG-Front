@@ -74,8 +74,6 @@ class _QuizViewState extends ConsumerState<QuizView> {
         resolvedSectionId ??= courseSections.isNotEmpty
             ? courseSections.first.id
             : null;
-        final quiz = _finalQuiz;
-        final questions = quiz?.questions ?? <QuizQuestionModel>[];
       }
 
       if (resolvedSectionId != null) {
@@ -100,11 +98,10 @@ class _QuizViewState extends ConsumerState<QuizView> {
     final questions = section?.quiz?.questions ?? <QuizQuestionModel>[];
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(section?.title ?? 'Section Quiz'),
-        centerTitle: true,
-        elevation: 0,
+        backgroundColor: AppColors.background,
       ),
       body: _buildSectionQuizBody(state, course, section, questions),
     );
@@ -153,11 +150,10 @@ class _QuizViewState extends ConsumerState<QuizView> {
     }
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Final Quiz'),
-        centerTitle: true,
-        elevation: 0,
+        backgroundColor: AppColors.background,
       ),
       body: Column(
         children: [
@@ -170,7 +166,9 @@ class _QuizViewState extends ConsumerState<QuizView> {
                   _SummaryCard(
                     title: 'Final quiz status',
                     icon: Icons.workspace_premium_rounded,
-                    color: unlock.canUnlock ? Colors.green : Colors.orange,
+                    color: unlock.canUnlock
+                        ? AppColors.success
+                        : AppColors.warning,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -186,7 +184,9 @@ class _QuizViewState extends ConsumerState<QuizView> {
                         const SizedBox(height: 8),
                         Text(
                           unlock.unlockReason ?? 'All requirements are met.',
-                          style: TextStyle(color: Colors.grey.shade700),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -208,7 +208,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                     _SummaryCard(
                       title: 'Course completed',
                       icon: Icons.verified_rounded,
-                      color: Colors.green,
+                      color: AppColors.success,
                       child: Text(
                         'Final score: ${state.finalCourseScore ?? state.lastQuizAttempt?.scorePercent ?? 0}%',
                         style: const TextStyle(
@@ -223,7 +223,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                       icon: const Icon(Icons.download_rounded),
                       label: const Text('Open certificate'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: Colors.green.shade700,
+                        backgroundColor: AppColors.success,
                         minimumSize: const Size.fromHeight(52),
                       ),
                     ),
@@ -237,9 +237,11 @@ class _QuizViewState extends ConsumerState<QuizView> {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.grey.shade200),
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: AppColors.primary.withValues(alpha: 0.08),
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -252,7 +254,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                             Text(
                               'Pull to refresh by reopening the screen once the unlock checks complete.',
                               style: TextStyle(
-                                color: Colors.grey.shade700,
+                                color: AppColors.textSecondary,
                                 height: 1.4,
                               ),
                             ),
@@ -333,7 +335,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                 child: FilledButton.icon(
                   onPressed:
                       _answers.length == questions.length && !state.isLoading
-                      ? () => _submitFinalQuiz()
+                      ? _submitFinalQuiz
                       : null,
                   icon: state.isLoading
                       ? const SizedBox(
@@ -517,7 +519,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
             icon: attempt.passed
                 ? Icons.celebration_rounded
                 : Icons.replay_rounded,
-            color: attempt.passed ? Colors.green : Colors.orange,
+            color: attempt.passed ? AppColors.success : AppColors.warning,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -574,14 +576,16 @@ class _QuizViewState extends ConsumerState<QuizView> {
               margin: const EdgeInsets.only(top: 4, bottom: 8),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.orange.shade50,
+                color: AppColors.warning.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.orange.shade200),
+                border: Border.all(
+                  color: AppColors.warning.withValues(alpha: 0.18),
+                ),
               ),
               child: Text(
                 'Please revise the different modules in this section, then come back and try again.',
                 style: TextStyle(
-                  color: Colors.orange.shade800,
+                  color: AppColors.warning,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -616,7 +620,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
               icon: const Icon(Icons.workspace_premium_rounded),
               label: const Text('Open certificate'),
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.green.shade700,
+                backgroundColor: AppColors.success,
                 minimumSize: const Size.fromHeight(48),
               ),
             ),
@@ -656,9 +660,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
       return;
     }
 
-    setState(() {
-      _answers.clear();
-    });
+    setState(_answers.clear);
   }
 }
 
@@ -679,9 +681,16 @@ class _SummaryCard extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(24),
       border: Border.all(color: color.withValues(alpha: 0.25)),
+      boxShadow: [
+        BoxShadow(
+          color: color.withValues(alpha: 0.07),
+          blurRadius: 24,
+          offset: const Offset(0, 12),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

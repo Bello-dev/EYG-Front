@@ -31,7 +31,9 @@ class _SubmitReportViewState extends ConsumerState<SubmitReportView> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final success = await ref.read(reportingProvider.notifier).submitReport(
+    final success = await ref
+        .read(reportingProvider.notifier)
+        .submitReport(
           sessionsCount: _sessionsCount,
           summary: _summaryCtrl.text.trim().isNotEmpty
               ? _summaryCtrl.text.trim()
@@ -60,101 +62,154 @@ class _SubmitReportViewState extends ConsumerState<SubmitReportView> {
     final state = ref.watch(reportingProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Submit Weekly Report'),
-        centerTitle: true,
-        elevation: 0,
+        backgroundColor: AppColors.background,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Sessions count
-              const Text(
-                'Sessions Conducted',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.background,
+              AppColors.surfaceTint,
+              AppColors.backgroundWarm,
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+          child: Form(
+            key: _formKey,
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.07),
+                    blurRadius: 28,
+                    offset: const Offset(0, 14),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  IconButton.filled(
-                    onPressed:
-                        _sessionsCount > 0 ? () => setState(() => _sessionsCount--) : null,
-                    icon: const Icon(Icons.remove),
-                    style: IconButton.styleFrom(
-                      backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                      foregroundColor: AppColors.primary,
+                  const Text(
+                    'Sessions Conducted',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 16,
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  Text(
-                    '$_sessionsCount',
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      IconButton.filled(
+                        onPressed: _sessionsCount > 0
+                            ? () => setState(() => _sessionsCount--)
+                            : null,
+                        icon: const Icon(Icons.remove),
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.primary.withValues(
+                            alpha: 0.1,
+                          ),
+                          foregroundColor: AppColors.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 18),
+                      Text(
+                        '$_sessionsCount',
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 32,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(width: 18),
+                      IconButton.filled(
+                        onPressed: () => setState(() => _sessionsCount++),
+                        icon: const Icon(Icons.add),
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.primary.withValues(
+                            alpha: 0.1,
+                          ),
+                          foregroundColor: AppColors.primary,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 16),
-                  IconButton.filled(
-                    onPressed: () => setState(() => _sessionsCount++),
-                    icon: const Icon(Icons.add),
-                    style: IconButton.styleFrom(
-                      backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                      foregroundColor: AppColors.primary,
+                  const SizedBox(height: 26),
+
+                  _buildTextArea(
+                    'Summary',
+                    _summaryCtrl,
+                    'Brief summary of the week...',
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTextArea(
+                    'Challenges',
+                    _challengesCtrl,
+                    'Any challenges faced...',
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTextArea(
+                    'Highlights',
+                    _highlightsCtrl,
+                    'Key achievements or wins...',
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  if (state.errorMessage != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Text(
+                        state.errorMessage!,
+                        style: const TextStyle(color: AppColors.error),
+                      ),
+                    ),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: FilledButton(
+                      onPressed: state.isLoading ? null : _submit,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      child: state.isLoading
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Submit Report',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
-
-              _buildTextArea('Summary', _summaryCtrl, 'Brief summary of the week...'),
-              const SizedBox(height: 16),
-              _buildTextArea('Challenges', _challengesCtrl, 'Any challenges faced...'),
-              const SizedBox(height: 16),
-              _buildTextArea('Highlights', _highlightsCtrl, 'Key achievements or wins...'),
-
-              const SizedBox(height: 32),
-
-              if (state.errorMessage != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Text(
-                    state.errorMessage!,
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                ),
-
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  onPressed: state.isLoading ? null : _submit,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: state.isLoading
-                      ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text(
-                          'Submit Report',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -166,27 +221,38 @@ class _SubmitReportViewState extends ConsumerState<SubmitReportView> {
     TextEditingController controller,
     String hint,
   ) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: controller,
-          maxLines: 3,
-          decoration: InputDecoration(
-            hintText: hint,
-            filled: true,
-            fillColor: Colors.white,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: const TextStyle(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w800,
+          fontSize: 15,
+        ),
+      ),
+      const SizedBox(height: 8),
+      TextFormField(
+        controller: controller,
+        maxLines: 3,
+        decoration: InputDecoration(
+          hintText: hint,
+          filled: true,
+          fillColor: AppColors.surfaceVariant,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(18),
+            borderSide: BorderSide(
+              color: AppColors.primary.withValues(alpha: 0.08),
             ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(18),
+            borderSide: BorderSide(
+              color: AppColors.primary.withValues(alpha: 0.08),
             ),
           ),
         ),
-      ],
-    );
+      ),
+    ],
+  );
 }

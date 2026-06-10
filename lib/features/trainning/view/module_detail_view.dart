@@ -138,19 +138,29 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(module.title),
-        centerTitle: true,
-        elevation: 0,
+        backgroundColor: AppColors.background,
       ),
-      body: SafeArea(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.background,
+              AppColors.surfaceTint,
+              AppColors.backgroundWarm,
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
         child: Column(
           children: [
             Expanded(
               child: SingleChildScrollView(
                 controller: _scrollController,
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -162,8 +172,19 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
               ),
             ),
             Container(
-              color: Colors.white,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.primaryDeep,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primaryDeep.withValues(alpha: 0.18),
+                    blurRadius: 24,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
+              ),
               child: Row(
                 children: [
                   Expanded(
@@ -183,6 +204,12 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                       },
                       icon: const Icon(Icons.arrow_back_rounded),
                       label: const Text('Prev'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.white,
+                        side: BorderSide(
+                          color: AppColors.white.withValues(alpha: 0.32),
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -208,8 +235,14 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                       icon: const Icon(Icons.arrow_forward_rounded),
                       label: const Text('Next'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        disabledBackgroundColor: Colors.grey.shade300,
+                        backgroundColor: AppColors.white,
+                        foregroundColor: AppColors.primaryDeep,
+                        disabledBackgroundColor: AppColors.white.withValues(
+                          alpha: 0.18,
+                        ),
+                        disabledForegroundColor: AppColors.white.withValues(
+                          alpha: 0.5,
+                        ),
                         minimumSize: const Size.fromHeight(52),
                       ),
                     ),
@@ -282,54 +315,98 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     final color = _moduleColor(module.type);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [color, color.withValues(alpha: 0.75)],
+          colors: [AppColors.primaryDeep, color.withValues(alpha: 0.92)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(_moduleIcon(module.type), color: Colors.white),
-              const SizedBox(width: 8),
-              Text(
-                _moduleLabel(module.type),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.18),
+            blurRadius: 30,
+            offset: const Offset(0, 16),
           ),
-          const SizedBox(height: 8),
-          Text(
-            module.title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 18,
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -30,
+            top: -38,
+            child: Container(
+              height: 124,
+              width: 124,
+              decoration: BoxDecoration(
+                color: AppColors.white.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
             ),
           ),
-          if (sectionTitle != null) ...[
-            const SizedBox(height: 8),
-            Text(sectionTitle, style: const TextStyle(color: Colors.white70)),
-          ],
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // _MetaChip(label: 'Order ${module.orderIndex}'),
-              if (module.durationMinutes != null)
-                _MetaChip(
-                  label: 'Time estimated : ${module.durationMinutes} min',
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
                 ),
-              if (module.fileSize > 0)
-                _MetaChip(label: _readableFileSize(module.fileSize)),
+                decoration: BoxDecoration(
+                  color: AppColors.white.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _moduleIcon(module.type),
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      _moduleLabel(module.type),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                module.title,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: AppColors.white,
+                  fontWeight: FontWeight.w900,
+                  height: 1.12,
+                ),
+              ),
+              if (sectionTitle != null) ...[
+                const SizedBox(height: 9),
+                Text(
+                  sectionTitle,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.white.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (module.durationMinutes != null)
+                    _MetaChip(label: 'Estimated ${module.durationMinutes} min'),
+                  if (module.fileSize > 0)
+                    _MetaChip(label: _readableFileSize(module.fileSize)),
+                  if (module.isAssetReady) const _MetaChip(label: 'Ready'),
+                ],
+              ),
             ],
           ),
         ],
@@ -344,9 +421,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
         ),
         child: SelectableText.rich(
           _buildMarkdownTextSpan(
@@ -373,9 +450,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         width: double.infinity,
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
         ),
         child: const Center(child: CircularProgressIndicator()),
       );
@@ -407,9 +484,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -476,18 +553,18 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          const Row(
             children: [
               Icon(Icons.lock_open_rounded, color: AppColors.primary),
-              const SizedBox(width: 10),
-              const Expanded(
+              SizedBox(width: 10),
+              Expanded(
                 child: Text(
                   'Secure video player',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
@@ -538,9 +615,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -611,9 +688,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       width: double.infinity,
       height: 560,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
@@ -646,9 +723,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     width: double.infinity,
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: Colors.grey.shade200),
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -680,9 +757,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

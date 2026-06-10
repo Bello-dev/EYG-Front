@@ -205,8 +205,9 @@ class TrainingRepository {
       if (pagesViewed != null && pagesViewed.isNotEmpty) {
         data['pages_viewed'] = pagesViewed;
       }
-      if (timeSpentSeconds != null)
+      if (timeSpentSeconds != null) {
         data['time_spent_seconds'] = timeSpentSeconds;
+      }
 
       final response = await _apiClient.post(
         ApiEndpoints.saveModulePosition(courseId, moduleId),
@@ -246,8 +247,9 @@ class TrainingRepository {
       if (lastPositionSeconds != null) {
         data['last_position_seconds'] = lastPositionSeconds;
       }
-      if (timeSpentSeconds != null)
+      if (timeSpentSeconds != null) {
         data['time_spent_seconds'] = timeSpentSeconds;
+      }
       if (durationSeconds != null) data['duration_seconds'] = durationSeconds;
       if (lastPageViewed != null) data['last_page_viewed'] = lastPageViewed;
       if (totalPages != null) data['total_pages'] = totalPages;
