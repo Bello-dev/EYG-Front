@@ -78,30 +78,11 @@ class ReportRepository {
     String? challenges,
     String? highlights,
   }) async {
-    try {
-      final body = <String, dynamic>{'sessions_count': sessionsCount};
-      if (summary != null) body['summary'] = summary;
-      if (challenges != null) body['challenges'] = challenges;
-      if (highlights != null) body['highlights'] = highlights;
-
-      final response = await _apiClient.post(
-        ApiEndpoints.submitReport,
-        data: body,
-      );
-
-      return ReportModel.fromJson(response.data as Map<String, dynamic>);
-    } on DioException catch (e) {
-      final apiError = e.error;
-      if (apiError is ApiException) throw apiError;
-      throw ApiException(
-        message: e.message ?? 'Network error',
-        statusCode: e.response?.statusCode,
-      );
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      throw ApiException(message: e.toString());
-    }
+    throw const ValidationException(
+      message:
+          'Weekly reports require selected mentees and session statuses. '
+          'Use the session report flow from the mentees screen.',
+    );
   }
 
   /// Submit a backend-ready mentoring session report.
@@ -157,33 +138,11 @@ class ReportRepository {
     String? challenges,
     String? highlights,
   }) async {
-    try {
-      final body = <String, dynamic>{
-        'mentor': mentorId,
-        'sessions_count': sessionsCount,
-      };
-      if (summary != null) body['summary'] = summary;
-      if (challenges != null) body['challenges'] = challenges;
-      if (highlights != null) body['highlights'] = highlights;
-
-      final response = await _apiClient.post(
-        ApiEndpoints.submitProxyReport,
-        data: body,
-      );
-
-      return ReportModel.fromJson(response.data as Map<String, dynamic>);
-    } on DioException catch (e) {
-      final apiError = e.error;
-      if (apiError is ApiException) throw apiError;
-      throw ApiException(
-        message: e.message ?? 'Network error',
-        statusCode: e.response?.statusCode,
-      );
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      throw ApiException(message: e.toString());
-    }
+    throw const ValidationException(
+      message:
+          'Proxy reports require week_start_date and per-mentee sessions. '
+          'Use submitSessionReport with backend-ready session data.',
+    );
   }
 
   // ============================================
@@ -202,8 +161,24 @@ class ReportRepository {
         queryParameters: {'page': page, 'page_size': pageSize},
       );
 
-      final data = response.data as Map<String, dynamic>;
-      return PaginatedResult.fromJson(data, RiskFlagModel.fromJson);
+      final data = response.data;
+      if (data is List) {
+        final items = data
+            .whereType<Map>()
+            .map((item) => RiskFlagModel.fromJson(item.cast<String, dynamic>()))
+            .toList();
+        return PaginatedResult(
+          items: items,
+          totalCount: items.length,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        );
+      }
+
+      return PaginatedResult.fromJson(
+        data as Map<String, dynamic>,
+        RiskFlagModel.fromJson,
+      );
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
@@ -227,7 +202,7 @@ class ReportRepository {
     try {
       final response = await _apiClient.post(
         ApiEndpoints.resolveRisk(riskId),
-        data: {'resolution_note': resolutionNote},
+        data: {'resolution_notes': resolutionNote},
       );
 
       return RiskFlagModel.fromJson(response.data as Map<String, dynamic>);

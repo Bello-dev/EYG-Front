@@ -5,7 +5,6 @@ library;
 
 /// Wallet — user's Germs balance
 class WalletModel {
-
   const WalletModel({
     required this.id,
     this.balance = 0,
@@ -14,22 +13,22 @@ class WalletModel {
   });
 
   factory WalletModel.fromJson(Map<String, dynamic> json) => WalletModel(
-      id: json['id'] as String? ?? '',
-      balance: json['balance'] as int? ?? 0,
-      totalEarned: json['totalEarned'] as int? ?? 0,
-      totalSpent: json['totalSpent'] as int? ?? 0,
-    );
+    id: json['id'] as String? ?? '',
+    balance: _readInt(json['balance']),
+    totalEarned: _readInt(json['totalEarned'] ?? json['total_earned']),
+    totalSpent: _readInt(json['totalSpent'] ?? json['total_spent']),
+  );
   final String id;
   final int balance;
   final int totalEarned;
   final int totalSpent;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'balance': balance,
-        'totalEarned': totalEarned,
-        'totalSpent': totalSpent,
-      };
+    'id': id,
+    'balance': balance,
+    'totalEarned': totalEarned,
+    'totalSpent': totalSpent,
+  };
 
   @override
   String toString() => 'Wallet(balance: $balance Germs)';
@@ -37,7 +36,6 @@ class WalletModel {
 
 /// Shop Item available for purchase
 class ShopItemModel {
-
   const ShopItemModel({
     required this.id,
     required this.name,
@@ -49,14 +47,15 @@ class ShopItemModel {
   });
 
   factory ShopItemModel.fromJson(Map<String, dynamic> json) => ShopItemModel(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      description: json['description'] as String?,
-      price: json['price'] as int? ?? 0,
-      imageUrl: json['imageUrl'] as String?,
-      category: json['category'] as String?,
-      isAvailable: json['isAvailable'] as bool? ?? true,
-    );
+    id: json['id'].toString(),
+    name: (json['name'] ?? json['title'] ?? '').toString(),
+    description: json['description'] as String?,
+    price: _readInt(json['price'] ?? json['cost_germs'] ?? json['costGerms']),
+    imageUrl: json['imageUrl'] as String? ?? json['image_url'] as String?,
+    category: json['category'] as String?,
+    isAvailable:
+        json['isAvailable'] as bool? ?? json['is_active'] as bool? ?? true,
+  );
   final String id;
   final String name;
   final String? description;
@@ -66,14 +65,14 @@ class ShopItemModel {
   final bool isAvailable;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'description': description,
-        'price': price,
-        'imageUrl': imageUrl,
-        'category': category,
-        'isAvailable': isAvailable,
-      };
+    'id': id,
+    'name': name,
+    'description': description,
+    'price': price,
+    'imageUrl': imageUrl,
+    'category': category,
+    'isAvailable': isAvailable,
+  };
 
   @override
   String toString() => 'ShopItem($name, $price Germs)';
@@ -88,7 +87,6 @@ class ShopItemModel {
 
 /// Event that users can register for
 class EventModel {
-
   const EventModel({
     required this.id,
     required this.title,
@@ -103,19 +101,28 @@ class EventModel {
   });
 
   factory EventModel.fromJson(Map<String, dynamic> json) => EventModel(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      description: json['description'] as String?,
-      location: json['location'] as String?,
-      startDate: DateTime.parse(json['startDate'] as String),
-      endDate: json['endDate'] != null
-          ? DateTime.parse(json['endDate'] as String)
-          : null,
-      imageUrl: json['imageUrl'] as String?,
-      maxParticipants: json['maxParticipants'] as int?,
-      currentParticipants: json['currentParticipants'] as int?,
-      isRegistered: json['isRegistered'] as bool? ?? false,
-    );
+    id: json['id'].toString(),
+    title: (json['title'] ?? '').toString(),
+    description: json['description'] as String?,
+    location: json['location'] as String?,
+    startDate: _readDate(json['startDate'] ?? json['event_date']),
+    endDate: (json['endDate'] ?? json['end_date']) != null
+        ? _readDate(json['endDate'] ?? json['end_date'])
+        : null,
+    imageUrl: json['imageUrl'] as String? ?? json['image_url'] as String?,
+    maxParticipants: _readNullableInt(
+      json['maxParticipants'] ?? json['max_participants'],
+    ),
+    currentParticipants: _readNullableInt(
+      json['currentParticipants'] ??
+          json['current_participants'] ??
+          json['registration_count'],
+    ),
+    isRegistered:
+        json['isRegistered'] as bool? ??
+        json['is_registered'] as bool? ??
+        false,
+  );
   final String id;
   final String title;
   final String? description;
@@ -128,17 +135,17 @@ class EventModel {
   final bool isRegistered;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'description': description,
-        'location': location,
-        'startDate': startDate.toIso8601String(),
-        'endDate': endDate?.toIso8601String(),
-        'imageUrl': imageUrl,
-        'maxParticipants': maxParticipants,
-        'currentParticipants': currentParticipants,
-        'isRegistered': isRegistered,
-      };
+    'id': id,
+    'title': title,
+    'description': description,
+    'location': location,
+    'startDate': startDate.toIso8601String(),
+    'endDate': endDate?.toIso8601String(),
+    'imageUrl': imageUrl,
+    'maxParticipants': maxParticipants,
+    'currentParticipants': currentParticipants,
+    'isRegistered': isRegistered,
+  };
 
   bool get isFull =>
       maxParticipants != null &&
@@ -160,19 +167,36 @@ class EventModel {
 
 /// Purchase result
 class PurchaseResult {
-
-  const PurchaseResult({
-    required this.success,
-    this.message,
-    this.newBalance,
-  });
+  const PurchaseResult({required this.success, this.message, this.newBalance});
 
   factory PurchaseResult.fromJson(Map<String, dynamic> json) => PurchaseResult(
-      success: json['success'] as bool? ?? true,
-      message: json['message'] as String? ?? json['detail'] as String?,
-      newBalance: json['newBalance'] as int? ?? json['balance'] as int?,
-    );
+    success: json['success'] as bool? ?? true,
+    message: json['message'] as String? ?? json['detail'] as String?,
+    newBalance: _readNullableInt(
+      json['newBalance'] ?? json['new_balance'] ?? json['balance'],
+    ),
+  );
   final bool success;
   final String? message;
   final int? newBalance;
+}
+
+int _readInt(dynamic value) => _readNullableInt(value) ?? 0;
+
+int? _readNullableInt(dynamic value) {
+  if (value == null) {
+    return null;
+  }
+  if (value is int) {
+    return value;
+  }
+  if (value is num) {
+    return value.toInt();
+  }
+  return int.tryParse(value.toString());
+}
+
+DateTime _readDate(dynamic value) {
+  final parsed = DateTime.tryParse(value?.toString() ?? '');
+  return parsed ?? DateTime.now();
 }

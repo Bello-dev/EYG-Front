@@ -26,7 +26,7 @@ class MentorRepository {
   Future<UserModel> getMyProfile() async {
     try {
       final response = await _apiClient.get(ApiEndpoints.mentorProfile);
-      return UserModel.fromJson(response.data as Map<String, dynamic>);
+      return _userFromMentorProfile(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
@@ -48,7 +48,7 @@ class MentorRepository {
         ApiEndpoints.updateMentorProfile,
         data: data,
       );
-      return UserModel.fromJson(response.data as Map<String, dynamic>);
+      return _userFromMentorProfile(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
@@ -467,5 +467,17 @@ class MentorRepository {
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     // Mock: no-op
+  }
+
+  UserModel _userFromMentorProfile(Map<String, dynamic> data) {
+    final user = data['user'];
+    if (user is Map<String, dynamic>) {
+      final profileBio = data['bio'] as String?;
+      final parsed = UserModel.fromJson(user);
+      return profileBio == null || profileBio.isEmpty
+          ? parsed
+          : parsed.copyWith(bio: profileBio);
+    }
+    return UserModel.fromJson(data);
   }
 }

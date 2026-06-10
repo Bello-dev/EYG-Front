@@ -68,6 +68,32 @@ class TrainingRepository {
     }
   }
 
+  /// Fetch a short-lived secure access payload for a module asset.
+  Future<ModuleModel> refreshModuleAccess({
+    required String courseId,
+    required ModuleModel module,
+  }) async {
+    try {
+      final response = await _apiClient.get(
+        ApiEndpoints.moduleAccess(courseId, module.id),
+      );
+      final access = response.data as Map<String, dynamic>;
+      final merged = <String, dynamic>{...module.toJson(), ...access};
+      return ModuleModel.fromJson(merged);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
   // ============================================
   // QUIZ
   // ============================================

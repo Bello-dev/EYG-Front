@@ -1,6 +1,5 @@
 /// Notification Model
 class NotificationModel {
-
   const NotificationModel({
     required this.id,
     required this.title,
@@ -12,16 +11,20 @@ class NotificationModel {
     required this.createdAt,
   });
 
-  factory NotificationModel.fromJson(Map<String, dynamic> json) => NotificationModel(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      body: json['body'] as String,
-      type: NotificationType.fromString(json['type'] as String? ?? 'general'),
-      actionUrl: json['actionUrl'] as String?,
-      data: json['data'] as Map<String, dynamic>?,
-      isRead: json['isRead'] as bool? ?? false,
-      createdAt: DateTime.parse(json['createdAt'] as String),
-    );
+  factory NotificationModel.fromJson(Map<String, dynamic> json) =>
+      NotificationModel(
+        id: json['id'].toString(),
+        title: (json['title'] ?? '').toString(),
+        body: (json['body'] ?? '').toString(),
+        type: NotificationType.fromString(json['type'] as String? ?? 'general'),
+        actionUrl:
+            json['actionUrl'] as String? ??
+            json['action_url'] as String? ??
+            json['reference_id']?.toString(),
+        data: json['data'] as Map<String, dynamic>?,
+        isRead: json['isRead'] as bool? ?? json['is_read'] as bool? ?? false,
+        createdAt: _readDate(json['createdAt'] ?? json['created_at']),
+      );
   final String id;
   final String title;
   final String body;
@@ -43,9 +46,15 @@ class NotificationModel {
   };
 
   NotificationModel copyWith({bool? isRead}) => NotificationModel(
-      id: id, title: title, body: body, type: type, actionUrl: actionUrl,
-      data: data, isRead: isRead ?? this.isRead, createdAt: createdAt,
-    );
+    id: id,
+    title: title,
+    body: body,
+    type: type,
+    actionUrl: actionUrl,
+    data: data,
+    isRead: isRead ?? this.isRead,
+    createdAt: createdAt,
+  );
 }
 
 enum NotificationType {
@@ -59,5 +68,22 @@ enum NotificationType {
   final String value;
   const NotificationType(this.value);
 
-  static NotificationType fromString(String value) => NotificationType.values.firstWhere((t) => t.value == value, orElse: () => NotificationType.general);
+  static NotificationType fromString(String value) {
+    final normalized = value.toLowerCase();
+    if (normalized == 'certification') {
+      return NotificationType.goal;
+    }
+    if (normalized.startsWith('report_')) {
+      return NotificationType.session;
+    }
+    return NotificationType.values.firstWhere(
+      (type) => type.value == normalized,
+      orElse: () => NotificationType.general,
+    );
+  }
+}
+
+DateTime _readDate(dynamic value) {
+  final parsed = DateTime.tryParse(value?.toString() ?? '');
+  return parsed ?? DateTime.now();
 }

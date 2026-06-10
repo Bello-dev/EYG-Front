@@ -206,19 +206,40 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
     required String courseId,
     required String moduleId,
     int? positionSeconds,
+    int? durationSeconds,
+    int? lastPageViewed,
+    int? totalPages,
     int? scrollPercent,
     List<int>? pagesViewed,
     int? timeSpentSeconds,
   }) async {
     try {
-      final progress = await _repository.saveModulePosition(
-        courseId: courseId,
-        moduleId: moduleId,
-        positionSeconds: positionSeconds,
-        scrollPercent: scrollPercent,
-        pagesViewed: pagesViewed,
-        timeSpentSeconds: timeSpentSeconds,
-      );
+      final shouldUseStrictProgress =
+          durationSeconds != null ||
+          lastPageViewed != null ||
+          totalPages != null ||
+          (scrollPercent != null && timeSpentSeconds != null);
+
+      final progress = shouldUseStrictProgress
+          ? await _repository.updateModuleProgress(
+              courseId: courseId,
+              moduleId: moduleId,
+              lastPositionSeconds: positionSeconds,
+              durationSeconds: durationSeconds,
+              lastPageViewed: lastPageViewed,
+              totalPages: totalPages,
+              scrollPercent: scrollPercent,
+              pagesViewed: pagesViewed,
+              timeSpentSeconds: timeSpentSeconds,
+            )
+          : await _repository.saveModulePosition(
+              courseId: courseId,
+              moduleId: moduleId,
+              positionSeconds: positionSeconds,
+              scrollPercent: scrollPercent,
+              pagesViewed: pagesViewed,
+              timeSpentSeconds: timeSpentSeconds,
+            );
 
       final updatedProgresses = [
         for (final item in state.moduleProgresses)

@@ -54,8 +54,12 @@ class ReportModel {
 
   factory ReportModel.fromJson(Map<String, dynamic> json) => ReportModel(
     id: json['id'] as String,
-    mentorId: json['mentorId'] as String? ?? json['mentor'] as String? ?? '',
-    mentorName: json['mentorName'] as String?,
+    mentorId:
+        json['mentorId'] as String? ??
+        json['mentor'] as String? ??
+        json['author_mentor'] as String? ??
+        '',
+    mentorName: json['mentorName'] as String? ?? json['author_name'] as String?,
     week: json['week'] as String?,
     weekStartDate: json['week_start_date'] != null
         ? DateTime.parse(json['week_start_date'] as String)
@@ -79,12 +83,12 @@ class ReportModel {
     highlights: json['highlights'] as String?,
     notes: json['notes'] as String?,
     hasRisk: json['hasRisk'] as bool? ?? false,
-    riskFlag: json['riskFlag'] != null
-        ? RiskFlagModel.fromJson(json['riskFlag'] as Map<String, dynamic>)
+    riskFlag: (json['riskFlag'] ?? json['risk_flag']) != null
+        ? RiskFlagModel.fromJson(
+            (json['riskFlag'] ?? json['risk_flag']) as Map<String, dynamic>,
+          )
         : null,
-    createdAt: json['createdAt'] != null
-        ? DateTime.parse(json['createdAt'] as String)
-        : DateTime.now(),
+    createdAt: _readDate(json['createdAt'] ?? json['created_at']),
   );
 
   /// UUID
@@ -184,19 +188,23 @@ class RiskFlagModel {
   factory RiskFlagModel.fromJson(Map<String, dynamic> json) => RiskFlagModel(
     id: json['id'] as String,
     reportId: json['reportId'] as String? ?? json['report'] as String? ?? '',
-    mentorId: json['mentorId'] as String?,
-    mentorName: json['mentorName'] as String?,
-    reason: json['reason'] as String?,
+    mentorId: json['mentorId'] as String? ?? json['author_mentor'] as String?,
+    mentorName: json['mentorName'] as String? ?? json['mentee_name'] as String?,
+    reason:
+        json['reason'] as String? ??
+        json['risk_type'] as String? ??
+        json['riskType'] as String?,
     severity: RiskSeverity.fromString(json['severity'] as String? ?? 'MEDIUM'),
-    isResolved: json['isResolved'] as bool? ?? false,
-    resolvedBy: json['resolvedBy'] as String?,
-    resolutionNote: json['resolutionNote'] as String?,
-    resolvedAt: json['resolvedAt'] != null
-        ? DateTime.parse(json['resolvedAt'] as String)
+    isResolved:
+        json['isResolved'] as bool? ?? json['is_resolved'] as bool? ?? false,
+    resolvedBy: json['resolvedBy'] as String? ?? json['resolved_by'] as String?,
+    resolutionNote:
+        json['resolutionNote'] as String? ??
+        json['resolution_notes'] as String?,
+    resolvedAt: (json['resolvedAt'] ?? json['resolved_at']) != null
+        ? DateTime.parse((json['resolvedAt'] ?? json['resolved_at']) as String)
         : null,
-    createdAt: json['createdAt'] != null
-        ? DateTime.parse(json['createdAt'] as String)
-        : DateTime.now(),
+    createdAt: _readDate(json['createdAt'] ?? json['created_at']),
   );
   final String id;
   final String reportId;
@@ -249,4 +257,9 @@ enum RiskSeverity {
 
   static RiskSeverity fromString(String value) => RiskSeverity.values
       .firstWhere((s) => s.value == value, orElse: () => RiskSeverity.medium);
+}
+
+DateTime _readDate(dynamic value) {
+  final parsed = DateTime.tryParse(value?.toString() ?? '');
+  return parsed ?? DateTime.now();
 }

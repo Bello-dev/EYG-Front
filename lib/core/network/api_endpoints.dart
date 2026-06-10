@@ -49,7 +49,7 @@ abstract class ApiEndpoints {
 
   /// Update my mentor profile
   /// PATCH (auth, MENTOR+)
-  static const String updateMentorProfile = '/mentors/profile/';
+  static const String updateMentorProfile = '/mentors/profile/update/';
 
   /// List my mentees
   /// GET (auth, MENTOR+)
@@ -164,6 +164,11 @@ abstract class ApiEndpoints {
   /// My certificates
   /// GET (auth)
   static const String certificates = '/training/certificates/';
+
+  /// Secure module asset access
+  /// GET /training/courses/{courseId}/modules/{moduleId}/access/
+  static String moduleAccess(String courseId, String moduleId) =>
+      '/training/courses/$courseId/modules/$moduleId/access/';
 
   // ============================================
   // REPORTING ENDPOINTS (/api/reports/)

@@ -46,8 +46,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   Duration _audioPosition = Duration.zero;
   Duration _audioDuration = Duration.zero;
   String? _pdfFilePath;
+  final Set<int> _pdfPagesViewed = <int>{};
+  DateTime? _moduleOpenedAt;
   bool _isPreparingInlineContent = false;
   bool _localCompleted = false;
+  bool _completionSubmissionInFlight = false;
 
   @override
   void initState() {
@@ -74,7 +77,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       if (module.type == 'TEXT_ARTICLE' && _scrollController.hasClients) {
         final pos = _scrollController.position;
         if (pos.maxScrollExtent > 0 && pos.pixels >= pos.maxScrollExtent) {
-          _onContentCompleted(module);
+          _onContentCompleted(
+            module,
+            scrollPercent: 100,
+            timeSpentSeconds: _elapsedModuleSeconds(minimum: 20),
+          );
         }
       }
     });
@@ -387,6 +394,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   }
 
   Widget _buildVideoInline(ModuleModel module) {
+    if (module.usesSignedEmbed) {
+      return _buildSignedVideoAccess(module);
+    }
+
     final controller = _videoController;
     if (controller == null || !controller.value.isInitialized) {
       return _buildContentError(module, 'Video could not be initialized.');
@@ -452,6 +463,65 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSignedVideoAccess(ModuleModel module) {
+    final resourceUrl = module.resourceUrl;
+    final durationSeconds = _estimatedDurationSeconds(module);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.lock_open_rounded, color: AppColors.primary),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Secure video player',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            module.isAssetReady
+                ? 'This Bunny Stream lesson opens through the signed player provided by the backend.'
+                : 'This video is still processing. Try again in a few minutes.',
+            style: TextStyle(color: Colors.grey.shade700, height: 1.4),
+          ),
+          if (resourceUrl != null) ...[
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: module.isAssetReady
+                  ? () async {
+                      final opened = await _openExternal(resourceUrl);
+                      if (!opened) return;
+                      await _onContentCompleted(
+                        module,
+                        positionSeconds: durationSeconds,
+                        durationSeconds: durationSeconds,
+                        timeSpentSeconds: durationSeconds,
+                      );
+                    }
+                  : null,
+              icon: const Icon(Icons.play_circle_outline_rounded),
+              label: const Text('Open secure video'),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            ),
+          ],
         ],
       ),
     );
@@ -549,10 +619,22 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         borderRadius: BorderRadius.circular(16),
         child: PDFView(
           filePath: _pdfFilePath,
+          onRender: (pages) {
+            if (!mounted || pages == null || pages <= 0) return;
+            _pdfPagesViewed.add(1);
+          },
           onPageChanged: (page, total) {
             if (!mounted || page == null || total == null) return;
-            if (total > 0 && page == total - 1) {
-              _onContentCompleted(module);
+            final pageNumber = page + 1;
+            _pdfPagesViewed.add(pageNumber);
+            if (total > 0 && pageNumber == total) {
+              _onContentCompleted(
+                module,
+                lastPageViewed: pageNumber,
+                totalPages: total,
+                pagesViewed: _pdfPagesViewed.toList()..sort(),
+                timeSpentSeconds: _elapsedModuleSeconds(minimum: total * 2),
+              );
             }
           },
         ),
@@ -581,7 +663,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         if (module.hasFile) ...[
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: () => _openExternal(module.contentFileUrl!),
+            onPressed: () => _openExternal(module.resourceUrl!),
             icon: const Icon(Icons.open_in_new_rounded),
             label: const Text('Open externally'),
           ),
@@ -592,6 +674,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
   Widget _buildGenericFallback(ModuleModel module) {
     final hasFile = module.hasFile;
+    final resourceUrl = module.resourceUrl;
 
     return Container(
       width: double.infinity,
@@ -629,12 +712,12 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           if (hasFile) ...[
             const SizedBox(height: 12),
             SelectableText(
-              module.contentFileUrl!,
+              resourceUrl!,
               style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
             ),
             const SizedBox(height: 12),
             FilledButton.icon(
-              onPressed: () => _openExternal(module.contentFileUrl!),
+              onPressed: () => _openExternal(resourceUrl),
               icon: const Icon(Icons.open_in_new_rounded),
               label: const Text('Open resource'),
               style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
@@ -654,8 +737,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     setState(() {
       _contentError = null;
       _pdfFilePath = null;
+      _pdfPagesViewed.clear();
       _audioPosition = Duration.zero;
       _audioDuration = Duration.zero;
+      _moduleOpenedAt = DateTime.now();
       _isPreparingInlineContent = module.type != 'TEXT_ARTICLE';
     });
 
@@ -671,8 +756,16 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       return;
     }
 
+    if (module.type == 'VIDEO_MP4' && module.usesSignedEmbed) {
+      setState(() {
+        _isPreparingInlineContent = false;
+      });
+      return;
+    }
+
     try {
-      final uri = Uri.parse(module.contentFileUrl!);
+      final resourceUrl = module.resourceUrl!;
+      final uri = Uri.parse(resourceUrl);
 
       if (module.type == 'VIDEO_MP4') {
         final controller = VideoPlayerController.networkUrl(uri);
@@ -689,14 +782,19 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             final dur = c.value.duration;
             if (dur.inMilliseconds > 0 &&
                 pos >= dur - const Duration(seconds: 1)) {
-              _onContentCompleted(module);
+              _onContentCompleted(
+                module,
+                positionSeconds: dur.inSeconds,
+                durationSeconds: dur.inSeconds,
+                timeSpentSeconds: _elapsedModuleSeconds(),
+              );
             }
           } catch (_) {}
         };
         controller.addListener(_videoListener!);
       } else if (module.type == 'AUDIO_MP3') {
         final player = AudioPlayer();
-        await player.setUrl(module.contentFileUrl!);
+        await player.setUrl(resourceUrl);
         player.positionStream.listen((position) {
           if (!mounted) return;
           setState(() {
@@ -715,7 +813,15 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           try {
             final processing = playerState.processingState;
             if (processing == ProcessingState.completed) {
-              _onContentCompleted(module);
+              final durationSeconds = _audioDuration.inSeconds > 0
+                  ? _audioDuration.inSeconds
+                  : _estimatedDurationSeconds(module);
+              _onContentCompleted(
+                module,
+                positionSeconds: durationSeconds,
+                durationSeconds: durationSeconds,
+                timeSpentSeconds: _elapsedModuleSeconds(),
+              );
             }
           } catch (_) {}
         });
@@ -723,7 +829,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         final tempDir = await getTemporaryDirectory();
         final path =
             '${tempDir.path}/lms_${module.id}_${DateTime.now().millisecondsSinceEpoch}.pdf';
-        await Dio().download(module.contentFileUrl!, path);
+        await Dio().download(resourceUrl, path);
         _pdfFilePath = path;
       }
     } catch (e) {
@@ -737,14 +843,37 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
   }
 
-  Future<void> _onContentCompleted(ModuleModel module) async {
-    if (_localCompleted) return;
-    _localCompleted = true;
+  Future<void> _onContentCompleted(
+    ModuleModel module, {
+    int? positionSeconds,
+    int? durationSeconds,
+    int? lastPageViewed,
+    int? totalPages,
+    List<int>? pagesViewed,
+    int? scrollPercent,
+    int? timeSpentSeconds,
+  }) async {
+    if (_localCompleted || _completionSubmissionInFlight) return;
+    _completionSubmissionInFlight = true;
     // persist to backend and refresh state
     final completedNow = await ref
         .read(trainingProvider.notifier)
-        .saveModuleProgress(courseId: widget.courseId, moduleId: module.id);
+        .saveModuleProgress(
+          courseId: widget.courseId,
+          moduleId: module.id,
+          positionSeconds: positionSeconds,
+          durationSeconds: durationSeconds,
+          lastPageViewed: lastPageViewed,
+          totalPages: totalPages,
+          pagesViewed: pagesViewed,
+          scrollPercent: scrollPercent,
+          timeSpentSeconds: timeSpentSeconds,
+        );
     if (!mounted) return;
+    _completionSubmissionInFlight = false;
+    if (completedNow) {
+      _localCompleted = true;
+    }
     setState(() {});
     if (completedNow) {
       ScaffoldMessenger.of(
@@ -753,13 +882,13 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
   }
 
-  Future<void> _openExternal(String rawUrl) async {
+  Future<bool> _openExternal(String rawUrl) async {
     final uri = Uri.tryParse(rawUrl);
     if (uri == null) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Invalid resource URL.')));
-      return;
+      return false;
     }
 
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -770,6 +899,24 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         ),
       );
     }
+    return opened;
+  }
+
+  int _estimatedDurationSeconds(ModuleModel module) {
+    final minutes = module.durationMinutes;
+    if (minutes != null && minutes > 0) {
+      return minutes * 60;
+    }
+    return 10 * 60;
+  }
+
+  int _elapsedModuleSeconds({int minimum = 1}) {
+    final openedAt = _moduleOpenedAt;
+    if (openedAt == null) {
+      return minimum;
+    }
+    final elapsed = DateTime.now().difference(openedAt).inSeconds;
+    return elapsed < minimum ? minimum : elapsed;
   }
 
   String _formatDuration(Duration duration) {

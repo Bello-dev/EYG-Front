@@ -34,7 +34,11 @@ class UserModel {
   /// Creates a user from backend JSON (camelCase keys)
   factory UserModel.fromJson(Map<String, dynamic> json) {
     final id = json['id'] as String? ?? '';
-    final phone = json['phone'] as String? ?? '';
+    final phone =
+        json['phone'] as String? ??
+        json['phone_number'] as String? ??
+        json['phoneNumber'] as String? ??
+        '';
     final email = json['email'] as String?;
     final displayName =
         json['displayName'] as String? ??

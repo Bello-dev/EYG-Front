@@ -156,6 +156,18 @@ class ModuleModel {
     required this.title,
     required this.type,
     this.contentFileUrl,
+    this.assetProvider,
+    this.assetStatus,
+    this.originalFilename,
+    this.mimeType,
+    this.externalAssetId,
+    this.externalLibraryId,
+    this.thumbnailUrl,
+    this.accessType,
+    this.accessUrl,
+    this.expiresAt,
+    this.streamVideoId,
+    this.streamLibraryId,
     this.textContent,
     this.fileSize = 0,
     this.fileHash,
@@ -172,6 +184,30 @@ class ModuleModel {
         json['contentFileUrl'] as String? ??
         json['content_file'] as String? ??
         json['contentFile'] as String?,
+    assetProvider:
+        json['asset_provider'] as String? ?? json['assetProvider'] as String?,
+    assetStatus:
+        json['asset_status'] as String? ?? json['assetStatus'] as String?,
+    originalFilename:
+        json['original_filename'] as String? ??
+        json['originalFilename'] as String?,
+    mimeType: json['mime_type'] as String? ?? json['mimeType'] as String?,
+    externalAssetId:
+        json['external_asset_id'] as String? ??
+        json['externalAssetId'] as String?,
+    externalLibraryId:
+        json['external_library_id'] as String? ??
+        json['externalLibraryId'] as String?,
+    thumbnailUrl:
+        json['thumbnail_url'] as String? ?? json['thumbnailUrl'] as String?,
+    accessType: json['access_type'] as String? ?? json['accessType'] as String?,
+    accessUrl: json['access_url'] as String? ?? json['accessUrl'] as String?,
+    expiresAt: _parseEpochOrIsoDate(json['expires_at'] ?? json['expiresAt']),
+    streamVideoId:
+        json['stream_video_id'] as String? ?? json['streamVideoId'] as String?,
+    streamLibraryId:
+        json['stream_library_id'] as String? ??
+        json['streamLibraryId'] as String?,
     textContent:
         json['text_content'] as String? ?? json['textContent'] as String?,
     fileSize:
@@ -191,25 +227,87 @@ class ModuleModel {
   final String title;
   final String type;
   final String? contentFileUrl;
+  final String? assetProvider;
+  final String? assetStatus;
+  final String? originalFilename;
+  final String? mimeType;
+  final String? externalAssetId;
+  final String? externalLibraryId;
+  final String? thumbnailUrl;
+  final String? accessType;
+  final String? accessUrl;
+  final DateTime? expiresAt;
+  final String? streamVideoId;
+  final String? streamLibraryId;
   final String? textContent;
   final int fileSize;
   final String? fileHash;
   final int orderIndex;
   final int? durationMinutes;
 
-  bool get hasFile => contentFileUrl != null && contentFileUrl!.isNotEmpty;
+  String? get resourceUrl {
+    final signedUrl = accessUrl?.trim();
+    if (signedUrl != null && signedUrl.isNotEmpty) {
+      return signedUrl;
+    }
+    final directUrl = contentFileUrl?.trim();
+    if (directUrl != null && directUrl.isNotEmpty) {
+      return directUrl;
+    }
+    return null;
+  }
+
+  bool get hasFile => resourceUrl != null && resourceUrl!.isNotEmpty;
+
+  bool get usesSignedEmbed =>
+      accessType == 'signed_embed' ||
+      accessType == 'embed' ||
+      resourceUrl?.contains('/embed/') == true;
+
+  bool get isAssetReady {
+    final status = assetStatus?.toUpperCase();
+    return status == null ||
+        status.isEmpty ||
+        status == 'READY' ||
+        status == 'COMPLETED';
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
     'type': type,
     'content_file_url': contentFileUrl,
+    'asset_provider': assetProvider,
+    'asset_status': assetStatus,
+    'original_filename': originalFilename,
+    'mime_type': mimeType,
+    'external_asset_id': externalAssetId,
+    'external_library_id': externalLibraryId,
+    'thumbnail_url': thumbnailUrl,
+    'access_type': accessType,
+    'access_url': accessUrl,
+    'expires_at': expiresAt?.toIso8601String(),
+    'stream_video_id': streamVideoId,
+    'stream_library_id': streamLibraryId,
     'text_content': textContent,
     'file_size': fileSize,
     'file_hash': fileHash,
     'order_index': orderIndex,
     'duration_minutes': durationMinutes,
   };
+}
+
+DateTime? _parseEpochOrIsoDate(dynamic value) {
+  if (value == null) {
+    return null;
+  }
+  if (value is int) {
+    return DateTime.fromMillisecondsSinceEpoch(value * 1000);
+  }
+  if (value is num) {
+    return DateTime.fromMillisecondsSinceEpoch(value.toInt() * 1000);
+  }
+  return DateTime.tryParse(value.toString());
 }
 
 class QuizModel {
