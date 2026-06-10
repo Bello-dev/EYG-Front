@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,9 @@ class SettingsView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentUserAsync = ref.watch(currentUserProvider);
+    final currentLanguage = context.locale.languageCode == 'fr'
+        ? tr('settings.french')
+        : tr('settings.english');
     final canAccessAdmin = currentUserAsync.maybeWhen(
       data: (user) => user?.hasSupervisorAccess == true,
       orElse: () => false,
@@ -22,7 +26,7 @@ class SettingsView extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: Text(tr('settings.title')),
         backgroundColor: AppColors.background,
       ),
       body: DecoratedBox(
@@ -77,22 +81,22 @@ class SettingsView extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: 16),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Edit Profile',
-                                style: TextStyle(
+                                tr('settings.edit_profile'),
+                                style: const TextStyle(
                                   color: AppColors.textPrimary,
                                   fontWeight: FontWeight.w900,
                                   fontSize: 16,
                                 ),
                               ),
-                              SizedBox(height: 4),
+                              const SizedBox(height: 4),
                               Text(
-                                'Update your name, bio, and photo',
-                                style: TextStyle(
+                                tr('settings.edit_profile_subtitle'),
+                                style: const TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: 13,
                                 ),
@@ -113,18 +117,18 @@ class SettingsView extends ConsumerWidget {
 
               if (canAccessAdmin) ...[
                 _SettingsGroup(
-                  title: 'ADMIN SPACE',
+                  title: tr('settings.admin_space').toUpperCase(),
                   items: [
                     _SettingsTile(
                       icon: Icons.admin_panel_settings_rounded,
-                      title: 'Open Dashboard',
-                      trailing: 'Admin',
+                      title: tr('settings.open_dashboard'),
+                      trailing: tr('settings.admin_badge'),
                       onTap: () => context.push(RoutePaths.adminDashboard),
                     ),
                     _SettingsTile(
                       icon: Icons.flag_outlined,
-                      title: 'Open Risk Flags',
-                      trailing: 'Admin',
+                      title: tr('settings.open_risk_flags'),
+                      trailing: tr('settings.admin_badge'),
                       onTap: () => context.push(RoutePaths.adminRisks),
                     ),
                   ],
@@ -134,23 +138,23 @@ class SettingsView extends ConsumerWidget {
 
               // Settings groups
               _SettingsGroup(
-                title: 'APP',
+                title: tr('settings.app_section').toUpperCase(),
                 items: [
                   _SettingsTile(
                     icon: Icons.language_rounded,
-                    title: 'Language',
-                    trailing: 'English',
-                    onTap: () {},
+                    title: tr('settings.language'),
+                    trailing: currentLanguage,
+                    onTap: () => _showLanguagePicker(context),
                   ),
                   _SettingsTile(
                     icon: Icons.notifications_outlined,
-                    title: 'Notifications',
+                    title: tr('settings.notifications'),
                     onTap: () {},
                   ),
                   _SettingsTile(
                     icon: Icons.dark_mode_outlined,
-                    title: 'Appearance',
-                    trailing: 'Light',
+                    title: tr('settings.appearance'),
+                    trailing: tr('settings.appearance_light'),
                     onTap: () {},
                   ),
                 ],
@@ -158,21 +162,21 @@ class SettingsView extends ConsumerWidget {
               const SizedBox(height: 20),
 
               _SettingsGroup(
-                title: 'SUPPORT',
+                title: tr('settings.support_section').toUpperCase(),
                 items: [
                   _SettingsTile(
                     icon: Icons.help_outline_rounded,
-                    title: 'Help & FAQ',
+                    title: tr('settings.help_faq'),
                     onTap: () {},
                   ),
                   _SettingsTile(
                     icon: Icons.feedback_outlined,
-                    title: 'Send Feedback',
+                    title: tr('settings.send_feedback'),
                     onTap: () {},
                   ),
                   _SettingsTile(
                     icon: Icons.info_outline_rounded,
-                    title: 'About',
+                    title: tr('settings.about'),
                     onTap: () {},
                   ),
                 ],
@@ -187,21 +191,19 @@ class SettingsView extends ConsumerWidget {
                     final confirmed = await showDialog<bool>(
                       context: context,
                       builder: (ctx) => AlertDialog(
-                        title: const Text('Log Out'),
-                        content: const Text(
-                          'Are you sure you want to log out?',
-                        ),
+                        title: Text(tr('settings.logout_title')),
+                        content: Text(tr('settings.logout_message')),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(ctx, false),
-                            child: const Text('Cancel'),
+                            child: Text(tr('settings.cancel')),
                           ),
                           FilledButton(
                             onPressed: () => Navigator.pop(ctx, true),
                             style: FilledButton.styleFrom(
                               backgroundColor: AppColors.empowerment,
                             ),
-                            child: const Text('Log Out'),
+                            child: Text(tr('settings.logout')),
                           ),
                         ],
                       ),
@@ -214,7 +216,7 @@ class SettingsView extends ConsumerWidget {
                     }
                   },
                   icon: const Icon(Icons.logout_rounded),
-                  label: const Text('Log Out'),
+                  label: Text(tr('settings.logout')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.empowerment,
                     side: const BorderSide(color: AppColors.empowerment),
@@ -231,6 +233,64 @@ class SettingsView extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _showLanguagePicker(BuildContext context) async {
+    final selectedCode = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        final currentCode = context.locale.languageCode;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr('settings.language_dialog_title'),
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  tr('settings.language_dialog_subtitle'),
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _LanguageOption(
+                  label: tr('settings.english'),
+                  subtitle: 'English',
+                  selected: currentCode == 'en',
+                  onTap: () => Navigator.pop(sheetContext, 'en'),
+                ),
+                const SizedBox(height: 10),
+                _LanguageOption(
+                  label: tr('settings.french'),
+                  subtitle: 'Français',
+                  selected: currentCode == 'fr',
+                  onTap: () => Navigator.pop(sheetContext, 'fr'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (selectedCode == null) return;
+    if (!context.mounted) return;
+    await context.setLocale(Locale(selectedCode));
   }
 }
 
@@ -326,5 +386,72 @@ class _SettingsTile extends StatelessWidget {
           ),
     onTap: onTap,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+  );
+}
+
+class _LanguageOption extends StatelessWidget {
+  const _LanguageOption({
+    required this.label,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(20),
+    child: Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: selected
+            ? AppColors.primary.withValues(alpha: 0.08)
+            : AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: selected
+              ? AppColors.primary.withValues(alpha: 0.3)
+              : AppColors.primary.withValues(alpha: 0.08),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            selected
+                ? Icons.radio_button_checked_rounded
+                : Icons.radio_button_off_rounded,
+            color: selected ? AppColors.primary : AppColors.textSecondary,
+          ),
+        ],
+      ),
+    ),
   );
 }

@@ -41,11 +41,7 @@ void main() {
 
       // Global error handling
       FlutterError.onError = (details) {
-        AppLogger.e(
-          'Flutter Error',
-          details.exception,
-          details.stack,
-        );
+        AppLogger.e('Flutter Error', details.exception, details.stack);
       };
 
       runApp(
@@ -53,9 +49,7 @@ void main() {
           supportedLocales: const [Locale('en'), Locale('fr')],
           path: 'assets/translations',
           fallbackLocale: const Locale('en'),
-          child: const ProviderScope(
-            child: MentorHerApp(),
-          ),
+          child: const ProviderScope(child: MentorHerApp()),
         ),
       );
     },

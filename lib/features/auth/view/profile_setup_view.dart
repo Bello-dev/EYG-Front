@@ -47,9 +47,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
 
   void _pickImage() async {
     try {
-      final image = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-      );
+      final image = await _imagePicker.pickImage(source: ImageSource.gallery);
       if (image != null) {
         setState(() {
           _selectedImage = image;
@@ -171,7 +169,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
 
                       // Display Name (required by backend)
                       Text(
-                        'DISPLAY NAME *',
+                        tr('profile_setup.display_name_label'),
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: Colors.blueGrey,
@@ -181,7 +179,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                       TextField(
                         controller: _displayNameController,
                         decoration: InputDecoration(
-                          hintText: 'How you want to be called',
+                          hintText: tr('profile_setup.display_name_hint'),
                           prefixIcon: const Icon(Icons.person_outline),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -202,7 +200,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
 
                       // First Name
                       Text(
-                        'FIRST NAME',
+                        tr('profile_setup.first_name_label'),
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: Colors.blueGrey,
@@ -212,7 +210,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                       TextField(
                         controller: _firstNameController,
                         decoration: InputDecoration(
-                          hintText: 'Your first name',
+                          hintText: tr('profile_setup.first_name_hint'),
                           prefixIcon: const Icon(Icons.badge_outlined),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -233,7 +231,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
 
                       // Last Name
                       Text(
-                        'LAST NAME',
+                        tr('profile_setup.last_name_label'),
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: Colors.blueGrey,
@@ -243,7 +241,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                       TextField(
                         controller: _lastNameController,
                         decoration: InputDecoration(
-                          hintText: 'Your last name',
+                          hintText: tr('profile_setup.last_name_hint'),
                           prefixIcon: const Icon(Icons.badge_outlined),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -282,20 +280,24 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                             value: _selectedLanguage,
                             isExpanded: true,
                             icon: const Icon(Icons.keyboard_arrow_down),
-                            items: _languages.map((language) => DropdownMenuItem(
-                                value: language,
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.language,
-                                      color: Colors.blueGrey,
-                                      size: 20,
+                            items: _languages
+                                .map(
+                                  (language) => DropdownMenuItem(
+                                    value: language,
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.language,
+                                          color: Colors.blueGrey,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Text(language),
+                                      ],
                                     ),
-                                    const SizedBox(width: 12),
-                                    Text(language),
-                                  ],
-                                ),
-                              )).toList(),
+                                  ),
+                                )
+                                .toList(),
                             onChanged: (value) {
                               setState(() {
                                 _selectedLanguage = value;

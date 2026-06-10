@@ -13,6 +13,26 @@
     "send_code": "Send Verification Code",
     "invalid_phone": "Please enter a valid phone number"
   },
+  "login": {
+    "title": "Welcome Back",
+    "subtitle": "Start with your email. Use phone only if you do not have email access.",
+    "send_code": "Send Code",
+    "no_account": "Don't have an account?",
+    "sign_up": "Sign up",
+    "no_email_fallback": "No email access? Enter your phone number to receive SMS OTP.",
+    "phone_required_hint": "Email is empty, so a valid phone number is required."
+  },
+  "auth": {
+    "email_recommended": "Email Address (Recommended)",
+    "email_hint": "your.email@example.com",
+    "email_invalid": "Please enter a valid email address.",
+    "email_verification_hint": "We'll send your verification code by email when available.",
+    "reviewer_detected": "Reviewer account detected. Use OTP {otp} on the next screen.",
+    "phone_optional": "Phone Number (Optional)",
+    "phone_hint": "6XX XXX XXX",
+    "country_select": "Select Country",
+    "country_search_hint": "Search country..."
+  },
   "otp_verification": {
     "title": "Verify your code",
     "title_phone": "Verify your number",
@@ -32,6 +52,12 @@
     "app_title": "Before we move on...",
     "title": "Tell us about yourself",
     "subtitle": "Help us personalize your mentorship journey.",
+    "display_name_label": "DISPLAY NAME *",
+    "display_name_hint": "How you want to be called",
+    "first_name_label": "FIRST NAME",
+    "first_name_hint": "Your first name",
+    "last_name_label": "LAST NAME",
+    "last_name_hint": "Your last name",
     "full_name_label": "FULL NAME",
     "full_name_hint": "Jane Doe",
     "location_label": "LOCATION",
@@ -44,11 +70,15 @@
   },
   "additional_details": {
     "title": "A bit more detail",
+    "subtitle": "Help us connect you with your community.",
+    "bio_label": "BIO (OPTIONAL)",
+    "bio_hint": "Tell us a little about yourself...",
     "mentor_question": "Do you have a mentor?",
     "yes": "Yes",
     "no": "No",
     "mentor_name_label": "MENTOR NAME",
     "mentor_name_hint": "Search for your mentor",
+    "request_mentor_btn": "Request a mentor",
     "request_mentor_title": "Request a Mentor",
     "request_mentor_info": "We can help you find a mentor based on your needs.",
     "needs_label": "WHAT DO YOU NEED HELP WITH?",
@@ -101,6 +131,25 @@
   },
   "settings": {
     "title": "Settings",
+    "edit_profile": "Edit Profile",
+    "edit_profile_subtitle": "Update your name, bio, and photo",
+    "admin_space": "Admin Space",
+    "open_dashboard": "Open Dashboard",
+    "open_risk_flags": "Open Risk Flags",
+    "admin_badge": "Admin",
+    "app_section": "App",
+    "language_current": "Current language",
+    "language_dialog_title": "Choose language",
+    "language_dialog_subtitle": "Pick the app language used across the interface.",
+    "appearance": "Appearance",
+    "appearance_light": "Light",
+    "notifications": "Notifications",
+    "support_section": "Support",
+    "help_faq": "Help & FAQ",
+    "send_feedback": "Send Feedback",
+    "about": "About",
+    "english": "English",
+    "french": "French",
     "profile_settings": "Profile Settings",
     "name": "Name",
     "phone": "Phone",
@@ -128,5 +177,21 @@
     "logout": "Log Out",
     "downloading_certificate": "Downloading certificate...",
     "download_failed": "Failed to download certificate"
+  },
+  "nav": {
+    "home": "Home",
+    "training": "Training",
+    "mentees": "Mentees",
+    "settings": "Settings"
+  },
+  "home": {
+    "greeting_morning": "Good Morning",
+    "greeting_afternoon": "Good Afternoon",
+    "greeting_evening": "Good Evening",
+    "greeting_subtitle": "Let's get you ready to make an impact.",
+    "module_info": "Module {current} of {total}",
+    "time_left": "~{minutes} min left",
+    "resume_module": "Resume Module {module}",
+    "locked": "LOCKED"
   }
 }

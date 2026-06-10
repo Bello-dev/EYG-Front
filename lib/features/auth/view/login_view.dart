@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -166,7 +167,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                 const SizedBox(height: 24),
 
                 Text(
-                  'Welcome Back',
+                  tr('login.title'),
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary,
@@ -174,7 +175,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Start with your email. Use phone only if you do not have email access.',
+                  tr('login.subtitle'),
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -227,10 +228,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
                         hasValidEmail: _hasValidEmail,
                         isReviewerEmailEntered: _isReviewerEmailEntered,
                         reviewerFixedOtp: kReviewerFixedOtp,
-                        noEmailFallbackText:
-                            'No email access? Enter your phone number to receive SMS OTP.',
-                        phoneRequiredHintText:
-                            'Email is empty, so a valid phone number is required.',
+                        noEmailFallbackText: tr('login.no_email_fallback'),
+                        phoneRequiredHintText: tr('login.phone_required_hint'),
                         fieldRadius: 8,
                       ),
 
@@ -298,12 +297,12 @@ class _LoginViewState extends ConsumerState<LoginView> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Row(
+                              : Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Text('Send Code'),
-                                    SizedBox(width: 8),
-                                    Icon(Icons.arrow_forward),
+                                    Text(tr('login.send_code')),
+                                    const SizedBox(width: 8),
+                                    const Icon(Icons.arrow_forward),
                                   ],
                                 ),
                         ),
@@ -319,13 +318,13 @@ class _LoginViewState extends ConsumerState<LoginView> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      "Don't have an account?",
+                      tr('login.no_account'),
                       style: const TextStyle(color: AppColors.textSecondary),
                     ),
                     TextButton(
                       onPressed: () => context.go(RoutePaths.register),
-                      child: const Text(
-                        'Sign up',
+                      child: Text(
+                        tr('login.sign_up'),
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
