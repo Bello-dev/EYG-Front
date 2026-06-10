@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -92,9 +93,9 @@ class _MenteesViewState extends State<MenteesView>
                   padding: EdgeInsets.zero,
                   labelPadding: EdgeInsets.zero,
                   splashBorderRadius: BorderRadius.circular(20),
-                  tabs: const [
-                    Tab(text: 'Management'),
-                    Tab(text: 'Past Sessions'),
+                  tabs: [
+                    Tab(text: tr('mentees.tab_management')),
+                    Tab(text: tr('mentees.tab_past_sessions')),
                   ],
                 ),
               ),
@@ -193,7 +194,9 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
 
     final reportDate = _selectedDate ?? DateTime.now();
     final sessionNotes = _notesController.text.trim();
-    final sessionLabel = _isOnline ? 'Online' : 'In Person';
+    final sessionLabel = _isOnline
+        ? tr('mentees.online')
+        : tr('mentees.in_person');
 
     final success = await ref
         .read(reportingProvider.notifier)
@@ -230,7 +233,12 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Session report submitted for ${selectedMentees.length} mentee${selectedMentees.length > 1 ? 's' : ''}.',
+            selectedMentees.length == 1
+                ? tr('mentees.submit_session_success_one')
+                : tr(
+                    'mentees.submit_session_success_many',
+                    namedArgs: {'count': '${selectedMentees.length}'},
+                  ),
           ),
           backgroundColor: Colors.green,
         ),
@@ -238,13 +246,13 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     } else {
       final err =
           ref.read(reportingProvider).errorMessage ??
-          'Failed to submit session report.';
+          tr('mentees.submit_session_failed');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(err),
           backgroundColor: Colors.red.shade700,
           action: SnackBarAction(
-            label: 'Certificates',
+            label: tr('mentees.certificates'),
             textColor: Colors.white,
             onPressed: () => context.push(RoutePaths.certificates),
           ),
@@ -318,7 +326,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Report a Session',
+                tr('mentees.report_session'),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: AppColors.textPrimary,
                   fontWeight: FontWeight.w900,
@@ -328,8 +336,8 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
           ],
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Select Mentees',
+        Text(
+          tr('mentees.select_mentees'),
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 8),
@@ -376,8 +384,8 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                   size: 16,
                   color: AppColors.primary,
                 ),
-                label: const Text(
-                  'Add New Mentee',
+                label: Text(
+                  tr('mentees.add_new_mentee'),
                   style: TextStyle(color: AppColors.primaryDark),
                 ),
                 onPressed: _showAddMenteeDialog,
@@ -391,7 +399,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
           children: [
             Expanded(
               child: _ReportField(
-                label: 'Date',
+                label: tr('mentees.date'),
                 value: _selectedDate == null
                     ? 'dd/mm/yyyy'
                     : '${_selectedDate!.day.toString().padLeft(2, '0')}/${_selectedDate!.month.toString().padLeft(2, '0')}/${_selectedDate!.year}',
@@ -402,7 +410,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
             const SizedBox(width: 16),
             Expanded(
               child: _ReportField(
-                label: 'Time',
+                label: tr('mentees.time'),
                 value: _selectedTime == null
                     ? '--:--'
                     : _selectedTime!.format(context),
@@ -413,8 +421,8 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
           ],
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Session Format',
+        Text(
+          tr('mentees.session_format'),
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 8),
@@ -429,7 +437,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                 child: _FormatToggle(
                   active: !_isOnline,
                   icon: Icons.people,
-                  label: 'In Person',
+                  label: tr('mentees.in_person'),
                   onTap: () => setState(() => _isOnline = false),
                 ),
               ),
@@ -437,7 +445,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                 child: _FormatToggle(
                   active: _isOnline,
                   icon: Icons.videocam_outlined,
-                  label: 'Online',
+                  label: tr('mentees.online'),
                   onTap: () => setState(() => _isOnline = true),
                 ),
               ),
@@ -445,8 +453,8 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Notes',
+        Text(
+          tr('mentees.notes'),
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 8),
@@ -462,7 +470,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
             expands: true,
             textAlignVertical: TextAlignVertical.top,
             decoration: InputDecoration(
-              hintText: 'What did you discuss today?',
+              hintText: tr('mentees.notes_hint'),
               hintStyle: TextStyle(color: Colors.grey[500], fontSize: 14),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.all(12),
@@ -487,8 +495,15 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
             ),
             child: Text(
               reportingState.isLoading
-                  ? 'Submitting...'
-                  : 'Submit Report${_selectedMenteeIds.length > 1 ? ' (${_selectedMenteeIds.length} mentees)' : ''}',
+                  ? tr('mentees.submitting')
+                  : (_selectedMenteeIds.length == 1
+                        ? tr('mentees.submit_report_count_one')
+                        : tr(
+                            'mentees.submit_report_count_many',
+                            namedArgs: {
+                              'count': '${_selectedMenteeIds.length}',
+                            },
+                          )),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ),
@@ -523,7 +538,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'My Mentees',
+                tr('mentees.my_mentees'),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: AppColors.textPrimary,
                   fontWeight: FontWeight.w900,
@@ -539,7 +554,12 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  '${mentees.length} Active',
+                  mentees.length == 1
+                      ? tr('mentees.active_count_one')
+                      : tr(
+                          'mentees.active_count_many',
+                          namedArgs: {'count': '${mentees.length}'},
+                        ),
                   style: const TextStyle(
                     fontSize: 12,
                     color: AppColors.impactDark,
@@ -569,7 +589,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                   FilledButton(
                     onPressed: () =>
                         ref.read(mentorshipProvider.notifier).loadMentees(),
-                    child: const Text('Retry'),
+                    child: Text(tr('mentees.retry')),
                   ),
                 ],
               ),
@@ -578,7 +598,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(
-                'No mentees yet. Add your first mentee to get started.',
+                tr('mentees.empty_mentees'),
                 style: TextStyle(color: Colors.grey[600]),
                 textAlign: TextAlign.center,
               ),
@@ -592,8 +612,8 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
               Align(
                 child: TextButton(
                   onPressed: () => context.push(RoutePaths.mentees),
-                  child: const Text(
-                    'VIEW ALL',
+                  child: Text(
+                    tr('mentees.view_all'),
                     style: TextStyle(
                       color: AppColors.primary,
                       fontWeight: FontWeight.bold,
@@ -609,7 +629,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
             child: ElevatedButton.icon(
               onPressed: _showAddMenteeDialog,
               icon: const Icon(Icons.add, size: 20),
-              label: const Text('Add Mentee'),
+              label: Text(tr('mentees.add_mentee')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
@@ -682,7 +702,13 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                         ),
                       ),
                       Text(
-                        'Mentee since ${mentee.createdAt.day}/${mentee.createdAt.month}/${mentee.createdAt.year}',
+                        tr(
+                          'mentees.mentee_since',
+                          namedArgs: {
+                            'date':
+                                '${mentee.createdAt.day}/${mentee.createdAt.month}/${mentee.createdAt.year}',
+                          },
+                        ),
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,
@@ -705,10 +731,13 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                 children: [
                   Expanded(
                     child: _QuickInfo(
-                      label: 'AGE',
+                      label: tr('mentees.age'),
                       value: mentee.age != null
-                          ? '${mentee.age} Years old'
-                          : 'N/A',
+                          ? tr(
+                              'mentees.years_old',
+                              namedArgs: {'age': '${mentee.age}'},
+                            )
+                          : tr('mentees.na'),
                     ),
                   ),
                   Expanded(
@@ -716,7 +745,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'STATUS',
+                          tr('mentees.status'),
                           style: TextStyle(
                             fontSize: 10,
                             color: Colors.grey[500],
@@ -749,8 +778,8 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
               ),
               const SizedBox(height: 12),
               _QuickInfo(
-                label: 'SCHOOL',
-                value: mentee.schoolName ?? 'No school',
+                label: tr('mentees.school'),
+                value: mentee.schoolName ?? tr('mentees.no_school'),
               ),
               const SizedBox(height: 16),
               Row(
@@ -766,8 +795,8 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      child: const Text(
-                        'View Full Profile',
+                      child: Text(
+                        tr('mentees.view_full_profile'),
                         style: TextStyle(
                           color: AppColors.primary,
                           fontSize: 12,
@@ -788,7 +817,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                         ),
                       ),
                       child: Text(
-                        'Refresh',
+                        tr('mentees.refresh'),
                         style: TextStyle(
                           color: Colors.grey[600],
                           fontSize: 12,
@@ -978,8 +1007,8 @@ class MenteesPastSessionsTab extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Past Reports',
+                    Text(
+                      tr('mentees.past_reports'),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -993,8 +1022,8 @@ class MenteesPastSessionsTab extends StatelessWidget {
                         size: 16,
                         color: AppColors.primary,
                       ),
-                      label: const Text(
-                        'Refresh',
+                      label: Text(
+                        tr('mentees.refresh'),
                         style: TextStyle(
                           color: AppColors.primary,
                           fontSize: 14,
@@ -1054,8 +1083,15 @@ class MenteesPastSessionsTab extends StatelessWidget {
                           children: [
                             Text(
                               report.weekStartDate != null
-                                  ? 'Week of ${_formatDate(report.weekStartDate!)}'
-                                  : 'Weekly report',
+                                  ? tr(
+                                      'mentees.week_of',
+                                      namedArgs: {
+                                        'date': _formatDate(
+                                          report.weekStartDate!,
+                                        ),
+                                      },
+                                    )
+                                  : tr('mentees.weekly_report'),
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -1084,7 +1120,9 @@ class MenteesPastSessionsTab extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          report.hasRisk ? 'Risk flagged' : 'Reported',
+                          report.hasRisk
+                              ? tr('mentees.risk_flagged')
+                              : tr('mentees.reported'),
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
@@ -1106,7 +1144,12 @@ class MenteesPastSessionsTab extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '$sessionCount mentee${sessionCount == 1 ? '' : 's'}',
+                        sessionCount == 1
+                            ? tr('mentees.mentee_count_one')
+                            : tr(
+                                'mentees.mentee_count_many',
+                                namedArgs: {'count': '$sessionCount'},
+                              ),
                         style: TextStyle(color: Colors.grey[600], fontSize: 14),
                       ),
                       if (firstSession != null) ...[

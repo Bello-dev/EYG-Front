@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -31,13 +32,13 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('My Reports'),
+        title: Text(tr('reporting.reports_title')),
         backgroundColor: AppColors.background,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(RoutePaths.submitReport),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('New Report'),
+        label: Text(tr('reporting.new_report')),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
@@ -72,11 +73,10 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
 
     if (state.myReports.isEmpty) {
       return EmptyStateWidget(
-        title: 'No Reports Yet',
-        subtitle:
-            'Submit your weekly report to track your mentoring activities.',
+        title: tr('reporting.empty_reports_title'),
+        subtitle: tr('reporting.empty_reports_subtitle'),
         icon: Icons.assessment_outlined,
-        actionLabel: 'Submit Report',
+        actionLabel: tr('reporting.submit'),
         onAction: () => context.push(RoutePaths.submitReport),
       );
     }
@@ -121,7 +121,14 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          '${report.sessionsCount} sessions',
+                          report.sessionsCount == 1
+                              ? tr('reporting.sessions_badge_one')
+                              : tr(
+                                  'reporting.sessions_badge_many',
+                                  namedArgs: {
+                                    'count': '${report.sessionsCount}',
+                                  },
+                                ),
                           style: const TextStyle(
                             color: AppColors.impact,
                             fontWeight: FontWeight.w800,

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,7 +31,7 @@ class _RisksViewState extends ConsumerState<RisksView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Pending Risks'),
+        title: Text(tr('reporting.risks_title')),
         backgroundColor: AppColors.background,
       ),
       body: DecoratedBox(
@@ -56,9 +57,9 @@ class _RisksViewState extends ConsumerState<RisksView> {
     }
 
     if (state.pendingRisks.isEmpty) {
-      return const EmptyStateWidget(
-        title: 'No Pending Risks',
-        subtitle: 'All risk flags have been resolved.',
+      return EmptyStateWidget(
+        title: tr('reporting.empty_risks_title'),
+        subtitle: tr('reporting.empty_risks_subtitle'),
         icon: Icons.shield_outlined,
       );
     }
@@ -100,7 +101,7 @@ class _RisksViewState extends ConsumerState<RisksView> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '${risk.severity.value} Risk',
+                          '${risk.severity.value} ${tr('reporting.risk_suffix')}',
                           style: TextStyle(
                             fontWeight: FontWeight.w900,
                             color: severityColor,
@@ -135,7 +136,7 @@ class _RisksViewState extends ConsumerState<RisksView> {
                     child: FilledButton.icon(
                       onPressed: () => _showResolveDialog(risk.id),
                       icon: const Icon(Icons.check_rounded, size: 18),
-                      label: const Text('Resolve'),
+                      label: Text(tr('reporting.resolve')),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.success,
                         padding: const EdgeInsets.symmetric(
@@ -159,19 +160,19 @@ class _RisksViewState extends ConsumerState<RisksView> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Resolve Risk'),
+        title: Text(tr('reporting.resolve_title')),
         content: TextField(
           controller: noteCtrl,
           maxLines: 3,
-          decoration: const InputDecoration(
-            hintText: 'Resolution note...',
+          decoration: InputDecoration(
+            hintText: tr('reporting.resolution_note_hint'),
             border: OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(tr('reporting.cancel')),
           ),
           FilledButton(
             onPressed: () {
@@ -183,7 +184,7 @@ class _RisksViewState extends ConsumerState<RisksView> {
                     resolutionNote: noteCtrl.text.trim(),
                   );
             },
-            child: const Text('Resolve'),
+            child: Text(tr('reporting.resolve')),
           ),
         ],
       ),

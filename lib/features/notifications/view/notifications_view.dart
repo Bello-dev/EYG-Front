@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,14 +32,14 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(tr('notifications.title')),
         backgroundColor: AppColors.background,
         actions: [
           if (state.unreadCount > 0)
             TextButton(
               onPressed: () =>
                   ref.read(notificationProvider.notifier).markAllAsRead(),
-              child: const Text('Mark all read'),
+              child: Text(tr('notifications.mark_all_read')),
             ),
         ],
       ),
@@ -73,9 +74,9 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
     }
 
     if (state.notifications.isEmpty) {
-      return const EmptyStateWidget(
-        title: 'No Notifications',
-        subtitle: "You're all caught up!",
+      return EmptyStateWidget(
+        title: tr('notifications.empty_title'),
+        subtitle: tr('notifications.empty_subtitle'),
         icon: Icons.notifications_none_rounded,
       );
     }

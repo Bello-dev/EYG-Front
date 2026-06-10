@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -31,7 +32,7 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Training'),
+        title: Text(tr('courses.title')),
         backgroundColor: AppColors.background,
       ),
       body: DecoratedBox(
@@ -64,9 +65,9 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
     }
 
     if (state.courses.isEmpty) {
-      return const EmptyStateWidget(
-        title: 'No Courses Available',
-        subtitle: 'Check back later for new training content.',
+      return EmptyStateWidget(
+        title: tr('courses.empty_title'),
+        subtitle: tr('courses.empty_subtitle'),
         icon: Icons.school_outlined,
       );
     }
@@ -134,7 +135,12 @@ class _CoursesHero extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(
-            '$courseCount active learning path${courseCount > 1 ? 's' : ''}',
+            courseCount == 1
+                ? tr('courses.hero_count_one')
+                : tr(
+                    'courses.hero_count_many',
+                    namedArgs: {'count': '$courseCount'},
+                  ),
             style: const TextStyle(
               color: AppColors.white,
               fontSize: 12,
@@ -144,7 +150,7 @@ class _CoursesHero extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         Text(
-          'Build skills, unlock quizzes, earn certification.',
+          tr('courses.hero_title'),
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
             color: AppColors.white,
             fontWeight: FontWeight.w900,
@@ -153,7 +159,7 @@ class _CoursesHero extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          'Courses are synchronized with the backend LMS and use protected content access.',
+          tr('courses.hero_subtitle'),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: AppColors.white.withValues(alpha: 0.82),
             height: 1.45,
@@ -240,8 +246,8 @@ class _CourseCard extends StatelessWidget {
                           color: AppColors.impact.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: const Text(
-                          'Open course',
+                        child: Text(
+                          tr('courses.open_course'),
                           style: TextStyle(
                             color: AppColors.impactDark,
                             fontSize: 11,

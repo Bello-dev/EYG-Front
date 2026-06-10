@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -48,8 +49,8 @@ class _SubmitReportViewState extends ConsumerState<SubmitReportView> {
 
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Report submitted successfully!'),
+        SnackBar(
+          content: Text(tr('reporting.submit_success')),
           backgroundColor: AppColors.impact,
         ),
       );
@@ -64,7 +65,7 @@ class _SubmitReportViewState extends ConsumerState<SubmitReportView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Submit Weekly Report'),
+        title: Text(tr('reporting.submit_title')),
         backgroundColor: AppColors.background,
       ),
       body: DecoratedBox(
@@ -102,8 +103,8 @@ class _SubmitReportViewState extends ConsumerState<SubmitReportView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Sessions Conducted',
+                  Text(
+                    tr('reporting.sessions_conducted'),
                     style: TextStyle(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.w900,
@@ -150,21 +151,21 @@ class _SubmitReportViewState extends ConsumerState<SubmitReportView> {
                   const SizedBox(height: 26),
 
                   _buildTextArea(
-                    'Summary',
+                    tr('reporting.summary'),
                     _summaryCtrl,
-                    'Brief summary of the week...',
+                    tr('reporting.summary_hint'),
                   ),
                   const SizedBox(height: 16),
                   _buildTextArea(
-                    'Challenges',
+                    tr('reporting.challenges'),
                     _challengesCtrl,
-                    'Any challenges faced...',
+                    tr('reporting.challenges_hint'),
                   ),
                   const SizedBox(height: 16),
                   _buildTextArea(
-                    'Highlights',
+                    tr('reporting.highlights'),
                     _highlightsCtrl,
-                    'Key achievements or wins...',
+                    tr('reporting.highlights_hint'),
                   ),
 
                   const SizedBox(height: 32),
@@ -198,8 +199,8 @@ class _SubmitReportViewState extends ConsumerState<SubmitReportView> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text(
-                              'Submit Report',
+                          : Text(
+                              tr('reporting.submit'),
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
