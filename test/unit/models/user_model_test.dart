@@ -60,7 +60,7 @@ void main() {
 
       expect(user.id, '');
       expect(user.phone, '');
-      expect(user.role, UserRole.mentor);
+      expect(user.role, UserRole.mentee);
     });
 
     test('copyWith creates new instance with overrides', () {
@@ -94,27 +94,18 @@ void main() {
     });
 
     test('isMentor returns true for mentor role', () {
-      final mentor = UserModel.fromJson({
-        ...testJson,
-        'role': 'MENTOR',
-      });
+      final mentor = UserModel.fromJson({...testJson, 'role': 'MENTOR'});
       expect(mentor.isMentor, isTrue);
     });
 
     test('isSectorChief returns true for sector chief role', () {
-      final chief = UserModel.fromJson({
-        ...testJson,
-        'role': 'SECTOR_CHIEF',
-      });
+      final chief = UserModel.fromJson({...testJson, 'role': 'SECTOR_CHIEF'});
       expect(chief.isSectorChief, isTrue);
       expect(chief.hasSupervisorAccess, isTrue);
     });
 
     test('isAdmin returns true for admin roles', () {
-      final admin = UserModel.fromJson({
-        ...testJson,
-        'role': 'ADMIN_HQ',
-      });
+      final admin = UserModel.fromJson({...testJson, 'role': 'ADMIN_HQ'});
       expect(admin.isAdmin, isTrue);
 
       final superAdmin = UserModel.fromJson({
@@ -171,8 +162,8 @@ void main() {
       expect(UserRole.fromString('SUPER_ADMIN'), UserRole.superAdmin);
     });
 
-    test('fromString returns mentor for unknown value', () {
-      expect(UserRole.fromString('unknown'), UserRole.mentor);
+    test('fromString returns mentee for unknown value', () {
+      expect(UserRole.fromString('unknown'), UserRole.mentee);
     });
 
     test('value returns correct string', () {

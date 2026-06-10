@@ -154,7 +154,10 @@ class MentorRepository {
       };
       if (age != null) body['estimated_age'] = age;
       if (phone != null) body['personal_phone'] = phone;
+      if (email != null) body['email'] = email;
       if (schoolName != null) body['school_name'] = schoolName;
+      if (grade != null) body['grade'] = grade;
+      if (notes != null) body['notes'] = notes;
 
       final response = await _apiClient.post(
         ApiEndpoints.addMentee,
@@ -231,6 +234,18 @@ class MentorRepository {
           data.containsKey('schoolStatus')) {
         payload['school_status'] =
             data['school_status'] ?? data['schoolStatus'];
+      }
+
+      if (data.containsKey('email')) {
+        payload['email'] = data['email'];
+      }
+
+      if (data.containsKey('grade')) {
+        payload['grade'] = data['grade'];
+      }
+
+      if (data.containsKey('notes')) {
+        payload['notes'] = data['notes'];
       }
 
       final response = await _apiClient.patch(

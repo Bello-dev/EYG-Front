@@ -166,12 +166,7 @@ void main() {
         Response(
           requestOptions: RequestOptions(),
           statusCode: 200,
-          data: {
-            'results': [],
-            'count': 0,
-            'next': null,
-            'previous': null,
-          },
+          data: {'results': [], 'count': 0, 'next': null, 'previous': null},
         ),
       );
 
@@ -207,7 +202,8 @@ void main() {
       );
 
       expect(mentee.fullName, 'Amina Bello');
-      expect(fakeApiClient.lastData['full_name'], 'Amina Bello');
+      expect(fakeApiClient.lastData['first_name'], 'Amina');
+      expect(fakeApiClient.lastData['last_name'], 'Bello');
       expect(fakeApiClient.lastData['school_status'], 'ENROLLED');
     });
   });
@@ -246,10 +242,9 @@ void main() {
         ),
       );
 
-      final mentee = await mentorRepository.updateMentee(
-        'mentee-1',
-        {'notes': 'Updated notes'},
-      );
+      final mentee = await mentorRepository.updateMentee('mentee-1', {
+        'notes': 'Updated notes',
+      });
       expect(mentee.notes, 'Updated notes');
       expect(fakeApiClient.lastData['notes'], 'Updated notes');
     });
@@ -366,10 +361,7 @@ void main() {
 
   group('cancelSession (mock)', () {
     test('completes without error', () async {
-      await expectLater(
-        mentorRepository.cancelSession('session-1'),
-        completes,
-      );
+      await expectLater(mentorRepository.cancelSession('session-1'), completes);
     });
   });
 

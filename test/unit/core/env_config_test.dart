@@ -22,9 +22,8 @@ void main() {
       expect(EnvConfig.isProd, isFalse);
     });
 
-    test('apiBaseUrl returns localhost for dev', () {
-      expect(EnvConfig.apiBaseUrl, contains('localhost'));
-      expect(EnvConfig.apiBaseUrl, contains('8000'));
+    test('apiBaseUrl returns configured backend for dev', () {
+      expect(EnvConfig.apiBaseUrl, 'https://backend.educateyounggirls.org/api');
     });
 
     test('apiBaseUrl starts with http', () {

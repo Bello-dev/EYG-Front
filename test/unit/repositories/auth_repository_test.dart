@@ -137,10 +137,7 @@ void main() {
   group('sendOtp', () {
     test('returns true on 200 response', () async {
       fakeApiClient.setNextResponse(
-        Response(
-          requestOptions: RequestOptions(),
-          statusCode: 200,
-        ),
+        Response(requestOptions: RequestOptions(), statusCode: 200),
       );
 
       final result = await authRepository.sendOtp('+237612345678');
@@ -149,10 +146,7 @@ void main() {
 
     test('returns true on 201 response', () async {
       fakeApiClient.setNextResponse(
-        Response(
-          requestOptions: RequestOptions(),
-          statusCode: 201,
-        ),
+        Response(requestOptions: RequestOptions(), statusCode: 201),
       );
 
       final result = await authRepository.sendOtp('+237612345678');
@@ -161,10 +155,7 @@ void main() {
 
     test('returns false on other status codes', () async {
       fakeApiClient.setNextResponse(
-        Response(
-          requestOptions: RequestOptions(),
-          statusCode: 204,
-        ),
+        Response(requestOptions: RequestOptions(), statusCode: 204),
       );
 
       final result = await authRepository.sendOtp('+237612345678');
@@ -172,9 +163,7 @@ void main() {
     });
 
     test('rethrows ApiException', () async {
-      fakeApiClient.setNextError(
-        const NetworkException(),
-      );
+      fakeApiClient.setNextError(const NetworkException());
 
       expect(
         () => authRepository.sendOtp('+237612345678'),
@@ -198,8 +187,9 @@ void main() {
       );
 
       final result = await authRepository.verifyOtp(
-        phoneNumber: '+237612345678',
+        identifier: '+237612345678',
         otpCode: '123456',
+        isEmail: false,
       );
 
       expect(result.isNewUser, isTrue);
@@ -233,8 +223,9 @@ void main() {
       );
 
       final result = await authRepository.verifyOtp(
-        phoneNumber: '+237612345678',
+        identifier: '+237612345678',
         otpCode: '123456',
+        isEmail: false,
       );
 
       expect(result.isNewUser, isFalse);
@@ -254,8 +245,9 @@ void main() {
 
       expect(
         () => authRepository.verifyOtp(
-          phoneNumber: '+237612345678',
+          identifier: '+237612345678',
           otpCode: '000000',
+          isEmail: false,
         ),
         throwsA(isA<ValidationException>()),
       );
