@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,7 +87,7 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
     if (!mounted) return;
 
     if (success) {
-      context.push(RoutePaths.verifyPhone);
+      unawaited(context.push(RoutePaths.verifyPhone));
     } else {
       final error = ref.read(otpProvider).errorMessage;
       if (error != null) {
@@ -173,9 +175,9 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
             const SizedBox(height: 12),
             Text(
               tr('registration.subtitle'),
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
             ),
             SizedBox(height: sectionGap),
             AuthFormCard(
@@ -249,10 +251,7 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.info_outline,
-                    color: AppColors.primary,
-                  ),
+                  const Icon(Icons.info_outline, color: AppColors.primary),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(

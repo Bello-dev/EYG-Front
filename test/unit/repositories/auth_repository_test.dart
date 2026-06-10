@@ -273,6 +273,7 @@ void main() {
 
       final user = await authRepository.completeProfile(
         displayName: 'Jane Doe',
+        mentorSelectionMode: 'manual',
       );
 
       expect(user.id, 'user-1');

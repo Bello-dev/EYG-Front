@@ -3,6 +3,7 @@
 /// Matches the Django backend `/auth/me/` response format.
 /// All JSON keys are camelCase from the backend.
 library;
+
 import 'package:easy_localization/easy_localization.dart';
 
 class UserModel {
@@ -229,21 +230,24 @@ enum UserRole {
 
   const UserRole(this.value);
 
-  /// Display-friendly label
-  String get label {
+  /// Translation key for the display-friendly role label.
+  String get labelKey {
     switch (this) {
       case UserRole.mentee:
-        return tr('auth.role_mentee');
+        return 'auth.role_mentee';
       case UserRole.mentor:
-        return tr('auth.role_mentor');
+        return 'auth.role_mentor';
       case UserRole.sectorChief:
-        return tr('auth.role_sector_chief');
+        return 'auth.role_sector_chief';
       case UserRole.adminHq:
-        return tr('auth.role_admin_hq');
+        return 'auth.role_admin_hq';
       case UserRole.superAdmin:
-        return tr('auth.role_super_admin');
+        return 'auth.role_super_admin';
     }
   }
+
+  /// Display-friendly label
+  String get label => tr(labelKey);
 
   static UserRole fromString(String value) => UserRole.values.firstWhere(
     (role) => role.value == value,

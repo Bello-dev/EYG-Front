@@ -15,8 +15,9 @@ void main() {
     for (final entity in libDir.listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final source = entity.readAsStringSync();
-      usedKeys.addAll(trCall.allMatches(source).map((m) => m.group(1)!));
-      usedKeys.addAll(trExtension.allMatches(source).map((m) => m.group(1)!));
+      usedKeys
+        ..addAll(trCall.allMatches(source).map((m) => m.group(1)!))
+        ..addAll(trExtension.allMatches(source).map((m) => m.group(1)!));
     }
 
     final enBundle = _flattenJson(
@@ -36,6 +37,12 @@ void main() {
         usedKeys.where((key) => !enBundle.containsKey(key)).toList()..sort();
     final missingFr =
         usedKeys.where((key) => !frBundle.containsKey(key)).toList()..sort();
+    final missingFrBundleKeys =
+        enBundle.keys.where((key) => !frBundle.containsKey(key)).toList()
+          ..sort();
+    final missingEnBundleKeys =
+        frBundle.keys.where((key) => !enBundle.containsKey(key)).toList()
+          ..sort();
 
     expect(
       missingEn,
@@ -46,6 +53,16 @@ void main() {
       missingFr,
       isEmpty,
       reason: 'Missing FR translation keys: ${missingFr.join(', ')}',
+    );
+    expect(
+      missingFrBundleKeys,
+      isEmpty,
+      reason: 'FR bundle is missing EN keys: ${missingFrBundleKeys.join(', ')}',
+    );
+    expect(
+      missingEnBundleKeys,
+      isEmpty,
+      reason: 'EN bundle is missing FR keys: ${missingEnBundleKeys.join(', ')}',
     );
   });
 }

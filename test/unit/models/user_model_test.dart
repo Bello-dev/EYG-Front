@@ -173,11 +173,11 @@ void main() {
       expect(UserRole.superAdmin.value, 'SUPER_ADMIN');
     });
 
-    test('label returns display-friendly name', () {
-      expect(UserRole.mentor.label, 'Mentor');
-      expect(UserRole.sectorChief.label, 'Sector Chief');
-      expect(UserRole.adminHq.label, 'Admin HQ');
-      expect(UserRole.superAdmin.label, 'Super Admin');
+    test('labelKey returns localization keys', () {
+      expect(UserRole.mentor.labelKey, 'auth.role_mentor');
+      expect(UserRole.sectorChief.labelKey, 'auth.role_sector_chief');
+      expect(UserRole.adminHq.labelKey, 'auth.role_admin_hq');
+      expect(UserRole.superAdmin.labelKey, 'auth.role_super_admin');
     });
   });
 }

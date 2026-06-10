@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,7 +97,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
     if (!mounted) return;
 
     if (success) {
-      context.push(RoutePaths.verifyPhone);
+      unawaited(context.push(RoutePaths.verifyPhone));
     } else {
       final error = ref.read(otpProvider).errorMessage;
       if (error != null) {
@@ -167,9 +169,9 @@ class _LoginViewState extends ConsumerState<LoginView> {
             Text(
               tr('login.subtitle'),
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
             ),
             SizedBox(height: sectionGap),
             AuthFormCard(
@@ -185,8 +187,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                       setState(() {
                         final trimmed = val.trim();
                         _isValidEmail =
-                            trimmed.isNotEmpty &&
-                            _isValidEmailFormat(trimmed);
+                            trimmed.isNotEmpty && _isValidEmailFormat(trimmed);
                       });
                     },
                     onPhoneChanged: (val) {
@@ -226,9 +227,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                           Expanded(
                             child: Text(
                               otpState.errorMessage!,
-                              style: const TextStyle(
-                                color: AppColors.error,
-                              ),
+                              style: const TextStyle(color: AppColors.error),
                             ),
                           ),
                         ],

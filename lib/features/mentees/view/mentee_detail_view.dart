@@ -192,8 +192,8 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                               setModalState(() => isSubmitting = false);
 
                               if (success) {
-                                Navigator.pop(context);
-                                ScaffoldMessenger.of(context).showSnackBar(
+                                Navigator.pop(this.context);
+                                ScaffoldMessenger.of(this.context).showSnackBar(
                                   SnackBar(
                                     content: Text(
                                       tr('mentee_detail.update_success'),
@@ -204,7 +204,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                                 final message =
                                     ref.read(mentorshipProvider).errorMessage ??
                                     tr('mentee_detail.update_failed');
-                                ScaffoldMessenger.of(context).showSnackBar(
+                                ScaffoldMessenger.of(this.context).showSnackBar(
                                   SnackBar(content: Text(message)),
                                 );
                               }
@@ -437,7 +437,10 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                         namedArgs: {'age': '${mentee.age}'},
                       ),
                     ),
-                  _InfoRow(tr('mentee_detail.status'), mentee.schoolStatus.label),
+                  _InfoRow(
+                    tr('mentee_detail.status'),
+                    mentee.schoolStatus.label,
+                  ),
                 ],
               ),
               const SizedBox(height: 12),

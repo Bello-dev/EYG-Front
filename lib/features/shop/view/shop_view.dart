@@ -111,9 +111,7 @@ class _ShopViewState extends ConsumerState<ShopView> {
                   Text(
                     tr(
                       'shop.balance_amount',
-                      namedArgs: {
-                        'balance': '${state.wallet?.balance ?? 0}',
-                      },
+                      namedArgs: {'balance': '${state.wallet?.balance ?? 0}'},
                     ),
                     style: const TextStyle(
                       color: Colors.white,
@@ -138,7 +136,10 @@ class _ShopViewState extends ConsumerState<ShopView> {
               ),
               child: Text(
                 tr('shop.available_items'),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -157,8 +158,8 @@ class _ShopViewState extends ConsumerState<ShopView> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 padding: EdgeInsets.symmetric(
-                horizontal: context.pageHorizontalPadding,
-              ),
+                  horizontal: context.pageHorizontalPadding,
+                ),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: context.gridColumns2to4,
                   mainAxisSpacing: 12,
@@ -177,7 +178,7 @@ class _ShopViewState extends ConsumerState<ShopView> {
                           .read(shopProvider.notifier)
                           .purchaseItem(item.id);
                       if (ok && mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        ScaffoldMessenger.of(this.context).showSnackBar(
                           SnackBar(
                             content: Text(tr('shop.purchase_success')),
                             backgroundColor: AppColors.impact,

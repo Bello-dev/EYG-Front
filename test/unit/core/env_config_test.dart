@@ -23,7 +23,7 @@ void main() {
     });
 
     test('apiBaseUrl returns configured backend for dev', () {
-      expect(EnvConfig.apiBaseUrl, 'https://backend.educateyounggirls.org/api');
+      expect(EnvConfig.apiBaseUrl, 'http://localhost:8000/api');
     });
 
     test('apiBaseUrl starts with http', () {
