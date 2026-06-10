@@ -47,7 +47,7 @@ class SettingsView extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Profile header
-              Container(
+              DecoratedBox(
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(28),
@@ -138,6 +138,33 @@ class SettingsView extends ConsumerWidget {
 
               // Settings groups
               _SettingsGroup(
+                title: tr('settings.discover_section').toUpperCase(),
+                items: [
+                  _SettingsTile(
+                    icon: Icons.storefront_outlined,
+                    title: tr('settings.open_shop'),
+                    onTap: () => context.push(RoutePaths.shop),
+                  ),
+                  _SettingsTile(
+                    icon: Icons.event_outlined,
+                    title: tr('settings.open_events'),
+                    onTap: () => context.push(RoutePaths.events),
+                  ),
+                  _SettingsTile(
+                    icon: Icons.notifications_outlined,
+                    title: tr('settings.notifications'),
+                    onTap: () => context.push(RoutePaths.notifications),
+                  ),
+                  _SettingsTile(
+                    icon: Icons.assessment_outlined,
+                    title: tr('settings.my_reports'),
+                    onTap: () => context.push(RoutePaths.reports),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              _SettingsGroup(
                 title: tr('settings.app_section').toUpperCase(),
                 items: [
                   _SettingsTile(
@@ -145,11 +172,6 @@ class SettingsView extends ConsumerWidget {
                     title: tr('settings.language'),
                     trailing: currentLanguage,
                     onTap: () => _showLanguagePicker(context),
-                  ),
-                  _SettingsTile(
-                    icon: Icons.notifications_outlined,
-                    title: tr('settings.notifications'),
-                    onTap: () {},
                   ),
                   _SettingsTile(
                     icon: Icons.dark_mode_outlined,
@@ -320,7 +342,7 @@ class _SettingsGroup extends StatelessWidget {
           ),
         ),
       ),
-      Container(
+      DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(24),

@@ -9,7 +9,11 @@ class QuoteModel {
   });
 
   factory QuoteModel.fromJson(Map<String, dynamic> json) => QuoteModel(
-      text: json['text'] as String? ?? json['quote'] as String? ?? '',
+      text:
+          json['text'] as String? ??
+          json['text_content'] as String? ??
+          json['quote'] as String? ??
+          '',
       author: json['author'] as String?,
     );
   final String text;
@@ -28,12 +32,19 @@ class VersionCheckResult {
     this.message,
   });
 
-  factory VersionCheckResult.fromJson(Map<String, dynamic> json) => VersionCheckResult(
-      updateRequired: json['updateRequired'] as bool? ?? false,
-      latestVersion: json['latestVersion'] as String?,
-      downloadUrl: json['downloadUrl'] as String?,
-      message: json['message'] as String?,
-    );
+  factory VersionCheckResult.fromJson(Map<String, dynamic> json) =>
+      VersionCheckResult(
+        updateRequired:
+            json['updateRequired'] as bool? ??
+            json['update_required'] as bool? ??
+            false,
+        latestVersion:
+            json['latestVersion'] as String? ??
+            json['latest_version'] as String?,
+        downloadUrl:
+            json['downloadUrl'] as String? ?? json['download_url'] as String?,
+        message: json['message'] as String?,
+      );
   final bool updateRequired;
   final String? latestVersion;
   final String? downloadUrl;

@@ -93,6 +93,13 @@ final adminSessionAnalyticsProvider =
       return repository.getSessionAnalytics();
     });
 
+final adminAnalyticsProvider = FutureProvider.autoDispose<AdminAnalyticsModel>((
+  ref,
+) async {
+  final repository = ref.watch(adminRepositoryProvider);
+  return repository.getAnalytics();
+});
+
 // ===================================================================
 // Risk Resolution Actions
 // ===================================================================

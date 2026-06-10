@@ -139,7 +139,7 @@ class _EventsViewState extends ConsumerState<EventsView> {
                           const SizedBox(height: 4),
                           Row(
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.location_on_outlined,
                                 size: 14,
                                 color: AppColors.textSecondary,
@@ -147,7 +147,7 @@ class _EventsViewState extends ConsumerState<EventsView> {
                               const SizedBox(width: 4),
                               Text(
                                 event.location!,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: 13,
                                 ),

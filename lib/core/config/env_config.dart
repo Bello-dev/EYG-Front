@@ -24,10 +24,10 @@ abstract class EnvConfig {
       case 'prod':
         return 'https://backend.educateyounggirls.org/api';
       case 'staging':
-        return 'https://backend.educateyounggirls.org/api';
+        return 'https://staging-api.mentorher.com/api';
       case 'dev':
       default:
-        return 'https://backend.educateyounggirls.org/api';
+        return 'http://localhost:8000/api';
     }
   }
 

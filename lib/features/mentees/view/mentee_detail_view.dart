@@ -74,7 +74,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                       Expanded(
                         child: Text(
                           tr('mentee_detail.edit_title'),
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                           ),
@@ -93,7 +93,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                     validator: _validateFullName,
                     decoration: InputDecoration(
                       labelText: tr('mentee_detail.full_name'),
-                      prefixIcon: Icon(Icons.person_outline),
+                      prefixIcon: const Icon(Icons.person_outline),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -110,7 +110,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                     },
                     decoration: InputDecoration(
                       labelText: tr('mentee_detail.age'),
-                      prefixIcon: Icon(Icons.cake_outlined),
+                      prefixIcon: const Icon(Icons.cake_outlined),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -127,7 +127,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                     },
                     decoration: InputDecoration(
                       labelText: tr('mentee_detail.phone'),
-                      prefixIcon: Icon(Icons.phone_outlined),
+                      prefixIcon: const Icon(Icons.phone_outlined),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -135,7 +135,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                     initialValue: selectedStatus,
                     decoration: InputDecoration(
                       labelText: tr('mentee_detail.school_status'),
-                      prefixIcon: Icon(Icons.school_outlined),
+                      prefixIcon: const Icon(Icons.school_outlined),
                     ),
                     items: SchoolStatus.values
                         .map(
@@ -156,7 +156,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                       controller: schoolCtrl,
                       decoration: InputDecoration(
                         labelText: tr('mentee_detail.school_name'),
-                        prefixIcon: Icon(Icons.location_city_outlined),
+                        prefixIcon: const Icon(Icons.location_city_outlined),
                       ),
                     ),
                   const SizedBox(height: 18),
@@ -279,7 +279,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
           const SizedBox(height: 12),
           Text(
             tr('mentee_detail.not_found_title'),
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Text(

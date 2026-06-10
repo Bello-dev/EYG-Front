@@ -12,10 +12,11 @@ import '../../auth/model/user_model.dart';
 
 /// App Header Widget
 ///
-/// Displays the MentorHer logo and a reusable user summary with avatar.
-/// Tapping the avatar navigates to edit profile.
+/// Displays the MentorHer logo, quick links, and user summary with avatar.
 class AppHeader extends ConsumerWidget {
-  const AppHeader({super.key});
+  const AppHeader({super.key, this.unreadNotificationsCount = 0});
+
+  final int unreadNotificationsCount;
 
   String _joinName(String? firstName, String? lastName) {
     final parts = <String>[
@@ -92,6 +93,53 @@ class AppHeader extends ConsumerWidget {
             ),
           ),
           const Spacer(),
+          IconButton(
+            tooltip: tr('home.header_shop'),
+            onPressed: () => context.push(RoutePaths.shop),
+            icon: const Icon(Icons.storefront_outlined, color: AppColors.primary),
+          ),
+          IconButton(
+            tooltip: tr('home.header_events'),
+            onPressed: () => context.push(RoutePaths.events),
+            icon: const Icon(Icons.event_outlined, color: AppColors.primary),
+          ),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              IconButton(
+                tooltip: tr('home.header_notifications'),
+                onPressed: () => context.push(RoutePaths.notifications),
+                icon: const Icon(
+                  Icons.notifications_outlined,
+                  color: AppColors.primary,
+                ),
+              ),
+              if (unreadNotificationsCount > 0)
+                Positioned(
+                  right: 8,
+                  top: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      color: AppColors.error,
+                      shape: BoxShape.circle,
+                    ),
+                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                    child: Text(
+                      unreadNotificationsCount > 9
+                          ? '9+'
+                          : '$unreadNotificationsCount',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
           Flexible(
             child: userAsyncValue.when(
               data: (user) {
@@ -204,7 +252,7 @@ class AppHeader extends ConsumerWidget {
                   alignment: Alignment.center,
                   child: Text(
                     tr('home.header_fallback_initials'),
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 13,
                       fontWeight: FontWeight.bold,

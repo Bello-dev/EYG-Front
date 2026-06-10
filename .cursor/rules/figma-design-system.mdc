@@ -1,0 +1,38 @@
+---
+description: Figma-to-Flutter design system rules for MentorHer
+alwaysApply: false
+globs:
+  - lib/**/*.dart
+---
+
+# MentorHer Figma → Flutter Design System
+
+## Tokens
+
+- Colors: use `AppColors` from `lib/core/theme/app_colors.dart` — never hardcode hex in widgets.
+- Typography: use `Theme.of(context).textTheme` and `AppTextStyles` from `lib/core/theme/app_text_styles.dart`.
+- Spacing: use `context.pageHorizontalPadding`, `ResponsivePageScroll`, and helpers in `lib/core/layout/responsive.dart`.
+
+## Layout shells
+
+- Auth/onboarding screens: wrap with `AuthPageShell` + `ResponsiveScrollPage`.
+- List/detail pages: use `ResponsivePageScroll` or `ResponsiveWidthLimiter`.
+- Grids: `context.gridColumns2to4` for admin/home cards.
+
+## i18n (required)
+
+- All user-visible strings must use `tr('key')` with keys in `assets/translations/en.json` and `fr.json`.
+- Run `flutter test test/unit/core/localization_keys_test.dart` after adding keys.
+
+## Figma MCP workflow
+
+1. `get_design_context` + `get_screenshot` from Figma MCP.
+2. Map Figma components to existing Flutter widgets (do not paste Tailwind/CSS verbatim).
+3. Reuse feature widgets under `lib/features/**/widgets/` before creating new ones.
+4. Match breakpoints: compact phone ≤360px, medium tablet, expanded desktop via `responsive.dart`.
+
+## Do not
+
+- Hardcode page-level colors or font sizes outside theme tokens.
+- Ship English-only strings in UI code.
+- Add mock data to production views — use repositories/providers.

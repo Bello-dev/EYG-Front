@@ -352,7 +352,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
         const SizedBox(height: 16),
         Text(
           tr('mentees.select_mentees'),
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 8),
         Container(
@@ -400,7 +400,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                 ),
                 label: Text(
                   tr('mentees.add_new_mentee'),
-                  style: TextStyle(color: AppColors.primaryDark),
+                  style: const TextStyle(color: AppColors.primaryDark),
                 ),
                 onPressed: _showAddMenteeDialog,
                 side: BorderSide(color: Colors.grey.shade300),
@@ -437,7 +437,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
         const SizedBox(height: 16),
         Text(
           tr('mentees.session_format'),
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 8),
         DecoratedBox(
@@ -469,7 +469,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
         const SizedBox(height: 16),
         Text(
           tr('mentees.notes'),
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 8),
         Container(
@@ -628,7 +628,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                   onPressed: () => context.push(RoutePaths.mentees),
                   child: Text(
                     tr('mentees.view_all'),
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: AppColors.primary,
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
@@ -811,7 +811,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                       ),
                       child: Text(
                         tr('mentees.view_full_profile'),
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: AppColors.primary,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -1007,7 +1007,7 @@ class MenteesPastSessionsTab extends StatelessWidget {
                   children: [
                     Text(
                       tr('mentees.past_reports'),
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -1022,7 +1022,7 @@ class MenteesPastSessionsTab extends StatelessWidget {
                       ),
                       label: Text(
                         tr('mentees.refresh'),
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: AppColors.primary,
                           fontSize: 14,
                         ),

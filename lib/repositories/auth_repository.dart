@@ -118,18 +118,30 @@ class AuthRepository {
 
   /// Complete profile setup after first OTP verification.
   ///
-  /// Backend fields: display_name (required), first_name, last_name, bio.
+  /// Backend requires display_name and mentor_selection_mode (manual|auto).
   Future<UserModel> completeProfile({
     required String displayName,
     String? firstName,
     String? lastName,
     String? bio,
+    required String mentorSelectionMode,
+    String? mentorId,
+    String? locality,
+    int? age,
   }) async {
     try {
-      final body = <String, dynamic>{'display_name': displayName};
+      final body = <String, dynamic>{
+        'display_name': displayName,
+        'mentor_selection_mode': mentorSelectionMode,
+      };
       if (firstName != null) body['first_name'] = firstName;
       if (lastName != null) body['last_name'] = lastName;
       if (bio != null) body['bio'] = bio;
+      if (mentorId != null) body['mentor_id'] = mentorId;
+      if (locality != null && locality.isNotEmpty) {
+        body['locality'] = locality;
+      }
+      if (age != null) body['age'] = age;
 
       final response = await _apiClient.post(
         ApiEndpoints.completeProfile,

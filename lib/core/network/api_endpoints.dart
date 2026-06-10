@@ -90,6 +90,10 @@ abstract class ApiEndpoints {
   /// GET /mentors/onboarding/status/
   static const String onboardingStatus = '/mentors/onboarding/status/';
 
+  /// Mentor certification status for current user
+  /// GET /mentors/status/
+  static const String mentorStatus = '/mentors/status/';
+
   // ============================================
   // TRAINING / LMS ENDPOINTS (/api/training/)
   // ============================================
@@ -272,6 +276,25 @@ abstract class ApiEndpoints {
 
   /// Risks overview
   static const String dashboardRisks = '/dashboard/risks/';
+
+  /// Mentees overview
+  static const String dashboardMentees = '/dashboard/mentees/';
+
+  /// Performance trends
+  static const String dashboardTrends = '/dashboard/trends/';
+
+  /// Session analytics
+  static const String dashboardSessions = '/dashboard/sessions/';
+
+  /// Admin analytics KPIs
+  static const String dashboardAnalytics = '/dashboard/analytics/';
+
+  /// CSV export
+  static const String dashboardExport = '/dashboard/export/';
+
+  /// Individual mentor stats
+  static String dashboardMentorStats(String mentorId) =>
+      '/dashboard/mentors/$mentorId/stats/';
 
   // ============================================
   // CORE / PUBLIC ENDPOINTS

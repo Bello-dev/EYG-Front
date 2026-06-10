@@ -104,14 +104,12 @@ class ReportsStatsModel {
     required this.processing,
   });
 
-  factory ReportsStatsModel.fromJson(Map<String, dynamic> json) {
-    return ReportsStatsModel(
+  factory ReportsStatsModel.fromJson(Map<String, dynamic> json) => ReportsStatsModel(
       total: _asInt(json['total']),
       approved: _asInt(json['approved']),
       flagged: _asInt(json['flagged']),
       processing: _asInt(json['processing']),
     );
-  }
   final int total;
   final int approved;
   final int flagged;
@@ -137,8 +135,7 @@ class SessionsStatsModel {
     required this.totalTimeMinutes,
   });
 
-  factory SessionsStatsModel.fromJson(Map<String, dynamic> json) {
-    return SessionsStatsModel(
+  factory SessionsStatsModel.fromJson(Map<String, dynamic> json) => SessionsStatsModel(
       total: _asInt(json['total']),
       present: _asInt(json['present']),
       absent: _asInt(json['absent']),
@@ -147,7 +144,6 @@ class SessionsStatsModel {
         _get(json, ['total_time_minutes', 'totalTimeMinutes']),
       ),
     );
-  }
   final int total;
   final int present;
   final int absent;
@@ -176,8 +172,7 @@ class RisksStatsModel {
     required this.bySeverity,
   });
 
-  factory RisksStatsModel.fromJson(Map<String, dynamic> json) {
-    return RisksStatsModel(
+  factory RisksStatsModel.fromJson(Map<String, dynamic> json) => RisksStatsModel(
       total: _asInt(json['total']),
       pending: _asInt(json['pending']),
       resolved: _asInt(json['resolved']),
@@ -186,7 +181,6 @@ class RisksStatsModel {
         _get(json, ['by_severity', 'bySeverity']) ?? {},
       ),
     );
-  }
   final int total;
   final int pending;
   final int resolved;
@@ -225,8 +219,7 @@ class MentorStatsModel {
     this.riskFlags = const [],
   });
 
-  factory MentorStatsModel.fromJson(Map<String, dynamic> json) {
-    return MentorStatsModel(
+  factory MentorStatsModel.fromJson(Map<String, dynamic> json) => MentorStatsModel(
       mentorId: _asString(
         _get(json, ['mentor_id', 'id', 'userId']),
         fallback: 'unknown',
@@ -294,7 +287,6 @@ class MentorStatsModel {
               .toList() ??
           [],
     );
-  }
   final String mentorId;
   final String name;
   final String email;
@@ -354,8 +346,7 @@ class MenteeStatsModel {
     required this.daysSinceLastAttendance,
   });
 
-  factory MenteeStatsModel.fromJson(Map<String, dynamic> json) {
-    return MenteeStatsModel(
+  factory MenteeStatsModel.fromJson(Map<String, dynamic> json) => MenteeStatsModel(
       menteeId: _asString(_get(json, ['mentee_id', 'id']), fallback: 'unknown'),
       name: _asString(
         _get(json, ['name', 'full_name', 'display_name', 'displayName']),
@@ -374,7 +365,7 @@ class MenteeStatsModel {
       otherMentors:
           (_get(json, ['other_mentors', 'otherMentors']) as List<dynamic>? ??
                   [])
-              .map((item) => _asString(item))
+              .map(_asString)
               .where((item) => item.isNotEmpty)
               .toList(),
       lastAttendanceDate: _asDateTime(
@@ -391,7 +382,6 @@ class MenteeStatsModel {
         _get(json, ['days_since_last_attendance', 'daysSinceLastAttendance']),
       ),
     );
-  }
   final String menteeId;
   final String name;
   final String? phone;
@@ -443,8 +433,7 @@ class RiskFlagModel {
     this.resolution,
   });
 
-  factory RiskFlagModel.fromJson(Map<String, dynamic> json) {
-    return RiskFlagModel(
+  factory RiskFlagModel.fromJson(Map<String, dynamic> json) => RiskFlagModel(
       id: _asString(_get(json, ['id']), fallback: 'unknown'),
       type: _asString(
         _get(json, ['type', 'risk_type', 'riskType']),
@@ -470,7 +459,6 @@ class RiskFlagModel {
         _get(json, ['resolution', 'resolution_notes', 'resolutionNotes']),
       ),
     );
-  }
   final String id;
   final String
   type; // MISSING_REPORTS, MENTOR_ABSENT, MENTEE_ABSENT, PROBLEM_NOTES
@@ -551,8 +539,7 @@ class PerformanceTrendModel {
     required this.risksTrend,
   });
 
-  factory PerformanceTrendModel.fromJson(Map<String, dynamic> json) {
-    return PerformanceTrendModel(
+  factory PerformanceTrendModel.fromJson(Map<String, dynamic> json) => PerformanceTrendModel(
       reportsTrend:
           (_get(json, ['reports_trend', 'reportsTrend']) as List<dynamic>?)
               ?.map((t) => TrendPointModel.fromJson(t as Map<String, dynamic>))
@@ -574,7 +561,6 @@ class PerformanceTrendModel {
               .toList() ??
           [],
     );
-  }
   final List<TrendPointModel> reportsTrend;
   final List<TrendPointModel> sessionsTrend;
   final List<TrendPointModel> menteesTrend;
@@ -620,8 +606,7 @@ class SessionAnalyticsModel {
     required this.attendanceRate,
   });
 
-  factory SessionAnalyticsModel.fromJson(Map<String, dynamic> json) {
-    return SessionAnalyticsModel(
+  factory SessionAnalyticsModel.fromJson(Map<String, dynamic> json) => SessionAnalyticsModel(
       totalSessions: _asInt(_get(json, ['total_sessions', 'totalSessions'])),
       byWeek:
           (_get(json, ['by_week', 'byWeek']) as List<dynamic>?)
@@ -651,7 +636,6 @@ class SessionAnalyticsModel {
         _get(json, ['attendance_rate', 'attendanceRate']),
       ),
     );
-  }
   final int totalSessions;
   final List<WeeklySessionModel> byWeek;
   final List<MentorSessionModel> byMentor;
@@ -705,8 +689,7 @@ class MentorSessionModel {
     required this.hours,
   });
 
-  factory MentorSessionModel.fromJson(Map<String, dynamic> json) {
-    return MentorSessionModel(
+  factory MentorSessionModel.fromJson(Map<String, dynamic> json) => MentorSessionModel(
       mentorId: _asString(_get(json, ['mentor_id', 'id']), fallback: 'unknown'),
       mentorName: _asString(
         _get(json, [
@@ -720,7 +703,6 @@ class MentorSessionModel {
       sessions: _asInt(_get(json, ['sessions'])),
       hours: _asDouble(_get(json, ['hours'])),
     );
-  }
   final String mentorId;
   final String mentorName;
   final int sessions;
@@ -743,8 +725,7 @@ class LocationSessionModel {
     this.longitude,
   });
 
-  factory LocationSessionModel.fromJson(Map<String, dynamic> json) {
-    return LocationSessionModel(
+  factory LocationSessionModel.fromJson(Map<String, dynamic> json) => LocationSessionModel(
       location: _asString(json['location'], fallback: tr('admin.unknown_location')),
       sessions: _asInt(_get(json, ['sessions'])),
       latitude: _get(json, ['latitude']) == null
@@ -754,7 +735,6 @@ class LocationSessionModel {
           ? null
           : _asDouble(_get(json, ['longitude'])),
     );
-  }
   final String location;
   final int sessions;
   final double? latitude;
@@ -772,16 +752,67 @@ class SessionTypeBreakdownModel {
 
   SessionTypeBreakdownModel({required this.inPerson, required this.remote});
 
-  factory SessionTypeBreakdownModel.fromJson(Map<String, dynamic> json) {
-    return SessionTypeBreakdownModel(
+  factory SessionTypeBreakdownModel.fromJson(Map<String, dynamic> json) => SessionTypeBreakdownModel(
       inPerson: _asInt(_get(json, ['in_person', 'inPerson'])),
       remote: _asInt(_get(json, ['remote'])),
     );
-  }
   final int inPerson;
   final int remote;
 
   Map<String, dynamic> toJson() => {'in_person': inPerson, 'remote': remote};
 
   int get total => inPerson + remote;
+}
+
+// ===================================================================
+// ADMIN ANALYTICS KPIs
+// ===================================================================
+
+class AdminAnalyticsModel {
+  AdminAnalyticsModel({
+    required this.activeMentors28d,
+    required this.totalMentors,
+    required this.certifiedMentors,
+    required this.totalMentees,
+    required this.reportsThisMonth,
+    required this.totalReports,
+    required this.reportSubmissionRate,
+    required this.dropoutRisksPending,
+    required this.pendingRisks,
+    required this.approvalRate,
+  });
+
+  factory AdminAnalyticsModel.fromJson(Map<String, dynamic> json) => AdminAnalyticsModel(
+      activeMentors28d: _asInt(
+        _get(json, ['active_mentors_28d', 'activeMentors28d']),
+      ),
+      totalMentors: _asInt(_get(json, ['total_mentors', 'totalMentors'])),
+      certifiedMentors: _asInt(
+        _get(json, ['certified_mentors', 'certifiedMentors']),
+      ),
+      totalMentees: _asInt(_get(json, ['total_mentees', 'totalMentees'])),
+      reportsThisMonth: _asInt(
+        _get(json, ['reports_this_month', 'reportsThisMonth']),
+      ),
+      totalReports: _asInt(_get(json, ['total_reports', 'totalReports'])),
+      reportSubmissionRate: _asDouble(
+        _get(json, ['report_submission_rate', 'reportSubmissionRate']),
+      ),
+      dropoutRisksPending: _asInt(
+        _get(json, ['dropout_risks_pending', 'dropoutRisksPending']),
+      ),
+      pendingRisks: _asInt(_get(json, ['pending_risks', 'pendingRisks'])),
+      approvalRate: _asDouble(_get(json, ['approval_rate', 'approvalRate'])),
+    );
+
+  final int activeMentors28d;
+  final int totalMentors;
+  final int certifiedMentors;
+  final int totalMentees;
+  final int reportsThisMonth;
+  final int totalReports;
+  final double reportSubmissionRate;
+  final int dropoutRisksPending;
+  final int pendingRisks;
+  final double approvalRate;
 }

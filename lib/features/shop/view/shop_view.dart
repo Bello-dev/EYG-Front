@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
@@ -209,7 +209,7 @@ class _ShopItemCard extends StatelessWidget {
   final VoidCallback onPurchase;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(24),

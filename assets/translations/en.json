@@ -102,7 +102,12 @@
     "needs_label": "WHAT DO YOU NEED HELP WITH?",
     "needs_hint": "Tell us what you need help with...",
     "submit": "Continue",
-    "mentor_sheet_title": "Mentor Details"
+    "mentor_sheet_title": "Mentor Details",
+    "mentor_selection_required": "Please select a mentor or enter your locality for automatic assignment.",
+    "locality_label": "YOUR LOCALITY",
+    "no_mentors_found": "No mentors found. Try a different search.",
+    "selected_mentor": "Selected mentor: {name}",
+    "auto_assignment_locality": "We will assign a mentor near: {locality}"
   },
   "home": {
     "greeting_morning": "Good Morning",
@@ -146,7 +151,12 @@
     "track_progress": "Track progress",
     "guest": "Guest",
     "dashboard_error": "Failed to load dashboard",
-    "quote_of_the_day": "Education is the passport to the future."
+    "quote_of_the_day": "Education is the passport to the future.",
+    "quote_label": "Quote of the day",
+    "all_features_unlocked": "All mentor features are unlocked. Great work!",
+    "header_shop": "Shop",
+    "header_events": "Events",
+    "header_notifications": "Notifications"
   },
   "nav": {
     "home": "Home",
@@ -232,6 +242,10 @@
     "downloading_certificate": "Downloading certificate...",
     "download_failed": "Failed to download certificate",
     "load_failed": "Failed to load settings",
+    "discover_section": "Discover",
+    "open_shop": "Shop & Wallet",
+    "open_events": "Events",
+    "my_reports": "My Reports",
     "change_password_failed": "Failed to change password. Please try again.",
     "logout_failed": "Failed to log out"
   },
@@ -266,6 +280,10 @@
     "new_report": "New Report",
     "empty_reports_title": "No Reports Yet",
     "empty_reports_subtitle": "Submit your weekly report to track your mentoring activities.",
+    "log_session": "Log Session",
+    "use_mentees_tab": "Session reports are submitted from the Mentees tab.",
+    "redirecting_to_mentees": "Redirecting to Mentees…",
+    "certification_required": "You must be certified to submit session reports. Complete certification or contact your supervisor.",
     "sessions_badge_one": "1 session",
     "sessions_badge_many": "{count} sessions",
     "risks_title": "Pending Risks",
@@ -341,7 +359,8 @@
     "days_ago": "{days} days ago",
     "today_at": "Today at {time}",
     "connection_error": "Connection error. Please check your internet and try again.",
-    "connection_error_short": "Connection error. Please try again."
+    "connection_error_short": "Connection error. Please try again.",
+    "confirm": "Confirm"
   },
   "profile": {
     "edit_title": "Edit Profile",
@@ -517,6 +536,7 @@
     "pdf_pending": "PDF generation pending",
     "pdf_opening": "Opening certificate PDF for {course}.",
     "pdf_not_ready": "Certificate PDF is not ready yet.",
+    "pdf_open_failed": "Could not open certificate PDF.",
     "role_active": "Mentor role is active.",
     "role_unlock": "Finish the course to unlock your Mentor role.",
     "module_fallback": "Module",
@@ -669,6 +689,38 @@
     "severity_medium": "Medium",
     "severity_high": "High",
     "severity_critical": "Critical",
-    "unknown_location": "Unknown location"
+    "unknown_location": "Unknown location",
+    "action_analytics": "Analytics",
+    "action_proxy_report": "Proxy Report",
+    "analytics_title": "Analytics & Export",
+    "analytics_error": "Failed to load analytics",
+    "export_section": "Export Data",
+    "export_reports": "Export Reports (CSV)",
+    "export_mentors": "Export Mentors (CSV)",
+    "export_risks": "Export Risks (CSV)",
+    "export_saved": "Saved to {path}",
+    "export_failed": "Export failed",
+    "trends_section": "Recent Trends",
+    "trends_error": "Failed to load trends",
+    "kpi_active_mentors": "Active mentors (28d)",
+    "kpi_certified": "Certified mentors",
+    "kpi_mentees": "Total mentees",
+    "kpi_submission_rate": "Submission rate",
+    "kpi_dropout_risks": "Dropout risks pending",
+    "kpi_approval_rate": "Approval rate",
+    "trend_reports_today": "Reports today",
+    "trend_sessions_today": "Sessions today",
+    "proxy_report_title": "Submit Proxy Report",
+    "proxy_report_subtitle": "Submit a session report on behalf of a mentor.",
+    "proxy_select_mentor": "Select mentor",
+    "proxy_select_mentee": "Select mentee",
+    "proxy_session_status": "Session status",
+    "proxy_notes": "Notes (optional)",
+    "proxy_submit": "Submit proxy report",
+    "proxy_submit_success": "Proxy report submitted",
+    "proxy_submit_failed": "Failed to submit proxy report",
+    "proxy_select_required": "Select a mentor and mentee",
+    "proxy_mentors_error": "Failed to load mentors",
+    "proxy_mentees_error": "Failed to load mentees"
   }
 }

@@ -2,15 +2,17 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mentor_her/core/di/current_user_provider.dart';
 import 'package:mentor_her/core/di/service_locator.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:mentor_her/core/router/app_router.dart';
 import 'package:mentor_her/core/widgets/auth_page_shell.dart';
 import 'package:mentor_her/features/auth/providers/profile_setup_provider.dart';
+import 'package:mentor_her/features/mentorship/model/mentor_status_model.dart';
 
 /// Additional Details View
 ///
-/// Collects bio and optional mentor info, then calls
+/// Collects bio and mentor assignment (manual or auto), then calls
 /// POST /auth/complete-profile/ to finalize signup.
 class AdditionalDetailsView extends ConsumerStatefulWidget {
   const AdditionalDetailsView({super.key});
@@ -22,8 +24,14 @@ class AdditionalDetailsView extends ConsumerStatefulWidget {
 
 class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
   final TextEditingController _bioController = TextEditingController();
-  final TextEditingController _needsController = TextEditingController();
+  final TextEditingController _localityController = TextEditingController();
+  final TextEditingController _mentorSearchController = TextEditingController();
   bool? _hasMentor;
+  String _mentorSearchQuery = '';
+  List<MentorCandidateModel> _mentorCandidates = [];
+  bool _loadingCandidates = false;
+  String? _selectedMentorId;
+  String? _selectedMentorName;
 
   @override
   void initState() {
@@ -33,10 +41,47 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
           .read(profileSetupProvider.notifier)
           .setBio(_bioController.text.trim());
     });
+    _localityController.addListener(() {
+      ref
+          .read(profileSetupProvider.notifier)
+          .setLocality(_localityController.text.trim());
+    });
   }
 
-  /// Complete profile via the real backend
+  Future<void> _loadMentorCandidates({String? query}) async {
+    setState(() => _loadingCandidates = true);
+    try {
+      final repo = ref.read(mentorRepositoryProvider);
+      final locality = _localityController.text.trim();
+      final candidates = await repo.getOnboardingMentorCandidates(
+        query: query,
+        locality: locality.isNotEmpty ? locality : null,
+      );
+      if (mounted) {
+        setState(() {
+          _mentorCandidates = candidates;
+          _loadingCandidates = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _loadingCandidates = false);
+      }
+    }
+  }
+
   Future<void> _submitProfile() async {
+    final profileState = ref.read(profileSetupProvider);
+    if (!profileState.isMentorSelectionComplete) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(tr('additional_details.mentor_selection_required')),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     final success = await ref
         .read(profileSetupProvider.notifier)
         .completeSetup();
@@ -44,7 +89,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
     if (!mounted) return;
 
     if (success) {
-      // Mark auth as complete
+      ref.invalidate(currentUserProvider);
       ref.read(authStateProvider.notifier).setAuthenticated();
       context.go(RoutePaths.home);
     } else {
@@ -57,20 +102,36 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
     }
   }
 
-  void _showMentorDetailsSheet(bool hasMentor) {
-    setState(() {
-      _hasMentor = hasMentor;
-    });
+  void _applyMentorSelection(bool hasMentor) {
+    setState(() => _hasMentor = hasMentor);
+    if (hasMentor) {
+      if (_selectedMentorId != null && _selectedMentorId!.isNotEmpty) {
+        ref
+            .read(profileSetupProvider.notifier)
+            .setManualMentor(_selectedMentorId!);
+      }
+    } else {
+      ref.read(profileSetupProvider.notifier).setAutoMentorAssignment(
+        _localityController.text.trim(),
+      );
+    }
+  }
 
-    showModalBottomSheet(
+  void _showMentorDetailsSheet(bool hasMentor) {
+    _applyMentorSelection(hasMentor);
+    if (hasMentor) {
+      _loadMentorCandidates();
+    }
+
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) => Padding(
+      builder: (sheetContext) => Padding(
         padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+          bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
           left: 24,
           right: 24,
           top: 24,
@@ -79,7 +140,6 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Drag Handle
             Center(
               child: Container(
                 width: 40,
@@ -91,140 +151,129 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                 ),
               ),
             ),
-
             if (hasMentor) ...[
               Text(
-                tr('additional_details.mentor_name_hint'),
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: tr('additional_details.mentor_name_hint'),
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: const Icon(Icons.keyboard_arrow_down),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 16,
-                    ),
-                  ),
-                  onChanged: (_) {},
-                ),
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: Text(
-                  tr('additional_details.request_mentor_btn'),
-                  style: const TextStyle(
-                    color: Color(0xFF2CB5EA),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ] else ...[
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.lightBlue.shade50,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.person_search_outlined,
-                      color: Color(0xFF2CB5EA),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    tr('additional_details.request_mentor_btn'),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                tr('additional_details.request_mentor_info'),
-                style: const TextStyle(color: Colors.grey),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                tr('additional_details.needs_label'),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                tr('additional_details.mentor_name_label'),
+                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: Colors.blueGrey,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 16),
               TextField(
-                controller: _needsController,
-                maxLines: 3,
+                controller: _mentorSearchController,
                 decoration: InputDecoration(
-                  hintText: tr('additional_details.needs_hint'),
-                  hintStyle: TextStyle(
-                    color: Colors.grey.shade400,
-                    fontStyle: FontStyle.italic,
-                  ),
+                  hintText: tr('additional_details.mentor_name_hint'),
+                  prefixIcon: const Icon(Icons.search),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
                   filled: true,
                   fillColor: Colors.grey.shade50,
-                  contentPadding: const EdgeInsets.all(16),
+                ),
+                onChanged: (value) {
+                  _mentorSearchQuery = value.trim();
+                  _loadMentorCandidates(query: _mentorSearchQuery);
+                },
+              ),
+              const SizedBox(height: 12),
+              if (_loadingCandidates)
+                const Center(child: CircularProgressIndicator())
+              else if (_mentorCandidates.isEmpty)
+                Text(
+                  tr('additional_details.no_mentors_found'),
+                  style: TextStyle(color: Colors.grey.shade600),
+                )
+              else
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(sheetContext).size.height * 0.35,
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: _mentorCandidates.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final candidate = _mentorCandidates[index];
+                      final isSelected =
+                          _selectedMentorId == candidate.mentorProfileId;
+                      return ListTile(
+                        title: Text(candidate.displayName),
+                        subtitle: candidate.villageName != null
+                            ? Text(candidate.villageName!)
+                            : null,
+                        trailing: isSelected
+                            ? const Icon(Icons.check_circle, color: Color(0xFF2CB5EA))
+                            : null,
+                        onTap: () {
+                          setState(() {
+                            _selectedMentorId = candidate.mentorProfileId;
+                            _selectedMentorName = candidate.displayName;
+                          });
+                          ref
+                              .read(profileSetupProvider.notifier)
+                              .setManualMentor(candidate.mentorProfileId);
+                        },
+                      );
+                    },
+                  ),
+                ),
+            ] else ...[
+              Text(
+                tr('additional_details.request_mentor_title'),
+                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
                 ),
               ),
+              const SizedBox(height: 12),
+              Text(
+                tr('additional_details.request_mentor_info'),
+                style: const TextStyle(color: Colors.grey),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                tr('additional_details.locality_label'),
+                style: Theme.of(sheetContext).textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.blueGrey,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _localityController,
+                decoration: InputDecoration(
+                  hintText: tr('profile_setup.location_hint'),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey.shade50,
+                ),
+                onChanged: (_) {
+                  ref
+                      .read(profileSetupProvider.notifier)
+                      .setAutoMentorAssignment(_localityController.text.trim());
+                },
+              ),
             ],
-
-            const SizedBox(height: 32),
-
-            // Submit inside sheet — calls the real API
+            const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
-              child: Consumer(
-                builder: (context, ref, _) {
-                  final isLoading = ref.watch(profileSetupProvider).isLoading;
-                  return ElevatedButton(
-                    onPressed: isLoading
-                        ? null
-                        : () {
-                            Navigator.pop(context); // Close sheet
-                            _submitProfile(); // Call API
-                          },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2CB5EA),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(tr('additional_details.submit')),
-                  );
+              child: ElevatedButton(
+                onPressed: () {
+                  _applyMentorSelection(hasMentor);
+                  Navigator.pop(sheetContext);
                 },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2CB5EA),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(tr('common.confirm')),
               ),
             ),
           ],
@@ -236,6 +285,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
   @override
   Widget build(BuildContext context) {
     final profileState = ref.watch(profileSetupProvider);
+    final canSubmit = profileState.isMentorSelectionComplete;
 
     return AuthPageShell(
       appBar: AppBar(
@@ -265,159 +315,169 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-              Text(
-                tr('additional_details.title'),
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
+            Text(
+              tr('additional_details.title'),
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Colors.black,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              tr('additional_details.subtitle'),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
+            ),
+            const SizedBox(height: 32),
+            Text(
+              tr('additional_details.bio_label'),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Colors.blueGrey,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _bioController,
+              maxLines: 3,
+              decoration: InputDecoration(
+                hintText: tr('additional_details.bio_hint'),
+                prefixIcon: const Padding(
+                  padding: EdgeInsets.only(bottom: 48),
+                  child: Icon(Icons.edit_note_outlined),
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                filled: true,
+                fillColor: Colors.grey.shade50,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                tr('additional_details.subtitle'),
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
+            ),
+            const SizedBox(height: 32),
+            Text(
+              tr('additional_details.mentor_question'),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Colors.blueGrey,
               ),
-
-              const SizedBox(height: 32),
-
-              // Bio Input (maps to backend "bio" field)
-              Text(
-                tr('additional_details.bio_label'),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blueGrey,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _bioController,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: tr('additional_details.bio_hint'),
-                  prefixIcon: const Padding(
-                    padding: EdgeInsets.only(bottom: 48),
-                    child: Icon(Icons.edit_note_outlined),
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  filled: true,
-                  fillColor: Colors.grey.shade50,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 32),
-
-              // Do you have a mentor?
-              Text(
-                tr('additional_details.mentor_question'),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blueGrey,
-                ),
-              ),
-              const SizedBox(height: 16),
-              context.isCompactWidth
-                  ? Column(
-                      children: [
-                        _buildOptionButton(
+            ),
+            const SizedBox(height: 16),
+            if (context.isCompactWidth) Column(
+                    children: [
+                      _buildOptionButton(tr('additional_details.yes'), true),
+                      const SizedBox(height: 12),
+                      _buildOptionButton(tr('additional_details.no'), false),
+                    ],
+                  ) else Row(
+                    children: [
+                      Expanded(
+                        child: _buildOptionButton(
                           tr('additional_details.yes'),
                           true,
                         ),
-                        const SizedBox(height: 12),
-                        _buildOptionButton(
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _buildOptionButton(
                           tr('additional_details.no'),
                           false,
-                        ),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(
-                          child: _buildOptionButton(
-                            tr('additional_details.yes'),
-                            true,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: _buildOptionButton(
-                            tr('additional_details.no'),
-                            false,
-                          ),
-                        ),
-                      ],
-                    ),
-
-              const SizedBox(height: 32),
-
-              // Error message
-              if (profileState.errorMessage != null)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade200),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        color: Colors.red.shade700,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          profileState.errorMessage!,
-                          style: TextStyle(color: Colors.red.shade700),
                         ),
                       ),
                     ],
                   ),
+            if (_hasMentor == true && _selectedMentorName != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                tr(
+                  'additional_details.selected_mentor',
+                  namedArgs: {'name': _selectedMentorName!},
                 ),
-
-              // Direct submit button (without mentor bottom sheet)
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: profileState.isLoading ? null : _submitProfile,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2CB5EA),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  child: profileState.isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(tr('additional_details.submit')),
+                style: TextStyle(
+                  color: Colors.green.shade700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
-          ),
+            if (_hasMentor == false &&
+                _localityController.text.trim().isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                tr(
+                  'additional_details.auto_assignment_locality',
+                  namedArgs: {'locality': _localityController.text.trim()},
+                ),
+                style: TextStyle(
+                  color: Colors.green.shade700,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            const SizedBox(height: 32),
+            if (profileState.errorMessage != null)
+              Container(
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      color: Colors.red.shade700,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        profileState.errorMessage!,
+                        style: TextStyle(color: Colors.red.shade700),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: profileState.isLoading || !canSubmit
+                    ? null
+                    : _submitProfile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2CB5EA),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                child: profileState.isLoading
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(tr('additional_details.submit')),
+              ),
+            ),
+          ],
         ),
+      ),
     );
   }
 
@@ -461,7 +521,8 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
   @override
   void dispose() {
     _bioController.dispose();
-    _needsController.dispose();
+    _localityController.dispose();
+    _mentorSearchController.dispose();
     super.dispose();
   }
 }

@@ -134,7 +134,7 @@ class _AdminHero extends StatelessWidget {
               ),
               child: Text(
                 tr('admin.hero_badge'),
-                style: TextStyle(
+                style: const TextStyle(
                   color: AppColors.white,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -355,6 +355,16 @@ class _QuickActionsRow extends StatelessWidget {
             icon: Icons.calendar_today,
             onTap: () => context.push(RoutePaths.adminSessions),
           ),
+          _ActionButton(
+            label: tr('admin.action_analytics'),
+            icon: Icons.analytics_outlined,
+            onTap: () => context.push(RoutePaths.adminAnalytics),
+          ),
+          _ActionButton(
+            label: tr('admin.action_proxy_report'),
+            icon: Icons.edit_note_outlined,
+            onTap: () => context.push(RoutePaths.adminProxyReport),
+          ),
         ],
       ),
     ],
@@ -375,7 +385,7 @@ class _ActionButton extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     borderRadius: BorderRadius.circular(12),
-    child: Container(
+    child: DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),

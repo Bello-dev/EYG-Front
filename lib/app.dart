@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/router/app_router.dart';
+import 'core/services/version_check_service.dart';
 import 'core/theme/app_theme.dart';
 
 /// MentorHer Application Widget
@@ -36,7 +37,8 @@ class MentorHerApp extends ConsumerWidget {
       routerConfig: router,
 
       // Builder for global configurations
-      builder: (context, child) => MediaQuery(
+      builder: (context, child) => VersionUpdateGate(
+        child: MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(
               MediaQuery.of(context).textScaler.scale(1.0).clamp(0.8, 1.3),
@@ -44,6 +46,7 @@ class MentorHerApp extends ConsumerWidget {
           ),
           child: child ?? const SizedBox.shrink(),
         ),
+      ),
     );
   }
 }

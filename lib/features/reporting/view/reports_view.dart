@@ -1,8 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -37,9 +37,9 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
         backgroundColor: AppColors.background,
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(RoutePaths.submitReport),
-        icon: const Icon(Icons.add_rounded),
-        label: Text(tr('reporting.new_report')),
+        onPressed: () => context.go('${RoutePaths.home}?tab=mentees'),
+        icon: const Icon(Icons.groups_outlined),
+        label: Text(tr('reporting.log_session')),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
@@ -77,8 +77,8 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
         title: tr('reporting.empty_reports_title'),
         subtitle: tr('reporting.empty_reports_subtitle'),
         icon: Icons.assessment_outlined,
-        actionLabel: tr('reporting.submit'),
-        onAction: () => context.push(RoutePaths.submitReport),
+        actionLabel: tr('reporting.log_session'),
+        onAction: () => context.go('${RoutePaths.home}?tab=mentees'),
       );
     }
 

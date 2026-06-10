@@ -45,8 +45,9 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
 
     if (success) {
       final otpState = ref.read(otpProvider);
+      final profileComplete = otpState.user?.profileComplete ?? false;
 
-      if (otpState.isNewUser) {
+      if (otpState.isNewUser || !profileComplete) {
         ref.read(authStateProvider.notifier).setNeedsProfileSetup();
         context.go(RoutePaths.profile);
       } else {
@@ -195,7 +196,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.error_outline,
                               color: AppColors.error,
                               size: 20,
@@ -204,7 +205,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                             Expanded(
                               child: Text(
                                 otpState.errorMessage!,
-                                style: TextStyle(color: AppColors.error),
+                                style: const TextStyle(color: AppColors.error),
                               ),
                             ),
                           ],
@@ -254,7 +255,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                         child: Text(
                           tr(channelHintKey),
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 12,
                             decoration: TextDecoration.underline,
@@ -336,7 +337,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                                     padding: EdgeInsets.symmetric(
                                       vertical: keyVerticalPadding,
                                     ),
-                                    child: Icon(
+                                    child: const Icon(
                                       Icons.backspace_outlined,
                                       color: AppColors.textSecondary,
                                     ),

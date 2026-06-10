@@ -7,12 +7,17 @@ import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../mentees/view/mentees_view.dart';
+import '../../mentorship/model/mentor_status_model.dart';
 import '../../settings/view/settings_view.dart';
 import '../../trainning/providers/training_provider.dart';
 import '../../trainning/view/trainning_center_view.dart';
 import '../data/mock_home_data.dart';
+import '../models/certification_progress.dart';
+import '../models/locked_feature.dart';
+import '../providers/home_provider.dart';
 import '../widgets/app_header.dart';
 import '../widgets/bottom_nav_bar.dart';
+import '../widgets/certification_progress_card.dart';
 import '../widgets/greeting_section.dart';
 import '../widgets/info_card.dart';
 import '../widgets/locked_feature_card.dart';
@@ -21,21 +26,24 @@ import '../widgets/locked_feature_card.dart';
 ///
 /// Main home screen displaying available courses, locked features, and info cards
 class HomeView extends ConsumerStatefulWidget {
-  const HomeView({super.key});
+  const HomeView({super.key, this.initialNavIndex = 0});
+
+  final int initialNavIndex;
 
   @override
   ConsumerState<HomeView> createState() => _HomeViewState();
 }
 
 class _HomeViewState extends ConsumerState<HomeView> {
-  int _currentNavIndex = 0;
+  late int _currentNavIndex;
 
   @override
   void initState() {
     super.initState();
-    // Load courses when home view initializes
+    _currentNavIndex = widget.initialNavIndex;
     Future.microtask(() {
       ref.read(trainingProvider.notifier).loadCourses();
+      ref.read(homeDashboardProvider.notifier).loadDashboard();
     });
   }
 
@@ -89,25 +97,49 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
   Widget _buildHomeContent() {
     final trainingState = ref.watch(trainingProvider);
+    final homeState = ref.watch(homeDashboardProvider);
+    final mentorStatus = homeState.mentorStatus;
+    final lockedFeatures = _visibleLockedFeatures(mentorStatus);
+    final certProgress = _buildCertificationProgress(homeState, trainingState);
 
     return Column(
       children: [
-        // App Header
-        const AppHeader(),
+        AppHeader(unreadNotificationsCount: homeState.unreadNotificationsCount),
 
-        // Scrollable Content
         Expanded(
-          child: SingleChildScrollView(
-            child: ResponsiveWidthLimiter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                const SizedBox(height: 6),
+          child: RefreshIndicator(
+            onRefresh: () async {
+              await Future.wait([
+                ref.read(homeDashboardProvider.notifier).refresh(),
+                ref.read(trainingProvider.notifier).loadCourses(),
+              ]);
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: ResponsiveWidthLimiter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 6),
+                    const GreetingSection(),
 
-                // Greeting Section
-                const GreetingSection(),
+                    if (homeState.quoteOfTheDay != null) ...[
+                      const SizedBox(height: 16),
+                      _QuoteCard(
+                        quote: homeState.quoteOfTheDay!,
+                        author: homeState.quoteAuthor,
+                      ),
+                    ],
 
-                const SizedBox(height: 26),
+                    if (certProgress != null) ...[
+                      const SizedBox(height: 20),
+                      CertificationProgressCard(
+                        progress: certProgress,
+                        onResumeTap: () => setState(() => _currentNavIndex = 1),
+                      ),
+                    ],
+
+                    const SizedBox(height: 26),
 
                 // Available Courses Section
                 Padding(
@@ -140,7 +172,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                ...MockHomeData.lockedFeatures.map(
+                ...lockedFeatures.map(
                   (feature) => Padding(
                     padding: EdgeInsets.only(
                       bottom: 16,
@@ -150,6 +182,20 @@ class _HomeViewState extends ConsumerState<HomeView> {
                     child: LockedFeatureCard(feature: feature),
                   ),
                 ),
+
+                if (lockedFeatures.isEmpty) ...[
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: context.pageHorizontalPadding,
+                    ),
+                    child: Text(
+                      tr('home.all_features_unlocked'),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 10),
 
@@ -176,12 +222,51 @@ class _HomeViewState extends ConsumerState<HomeView> {
                 ),
 
                 const SizedBox(height: 24),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
-        ),
       ],
+    );
+  }
+
+  List<LockedFeature> _visibleLockedFeatures(MentorStatusModel? status) => MockHomeData.lockedFeatures.where((feature) {
+      if (feature.id == 'feature_001' && status?.canSubmitReports == true) {
+        return false;
+      }
+      if (feature.id == 'feature_002' && status?.isCertified == true) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+  CertificationProgress? _buildCertificationProgress(
+    HomeState homeState,
+    TrainingState trainingState,
+  ) {
+    final status = homeState.mentorStatus;
+    if (status?.isCertified == true || trainingState.courses.isEmpty) {
+      return null;
+    }
+
+    final course = trainingState.courses.first;
+    final level = status?.certificationLevel ?? 0;
+    final totalModules = course.moduleCount > 0 ? course.moduleCount : 5;
+    final currentModule = level.clamp(1, totalModules);
+
+    return CertificationProgress(
+      id: status?.certificationCourseId ?? course.id,
+      title: status?.certificationCourseTitle ?? course.title,
+      imageUrl:
+          'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800',
+      badgeText: 'home.cert_badge',
+      progressPercentage: ((currentModule / totalModules) * 100).round(),
+      currentModule: currentModule,
+      totalModules: totalModules,
+      minutesRemaining: 15,
+      moduleId: course.id,
     );
   }
 
@@ -358,6 +443,59 @@ class _HomeViewState extends ConsumerState<HomeView> {
   );
 }
 
+class _QuoteCard extends StatelessWidget {
+  const _QuoteCard({required this.quote, this.author});
+
+  final String quote;
+  final String? author;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            tr('home.quote_label'),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.primaryDark,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '"$quote"',
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: AppColors.textPrimary,
+              fontStyle: FontStyle.italic,
+              height: 1.45,
+            ),
+          ),
+          if (author != null && author!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              '— $author',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
 class _CourseCard extends StatelessWidget {
   const _CourseCard({
     required this.title,
@@ -435,7 +573,7 @@ class _CourseCard extends StatelessWidget {
                         ),
                         child: Text(
                           tr('home.open_course'),
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: AppColors.impactDark,
                             fontSize: 11,
                             fontWeight: FontWeight.w800,

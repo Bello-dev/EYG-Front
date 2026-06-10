@@ -62,44 +62,6 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
     }
   }
 
-  /// Submit weekly report
-  Future<bool> submitReport({
-    required int sessionsCount,
-    String? summary,
-    String? challenges,
-    String? highlights,
-  }) async {
-    state = state.copyWith(isLoading: true);
-
-    try {
-      final repo = _ref.read(reportRepositoryProvider);
-      await repo.submitReport(
-        sessionsCount: sessionsCount,
-        summary: summary,
-        challenges: challenges,
-        highlights: highlights,
-      );
-      await loadMyReports();
-      return true;
-    } on DioException catch (e) {
-      final apiError = e.error;
-      final msg = apiError is ApiException
-          ? apiError.message
-          : (e.message ?? tr('common.network_error'));
-      AppLogger.e('Failed to submit report', e);
-      state = state.copyWith(errorMessage: msg, isLoading: false);
-      return false;
-    } on ApiException catch (e) {
-      AppLogger.e('Failed to submit report', e);
-      state = state.copyWith(errorMessage: e.message, isLoading: false);
-      return false;
-    } catch (e) {
-      AppLogger.e('Failed to submit report', e);
-      state = state.copyWith(errorMessage: e.toString(), isLoading: false);
-      return false;
-    }
-  }
-
   /// Submit a mentoring session report using backend session payload.
   Future<bool> submitSessionReport({
     required DateTime weekStartDate,
@@ -120,14 +82,14 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
         gpsLong: gpsLong,
       );
       await loadMyReports();
+      state = state.copyWith(isLoading: false);
       return true;
     } on DioException catch (e) {
       final apiError = e.error;
       String msg;
       if (apiError is ApiException) {
         if (apiError.statusCode == 403) {
-          msg =
-              'You must be certified to submit session reports. Open My Certificates to view or complete certification, or contact your supervisor.';
+          msg = tr('reporting.certification_required');
         } else {
           msg = apiError.message;
         }
@@ -138,18 +100,52 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;
     } on ApiException catch (e) {
-      String msg;
-      if (e.statusCode == 403) {
-        msg =
-            'You must be certified to submit session reports. Open My Certificates to view or complete certification, or contact your supervisor.';
-      } else {
-        msg = e.message;
-      }
+      final msg = e.statusCode == 403
+          ? tr('reporting.certification_required')
+          : e.message;
       AppLogger.e('Failed to submit session report', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;
     } catch (e) {
       AppLogger.e('Failed to submit session report', e);
+      state = state.copyWith(errorMessage: e.toString(), isLoading: false);
+      return false;
+    }
+  }
+
+  /// Submit proxy session report on behalf of a mentor (SECTOR_CHIEF+).
+  Future<bool> submitProxySessionReport({
+    required String authorMentorId,
+    required DateTime weekStartDate,
+    required List<ReportSessionInputModel> sessions,
+    String? notes,
+  }) async {
+    state = state.copyWith(isLoading: true);
+
+    try {
+      final repo = _ref.read(reportRepositoryProvider);
+      await repo.submitProxyReport(
+        authorMentorId: authorMentorId,
+        weekStartDate: weekStartDate,
+        sessions: sessions,
+        notes: notes,
+      );
+      state = state.copyWith(isLoading: false);
+      return true;
+    } on DioException catch (e) {
+      final apiError = e.error;
+      final msg = apiError is ApiException
+          ? apiError.message
+          : (e.message ?? tr('common.network_error'));
+      AppLogger.e('Failed to submit proxy report', e);
+      state = state.copyWith(errorMessage: msg, isLoading: false);
+      return false;
+    } on ApiException catch (e) {
+      AppLogger.e('Failed to submit proxy report', e);
+      state = state.copyWith(errorMessage: e.message, isLoading: false);
+      return false;
+    } catch (e) {
+      AppLogger.e('Failed to submit proxy report', e);
       state = state.copyWith(errorMessage: e.toString(), isLoading: false);
       return false;
     }

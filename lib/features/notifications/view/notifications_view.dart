@@ -95,7 +95,7 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
           final notif = state.notifications[index];
           final isRead = notif.isRead;
 
-          return Container(
+          return DecoratedBox(
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(24),

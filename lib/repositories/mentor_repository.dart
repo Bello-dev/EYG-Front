@@ -7,6 +7,7 @@ import '../core/network/api_exceptions.dart';
 import '../features/auth/model/user_model.dart';
 import '../features/mentees/model/mentee_model.dart';
 import '../features/mentorship/model/mentor_model.dart';
+import '../features/mentorship/model/mentor_status_model.dart';
 import '../features/mentorship/model/session_model.dart';
 import '../features/mentorship/model/supervision_link_model.dart';
 
@@ -49,6 +50,69 @@ class MentorRepository {
         data: data,
       );
       return _userFromMentorProfile(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  // ============================================
+  // ONBOARDING & CERTIFICATION STATUS
+  // ============================================
+
+  /// Certified mentors available during onboarding (GET /mentors/onboarding/mentor-candidates/)
+  Future<List<MentorCandidateModel>> getOnboardingMentorCandidates({
+    String? query,
+    String? locality,
+    int limit = 20,
+  }) async {
+    try {
+      final params = <String, dynamic>{'limit': limit};
+      if (query != null && query.isNotEmpty) params['query'] = query;
+      if (locality != null && locality.isNotEmpty) {
+        params['locality'] = locality;
+      }
+
+      final response = await _apiClient.get(
+        ApiEndpoints.onboardingMentorCandidates,
+        queryParameters: params,
+      );
+
+      final list = response.data as List<dynamic>;
+      return list
+          .map(
+            (e) => MentorCandidateModel.fromJson(e as Map<String, dynamic>),
+          )
+          .toList();
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Current user's mentor certification status (GET /mentors/status/)
+  Future<MentorStatusModel> getMentorStatus() async {
+    try {
+      final response = await _apiClient.get(ApiEndpoints.mentorStatus);
+      return MentorStatusModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;

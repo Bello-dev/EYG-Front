@@ -1,8 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -249,7 +249,7 @@ class _CourseCard extends StatelessWidget {
                         ),
                         child: Text(
                           tr('courses.open_course'),
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: AppColors.impactDark,
                             fontSize: 11,
                             fontWeight: FontWeight.w800,

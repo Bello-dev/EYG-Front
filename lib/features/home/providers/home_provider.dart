@@ -1,72 +1,75 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Home State
-class HomeState {
+import '../../../core/di/service_locator.dart';
+import '../../../core/logging/app_logger.dart';
+import '../../../core/network/api_exceptions.dart';
+import '../../mentorship/model/mentor_status_model.dart';
 
+/// Home dashboard state (quote, mentor status, notifications).
+class HomeState {
   const HomeState({
     this.isLoading = false,
     this.errorMessage,
-    this.selectedTabIndex = 0,
-    this.upcomingSessionsCount = 0,
-    this.completedGoalsCount = 0,
-    this.unreadNotificationsCount = 0,
     this.quoteOfTheDay,
+    this.quoteAuthor,
+    this.mentorStatus,
+    this.unreadNotificationsCount = 0,
   });
+
   final bool isLoading;
   final String? errorMessage;
-  final int selectedTabIndex;
-  final int upcomingSessionsCount;
-  final int completedGoalsCount;
-  final int unreadNotificationsCount;
   final String? quoteOfTheDay;
+  final String? quoteAuthor;
+  final MentorStatusModel? mentorStatus;
+  final int unreadNotificationsCount;
 
   HomeState copyWith({
     bool? isLoading,
     String? errorMessage,
-    int? selectedTabIndex,
-    int? upcomingSessionsCount,
-    int? completedGoalsCount,
-    int? unreadNotificationsCount,
     String? quoteOfTheDay,
+    String? quoteAuthor,
+    MentorStatusModel? mentorStatus,
+    int? unreadNotificationsCount,
   }) => HomeState(
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: errorMessage,
-      selectedTabIndex: selectedTabIndex ?? this.selectedTabIndex,
-      upcomingSessionsCount:
-          upcomingSessionsCount ?? this.upcomingSessionsCount,
-      completedGoalsCount: completedGoalsCount ?? this.completedGoalsCount,
-      unreadNotificationsCount:
-          unreadNotificationsCount ?? this.unreadNotificationsCount,
-      quoteOfTheDay: quoteOfTheDay ?? this.quoteOfTheDay,
-    );
+    isLoading: isLoading ?? this.isLoading,
+    errorMessage: errorMessage,
+    quoteOfTheDay: quoteOfTheDay ?? this.quoteOfTheDay,
+    quoteAuthor: quoteAuthor ?? this.quoteAuthor,
+    mentorStatus: mentorStatus ?? this.mentorStatus,
+    unreadNotificationsCount:
+        unreadNotificationsCount ?? this.unreadNotificationsCount,
+  );
 }
 
-/// Home Notifier (Riverpod)
 class HomeNotifier extends StateNotifier<HomeState> {
-  HomeNotifier() : super(const HomeState());
-
-  void setSelectedTab(int index) {
-    if (state.selectedTabIndex != index) {
-      state = state.copyWith(selectedTabIndex: index);
-    }
-  }
+  HomeNotifier(this._ref) : super(const HomeState());
+  final Ref _ref;
 
   Future<void> loadDashboard() async {
     state = state.copyWith(isLoading: true);
 
     try {
-      // TODO: Fetch dashboard data from repositories
-      await Future.delayed(const Duration(seconds: 1));
+      final coreRepo = _ref.read(coreRepositoryProvider);
+      final mentorRepo = _ref.read(mentorRepositoryProvider);
+      final notificationRepo = _ref.read(notificationRepositoryProvider);
+
+      final quote = await coreRepo.getQuoteOfDay();
+      final mentorStatus = await mentorRepo.getMentorStatus();
+      final unreadCount = await notificationRepo.getUnreadCount();
 
       state = state.copyWith(
         isLoading: false,
-        upcomingSessionsCount: 2,
-        completedGoalsCount: 5,
-        unreadNotificationsCount: 3,
-        quoteOfTheDay: tr('home.quote_of_the_day'),
+        quoteOfTheDay: quote.text,
+        quoteAuthor: quote.author,
+        mentorStatus: mentorStatus,
+        unreadNotificationsCount: unreadCount,
       );
+    } on ApiException catch (e) {
+      AppLogger.e('Home dashboard load failed', e);
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
     } catch (e) {
+      AppLogger.e('Home dashboard load failed', e);
       state = state.copyWith(
         isLoading: false,
         errorMessage: tr('home.dashboard_error'),
@@ -74,8 +77,8 @@ class HomeNotifier extends StateNotifier<HomeState> {
     }
   }
 
-  Future<void> refresh() async => loadDashboard();
+  Future<void> refresh() => loadDashboard();
 }
 
-/// Home provider
-final homeProvider = StateNotifierProvider<HomeNotifier, HomeState>((ref) => HomeNotifier());
+final homeDashboardProvider =
+    StateNotifierProvider<HomeNotifier, HomeState>(HomeNotifier.new);

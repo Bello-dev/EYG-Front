@@ -2,6 +2,7 @@
 ///
 /// Matches the Django backend `/auth/me/` response format.
 /// All JSON keys are camelCase from the backend.
+library;
 import 'package:easy_localization/easy_localization.dart';
 
 class UserModel {

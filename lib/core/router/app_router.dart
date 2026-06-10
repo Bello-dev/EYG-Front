@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/view/admin_analytics_view.dart';
 import '../../features/admin/view/admin_dashboard_view.dart';
 import '../../features/admin/view/admin_mentees_view.dart';
 import '../../features/admin/view/admin_mentors_view.dart';
+import '../../features/admin/view/admin_proxy_report_view.dart';
 import '../../features/admin/view/admin_risks_view.dart';
 import '../../features/admin/view/admin_sessions_view.dart';
 import '../../features/auth/view/additional_details_view.dart';
@@ -88,6 +90,8 @@ abstract class RoutePaths {
   static const String adminMentees = '/admin/mentees';
   static const String adminRisks = '/admin/risks';
   static const String adminSessions = '/admin/sessions';
+  static const String adminAnalytics = '/admin/analytics';
+  static const String adminProxyReport = '/admin/proxy-report';
 
   // Banned
   static const String banned = '/banned';
@@ -141,6 +145,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           state.matchedLocation == RoutePaths.register ||
           state.matchedLocation == RoutePaths.verifyPhone ||
           state.matchedLocation == RoutePaths.onboarding;
+      final isProfileRoute =
+          state.matchedLocation == RoutePaths.profile ||
+          state.matchedLocation == RoutePaths.additionalDetails;
+      final needsProfileSetup =
+          authState == AppAuthState.needsProfileSetup;
       final isSplash = state.matchedLocation == RoutePaths.splash;
       final isAdminRoute = state.matchedLocation.startsWith('/admin');
 
@@ -174,6 +183,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         }
       }
 
+      if (needsProfileSetup) {
+        if (isSplash) return RoutePaths.profile;
+        if (!isProfileRoute) {
+          return RoutePaths.profile;
+        }
+        return null;
+      }
+
       if (authState == AppAuthState.unauthenticated) {
         if (isSplash) return RoutePaths.onboarding;
         if (!isOnAuthRoute) return RoutePaths.login;
@@ -184,10 +201,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         return RoutePaths.banned;
       }
 
-      // If authenticated (or needs profile setup) and on auth/onboarding route, redirect to home
-      final isAuthenticatedOrNeedsProfile =
-          isAuthenticated || authState == AppAuthState.needsProfileSetup;
-      if (isAuthenticatedOrNeedsProfile &&
+      // Authenticated users leaving auth/onboarding go home (profile setup handled above)
+      if (isAuthenticated &&
           (isOnAuthRoute || isSplash || needsOnboarding)) {
         return RoutePaths.home;
       }
@@ -269,7 +284,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ============================================
       GoRoute(
         path: RoutePaths.home,
-        builder: (context, state) => const HomeView(),
+        builder: (context, state) {
+          final tab = state.uri.queryParameters['tab'];
+          final initialNavIndex = switch (tab) {
+            'training' => 1,
+            'mentees' => 2,
+            'settings' => 3,
+            _ => 0,
+          };
+          return HomeView(initialNavIndex: initialNavIndex);
+        },
       ),
 
       // ============================================
@@ -412,6 +436,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.adminSessions,
         builder: (context, state) => const AdminSessionsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.adminAnalytics,
+        builder: (context, state) => const AdminAnalyticsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.adminProxyReport,
+        builder: (context, state) => const AdminProxyReportView(),
       ),
 
       // ============================================

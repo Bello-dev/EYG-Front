@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/network/api_exceptions.dart';
+import '../../mentorship/model/mentor_status_model.dart';
 
 /// Profile setup steps
 enum ProfileSetupStep {
@@ -13,7 +14,6 @@ enum ProfileSetupStep {
 
 /// Profile Setup State
 class ProfileSetupState {
-
   const ProfileSetupState({
     this.currentStep = ProfileSetupStep.basicInfo,
     this.isLoading = false,
@@ -22,22 +22,39 @@ class ProfileSetupState {
     this.firstName = '',
     this.lastName = '',
     this.bio = '',
+    this.mentorSelectionMode = '',
+    this.mentorId,
+    this.locality = '',
+    this.estimatedAge,
   });
   final ProfileSetupStep currentStep;
   final bool isLoading;
   final String? errorMessage;
 
-  // Required fields matching backend POST /auth/complete-profile/
   final String displayName;
   final String firstName;
   final String lastName;
   final String bio;
+  final String mentorSelectionMode;
+  final String? mentorId;
+  final String locality;
+  final int? estimatedAge;
 
-  bool get isBasicInfoComplete =>
-      displayName.isNotEmpty;
+  bool get isBasicInfoComplete => displayName.isNotEmpty;
 
   bool get isAdditionalDetailsComplete =>
       firstName.isNotEmpty && lastName.isNotEmpty;
+
+  bool get isMentorSelectionComplete {
+    final mode = mentorSelectionMode.toLowerCase();
+    if (mode == 'manual') {
+      return mentorId != null && mentorId!.isNotEmpty;
+    }
+    if (mode == 'auto') {
+      return locality.trim().isNotEmpty;
+    }
+    return false;
+  }
 
   ProfileSetupState copyWith({
     ProfileSetupStep? currentStep,
@@ -47,37 +64,58 @@ class ProfileSetupState {
     String? firstName,
     String? lastName,
     String? bio,
+    String? mentorSelectionMode,
+    String? mentorId,
+    String? locality,
+    int? estimatedAge,
   }) => ProfileSetupState(
-      currentStep: currentStep ?? this.currentStep,
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: errorMessage,
-      displayName: displayName ?? this.displayName,
-      firstName: firstName ?? this.firstName,
-      lastName: lastName ?? this.lastName,
-      bio: bio ?? this.bio,
-    );
+    currentStep: currentStep ?? this.currentStep,
+    isLoading: isLoading ?? this.isLoading,
+    errorMessage: errorMessage,
+    displayName: displayName ?? this.displayName,
+    firstName: firstName ?? this.firstName,
+    lastName: lastName ?? this.lastName,
+    bio: bio ?? this.bio,
+    mentorSelectionMode: mentorSelectionMode ?? this.mentorSelectionMode,
+    mentorId: mentorId ?? this.mentorId,
+    locality: locality ?? this.locality,
+    estimatedAge: estimatedAge ?? this.estimatedAge,
+  );
 }
 
 /// Profile Setup Notifier
 class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
-
   ProfileSetupNotifier(this._ref) : super(const ProfileSetupState());
   final Ref _ref;
 
-  // Setters
   void setDisplayName(String value) =>
       state = state.copyWith(displayName: value);
 
-  void setFirstName(String value) =>
-      state = state.copyWith(firstName: value);
+  void setFirstName(String value) => state = state.copyWith(firstName: value);
 
-  void setLastName(String value) =>
-      state = state.copyWith(lastName: value);
+  void setLastName(String value) => state = state.copyWith(lastName: value);
 
-  void setBio(String value) =>
-      state = state.copyWith(bio: value);
+  void setBio(String value) => state = state.copyWith(bio: value);
 
-  // Navigation
+  void setLocality(String value) => state = state.copyWith(locality: value);
+
+  void setEstimatedAge(int? value) =>
+      state = state.copyWith(estimatedAge: value);
+
+  void setManualMentor(String mentorProfileId) {
+    state = state.copyWith(
+      mentorSelectionMode: 'manual',
+      mentorId: mentorProfileId,
+    );
+  }
+
+  void setAutoMentorAssignment(String locality) {
+    state = state.copyWith(
+      mentorSelectionMode: 'auto',
+      locality: locality,
+    );
+  }
+
   void goToNextStep() {
     if (state.currentStep == ProfileSetupStep.basicInfo &&
         state.isBasicInfoComplete) {
@@ -100,6 +138,13 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
       return false;
     }
 
+    if (!state.isMentorSelectionComplete) {
+      state = state.copyWith(
+        errorMessage: tr('additional_details.mentor_selection_required'),
+      );
+      return false;
+    }
+
     state = state.copyWith(isLoading: true);
 
     try {
@@ -109,6 +154,10 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
         firstName: state.firstName.isNotEmpty ? state.firstName : null,
         lastName: state.lastName.isNotEmpty ? state.lastName : null,
         bio: state.bio.isNotEmpty ? state.bio : null,
+        mentorSelectionMode: state.mentorSelectionMode,
+        mentorId: state.mentorId,
+        locality: state.locality.isNotEmpty ? state.locality : null,
+        age: state.estimatedAge,
       );
 
       state = state.copyWith(isLoading: false);
@@ -137,4 +186,12 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
 
 /// Profile setup provider
 final profileSetupProvider =
-    StateNotifierProvider<ProfileSetupNotifier, ProfileSetupState>(ProfileSetupNotifier.new);
+    StateNotifierProvider<ProfileSetupNotifier, ProfileSetupState>(
+      ProfileSetupNotifier.new,
+    );
+
+/// Cached mentor certification status for home dashboard.
+final mentorStatusProvider = FutureProvider<MentorStatusModel>((ref) async {
+  final repo = ref.watch(mentorRepositoryProvider);
+  return repo.getMentorStatus();
+});

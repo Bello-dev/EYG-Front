@@ -269,12 +269,12 @@ class _QuizViewState extends ConsumerState<QuizView> {
                           children: [
                             Text(
                               tr('training.quiz_questions_unavailable'),
-                              style: TextStyle(fontWeight: FontWeight.w700),
+                              style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 8),
                             Text(
                               tr('training.quiz_refresh_hint'),
-                              style: TextStyle(
+                              style: const TextStyle(
                                 color: AppColors.textSecondary,
                                 height: 1.4,
                               ),
@@ -303,7 +303,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                                 children: [
                                   Text(
                                     tr('training.quiz_final_title'),
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       fontWeight: FontWeight.w700,
                                       fontSize: 16,
                                     ),
@@ -595,7 +595,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
           const SizedBox(height: 16),
           Text(
             tr('training.quiz_your_answers'),
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
           ...questions.map((question) {
@@ -643,7 +643,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
               ),
               child: Text(
                 tr('training.quiz_retry_hint'),
-                style: TextStyle(
+                style: const TextStyle(
                   color: AppColors.warning,
                   fontWeight: FontWeight.w600,
                 ),

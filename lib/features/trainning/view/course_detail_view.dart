@@ -1,9 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -103,7 +103,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
                         ? Center(
                             child: Text(
                               tr('training.debug_logs_placeholder'),
-                              style: TextStyle(
+                              style: const TextStyle(
                                 color: Colors.grey,
                                 fontSize: 12,
                               ),
@@ -330,7 +330,7 @@ class _CourseHero extends StatelessWidget {
               ),
               child: Text(
                 tr('training.certification_path'),
-                style: TextStyle(
+                style: const TextStyle(
                   color: AppColors.white,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -540,7 +540,7 @@ class _SectionCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             tr('training.quiz_passed'),
-            style: TextStyle(
+            style: const TextStyle(
               color: AppColors.impactDark,
               fontWeight: FontWeight.w800,
             ),

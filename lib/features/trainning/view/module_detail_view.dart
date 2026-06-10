@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
@@ -575,12 +575,12 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         children: [
           Row(
             children: [
-              Icon(Icons.lock_open_rounded, color: AppColors.primary),
-              SizedBox(width: 10),
+              const Icon(Icons.lock_open_rounded, color: AppColors.primary),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   tr('training.module_secure_video_title'),
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                 ),
               ),
             ],
@@ -637,7 +637,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         children: [
           Text(
             tr('training.module_audio_lesson'),
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           const SizedBox(height: 8),
           Slider(

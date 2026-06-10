@@ -2,6 +2,7 @@
 ///
 /// Matches the Django backend `/mentors/mentees/` response.
 /// A mentee is a young girl being mentored.
+library;
 import 'package:easy_localization/easy_localization.dart';
 
 class MenteeModel {

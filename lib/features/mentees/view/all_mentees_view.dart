@@ -59,7 +59,7 @@ class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
       appBar: AppBar(
         title: Text(
           tr('all_mentees.title'),
-          style: TextStyle(
+          style: const TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
             fontSize: 20,

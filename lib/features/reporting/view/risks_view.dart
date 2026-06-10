@@ -167,7 +167,7 @@ class _RisksViewState extends ConsumerState<RisksView> {
           maxLines: 3,
           decoration: InputDecoration(
             hintText: tr('reporting.resolution_note_hint'),
-            border: OutlineInputBorder(),
+            border: const OutlineInputBorder(),
           ),
         ),
         actions: [

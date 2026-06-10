@@ -54,7 +54,7 @@ class EventDetailView extends ConsumerWidget {
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
               background: DecoratedBox(
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -215,7 +215,7 @@ class EventDetailView extends ConsumerWidget {
                 if (event.description != null) ...[
                   Text(
                     tr('shop.event_about'),
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w900,
                       color: AppColors.textPrimary,
@@ -224,7 +224,7 @@ class EventDetailView extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(
                     event.description!,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: AppColors.textSecondary,
                       height: 1.5,
                       fontSize: 14,

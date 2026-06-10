@@ -217,7 +217,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.error_outline,
                             color: AppColors.error,
                             size: 20,

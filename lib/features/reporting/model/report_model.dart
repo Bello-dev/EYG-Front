@@ -2,6 +2,7 @@
 ///
 /// Matches the Django backend `/reports/mine/` and `/reports/submit/`.
 /// Represents a weekly mentorship report submitted by a mentor.
+library;
 import 'package:easy_localization/easy_localization.dart';
 
 class ReportSessionInputModel {

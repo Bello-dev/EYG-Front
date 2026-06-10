@@ -1,7 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -129,7 +130,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                                 : cert.id,
                           },
                         ),
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 13,
                         ),
@@ -140,7 +141,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                           'training.certificate_issued',
                           namedArgs: {'date': _formatDate(cert.createdAt)},
                         ),
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 13,
                         ),
@@ -150,7 +151,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                         cert.pdfUrl != null && cert.pdfUrl!.isNotEmpty
                             ? tr('training.pdf_available')
                             : tr('training.pdf_pending'),
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: AppColors.impactDark,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -164,20 +165,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                     Icons.download_rounded,
                     color: AppColors.textSecondary,
                   ),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          cert.pdfUrl != null && cert.pdfUrl!.isNotEmpty
-                              ? tr(
-                                  'training.pdf_opening',
-                                  namedArgs: {'course': cert.courseTitle},
-                                )
-                              : tr('training.pdf_not_ready'),
-                        ),
-                      ),
-                    );
-                  },
+                  onPressed: () => _downloadCertificate(cert.pdfUrl, cert.courseTitle),
                 ),
               ),
             );
@@ -232,4 +220,31 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
   }
 
   String _formatDate(DateTime dt) => DateFormat('MMM d, yyyy').format(dt);
+
+  Future<void> _downloadCertificate(String? pdfUrl, String courseTitle) async {
+    if (pdfUrl == null || pdfUrl.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('training.pdf_not_ready'))),
+      );
+      return;
+    }
+
+    final uri = Uri.parse(pdfUrl);
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!mounted) return;
+
+    if (launched) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr('training.pdf_opening', namedArgs: {'course': courseTitle}),
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('training.pdf_open_failed'))),
+      );
+    }
+  }
 }

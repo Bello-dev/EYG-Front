@@ -71,20 +71,6 @@ class ReportRepository {
     }
   }
 
-  /// Submit weekly report (POST /reports/submit/)
-  Future<ReportModel> submitReport({
-    required int sessionsCount,
-    String? summary,
-    String? challenges,
-    String? highlights,
-  }) async {
-    throw const ValidationException(
-      message:
-          'Weekly reports require selected mentees and session statuses. '
-          'Use the session report flow from the mentees screen.',
-    );
-  }
-
   /// Submit a backend-ready mentoring session report.
   Future<ReportModel> submitSessionReport({
     required DateTime weekStartDate,
@@ -130,19 +116,49 @@ class ReportRepository {
   }
 
   /// Submit proxy report on behalf of another mentor (POST /reports/submit-proxy/)
-  /// Requires SECTOR_CHIEF+ role.
   Future<ReportModel> submitProxyReport({
-    required String mentorId,
-    required int sessionsCount,
-    String? summary,
-    String? challenges,
-    String? highlights,
+    required String authorMentorId,
+    required DateTime weekStartDate,
+    required List<ReportSessionInputModel> sessions,
+    String? notes,
+    double? gpsLat,
+    double? gpsLong,
   }) async {
-    throw const ValidationException(
-      message:
-          'Proxy reports require week_start_date and per-mentee sessions. '
-          'Use submitSessionReport with backend-ready session data.',
-    );
+    try {
+      final body = <String, dynamic>{
+        'author_mentor_id': authorMentorId,
+        'week_start_date': DateTime(
+          weekStartDate.year,
+          weekStartDate.month,
+          weekStartDate.day,
+        ).toIso8601String().split('T').first,
+        'sessions': sessions.map((session) => session.toJson()).toList(),
+      };
+
+      if (notes != null && notes.trim().isNotEmpty) {
+        body['notes'] = notes.trim();
+      }
+      if (gpsLat != null) body['gps_lat'] = gpsLat;
+      if (gpsLong != null) body['gps_long'] = gpsLong;
+
+      final response = await _apiClient.post(
+        ApiEndpoints.submitProxyReport,
+        data: body,
+      );
+
+      return ReportModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
   }
 
   // ============================================

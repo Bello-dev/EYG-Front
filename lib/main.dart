@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'core/config/env_config.dart';
 import 'core/logging/app_logger.dart';
+import 'core/services/crashlytics_service.dart';
+import 'core/services/version_check_service.dart';
 
 /// MentorHer App Entry Point
 ///
@@ -21,6 +23,15 @@ void main() {
       // Ensure Flutter bindings are initialized
       WidgetsFlutterBinding.ensureInitialized();
       await EasyLocalization.ensureInitialized();
+
+      if (EnvConfig.enablePerformanceMonitoring) {
+        await CrashlyticsService.initialize();
+      }
+
+      // Non-blocking version check (mandatory updates handled in-app)
+      unawaited(
+        VersionCheckService.checkForUpdates(),
+      );
 
       // Set preferred orientations (portrait only for mobile-first)
       await SystemChrome.setPreferredOrientations([
