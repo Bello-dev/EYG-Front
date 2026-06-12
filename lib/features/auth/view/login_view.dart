@@ -139,6 +139,13 @@ class _LoginViewState extends ConsumerState<LoginView> {
         ),
       ),
       body: ResponsiveScrollPage(
+        padding: EdgeInsets.fromLTRB(
+          0,
+          compactVertical ? 8 : 16,
+          0,
+          16 + context.viewInsets.bottom,
+        ),
+        centerContent: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

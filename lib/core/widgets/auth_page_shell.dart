@@ -52,20 +52,21 @@ class AuthFormCard extends StatelessWidget {
     width: double.infinity,
     padding:
         padding ??
-        EdgeInsets.all(
-          context.responsiveValue(compact: 20, medium: 24, expanded: 28),
+        EdgeInsets.symmetric(
+          horizontal: context.pageHorizontalPadding,
+          vertical: context.responsiveValue(
+            compact: 20,
+            medium: 24,
+            expanded: 28,
+          ),
         ),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(30),
-      border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.primary.withValues(alpha: 0.07),
-          blurRadius: 28,
-          offset: const Offset(0, 14),
+      border: Border.symmetric(
+        horizontal: BorderSide(
+          color: AppColors.primary.withValues(alpha: 0.08),
         ),
-      ],
+      ),
     ),
     child: child,
   );
