@@ -13,23 +13,18 @@ class LockedFeatureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.all(
-      context.responsiveValue(compact: 14.0, medium: 18.0),
+    width: double.infinity,
+    padding: EdgeInsets.symmetric(
+      horizontal: context.pageHorizontalPadding,
+      vertical: context.responsiveValue(compact: 16.0, medium: 20.0),
     ),
     decoration: BoxDecoration(
       color: AppColors.surface.withValues(alpha: 0.94),
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(
-        color: AppColors.empowerment.withValues(alpha: 0.12),
-        width: 1.2,
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.empowerment.withValues(alpha: 0.05),
-          blurRadius: 22,
-          offset: const Offset(0, 12),
+      border: Border.symmetric(
+        horizontal: BorderSide(
+          color: AppColors.empowerment.withValues(alpha: 0.1),
         ),
-      ],
+      ),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,

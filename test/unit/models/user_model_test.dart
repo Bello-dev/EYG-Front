@@ -96,6 +96,15 @@ void main() {
     test('isMentor returns true for mentor role', () {
       final mentor = UserModel.fromJson({...testJson, 'role': 'MENTOR'});
       expect(mentor.isMentor, isTrue);
+      expect(mentor.isMentee, isFalse);
+      expect(mentor.hasMentorWorkspaceAccess, isTrue);
+    });
+
+    test('isMentee returns true for mentee role', () {
+      final mentee = UserModel.fromJson({...testJson, 'role': 'MENTEE'});
+      expect(mentee.isMentee, isTrue);
+      expect(mentee.isMentor, isFalse);
+      expect(mentee.hasMentorWorkspaceAccess, isFalse);
     });
 
     test('isSectorChief returns true for sector chief role', () {

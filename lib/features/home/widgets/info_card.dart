@@ -13,8 +13,10 @@ class InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.all(
-      context.responsiveValue(compact: 16.0, medium: 20.0),
+    width: double.infinity,
+    padding: EdgeInsets.symmetric(
+      horizontal: context.pageHorizontalPadding,
+      vertical: context.responsiveValue(compact: 18.0, medium: 22.0),
     ),
     decoration: BoxDecoration(
       gradient: LinearGradient(
@@ -25,8 +27,11 @@ class InfoCard extends StatelessWidget {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+      border: Border.symmetric(
+        horizontal: BorderSide(
+          color: AppColors.primary.withValues(alpha: 0.07),
+        ),
+      ),
     ),
     child: Stack(
       children: [

@@ -33,6 +33,7 @@ import '../../features/trainning/view/course_detail_view.dart';
 import '../../features/trainning/view/courses_view.dart';
 import '../../features/trainning/view/module_detail_view.dart';
 import '../../features/trainning/view/quiz_view.dart';
+import '../auth/access_control.dart';
 import '../di/current_user_provider.dart';
 import '../di/service_locator.dart';
 
@@ -148,12 +149,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isProfileRoute =
           state.matchedLocation == RoutePaths.profile ||
           state.matchedLocation == RoutePaths.additionalDetails;
-      final needsProfileSetup =
-          authState == AppAuthState.needsProfileSetup;
+      final needsProfileSetup = authState == AppAuthState.needsProfileSetup;
       final isSplash = state.matchedLocation == RoutePaths.splash;
-      final isAdminRoute = state.matchedLocation.startsWith('/admin');
+      final isRoleProtectedRoute =
+          state.matchedLocation.startsWith('/admin') ||
+          state.matchedLocation.startsWith('/mentees') ||
+          state.matchedLocation.startsWith('/reports');
 
-      if (isAdminRoute) {
+      if (isRoleProtectedRoute) {
         if (isLoading || currentUserAsync.isLoading) {
           return RoutePaths.splash;
         }
@@ -167,7 +170,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return RoutePaths.home;
         }
 
-        if (!currentUser.hasSupervisorAccess) {
+        if (!AccessControl.canAccessPath(currentUser, state.matchedLocation)) {
           return RoutePaths.home;
         }
       }
@@ -202,8 +205,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       // Authenticated users leaving auth/onboarding go home (profile setup handled above)
-      if (isAuthenticated &&
-          (isOnAuthRoute || isSplash || needsOnboarding)) {
+      if (isAuthenticated && (isOnAuthRoute || isSplash || needsOnboarding)) {
         return RoutePaths.home;
       }
 

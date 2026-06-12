@@ -1,15 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/router/app_router.dart';
@@ -17,6 +16,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
+import '../widgets/secure_pdf_reader.dart';
+import '../widgets/secure_video_player.dart';
 
 class ModuleDetailView extends ConsumerStatefulWidget {
   const ModuleDetailView({
@@ -97,6 +98,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     _videoController?.dispose();
     _audioStateSub?.cancel();
     _audioPlayer?.dispose();
+    _deleteTempPdf();
     _scrollController.dispose();
     super.dispose();
   }
@@ -162,7 +164,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             Expanded(
               child: SingleChildScrollView(
                 controller: _scrollController,
-                padding: context.listPagePadding,
+                padding: EdgeInsets.zero,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -174,19 +176,14 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
               ),
             ),
             Container(
-              margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.primaryDeep,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primaryDeep.withValues(alpha: 0.18),
-                    blurRadius: 24,
-                    offset: const Offset(0, 12),
-                  ),
-                ],
+              width: double.infinity,
+              padding: EdgeInsets.fromLTRB(
+                context.pageHorizontalPadding,
+                8,
+                context.pageHorizontalPadding,
+                10,
               ),
+              color: AppColors.primaryDeep,
               child: Row(
                 children: [
                   Expanded(
@@ -317,21 +314,16 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     final color = _moduleColor(module.type);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(22),
+      padding: EdgeInsets.symmetric(
+        horizontal: context.pageHorizontalPadding,
+        vertical: 26,
+      ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [AppColors.primaryDeep, color.withValues(alpha: 0.92)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.18),
-            blurRadius: 30,
-            offset: const Offset(0, 16),
-          ),
-        ],
       ),
       child: Stack(
         children: [
@@ -406,14 +398,13 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                     _MetaChip(
                       label: tr(
                         'training.module_estimated_minutes',
-                        namedArgs: {
-                          'minutes': '${module.durationMinutes}',
-                        },
+                        namedArgs: {'minutes': '${module.durationMinutes}'},
                       ),
                     ),
                   if (module.fileSize > 0)
                     _MetaChip(label: _readableFileSize(module.fileSize)),
-                  if (module.isAssetReady) _MetaChip(label: tr('training.module_ready')),
+                  if (module.isAssetReady)
+                    _MetaChip(label: tr('training.module_ready')),
                 ],
               ),
             ],
@@ -428,18 +419,22 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     if (module.type == 'TEXT_ARTICLE') {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.symmetric(
+          horizontal: context.pageHorizontalPadding,
+          vertical: 18,
+        ),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+          border: Border.symmetric(
+            horizontal: BorderSide(
+              color: AppColors.primary.withValues(alpha: 0.08),
+            ),
+          ),
         ),
         child: SelectableText.rich(
           _buildMarkdownTextSpan(
             context,
-            text.isNotEmpty
-                ? text
-                : tr('training.module_no_text'),
+            text.isNotEmpty ? text : tr('training.module_no_text'),
           ),
           style: TextStyle(
             color: Colors.grey.shade800,
@@ -457,11 +452,17 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     if (_isPreparingInlineContent) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.symmetric(
+          horizontal: context.pageHorizontalPadding,
+          vertical: 24,
+        ),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+          border: Border.symmetric(
+            horizontal: BorderSide(
+              color: AppColors.primary.withValues(alpha: 0.08),
+            ),
+          ),
         ),
         child: const Center(child: CircularProgressIndicator()),
       );
@@ -480,138 +481,169 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   }
 
   Widget _buildVideoInline(ModuleModel module) {
-    if (module.usesSignedEmbed) {
-      return _buildSignedVideoAccess(module);
-    }
+    if (module.usesSignedEmbed) return _buildSignedVideoInline(module);
 
     final controller = _videoController;
     if (controller == null || !controller.value.isInitialized) {
       return _buildContentError(module, tr('training.module_video_init_error'));
     }
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AspectRatio(
-            aspectRatio: controller.value.aspectRatio == 0
-                ? 16 / 9
-                : controller.value.aspectRatio,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: VideoPlayer(controller),
-            ),
+    return SecureVideoPlayer(
+      title: module.title,
+      controller: controller,
+      estimatedDurationSeconds: _estimatedDurationSeconds(module),
+      onCompleted: ({durationSeconds, positionSeconds, timeSpentSeconds}) =>
+          _onContentCompleted(
+            module,
+            positionSeconds: positionSeconds,
+            durationSeconds: durationSeconds,
+            timeSpentSeconds: timeSpentSeconds,
           ),
-          const SizedBox(height: 10),
-          VideoProgressIndicator(
-            controller,
-            allowScrubbing: true,
-            colors: VideoProgressColors(
-              playedColor: AppColors.primary,
-              bufferedColor: Colors.grey.shade400,
-              backgroundColor: Colors.grey.shade200,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              FilledButton.icon(
-                onPressed: () {
-                  if (controller.value.isPlaying) {
-                    controller.pause();
-                  } else {
-                    controller.play();
-                  }
-                  setState(() {});
-                },
-                icon: Icon(
-                  controller.value.isPlaying
-                      ? Icons.pause_rounded
-                      : Icons.play_arrow_rounded,
-                ),
-                label: Text(
-                  controller.value.isPlaying
-                      ? tr('training.module_pause')
-                      : tr('training.module_play'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                _formatDuration(controller.value.position),
-                style: TextStyle(color: Colors.grey.shade700),
-              ),
-              Text(
-                ' / ${_formatDuration(controller.value.duration)}',
-                style: TextStyle(color: Colors.grey.shade600),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 
-  Widget _buildSignedVideoAccess(ModuleModel module) {
+  Widget _buildSignedVideoInline(ModuleModel module) {
     final resourceUrl = module.resourceUrl;
-    final durationSeconds = _estimatedDurationSeconds(module);
+    if (!module.isAssetReady) {
+      return _buildContentError(
+        module,
+        tr('training.module_secure_video_processing'),
+      );
+    }
+    if (resourceUrl == null || resourceUrl.isEmpty) {
+      return _buildContentError(module, tr('training.module_no_file_url'));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SecureContentNotice(
+          title: tr('training.module_secure_video_title'),
+          message: tr('training.module_secure_video_ready'),
+          icon: Icons.lock_outline_rounded,
+        ),
+        const SizedBox(height: 12),
+        SecureVideoPlayer(
+          title: module.title,
+          embedUrl: resourceUrl,
+          estimatedDurationSeconds: _estimatedDurationSeconds(module),
+          onCompleted: ({durationSeconds, positionSeconds, timeSpentSeconds}) =>
+              _onContentCompleted(
+                module,
+                positionSeconds: positionSeconds,
+                durationSeconds: durationSeconds,
+                timeSpentSeconds: timeSpentSeconds,
+              ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPdfInline(ModuleModel module) {
+    if (_pdfFilePath == null) {
+      return _buildContentError(module, tr('training.module_pdf_not_ready'));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SecureContentNotice(
+          title: tr('training.pdf_secure_reader_title'),
+          message: tr('training.pdf_secure_reader_message'),
+          icon: Icons.picture_as_pdf_rounded,
+        ),
+        const SizedBox(height: 12),
+        SecurePdfReader(
+          filePath: _pdfFilePath!,
+          title: module.title,
+          onPageChanged:
+              ({
+                required pageNumber,
+                required pagesViewed,
+                required totalPages,
+              }) {
+                _pdfPagesViewed.addAll(pagesViewed);
+                if (totalPages > 0 && pageNumber == totalPages) {
+                  unawaited(
+                    _onContentCompleted(
+                      module,
+                      lastPageViewed: pageNumber,
+                      totalPages: totalPages,
+                      pagesViewed: _pdfPagesViewed.toList()..sort(),
+                      timeSpentSeconds: _elapsedModuleSeconds(
+                        minimum: totalPages * 2,
+                      ),
+                    ),
+                  );
+                }
+              },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildContentError(ModuleModel module, String message) => Container(
+    width: double.infinity,
+    padding: EdgeInsets.symmetric(
+      horizontal: context.pageHorizontalPadding,
+      vertical: 16,
+    ),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      border: Border.symmetric(
+        horizontal: BorderSide(
+          color: AppColors.primary.withValues(alpha: 0.08),
+        ),
+      ),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.info_outline_rounded, color: Colors.red.shade700),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            message,
+            style: TextStyle(
+              color: Colors.red.shade700,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildGenericFallback(ModuleModel module) {
+    final hasFile = module.hasFile;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.symmetric(
+        horizontal: context.pageHorizontalPadding,
+        vertical: 16,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+        border: Border.symmetric(
+          horizontal: BorderSide(
+            color: AppColors.primary.withValues(alpha: 0.08),
+          ),
+        ),
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.lock_open_rounded, color: AppColors.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  tr('training.module_secure_video_title'),
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            module.isAssetReady
-                ? tr('training.module_secure_video_ready')
-                : tr('training.module_secure_video_processing'),
-            style: TextStyle(color: Colors.grey.shade700, height: 1.4),
-          ),
-          if (resourceUrl != null) ...[
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: module.isAssetReady
-                  ? () async {
-                      final opened = await _openExternal(resourceUrl);
-                      if (!opened) return;
-                      await _onContentCompleted(
-                        module,
-                        positionSeconds: durationSeconds,
-                        durationSeconds: durationSeconds,
-                        timeSpentSeconds: durationSeconds,
-                      );
-                    }
-                  : null,
-              icon: const Icon(Icons.play_circle_outline_rounded),
-              label: Text(tr('training.module_open_secure_video')),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+          Icon(_moduleIcon(module.type), color: AppColors.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              hasFile
+                  ? tr('training.module_unsupported_secure_inline')
+                  : tr('training.module_no_resource_url'),
+              style: TextStyle(color: Colors.grey.shade700, height: 1.4),
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -626,11 +658,17 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.symmetric(
+        horizontal: context.pageHorizontalPadding,
+        vertical: 16,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+        border: Border.symmetric(
+          horizontal: BorderSide(
+            color: AppColors.primary.withValues(alpha: 0.08),
+          ),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -696,137 +734,12 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     );
   }
 
-  Widget _buildPdfInline(ModuleModel module) {
-    if (_pdfFilePath == null) {
-      return _buildContentError(module, tr('training.module_pdf_not_ready'));
-    }
-
-    return Container(
-      width: double.infinity,
-      height: 560,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: PDFView(
-          filePath: _pdfFilePath,
-          onRender: (pages) {
-            if (!mounted || pages == null || pages <= 0) return;
-            _pdfPagesViewed.add(1);
-          },
-          onPageChanged: (page, total) {
-            if (!mounted || page == null || total == null) return;
-            final pageNumber = page + 1;
-            _pdfPagesViewed.add(pageNumber);
-            if (total > 0 && pageNumber == total) {
-              _onContentCompleted(
-                module,
-                lastPageViewed: pageNumber,
-                totalPages: total,
-                pagesViewed: _pdfPagesViewed.toList()..sort(),
-                timeSpentSeconds: _elapsedModuleSeconds(minimum: total * 2),
-              );
-            }
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildContentError(ModuleModel module, String message) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          message,
-          style: TextStyle(
-            color: Colors.red.shade700,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        if (module.hasFile) ...[
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () => _openExternal(module.resourceUrl!),
-            icon: const Icon(Icons.open_in_new_rounded),
-            label: Text(tr('training.module_open_externally')),
-          ),
-        ],
-      ],
-    ),
-  );
-
-  Widget _buildGenericFallback(ModuleModel module) {
-    final hasFile = module.hasFile;
-    final resourceUrl = module.resourceUrl;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(_moduleIcon(module.type), color: AppColors.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  _moduleContentHint(module.type),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            hasFile
-                ? tr('training.module_unsupported_inline')
-                : tr('training.module_no_resource_url'),
-            style: TextStyle(color: Colors.grey.shade700, height: 1.4),
-          ),
-          if (hasFile) ...[
-            const SizedBox(height: 12),
-            SelectableText(
-              resourceUrl!,
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-            ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: () => _openExternal(resourceUrl),
-              icon: const Icon(Icons.open_in_new_rounded),
-              label: Text(tr('training.module_open_resource')),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Future<void> _prepareInlineContent(ModuleModel module) async {
     await _videoController?.dispose();
     _videoController = null;
     await _audioPlayer?.dispose();
     _audioPlayer = null;
+    _deleteTempPdf();
 
     setState(() {
       _contentError = null;
@@ -979,24 +892,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
   }
 
-  Future<bool> _openExternal(String rawUrl) async {
-    final uri = Uri.tryParse(rawUrl);
-    if (uri == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(tr('training.module_invalid_url'))));
-      return false;
-    }
-
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('training.module_open_failed'))),
-      );
-    }
-    return opened;
-  }
-
   int _estimatedDurationSeconds(ModuleModel module) {
     final minutes = module.durationMinutes;
     if (minutes != null && minutes > 0) {
@@ -1021,6 +916,20 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     return '$minutes:$seconds';
   }
 
+  void _deleteTempPdf() {
+    final path = _pdfFilePath;
+    if (path == null || path.isEmpty) return;
+    _pdfFilePath = null;
+    try {
+      final file = File(path);
+      if (file.existsSync()) {
+        file.deleteSync();
+      }
+    } catch (_) {
+      // Temporary cache cleanup is best-effort.
+    }
+  }
+
   String _moduleLabel(String type) {
     switch (type) {
       case 'VIDEO_MP4':
@@ -1033,19 +942,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         return tr('training.module_type_text_lesson');
       default:
         return type;
-    }
-  }
-
-  String _moduleContentHint(String type) {
-    switch (type) {
-      case 'VIDEO_MP4':
-        return tr('training.module_hint_video');
-      case 'AUDIO_MP3':
-        return tr('training.module_hint_audio');
-      case 'PDF_DOC':
-        return tr('training.module_hint_pdf');
-      default:
-        return tr('training.module_hint_default');
     }
   }
 
@@ -1287,16 +1183,17 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             closeParen > openParen) {
           final label = remaining.substring(1, closeBracket);
           final url = remaining.substring(openParen + 1, closeParen);
-          spans.add(
-            TextSpan(
-              text: label,
-              style: baseStyle.copyWith(
-                color: AppColors.primary,
-                decoration: TextDecoration.underline,
+          spans
+            ..add(
+              TextSpan(
+                text: label,
+                style: baseStyle.copyWith(
+                  color: AppColors.primary,
+                  decoration: TextDecoration.underline,
+                ),
               ),
-            ),
-          );
-          spans.add(TextSpan(text: ' ($url)'));
+            )
+            ..add(TextSpan(text: ' ($url)'));
           remaining = remaining.substring(closeParen + 1);
           continue;
         }
@@ -1343,6 +1240,58 @@ class _MetaChip extends StatelessWidget {
         fontWeight: FontWeight.w600,
         fontSize: 12,
       ),
+    ),
+  );
+}
+
+class _SecureContentNotice extends StatelessWidget {
+  const _SecureContentNotice({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColors.primary.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppColors.primary.withValues(alpha: 0.12)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: AppColors.primary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                message,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }

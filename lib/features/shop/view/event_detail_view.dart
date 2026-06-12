@@ -99,30 +99,23 @@ class EventDetailView extends ConsumerWidget {
 
           // ── Content ──
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              context.pageHorizontalPadding,
-              20,
-              context.pageHorizontalPadding,
-              32,
-            ),
+            padding: const EdgeInsets.fromLTRB(0, 20, 0, 32),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 // Date & Location
                 Container(
-                  padding: const EdgeInsets.all(18),
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.pageHorizontalPadding,
+                    vertical: 18,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(
-                      color: AppColors.empowerment.withValues(alpha: 0.12),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.empowerment.withValues(alpha: 0.08),
-                        blurRadius: 26,
-                        offset: const Offset(0, 14),
+                    border: Border.symmetric(
+                      horizontal: BorderSide(
+                        color: AppColors.empowerment.withValues(alpha: 0.12),
                       ),
-                    ],
+                    ),
                   ),
                   child: Column(
                     children: [

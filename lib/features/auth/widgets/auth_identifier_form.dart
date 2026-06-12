@@ -39,6 +39,19 @@ class AuthIdentifierForm extends StatelessWidget {
   final double fieldRadius;
   final Color fieldFillColor;
 
+  Widget _singleLineLabel(
+    BuildContext context,
+    String text, {
+    TextStyle? style,
+    TextAlign textAlign = TextAlign.start,
+  }) => Text(
+    text,
+    textAlign: textAlign,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: style,
+  );
+
   Widget _countryPicker(BuildContext context) => InkWell(
     onTap: onOpenCountryPicker,
     child: Container(
@@ -74,10 +87,7 @@ class AuthIdentifierForm extends StatelessWidget {
       prefixIcon: const Icon(Icons.phone_in_talk_outlined, size: 18),
       filled: true,
       fillColor: fieldFillColor,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 14,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(fieldRadius),
         borderSide: BorderSide(color: Colors.grey.shade300),
@@ -88,10 +98,7 @@ class AuthIdentifierForm extends StatelessWidget {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(fieldRadius),
-        borderSide: const BorderSide(
-          color: Color(0xFF2CB5EA),
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: Color(0xFF2CB5EA), width: 2),
       ),
     ),
     onChanged: onPhoneChanged,
@@ -125,11 +132,13 @@ class AuthIdentifierForm extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
+      _singleLineLabel(
+        context,
         tr('auth.email_recommended'),
-        style: Theme.of(
-          context,
-        ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.bold,
+          fontSize: context.screenWidth < 380 ? 13 : null,
+        ),
       ),
       const SizedBox(height: 8),
       TextField(
@@ -210,6 +219,8 @@ class AuthIdentifierForm extends StatelessWidget {
         child: Text(
           noEmailFallbackText,
           textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: Colors.blueGrey.shade500,
             fontSize: 12,
@@ -218,11 +229,13 @@ class AuthIdentifierForm extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 18),
-      Text(
+      _singleLineLabel(
+        context,
         tr('auth.phone_optional'),
-        style: Theme.of(
-          context,
-        ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.bold,
+          fontSize: context.screenWidth < 380 ? 13 : null,
+        ),
       ),
       const SizedBox(height: 8),
       _phoneSection(context),

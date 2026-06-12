@@ -75,7 +75,9 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
     final channelHintKey = isEmailChannel
         ? 'otp_verification.channel_hint_email'
         : 'otp_verification.channel_hint_phone';
-    final keyVerticalPadding = context.isCompactHeight ? 12.0 : 18.0;
+    final keyboardOpen = context.viewInsets.bottom > 0;
+    final compactVertical = context.isCompactHeight || keyboardOpen;
+    final keyVerticalPadding = compactVertical ? 8.0 : 18.0;
     final keyFontSize = context.responsiveValue(compact: 22.0, medium: 24.0);
 
     return AuthPageShell(
@@ -128,24 +130,28 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final horizontal = context.pageHorizontalPadding;
+          final minHeight = keyboardOpen
+              ? 0.0
+              : (constraints.maxHeight - context.viewPadding.vertical).clamp(
+                  0.0,
+                  double.infinity,
+                );
 
           return SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
               horizontal,
-              8,
+              compactVertical ? 4 : 8,
               horizontal,
               16 + context.viewInsets.bottom,
             ),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: constraints.maxHeight - context.viewPadding.vertical,
-              ),
+              constraints: BoxConstraints(minHeight: minHeight),
               child: ResponsiveContent(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 8),
+                    SizedBox(height: compactVertical ? 0 : 8),
                     Text(
                       tr(
                         isEmailChannel
@@ -156,10 +162,15 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                           ?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: AppColors.textPrimary,
+                            fontSize: compactVertical ? 24 : null,
                           ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: compactVertical ? 6 : 12),
                     RichText(
+                      maxLines: compactVertical ? 2 : 3,
+                      overflow: TextOverflow.ellipsis,
                       text: TextSpan(
                         text: tr(subtitlePrefixKey),
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
@@ -177,11 +188,9 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                         ],
                       ),
                     ),
-                    SizedBox(
-                      height: context.isCompactHeight ? 24 : 36,
-                    ),
+                    SizedBox(height: compactVertical ? 14 : 36),
                     _OtpDigitRow(otpCode: otpCode),
-                    const SizedBox(height: 20),
+                    SizedBox(height: compactVertical ? 10 : 20),
                     if (otpState.errorMessage != null)
                       Container(
                         padding: const EdgeInsets.all(12),
@@ -248,7 +257,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                               ),
                             ),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: compactVertical ? 2 : 8),
                     Center(
                       child: TextButton(
                         onPressed: () => context.pop(),
@@ -263,7 +272,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                         ),
                       ),
                     ),
-                    const Spacer(),
+                    SizedBox(height: compactVertical ? 10 : 36),
                     DecoratedBox(
                       decoration: BoxDecoration(
                         color: AppColors.surface,
@@ -285,8 +294,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                                     (key) => Expanded(
                                       child: InkWell(
                                         onTap: () => _onKeyTap(key),
-                                        borderRadius:
-                                            BorderRadius.circular(12),
+                                        borderRadius: BorderRadius.circular(12),
                                         child: Padding(
                                           padding: EdgeInsets.symmetric(
                                             vertical: keyVerticalPadding,
@@ -347,7 +355,12 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                             ],
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              compactVertical ? 4 : 8,
+                              16,
+                              compactVertical ? 10 : 16,
+                            ),
                             child: SizedBox(
                               width: double.infinity,
                               child: ElevatedButton(
@@ -410,8 +423,10 @@ class _OtpDigitRow extends StatelessWidget {
       final gap = context.responsiveValue(compact: 6.0, medium: 10.0);
       final availableWidth = constraints.maxWidth;
       final totalGap = gap * (digitCount - 1);
-      final cellWidth =
-          ((availableWidth - totalGap) / digitCount).clamp(36.0, 56.0);
+      final cellWidth = ((availableWidth - totalGap) / digitCount).clamp(
+        36.0,
+        56.0,
+      );
       final cellHeight = (cellWidth * 1.12).clamp(44.0, 60.0);
       final fontSize = (cellWidth * 0.45).clamp(18.0, 26.0);
 

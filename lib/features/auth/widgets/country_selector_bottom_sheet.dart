@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl_phone_field/countries.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
 
 /// A bottom sheet for selecting a country code
 /// Follows KISS principle - simple, focused, no complex navigation
@@ -56,22 +55,21 @@ class _CountrySelectorBottomSheetState
   }
 
   @override
-  Widget build(BuildContext context) => Container(
-    height:
-        MediaQuery.of(context).size.height * context.bottomSheetHeightFactor,
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    height: MediaQuery.sizeOf(context).height,
     child: Column(
       children: [
         // Header
         Container(
-          padding: const EdgeInsets.all(16),
-          decoration: const BoxDecoration(
-            color: Color(0xFF2CB5EA),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          width: double.infinity,
+          padding: EdgeInsets.fromLTRB(
+            16,
+            14 + MediaQuery.paddingOf(context).top,
+            8,
+            14,
           ),
+          color: const Color(0xFF2CB5EA),
           child: Row(
             children: [
               Expanded(
@@ -94,7 +92,7 @@ class _CountrySelectorBottomSheetState
 
         // Search bar
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
           child: TextField(
             controller: _searchController,
             decoration: InputDecoration(
@@ -111,6 +109,9 @@ class _CountrySelectorBottomSheetState
         // Country list
         Expanded(
           child: ListView.builder(
+            padding: EdgeInsets.only(
+              bottom: 16 + MediaQuery.paddingOf(context).bottom,
+            ),
             itemCount: _filteredCountries.length,
             itemBuilder: (context, index) {
               final country = _filteredCountries[index];

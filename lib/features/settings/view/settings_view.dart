@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/auth/access_control.dart';
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/layout/responsive.dart';
@@ -20,7 +21,16 @@ class SettingsView extends ConsumerWidget {
         ? tr('settings.french')
         : tr('settings.english');
     final canAccessAdmin = currentUserAsync.maybeWhen(
-      data: (user) => user?.hasSupervisorAccess == true,
+      data: (user) => user != null && AccessControl.hasAdminWorkspace(user),
+      orElse: () => false,
+    );
+    final canAccessSupervisor = currentUserAsync.maybeWhen(
+      data: (user) =>
+          user != null && AccessControl.hasSupervisorWorkspace(user),
+      orElse: () => false,
+    );
+    final canAccessMentorWorkspace = currentUserAsync.maybeWhen(
+      data: (user) => user != null && AccessControl.hasMentorWorkspace(user),
       orElse: () => false,
     );
 
@@ -42,7 +52,7 @@ class SettingsView extends ConsumerWidget {
             end: Alignment.bottomCenter,
           ),
         ),
-        child: ResponsivePageScroll(
+        child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -50,23 +60,19 @@ class SettingsView extends ConsumerWidget {
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.08),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
+                  border: Border.symmetric(
+                    horizontal: BorderSide(
                       color: AppColors.primary.withValues(alpha: 0.08),
-                      blurRadius: 28,
-                      offset: const Offset(0, 14),
                     ),
-                  ],
+                  ),
                 ),
                 child: InkWell(
                   onTap: () => context.push(RoutePaths.editProfile),
-                  borderRadius: BorderRadius.circular(28),
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: context.pageHorizontalPadding,
+                      vertical: 18,
+                    ),
                     child: Row(
                       children: [
                         CircleAvatar(
@@ -115,22 +121,28 @@ class SettingsView extends ConsumerWidget {
               ),
               const SizedBox(height: 24),
 
-              if (canAccessAdmin) ...[
+              if (canAccessAdmin || canAccessSupervisor) ...[
                 _SettingsGroup(
-                  title: tr('settings.admin_space').toUpperCase(),
+                  title:
+                      (canAccessAdmin
+                              ? tr('settings.admin_space')
+                              : tr('settings.supervision_space'))
+                          .toUpperCase(),
                   items: [
-                    _SettingsTile(
-                      icon: Icons.admin_panel_settings_rounded,
-                      title: tr('settings.open_dashboard'),
-                      trailing: tr('settings.admin_badge'),
-                      onTap: () => context.push(RoutePaths.adminDashboard),
-                    ),
-                    _SettingsTile(
-                      icon: Icons.flag_outlined,
-                      title: tr('settings.open_risk_flags'),
-                      trailing: tr('settings.admin_badge'),
-                      onTap: () => context.push(RoutePaths.adminRisks),
-                    ),
+                    if (canAccessAdmin)
+                      _SettingsTile(
+                        icon: Icons.admin_panel_settings_rounded,
+                        title: tr('settings.open_dashboard'),
+                        trailing: tr('settings.admin_badge'),
+                        onTap: () => context.push(RoutePaths.adminDashboard),
+                      ),
+                    if (canAccessSupervisor)
+                      _SettingsTile(
+                        icon: Icons.flag_outlined,
+                        title: tr('settings.open_risk_flags'),
+                        trailing: tr('settings.supervisor_badge'),
+                        onTap: () => context.push(RoutePaths.adminRisks),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -155,11 +167,12 @@ class SettingsView extends ConsumerWidget {
                     title: tr('settings.notifications'),
                     onTap: () => context.push(RoutePaths.notifications),
                   ),
-                  _SettingsTile(
-                    icon: Icons.assessment_outlined,
-                    title: tr('settings.my_reports'),
-                    onTap: () => context.push(RoutePaths.reports),
-                  ),
+                  if (canAccessMentorWorkspace)
+                    _SettingsTile(
+                      icon: Icons.assessment_outlined,
+                      title: tr('settings.my_reports'),
+                      onTap: () => context.push(RoutePaths.reports),
+                    ),
                 ],
               ),
               const SizedBox(height: 20),
@@ -208,43 +221,48 @@ class SettingsView extends ConsumerWidget {
               // Logout
               SizedBox(
                 width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    final confirmed = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: Text(tr('settings.logout_title')),
-                        content: Text(tr('settings.logout_message')),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(ctx, false),
-                            child: Text(tr('settings.cancel')),
-                          ),
-                          FilledButton(
-                            onPressed: () => Navigator.pop(ctx, true),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.empowerment,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.pageHorizontalPadding,
+                  ),
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: Text(tr('settings.logout_title')),
+                          content: Text(tr('settings.logout_message')),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: Text(tr('settings.cancel')),
                             ),
-                            child: Text(tr('settings.logout')),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (confirmed == true) {
-                      await ref.read(authStateProvider.notifier).logout();
-                      if (context.mounted) {
-                        context.go(RoutePaths.onboarding);
+                            FilledButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.empowerment,
+                              ),
+                              child: Text(tr('settings.logout')),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirmed == true) {
+                        await ref.read(authStateProvider.notifier).logout();
+                        if (context.mounted) {
+                          context.go(RoutePaths.onboarding);
+                        }
                       }
-                    }
-                  },
-                  icon: const Icon(Icons.logout_rounded),
-                  label: Text(tr('settings.logout')),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.empowerment,
-                    side: const BorderSide(color: AppColors.empowerment),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                    },
+                    icon: const Icon(Icons.logout_rounded),
+                    label: Text(tr('settings.logout')),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.empowerment,
+                      side: const BorderSide(color: AppColors.empowerment),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                 ),
@@ -331,7 +349,11 @@ class _SettingsGroup extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Padding(
-        padding: const EdgeInsets.only(left: 4, bottom: 8),
+        padding: EdgeInsets.only(
+          left: context.pageHorizontalPadding,
+          right: context.pageHorizontalPadding,
+          bottom: 8,
+        ),
         child: Text(
           title,
           style: const TextStyle(
@@ -345,8 +367,11 @@ class _SettingsGroup extends StatelessWidget {
       DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+          border: Border.symmetric(
+            horizontal: BorderSide(
+              color: AppColors.primary.withValues(alpha: 0.08),
+            ),
+          ),
         ),
         child: Column(
           children: [
@@ -412,7 +437,6 @@ class _SettingsTile extends StatelessWidget {
             color: AppColors.textSecondary,
           ),
     onTap: onTap,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
   );
 }
 

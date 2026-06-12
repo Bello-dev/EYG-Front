@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,9 +32,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
   }) {
     if (!sectionUnlocked) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(tr('training.unlock_quiz_snackbar')),
-        ),
+        SnackBar(content: Text(tr('training.unlock_quiz_snackbar'))),
       );
       return;
     }
@@ -68,92 +65,6 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
       default:
         return type;
     }
-  }
-
-  void _showTestDebugDialog(BuildContext context, String courseId) {
-    final log = <String>[];
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: Text(tr('training.debug_title')),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr('training.debug_body'),
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    width: double.maxFinite,
-                    height: 200,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.shade300),
-                    ),
-                    child: log.isEmpty
-                        ? Center(
-                            child: Text(
-                              tr('training.debug_logs_placeholder'),
-                              style: const TextStyle(
-                                color: Colors.grey,
-                                fontSize: 12,
-                              ),
-                            ),
-                          )
-                        : ListView.builder(
-                            itemCount: log.length,
-                            itemBuilder: (_, idx) => Text(
-                              log[idx],
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontFamily: 'monospace',
-                              ),
-                            ),
-                          ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: log.isEmpty ? null : () => Navigator.pop(ctx),
-              child: Text(tr('common.close')),
-            ),
-            if (log.isEmpty)
-              FilledButton.icon(
-                onPressed: () {
-                  setState(() {
-                    log.add('⏳ Starting auto-completion...');
-                  });
-                  // ignore: unawaited_futures
-                  ref
-                      .read(trainingProvider.notifier)
-                      .testCompleteAllModulesForCertification(
-                        courseId: courseId,
-                        onProgress: (msg) {
-                          setState(() {
-                            log.add(msg);
-                          });
-                        },
-                      );
-                },
-                icon: const Icon(Icons.flash_on_rounded),
-                label: Text(tr('training.debug_start')),
-              ),
-          ],
-        ),
-      ),
-    );
   }
 
   @override
@@ -215,25 +126,18 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
     }
 
     return ListView(
-      padding: context.listPagePadding,
+      padding: EdgeInsets.zero,
       children: [
         _CourseHero(course: course),
-        const SizedBox(height: 18),
-        if (kDebugMode) ...[
-          OutlinedButton.icon(
-            onPressed: () => _showTestDebugDialog(context, course.id),
-            icon: const Icon(Icons.bug_report_rounded),
-            label: Text(tr('training.debug_button')),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.warning,
-              side: const BorderSide(color: AppColors.warning),
-            ),
+        const SizedBox(height: 24),
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: context.pageHorizontalPadding,
           ),
-          const SizedBox(height: 22),
-        ],
-        _SectionHeader(
-          title: tr('training.sections_title'),
-          subtitle: tr('training.sections_subtitle'),
+          child: _SectionHeader(
+            title: tr('training.sections_title'),
+            subtitle: tr('training.sections_subtitle'),
+          ),
         ),
         const SizedBox(height: 14),
         ...course.sections.map((section) {
@@ -285,9 +189,13 @@ class _CourseHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
+    width: double.infinity,
+    padding: EdgeInsets.symmetric(
+      horizontal: context.pageHorizontalPadding,
+      vertical: 26,
+    ),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
         colors: [
           AppColors.primaryDeep,
           AppColors.primaryDark,
@@ -296,14 +204,6 @@ class _CourseHero extends StatelessWidget {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
-      borderRadius: BorderRadius.circular(30),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.primary.withValues(alpha: 0.2),
-          blurRadius: 30,
-          offset: const Offset(0, 16),
-        ),
-      ],
     ),
     child: Stack(
       children: [
@@ -454,23 +354,21 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 14),
-    padding: const EdgeInsets.all(18),
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 1),
+    padding: EdgeInsets.symmetric(
+      horizontal: context.pageHorizontalPadding,
+      vertical: 18,
+    ),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(26),
-      border: Border.all(
-        color: completed
-            ? AppColors.impact.withValues(alpha: 0.18)
-            : AppColors.primary.withValues(alpha: 0.08),
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.primary.withValues(alpha: 0.07),
-          blurRadius: 26,
-          offset: const Offset(0, 12),
+      border: Border.symmetric(
+        horizontal: BorderSide(
+          color: completed
+              ? AppColors.impact.withValues(alpha: 0.18)
+              : AppColors.primary.withValues(alpha: 0.08),
         ),
-      ],
+      ),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -517,10 +415,7 @@ class _SectionCard extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          tr(
-            'training.section_progress',
-            namedArgs: {'percent': '$progress'},
-          ),
+          tr('training.section_progress', namedArgs: {'percent': '$progress'}),
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w800,
@@ -682,7 +577,11 @@ class _FinalQuizPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(18),
+    width: double.infinity,
+    padding: EdgeInsets.symmetric(
+      horizontal: context.pageHorizontalPadding,
+      vertical: 20,
+    ),
     decoration: BoxDecoration(
       gradient: LinearGradient(
         colors: completed || canUnlock
@@ -691,7 +590,6 @@ class _FinalQuizPanel extends StatelessWidget {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
-      borderRadius: BorderRadius.circular(26),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

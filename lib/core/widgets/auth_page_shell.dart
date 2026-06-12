@@ -21,30 +21,28 @@ class AuthPageShell extends StatelessWidget {
     backgroundColor: AppColors.background,
     resizeToAvoidBottomInset: resizeToAvoidBottomInset,
     appBar: appBar,
-    body: DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.background,
-            AppColors.surfaceTint,
-            AppColors.backgroundWarm,
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
+    body: SizedBox.expand(
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.background,
+              AppColors.surfaceTint,
+              AppColors.backgroundWarm,
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
         ),
+        child: SafeArea(child: body),
       ),
-      child: SafeArea(child: body),
     ),
   );
 }
 
 /// Card container used on auth forms.
 class AuthFormCard extends StatelessWidget {
-  const AuthFormCard({
-    super.key,
-    required this.child,
-    this.padding,
-  });
+  const AuthFormCard({super.key, required this.child, this.padding});
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -60,9 +58,7 @@ class AuthFormCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(30),
-      border: Border.all(
-        color: AppColors.primary.withValues(alpha: 0.08),
-      ),
+      border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
       boxShadow: [
         BoxShadow(
           color: AppColors.primary.withValues(alpha: 0.07),

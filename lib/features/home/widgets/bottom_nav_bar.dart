@@ -18,19 +18,9 @@ class BottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) => SafeArea(
     top: false,
     child: Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: AppColors.primaryDeep,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryDeep.withValues(alpha: 0.22),
-            blurRadius: 30,
-            offset: const Offset(0, 16),
-          ),
-        ],
-      ),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+      color: AppColors.primaryDeep,
       child: Row(
         children: [
           _buildNavItem(
@@ -74,23 +64,28 @@ class BottomNavBar extends StatelessWidget {
     required int index,
   }) {
     final isActive = currentIndex == index;
-    final color = isActive ? AppColors.primaryDeep : AppColors.white;
+    final color = AppColors.white.withValues(alpha: isActive ? 1 : 0.64);
 
     return Expanded(
       child: InkWell(
         onTap: () => onTap(index),
-        borderRadius: BorderRadius.circular(22),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-          decoration: BoxDecoration(
-            color: isActive ? AppColors.white : AppColors.transparent,
-            borderRadius: BorderRadius.circular(22),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                height: 3,
+                width: isActive ? 22 : 0,
+                margin: const EdgeInsets.only(bottom: 7),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
               Icon(isActive ? activeIcon : icon, color: color, size: 23),
               const SizedBox(height: 4),
               Text(
@@ -98,7 +93,7 @@ class BottomNavBar extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: color.withValues(alpha: isActive ? 1 : 0.7),
+                  color: color,
                   fontSize: 11,
                   fontWeight: isActive ? FontWeight.w900 : FontWeight.w700,
                 ),

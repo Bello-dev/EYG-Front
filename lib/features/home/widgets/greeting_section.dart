@@ -36,12 +36,18 @@ class GreetingSection extends ConsumerWidget {
         );
       },
       loading: () => Container(
-        margin: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
-        padding: const EdgeInsets.all(22),
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(
+          horizontal: context.pageHorizontalPadding,
+          vertical: 24,
+        ),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+          border: Border(
+            bottom: BorderSide(
+              color: AppColors.primary.withValues(alpha: 0.08),
+            ),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,10 +88,13 @@ class _GreetingHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
-    padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
+    width: double.infinity,
+    padding: EdgeInsets.symmetric(
+      horizontal: context.pageHorizontalPadding,
+      vertical: 26,
+    ),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
         colors: [
           AppColors.primaryDeep,
           AppColors.primaryDark,
@@ -94,14 +103,6 @@ class _GreetingHero extends StatelessWidget {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
-      borderRadius: BorderRadius.circular(30),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.primary.withValues(alpha: 0.2),
-          blurRadius: 30,
-          offset: const Offset(0, 16),
-        ),
-      ],
     ),
     child: Stack(
       children: [

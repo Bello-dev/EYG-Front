@@ -1,13 +1,18 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
+import '../model/training_models.dart';
 import '../providers/training_provider.dart';
+import '../widgets/secure_pdf_reader.dart';
 
 /// Certificates View — lists user's earned certificates
 class CertificatesView extends ConsumerStatefulWidget {
@@ -18,6 +23,8 @@ class CertificatesView extends ConsumerStatefulWidget {
 }
 
 class _CertificatesViewState extends ConsumerState<CertificatesView> {
+  bool _openingCertificate = false;
+
   @override
   void initState() {
     super.initState();
@@ -60,7 +67,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
     }
 
     return ListView(
-      padding: context.listPagePadding,
+      padding: EdgeInsets.zero,
       children: [
         currentUser.when(
           data: (user) => _buildRoleBanner(user?.role.value ?? 'MENTOR'),
@@ -77,23 +84,21 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
           ...List.generate(state.certificates.length, (index) {
             final cert = state.certificates[index];
             return Container(
-              margin: const EdgeInsets.only(bottom: 14),
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 1),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(
-                  color: AppColors.equality.withValues(alpha: 0.22),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.equality.withValues(alpha: 0.1),
-                    blurRadius: 28,
-                    offset: const Offset(0, 14),
+                border: Border.symmetric(
+                  horizontal: BorderSide(
+                    color: AppColors.equality.withValues(alpha: 0.22),
                   ),
-                ],
+                ),
               ),
               child: ListTile(
-                contentPadding: const EdgeInsets.all(16),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: context.pageHorizontalPadding,
+                  vertical: 16,
+                ),
                 leading: Container(
                   width: 48,
                   height: 48,
@@ -148,7 +153,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        cert.pdfUrl != null && cert.pdfUrl!.isNotEmpty
+                        _certificateAccessUrl(cert).isNotEmpty
                             ? tr('training.pdf_available')
                             : tr('training.pdf_pending'),
                         style: const TextStyle(
@@ -161,11 +166,19 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
                   ),
                 ),
                 trailing: IconButton(
-                  icon: const Icon(
-                    Icons.download_rounded,
-                    color: AppColors.textSecondary,
-                  ),
-                  onPressed: () => _downloadCertificate(cert.pdfUrl, cert.courseTitle),
+                  tooltip: tr('training.pdf_secure_reader_title'),
+                  icon: _openingCertificate
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(
+                          Icons.visibility_rounded,
+                          color: AppColors.textSecondary,
+                        ),
+                  onPressed: _openingCertificate
+                      ? null
+                      : () => _openCertificate(cert),
                 ),
               ),
             );
@@ -177,24 +190,18 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
   Widget _buildRoleBanner(String? roleValue) {
     final isMentor = roleValue == 'MENTOR';
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 1),
+      padding: EdgeInsets.symmetric(
+        horizontal: context.pageHorizontalPadding,
+        vertical: 18,
+      ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isMentor
               ? [AppColors.impactDark, AppColors.impact]
               : [AppColors.primaryDeep, AppColors.primaryDark],
         ),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: (isMentor ? AppColors.impact : AppColors.primary).withValues(
-              alpha: 0.16,
-            ),
-            blurRadius: 28,
-            offset: const Offset(0, 14),
-          ),
-        ],
       ),
       child: Row(
         children: [
@@ -221,30 +228,74 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
 
   String _formatDate(DateTime dt) => DateFormat('MMM d, yyyy').format(dt);
 
-  Future<void> _downloadCertificate(String? pdfUrl, String courseTitle) async {
-    if (pdfUrl == null || pdfUrl.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('training.pdf_not_ready'))),
-      );
+  String _certificateAccessUrl(CertificateModel cert) {
+    final accessUrl = cert.accessUrl?.trim() ?? '';
+    return accessUrl;
+  }
+
+  Future<void> _openCertificate(CertificateModel cert) async {
+    final accessUrl = _certificateAccessUrl(cert);
+    if (accessUrl.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(tr('training.pdf_not_ready'))));
       return;
     }
 
-    final uri = Uri.parse(pdfUrl);
-    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!mounted) return;
-
-    if (launched) {
+    setState(() => _openingCertificate = true);
+    String? path;
+    try {
+      final tempDir = await getTemporaryDirectory();
+      path =
+          '${tempDir.path}/certificate_${cert.id}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+      await Dio().download(accessUrl, path);
+      if (!mounted) return;
+      setState(() => _openingCertificate = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            tr('training.pdf_opening', namedArgs: {'course': courseTitle}),
+            tr('training.pdf_opening', namedArgs: {'course': cert.courseTitle}),
           ),
         ),
       );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('training.pdf_open_failed'))),
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(cert.courseTitle)),
+            body: SafeArea(
+              child: SecurePdfReader(
+                filePath: path!,
+                title: cert.courseTitle,
+                isFullscreen: true,
+                onPageChanged:
+                    ({
+                      required pageNumber,
+                      required pagesViewed,
+                      required totalPages,
+                    }) {},
+              ),
+            ),
+          ),
+        ),
       );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _openingCertificate = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(tr('training.pdf_open_failed'))));
+    } finally {
+      if (mounted && _openingCertificate) {
+        setState(() => _openingCertificate = false);
+      }
+      if (path != null) {
+        try {
+          final file = File(path);
+          if (file.existsSync()) {
+            file.deleteSync();
+          }
+        } catch (_) {}
+      }
     }
   }
 }

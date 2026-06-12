@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mentor_her/core/di/current_user_provider.dart';
 import 'package:mentor_her/core/di/service_locator.dart';
@@ -28,8 +29,8 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
   final TextEditingController _mentorSearchController = TextEditingController();
   bool? _hasMentor;
   String _mentorSearchQuery = '';
-  List<MentorCandidateModel> _mentorCandidates = [];
-  bool _loadingCandidates = false;
+  bool _loadingLocation = false;
+  String? _locationMessageKey;
   String? _selectedMentorId;
   String? _selectedMentorName;
 
@@ -48,25 +49,65 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
     });
   }
 
-  Future<void> _loadMentorCandidates({String? query}) async {
-    setState(() => _loadingCandidates = true);
+  Future<void> _useCurrentLocation() async {
+    setState(() {
+      _loadingLocation = true;
+      _locationMessageKey = null;
+    });
+
     try {
-      final repo = ref.read(mentorRepositoryProvider);
-      final locality = _localityController.text.trim();
-      final candidates = await repo.getOnboardingMentorCandidates(
-        query: query,
-        locality: locality.isNotEmpty ? locality : null,
-      );
-      if (mounted) {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
         setState(() {
-          _mentorCandidates = candidates;
-          _loadingCandidates = false;
+          _locationMessageKey = 'additional_details.location_service_disabled';
+          _loadingLocation = false;
         });
+        return;
       }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        setState(() {
+          _locationMessageKey = 'additional_details.location_permission_denied';
+          _loadingLocation = false;
+        });
+        return;
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 12),
+        ),
+      );
+
+      ref
+          .read(profileSetupProvider.notifier)
+          .setCoordinates(
+            latitude: position.latitude,
+            longitude: position.longitude,
+          );
+      if (_hasMentor == false) {
+        ref
+            .read(profileSetupProvider.notifier)
+            .setAutoMentorAssignment(_localityController.text.trim());
+      }
+      if (!mounted) return;
+      setState(() {
+        _locationMessageKey = 'additional_details.location_enabled';
+        _loadingLocation = false;
+      });
     } catch (_) {
-      if (mounted) {
-        setState(() => _loadingCandidates = false);
-      }
+      if (!mounted) return;
+      setState(() {
+        _locationMessageKey = 'additional_details.location_unavailable';
+        _loadingLocation = false;
+      });
     }
   }
 
@@ -111,175 +152,446 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
             .setManualMentor(_selectedMentorId!);
       }
     } else {
-      ref.read(profileSetupProvider.notifier).setAutoMentorAssignment(
-        _localityController.text.trim(),
-      );
+      ref
+          .read(profileSetupProvider.notifier)
+          .setAutoMentorAssignment(_localityController.text.trim());
     }
   }
 
-  void _showMentorDetailsSheet(bool hasMentor) {
+  Future<List<MentorCandidateModel>> _fetchMentorCandidates({
+    String? query,
+    bool includeLocationFilters = true,
+  }) async {
+    final repo = ref.read(mentorRepositoryProvider);
+    final profileState = ref.read(profileSetupProvider);
+    final locality = _localityController.text.trim();
+    return repo.getOnboardingMentorCandidates(
+      query: query,
+      locality: includeLocationFilters && locality.isNotEmpty ? locality : null,
+      latitude: includeLocationFilters ? profileState.latitude : null,
+      longitude: includeLocationFilters ? profileState.longitude : null,
+    );
+  }
+
+  Future<void> _showMentorDetailsSheet(bool hasMentor) async {
     _applyMentorSelection(hasMentor);
-    if (hasMentor) {
-      _loadMentorCandidates();
+    final sheetSearchController = TextEditingController(
+      text: _mentorSearchController.text,
+    );
+    var sheetCandidates = <MentorCandidateModel>[];
+    var sheetLoading = true;
+    var sheetInitialized = false;
+    var includeLocationFilters = !hasMentor;
+
+    Future<void> loadSheetCandidates(
+      void Function(void Function()) sheetSetState, {
+      String? query,
+      bool? useLocationFilters,
+    }) async {
+      sheetSetState(() => sheetLoading = true);
+      try {
+        includeLocationFilters = useLocationFilters ?? includeLocationFilters;
+        final candidates = await _fetchMentorCandidates(
+          query: query,
+          includeLocationFilters: includeLocationFilters,
+        );
+        if (!mounted) return;
+        sheetSetState(() {
+          sheetCandidates = candidates;
+          sheetLoading = false;
+        });
+      } catch (_) {
+        if (!mounted) return;
+        sheetSetState(() => sheetLoading = false);
+      }
     }
 
-    showModalBottomSheet<void>(
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      barrierColor: Colors.black.withValues(alpha: 0.24),
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width,
+        maxHeight: MediaQuery.sizeOf(context).height,
       ),
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
-          left: 24,
-          right: 24,
-          top: 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 24),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, sheetSetState) {
+          if (!sheetInitialized) {
+            sheetInitialized = true;
+            Future.microtask(
+              () =>
+                  loadSheetCandidates(sheetSetState, query: _mentorSearchQuery),
+            );
+          }
+
+          return SizedBox(
+            width: double.infinity,
+            height: MediaQuery.sizeOf(sheetContext).height,
+            child: Column(
+              children: [
+                _FullScreenSheetHeader(
+                  title: hasMentor
+                      ? tr('additional_details.mentor_name_label')
+                      : tr('additional_details.request_mentor_title'),
                 ),
-              ),
-            ),
-            if (hasMentor) ...[
-              Text(
-                tr('additional_details.mentor_name_label'),
-                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _mentorSearchController,
-                decoration: InputDecoration(
-                  hintText: tr('additional_details.mentor_name_hint'),
-                  prefixIcon: const Icon(Icons.search),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      20,
+                      20,
+                      20 + MediaQuery.of(sheetContext).viewInsets.bottom,
+                    ),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (hasMentor)
+                          _buildKnownMentorSheet(
+                            sheetContext,
+                            sheetSetState,
+                            sheetSearchController,
+                            sheetCandidates,
+                            sheetLoading,
+                            loadSheetCandidates,
+                          )
+                        else
+                          _buildAutoMentorSheet(
+                            sheetContext,
+                            sheetSetState,
+                            sheetSearchController,
+                            sheetCandidates,
+                            sheetLoading,
+                            includeLocationFilters,
+                            loadSheetCandidates,
+                          ),
+                      ],
+                    ),
                   ),
-                  filled: true,
-                  fillColor: Colors.grey.shade50,
                 ),
-                onChanged: (value) {
-                  _mentorSearchQuery = value.trim();
-                  _loadMentorCandidates(query: _mentorSearchQuery);
-                },
-              ),
-              const SizedBox(height: 12),
-              if (_loadingCandidates)
-                const Center(child: CircularProgressIndicator())
-              else if (_mentorCandidates.isEmpty)
-                Text(
-                  tr('additional_details.no_mentors_found'),
-                  style: TextStyle(color: Colors.grey.shade600),
-                )
-              else
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(sheetContext).size.height * 0.35,
-                  ),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: _mentorCandidates.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final candidate = _mentorCandidates[index];
-                      final isSelected =
-                          _selectedMentorId == candidate.mentorProfileId;
-                      return ListTile(
-                        title: Text(candidate.displayName),
-                        subtitle: candidate.villageName != null
-                            ? Text(candidate.villageName!)
-                            : null,
-                        trailing: isSelected
-                            ? const Icon(Icons.check_circle, color: Color(0xFF2CB5EA))
-                            : null,
-                        onTap: () {
-                          setState(() {
-                            _selectedMentorId = candidate.mentorProfileId;
-                            _selectedMentorName = candidate.displayName;
-                          });
-                          ref
-                              .read(profileSetupProvider.notifier)
-                              .setManualMentor(candidate.mentorProfileId);
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          _applyMentorSelection(hasMentor);
+                          Navigator.pop(sheetContext);
                         },
-                      );
-                    },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2CB5EA),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(tr('common.confirm')),
+                      ),
+                    ),
                   ),
                 ),
-            ] else ...[
-              Text(
-                tr('additional_details.request_mentor_title'),
-                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                tr('additional_details.request_mentor_info'),
-                style: const TextStyle(color: Colors.grey),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                tr('additional_details.locality_label'),
-                style: Theme.of(sheetContext).textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blueGrey,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _localityController,
-                decoration: InputDecoration(
-                  hintText: tr('profile_setup.location_hint'),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  filled: true,
-                  fillColor: Colors.grey.shade50,
-                ),
-                onChanged: (_) {
-                  ref
-                      .read(profileSetupProvider.notifier)
-                      .setAutoMentorAssignment(_localityController.text.trim());
-                },
-              ),
-            ],
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  _applyMentorSelection(hasMentor);
-                  Navigator.pop(sheetContext);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2CB5EA),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(tr('common.confirm')),
-              ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
+    sheetSearchController.dispose();
+  }
+
+  Widget _buildKnownMentorSheet(
+    BuildContext sheetContext,
+    void Function(void Function()) sheetSetState,
+    TextEditingController searchController,
+    List<MentorCandidateModel> candidates,
+    bool loading,
+    Future<void> Function(
+      void Function(void Function()) sheetSetState, {
+      String? query,
+      bool? useLocationFilters,
+    })
+    loadCandidates,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        tr('additional_details.mentor_name_label'),
+        style: Theme.of(
+          sheetContext,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 16),
+      _buildMentorSearchField(searchController, (value) {
+        _mentorSearchQuery = value.trim();
+        _mentorSearchController.text = value;
+        loadCandidates(sheetSetState, query: _mentorSearchQuery);
+      }),
+      const SizedBox(height: 12),
+      _buildMentorCandidateList(sheetContext, candidates, loading),
+    ],
+  );
+
+  Widget _buildAutoMentorSheet(
+    BuildContext sheetContext,
+    void Function(void Function()) sheetSetState,
+    TextEditingController searchController,
+    List<MentorCandidateModel> candidates,
+    bool loading,
+    bool includeLocationFilters,
+    Future<void> Function(
+      void Function(void Function()) sheetSetState, {
+      String? query,
+      bool? useLocationFilters,
+    })
+    loadCandidates,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        tr('additional_details.request_mentor_title'),
+        style: Theme.of(
+          sheetContext,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 12),
+      Text(
+        tr('additional_details.request_mentor_info'),
+        style: const TextStyle(color: Colors.grey),
+      ),
+      const SizedBox(height: 20),
+      OutlinedButton.icon(
+        onPressed: _loadingLocation
+            ? null
+            : () async {
+                await _useCurrentLocation();
+                if (!mounted) return;
+                await loadCandidates(
+                  sheetSetState,
+                  query: _mentorSearchQuery,
+                  useLocationFilters: true,
+                );
+              },
+        icon: _loadingLocation
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.my_location_rounded),
+        label: Text(tr('additional_details.use_current_location')),
+      ),
+      if (_locationMessageKey != null) ...[
+        const SizedBox(height: 8),
+        Text(
+          tr(_locationMessageKey!),
+          style: TextStyle(
+            color: _locationMessageKey == 'additional_details.location_enabled'
+                ? Colors.green.shade700
+                : Colors.orange.shade800,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+      const SizedBox(height: 20),
+      Text(
+        tr('additional_details.locality_label'),
+        style: Theme.of(sheetContext).textTheme.labelSmall?.copyWith(
+          fontWeight: FontWeight.bold,
+          color: Colors.blueGrey,
+        ),
+      ),
+      const SizedBox(height: 8),
+      TextField(
+        controller: _localityController,
+        decoration: InputDecoration(
+          hintText: tr('profile_setup.location_hint'),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          filled: true,
+          fillColor: Colors.grey.shade50,
+        ),
+        onChanged: (_) {
+          ref
+              .read(profileSetupProvider.notifier)
+              .setAutoMentorAssignment(_localityController.text.trim());
+          loadCandidates(sheetSetState, query: _mentorSearchQuery);
+        },
+      ),
+      const SizedBox(height: 16),
+      _buildMentorSearchField(searchController, (value) {
+        _mentorSearchQuery = value.trim();
+        _mentorSearchController.text = value;
+        loadCandidates(sheetSetState, query: _mentorSearchQuery);
+      }),
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              tr('additional_details.suggested_mentors'),
+              style: Theme.of(
+                sheetContext,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+            ),
+          ),
+          TextButton(
+            onPressed: includeLocationFilters
+                ? () => loadCandidates(
+                    sheetSetState,
+                    query: _mentorSearchQuery,
+                    useLocationFilters: false,
+                  )
+                : null,
+            child: Text(tr('additional_details.show_all_mentors')),
+          ),
+        ],
+      ),
+      _buildMentorCandidateList(sheetContext, candidates, loading),
+    ],
+  );
+
+  Widget _buildMentorSearchField(
+    TextEditingController controller,
+    ValueChanged<String> onChanged,
+  ) => TextField(
+    controller: controller,
+    decoration: InputDecoration(
+      hintText: tr('additional_details.mentor_name_hint'),
+      prefixIcon: const Icon(Icons.search),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+      filled: true,
+      fillColor: Colors.grey.shade50,
+    ),
+    onChanged: onChanged,
+  );
+
+  Widget _buildMentorCandidateList(
+    BuildContext sheetContext,
+    List<MentorCandidateModel> candidates,
+    bool loading,
+  ) {
+    if (loading) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+    if (candidates.isEmpty) {
+      return Text(
+        tr('additional_details.no_mentors_found'),
+        style: TextStyle(color: Colors.grey.shade600),
+      );
+    }
+    return ListView.separated(
+      primary: false,
+      shrinkWrap: true,
+      itemCount: candidates.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (context, index) {
+        final candidate = candidates[index];
+        final isSelected = _selectedMentorId == candidate.mentorProfileId;
+        return InkWell(
+          onTap: () => _selectMentorCandidate(candidate),
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: const Color(
+                    0xFF2CB5EA,
+                  ).withValues(alpha: 0.12),
+                  child: Text(
+                    _mentorInitials(candidate.displayName),
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: Color(0xFF2CB5EA),
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        candidate.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
+                        style: Theme.of(sheetContext).textTheme.bodyLarge
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        candidate.villageName?.isNotEmpty == true
+                            ? candidate.villageName!
+                            : tr('additional_details.select_suggested_mentor'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
+                        style: Theme.of(sheetContext).textTheme.bodySmall
+                            ?.copyWith(color: Colors.blueGrey.shade500),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  isSelected
+                      ? Icons.check_circle
+                      : Icons.radio_button_unchecked,
+                  color: isSelected
+                      ? const Color(0xFF2CB5EA)
+                      : Colors.grey.shade400,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _selectMentorCandidate(MentorCandidateModel candidate) {
+    setState(() {
+      _selectedMentorId = candidate.mentorProfileId;
+      _selectedMentorName = candidate.displayName;
+      _hasMentor = true;
+    });
+    ref
+        .read(profileSetupProvider.notifier)
+        .setManualMentor(candidate.mentorProfileId);
+  }
+
+  String _mentorInitials(String displayName) {
+    final parts = displayName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
+    return '${parts.first.characters.first}${parts.last.characters.first}'
+        .toUpperCase();
   }
 
   @override
@@ -368,29 +680,32 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
               ),
             ),
             const SizedBox(height: 16),
-            if (context.isCompactWidth) Column(
-                    children: [
-                      _buildOptionButton(tr('additional_details.yes'), true),
-                      const SizedBox(height: 12),
-                      _buildOptionButton(tr('additional_details.no'), false),
-                    ],
-                  ) else Row(
-                    children: [
-                      Expanded(
-                        child: _buildOptionButton(
-                          tr('additional_details.yes'),
-                          true,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _buildOptionButton(
-                          tr('additional_details.no'),
-                          false,
-                        ),
-                      ),
-                    ],
+            if (context.isCompactWidth)
+              Column(
+                children: [
+                  _buildOptionButton(tr('additional_details.yes'), true),
+                  const SizedBox(height: 12),
+                  _buildOptionButton(tr('additional_details.no'), false),
+                ],
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildOptionButton(
+                      tr('additional_details.yes'),
+                      true,
+                    ),
                   ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildOptionButton(
+                      tr('additional_details.no'),
+                      false,
+                    ),
+                  ),
+                ],
+              ),
             if (_hasMentor == true && _selectedMentorName != null) ...[
               const SizedBox(height: 12),
               Text(
@@ -412,6 +727,18 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                   'additional_details.auto_assignment_locality',
                   namedArgs: {'locality': _localityController.text.trim()},
                 ),
+                style: TextStyle(
+                  color: Colors.green.shade700,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (_hasMentor == false &&
+                profileState.latitude != null &&
+                profileState.longitude != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                tr('additional_details.auto_assignment_gps'),
                 style: TextStyle(
                   color: Colors.green.shade700,
                   fontWeight: FontWeight.w600,
@@ -525,4 +852,40 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
     _mentorSearchController.dispose();
     super.dispose();
   }
+}
+
+class _FullScreenSheetHeader extends StatelessWidget {
+  const _FullScreenSheetHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: Colors.black,
+            ),
+          ),
+        ),
+        IconButton(
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.close),
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+        ),
+      ],
+    ),
+  );
 }

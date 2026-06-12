@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../core/network/api_client.dart';
@@ -16,7 +18,6 @@ import '../services/storage_service.dart';
 ///   3. (if new user) `completeProfile(...)` → finishes onboarding
 ///   4. `getCurrentUser()` → GET /auth/me/
 class AuthRepository {
-
   AuthRepository({
     required ApiClient apiClient,
     required StorageService storageService,
@@ -24,6 +25,8 @@ class AuthRepository {
        _storageService = storageService;
   final ApiClient _apiClient;
   final StorageService _storageService;
+
+  static const int maxProfilePhotoBytes = 5 * 1024 * 1024;
 
   // ============================================
   // OTP AUTHENTICATION
@@ -124,9 +127,12 @@ class AuthRepository {
     String? firstName,
     String? lastName,
     String? bio,
+    String? photoUrl,
     required String mentorSelectionMode,
     String? mentorId,
     String? locality,
+    double? latitude,
+    double? longitude,
     int? age,
   }) async {
     try {
@@ -137,10 +143,13 @@ class AuthRepository {
       if (firstName != null) body['first_name'] = firstName;
       if (lastName != null) body['last_name'] = lastName;
       if (bio != null) body['bio'] = bio;
+      if (photoUrl != null && photoUrl.isNotEmpty) body['photo_url'] = photoUrl;
       if (mentorId != null) body['mentor_id'] = mentorId;
       if (locality != null && locality.isNotEmpty) {
         body['locality'] = locality;
       }
+      if (latitude != null) body['latitude'] = latitude;
+      if (longitude != null) body['longitude'] = longitude;
       if (age != null) body['age'] = age;
 
       final response = await _apiClient.post(
@@ -159,6 +168,98 @@ class AuthRepository {
       if (e is ApiException) rethrow;
       throw ApiException(message: e.toString());
     }
+  }
+
+  /// Upload a profile photo directly to Cloudflare R2 via a backend-issued
+  /// signed PUT URL, then return the public URL to persist on the user profile.
+  Future<String> uploadProfilePhoto({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+  }) async {
+    if (bytes.isEmpty) {
+      throw const ValidationException(message: 'Profile photo is empty.');
+    }
+    if (bytes.length > maxProfilePhotoBytes) {
+      throw const ValidationException(
+        message: 'Profile photo must be 5MB or smaller.',
+      );
+    }
+
+    final initResponse = await _apiClient.post(
+      ApiEndpoints.initProfilePhotoUpload,
+      data: {
+        'filename': filename,
+        'mime_type': mimeType,
+        'file_size': bytes.length,
+      },
+    );
+
+    final responseData = initResponse.data as Map<String, dynamic>;
+    final data = responseData['data'] is Map
+        ? Map<String, dynamic>.from(responseData['data'] as Map)
+        : responseData;
+    final uploadUrl =
+        data['upload_url'] as String? ?? data['uploadUrl'] as String? ?? '';
+    final publicUrl =
+        data['public_url'] as String? ?? data['publicUrl'] as String? ?? '';
+    final headers = Map<String, dynamic>.from(
+      data['headers'] as Map? ?? data['upload_headers'] as Map? ?? const {},
+    );
+
+    if (uploadUrl.isEmpty || publicUrl.isEmpty) {
+      throw const ApiException(
+        message: 'Invalid profile photo upload session.',
+      );
+    }
+
+    try {
+      await Dio().put<void>(
+        uploadUrl,
+        data: bytes,
+        options: Options(
+          headers: headers,
+          contentType: mimeType,
+          responseType: ResponseType.plain,
+        ),
+      );
+      return publicUrl;
+    } on DioException {
+      return _uploadProfilePhotoViaBackend(
+        bytes: bytes,
+        filename: filename,
+        mimeType: mimeType,
+      );
+    }
+  }
+
+  Future<String> _uploadProfilePhotoViaBackend({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+  }) async {
+    final response = await _apiClient.post(
+      ApiEndpoints.uploadProfilePhoto,
+      data: FormData.fromMap({
+        'file': MultipartFile.fromBytes(
+          bytes,
+          filename: filename,
+          contentType: DioMediaType.parse(mimeType),
+        ),
+      }),
+      options: Options(contentType: 'multipart/form-data'),
+    );
+
+    final responseData = response.data as Map<String, dynamic>;
+    final data = responseData['data'] is Map
+        ? Map<String, dynamic>.from(responseData['data'] as Map)
+        : responseData;
+    final publicUrl =
+        data['public_url'] as String? ?? data['publicUrl'] as String? ?? '';
+    if (publicUrl.isEmpty) {
+      throw const ApiException(message: 'Profile photo upload failed.');
+    }
+    return publicUrl;
   }
 
   // ============================================
@@ -219,7 +320,8 @@ class AuthRepository {
   Future<bool> isSessionValid() async => _storageService.isSessionValid();
 
   /// Get remaining session days (e.g., 5, 6, 7, etc.)
-  Future<int?> getRemainingSessionDays() async => _storageService.getRemainingSessionDays();
+  Future<int?> getRemainingSessionDays() async =>
+      _storageService.getRemainingSessionDays();
 
   /// Refresh access token using refresh token
   /// Call when access token expires but refresh token is still valid
@@ -262,7 +364,6 @@ class AuthRepository {
 
 /// Authentication result from verify-otp
 class AuthResult {
-
   const AuthResult({required this.isNewUser, this.user});
   final bool isNewUser;
   final UserModel? user;

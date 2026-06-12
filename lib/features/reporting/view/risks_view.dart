@@ -68,27 +68,27 @@ class _RisksViewState extends ConsumerState<RisksView> {
     return RefreshIndicator(
       onRefresh: () => ref.read(reportingProvider.notifier).loadPendingRisks(),
       child: ListView.builder(
-        padding: context.listPagePadding,
+        padding: EdgeInsets.zero,
         itemCount: state.pendingRisks.length,
         itemBuilder: (context, index) {
           final risk = state.pendingRisks[index];
           final severityColor = _severityColor(risk.severity);
           return Container(
-            margin: const EdgeInsets.only(bottom: 14),
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 1),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: severityColor.withValues(alpha: 0.2)),
-              boxShadow: [
-                BoxShadow(
-                  color: severityColor.withValues(alpha: 0.07),
-                  blurRadius: 24,
-                  offset: const Offset(0, 12),
+              border: Border.symmetric(
+                horizontal: BorderSide(
+                  color: severityColor.withValues(alpha: 0.2),
                 ),
-              ],
+              ),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.symmetric(
+                horizontal: context.pageHorizontalPadding,
+                vertical: 16,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

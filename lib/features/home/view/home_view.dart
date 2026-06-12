@@ -3,15 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/auth/access_control.dart';
+import '../../../core/di/current_user_provider.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/access_restricted_card.dart';
 import '../../mentees/view/mentees_view.dart';
 import '../../mentorship/model/mentor_status_model.dart';
 import '../../settings/view/settings_view.dart';
 import '../../trainning/providers/training_provider.dart';
 import '../../trainning/view/trainning_center_view.dart';
-import '../data/mock_home_data.dart';
+import '../data/static_home_data.dart';
 import '../models/certification_progress.dart';
 import '../models/locked_feature.dart';
 import '../providers/home_provider.dart';
@@ -69,13 +72,11 @@ class _HomeViewState extends ConsumerState<HomeView> {
           end: Alignment.bottomCenter,
         ),
       ),
-      child: SafeArea(
-        child: Column(
-          children: [
-            Expanded(child: _buildBody()),
-            BottomNavBar(currentIndex: _currentNavIndex, onTap: _onNavTap),
-          ],
-        ),
+      child: Column(
+        children: [
+          Expanded(child: SafeArea(bottom: false, child: _buildBody())),
+          BottomNavBar(currentIndex: _currentNavIndex, onTap: _onNavTap),
+        ],
       ),
     ),
   );
@@ -87,7 +88,17 @@ class _HomeViewState extends ConsumerState<HomeView> {
       case 1:
         return const TrainingCenterView();
       case 2:
-        return const MenteesView();
+        final currentUser = ref.watch(currentUserProvider);
+        return currentUser.when(
+          data: (user) {
+            if (user != null && AccessControl.hasMentorWorkspace(user)) {
+              return const MenteesView();
+            }
+            return const AccessRestrictedCard();
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => const AccessRestrictedCard(),
+        );
       case 3:
         return const SettingsView();
       default:
@@ -116,114 +127,99 @@ class _HomeViewState extends ConsumerState<HomeView> {
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              child: ResponsiveWidthLimiter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 6),
-                    const GreetingSection(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 6),
+                  const GreetingSection(),
 
-                    if (homeState.quoteOfTheDay != null) ...[
-                      const SizedBox(height: 16),
-                      _QuoteCard(
-                        quote: homeState.quoteOfTheDay!,
-                        author: homeState.quoteAuthor,
-                      ),
-                    ],
-
-                    if (certProgress != null) ...[
-                      const SizedBox(height: 20),
-                      CertificationProgressCard(
-                        progress: certProgress,
-                        onResumeTap: () => setState(() => _currentNavIndex = 1),
-                      ),
-                    ],
-
-                    const SizedBox(height: 26),
-
-                // Available Courses Section
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: context.pageHorizontalPadding,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _SectionTitle(
-                        eyebrow: tr('home.learning_path_eyebrow'),
-                        title: tr('home.available_courses'),
-                      ),
-                      const SizedBox(height: 16),
-                      _buildCoursesSection(trainingState, context),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 28),
-
-                // Locked Features
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: context.pageHorizontalPadding,
-                  ),
-                  child: _SectionTitle(
-                    eyebrow: tr('home.unlock_eyebrow'),
-                    title: tr('home.features'),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ...lockedFeatures.map(
-                  (feature) => Padding(
-                    padding: EdgeInsets.only(
-                      bottom: 16,
-                      left: context.pageHorizontalPadding,
-                      right: context.pageHorizontalPadding,
+                  if (homeState.quoteOfTheDay != null) ...[
+                    const SizedBox(height: 1),
+                    _QuoteCard(
+                      quote: homeState.quoteOfTheDay!,
+                      author: homeState.quoteAuthor,
                     ),
-                    child: LockedFeatureCard(feature: feature),
-                  ),
-                ),
+                  ],
 
-                if (lockedFeatures.isEmpty) ...[
+                  if (certProgress != null) ...[
+                    const SizedBox(height: 1),
+                    CertificationProgressCard(
+                      progress: certProgress,
+                      onResumeTap: () => setState(() => _currentNavIndex = 1),
+                    ),
+                  ],
+
+                  const SizedBox(height: 28),
+
+                  // Available Courses Section
                   Padding(
                     padding: EdgeInsets.symmetric(
                       horizontal: context.pageHorizontalPadding,
                     ),
-                    child: Text(
-                      tr('home.all_features_unlocked'),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
+                    child: _SectionTitle(
+                      eyebrow: tr('home.learning_path_eyebrow'),
+                      title: tr('home.available_courses'),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _buildCoursesSection(trainingState, context),
+
+                  const SizedBox(height: 28),
+
+                  // Locked Features
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: context.pageHorizontalPadding,
+                    ),
+                    child: _SectionTitle(
+                      eyebrow: tr('home.unlock_eyebrow'),
+                      title: tr('home.features'),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ...lockedFeatures.map(
+                    (feature) => Padding(
+                      padding: const EdgeInsets.only(bottom: 1),
+                      child: LockedFeatureCard(feature: feature),
+                    ),
+                  ),
+
+                  if (lockedFeatures.isEmpty) ...[
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: context.pageHorizontalPadding,
+                      ),
+                      child: Text(
+                        tr('home.all_features_unlocked'),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-
-                const SizedBox(height: 10),
-
-                // Info Cards
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: context.pageHorizontalPadding,
-                  ),
-                  child: _SectionTitle(
-                    eyebrow: tr('home.field_guidance_eyebrow'),
-                    title: tr('home.tips_resources'),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ...MockHomeData.infoItems.map(
-                  (info) => Padding(
-                    padding: EdgeInsets.only(
-                      bottom: 16,
-                      left: context.pageHorizontalPadding,
-                      right: context.pageHorizontalPadding,
-                    ),
-                    child: InfoCard(info: info),
-                  ),
-                ),
-
-                const SizedBox(height: 24),
                   ],
-                ),
+
+                  const SizedBox(height: 28),
+
+                  // Info Cards
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: context.pageHorizontalPadding,
+                    ),
+                    child: _SectionTitle(
+                      eyebrow: tr('home.field_guidance_eyebrow'),
+                      title: tr('home.tips_resources'),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ...StaticHomeData.infoItems.map(
+                    (info) => Padding(
+                      padding: const EdgeInsets.only(bottom: 1),
+                      child: InfoCard(info: info),
+                    ),
+                  ),
+
+                  const SizedBox(height: 24),
+                ],
               ),
             ),
           ),
@@ -232,15 +228,16 @@ class _HomeViewState extends ConsumerState<HomeView> {
     );
   }
 
-  List<LockedFeature> _visibleLockedFeatures(MentorStatusModel? status) => MockHomeData.lockedFeatures.where((feature) {
-      if (feature.id == 'feature_001' && status?.canSubmitReports == true) {
-        return false;
-      }
-      if (feature.id == 'feature_002' && status?.isCertified == true) {
-        return false;
-      }
-      return true;
-    }).toList();
+  List<LockedFeature> _visibleLockedFeatures(MentorStatusModel? status) =>
+      StaticHomeData.lockedFeatures.where((feature) {
+        if (feature.id == 'feature_001' && status?.canSubmitReports == true) {
+          return false;
+        }
+        if (feature.id == 'feature_002' && status?.isCertified == true) {
+          return false;
+        }
+        return true;
+      }).toList();
 
   CertificationProgress? _buildCertificationProgress(
     HomeState homeState,
@@ -274,11 +271,18 @@ class _HomeViewState extends ConsumerState<HomeView> {
     // Error state
     if (state.errorMessage != null && state.courses.isEmpty) {
       return Container(
-        padding: const EdgeInsets.all(16),
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(
+          horizontal: context.pageHorizontalPadding,
+          vertical: 18,
+        ),
         decoration: BoxDecoration(
           color: AppColors.errorLight,
-          border: Border.all(color: AppColors.error.withValues(alpha: 0.18)),
-          borderRadius: BorderRadius.circular(22),
+          border: Border.symmetric(
+            horizontal: BorderSide(
+              color: AppColors.error.withValues(alpha: 0.14),
+            ),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -333,11 +337,18 @@ class _HomeViewState extends ConsumerState<HomeView> {
     // Empty state
     if (state.courses.isEmpty) {
       return Container(
-        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(
+          vertical: 34,
+          horizontal: context.pageHorizontalPadding,
+        ),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
-          borderRadius: BorderRadius.circular(24),
+          border: Border.symmetric(
+            horizontal: BorderSide(
+              color: AppColors.primary.withValues(alpha: 0.08),
+            ),
+          ),
         ),
         child: Column(
           children: [
@@ -372,7 +383,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
       children: state.courses
           .map(
             (course) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: 1),
               child: _CourseCard(
                 title: course.title,
                 description: course.description ?? '',
@@ -389,11 +400,18 @@ class _HomeViewState extends ConsumerState<HomeView> {
   }
 
   Widget _buildCourseCardSkeleton() => Container(
-    padding: const EdgeInsets.all(18),
+    width: double.infinity,
+    padding: EdgeInsets.symmetric(
+      horizontal: context.pageHorizontalPadding,
+      vertical: 18,
+    ),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+      border: Border.symmetric(
+        horizontal: BorderSide(
+          color: AppColors.primary.withValues(alpha: 0.06),
+        ),
+      ),
     ),
     child: Row(
       children: [
@@ -450,48 +468,51 @@ class _QuoteCard extends StatelessWidget {
   final String? author;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
-    child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: EdgeInsets.symmetric(
+      horizontal: context.pageHorizontalPadding,
+      vertical: 20,
+    ),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      border: Border.symmetric(
+        horizontal: BorderSide(
+          color: AppColors.primary.withValues(alpha: 0.08),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            tr('home.quote_label'),
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.primaryDark,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
-            ),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          tr('home.quote_label'),
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: AppColors.primaryDark,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.8,
           ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '"$quote"',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            color: AppColors.textPrimary,
+            fontStyle: FontStyle.italic,
+            height: 1.45,
+          ),
+        ),
+        if (author != null && author!.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(
-            '"$quote"',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: AppColors.textPrimary,
-              fontStyle: FontStyle.italic,
-              height: 1.45,
+            '— $author',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          if (author != null && author!.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              '— $author',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
         ],
-      ),
+      ],
     ),
   );
 }
@@ -516,21 +537,19 @@ class _CourseCard extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(26),
-      border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.primary.withValues(alpha: 0.08),
-          blurRadius: 28,
-          offset: const Offset(0, 14),
+      border: Border.symmetric(
+        horizontal: BorderSide(
+          color: AppColors.primary.withValues(alpha: 0.07),
         ),
-      ],
+      ),
     ),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(26),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.symmetric(
+          horizontal: context.pageHorizontalPadding,
+          vertical: 20,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

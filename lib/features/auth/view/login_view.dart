@@ -55,7 +55,11 @@ class _LoginViewState extends ConsumerState<LoginView> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: Colors.white,
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width,
+        maxHeight: MediaQuery.sizeOf(context).height,
+      ),
       builder: (context) => CountrySelectorBottomSheet(
         selectedCountry: _selectedCountry,
         onCountrySelected: (Country country) {
@@ -111,9 +115,13 @@ class _LoginViewState extends ConsumerState<LoginView> {
   @override
   Widget build(BuildContext context) {
     final otpState = ref.watch(otpProvider);
-    final logoSize = context.responsiveValue(compact: 72.0, medium: 80.0);
+    final keyboardOpen = context.viewInsets.bottom > 0;
+    final compactVertical = context.isCompactHeight || keyboardOpen;
+    final logoSize = compactVertical
+        ? 52.0
+        : context.responsiveValue(compact: 72.0, medium: 80.0);
     final sectionGap = context.responsiveValue(
-      compact: 24.0,
+      compact: compactVertical ? 14.0 : 24.0,
       medium: 32.0,
       expanded: 40.0,
     );
@@ -134,41 +142,47 @@ class _LoginViewState extends ConsumerState<LoginView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(height: context.isCompactHeight ? 8 : 16),
-            Center(
-              child: Container(
-                width: logoSize,
-                height: logoSize,
-                padding: EdgeInsets.all(logoSize * 0.2),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.12),
+            SizedBox(height: compactVertical ? 4 : 16),
+            if (!keyboardOpen)
+              Center(
+                child: Container(
+                  width: logoSize,
+                  height: logoSize,
+                  padding: EdgeInsets.all(logoSize * 0.2),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.12),
+                    ),
                   ),
-                ),
-                child: SvgPicture.asset(
-                  'assets/images/mentor_her_logo.svg',
-                  colorFilter: const ColorFilter.mode(
-                    AppColors.primary,
-                    BlendMode.srcIn,
+                  child: SvgPicture.asset(
+                    'assets/images/mentor_her_logo.svg',
+                    colorFilter: const ColorFilter.mode(
+                      AppColors.primary,
+                      BlendMode.srcIn,
+                    ),
                   ),
                 ),
               ),
-            ),
             SizedBox(height: sectionGap),
             Text(
               tr('login.title'),
               textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: AppColors.textPrimary,
+                fontSize: compactVertical ? 24 : null,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               tr('login.subtitle'),
               textAlign: TextAlign.center,
+              maxLines: compactVertical ? 2 : 3,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(
                 context,
               ).textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
@@ -286,6 +300,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
             ResponsiveFooterActions(
               leading: Text(
                 tr('login.no_account'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: AppColors.textSecondary),
               ),
               action: TextButton(

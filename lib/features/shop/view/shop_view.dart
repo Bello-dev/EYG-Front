@@ -78,27 +78,18 @@ class _ShopViewState extends ConsumerState<ShopView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              margin: EdgeInsets.fromLTRB(
-                context.pageHorizontalPadding,
-                8,
-                context.pageHorizontalPadding,
-                20,
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 20),
+              padding: EdgeInsets.symmetric(
+                horizontal: context.pageHorizontalPadding,
+                vertical: 26,
               ),
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
                   colors: [AppColors.equality, AppColors.equalityDark],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.equality.withValues(alpha: 0.3),
-                    blurRadius: 30,
-                    offset: const Offset(0, 16),
-                  ),
-                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -213,15 +204,7 @@ class _ShopItemCard extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(24),
       border: Border.all(color: AppColors.equality.withValues(alpha: 0.16)),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.equality.withValues(alpha: 0.08),
-          blurRadius: 24,
-          offset: const Offset(0, 12),
-        ),
-      ],
     ),
     child: Padding(
       padding: const EdgeInsets.all(12),

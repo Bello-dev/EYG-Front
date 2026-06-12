@@ -67,28 +67,26 @@ class _EventsViewState extends ConsumerState<EventsView> {
     return RefreshIndicator(
       onRefresh: () => ref.read(shopProvider.notifier).loadEvents(),
       child: ListView.builder(
-        padding: context.listPagePadding,
+        padding: EdgeInsets.zero,
         itemCount: state.events.length,
         itemBuilder: (context, index) {
           final event = state.events[index];
           return Container(
-            margin: const EdgeInsets.only(bottom: 14),
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 1),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(
-                color: AppColors.empowerment.withValues(alpha: 0.1),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.empowerment.withValues(alpha: 0.06),
-                  blurRadius: 24,
-                  offset: const Offset(0, 12),
+              border: Border.symmetric(
+                horizontal: BorderSide(
+                  color: AppColors.empowerment.withValues(alpha: 0.1),
                 ),
-              ],
+              ),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.symmetric(
+                horizontal: context.pageHorizontalPadding,
+                vertical: 16,
+              ),
               child: Row(
                 children: [
                   // Date badge

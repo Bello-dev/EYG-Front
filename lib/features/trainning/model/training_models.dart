@@ -653,7 +653,7 @@ class CertificateModel {
     required this.courseId,
     required this.courseTitle,
     required this.status,
-    this.pdfUrl,
+    this.accessUrl,
     this.verifyUrl,
     required this.createdAt,
   });
@@ -670,7 +670,7 @@ class CertificateModel {
     courseTitle:
         json['course_title'] as String? ?? json['courseTitle'] as String? ?? '',
     status: json['status'] as String? ?? '',
-    pdfUrl: json['pdf_url'] as String? ?? json['pdfUrl'] as String?,
+    accessUrl: json['access_url'] as String? ?? json['accessUrl'] as String?,
     verifyUrl: json['verify_url'] as String? ?? json['verifyUrl'] as String?,
     createdAt: (json['created_at'] ?? json['createdAt']) != null
         ? DateTime.parse((json['created_at'] ?? json['createdAt']) as String)
@@ -681,7 +681,7 @@ class CertificateModel {
   final String courseId;
   final String courseTitle;
   final String status;
-  final String? pdfUrl;
+  final String? accessUrl;
   final String? verifyUrl;
   final DateTime createdAt;
 
@@ -691,7 +691,7 @@ class CertificateModel {
     'course': courseId,
     'course_title': courseTitle,
     'status': status,
-    'pdf_url': pdfUrl,
+    'access_url': accessUrl,
     'verify_url': verifyUrl,
     'created_at': createdAt.toIso8601String(),
   };

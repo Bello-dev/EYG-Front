@@ -139,6 +139,43 @@ void main() {
     });
   });
 
+  group('getOnboardingMentorCandidates', () {
+    test(
+      'passes locality and GPS coordinates for proximity matching',
+      () async {
+        fakeApiClient.setNextResponse(
+          Response(
+            requestOptions: RequestOptions(),
+            statusCode: 200,
+            data: [
+              {
+                'mentor_profile_id': 'mentor-profile-1',
+                'display_name': 'Grace Mentor',
+                'village_name': 'Douala',
+                'mentee_count': 2,
+              },
+            ],
+          ),
+        );
+
+        final candidates = await mentorRepository.getOnboardingMentorCandidates(
+          query: 'Grace',
+          locality: 'Douala',
+          latitude: 4.0511,
+          longitude: 9.7679,
+        );
+
+        expect(candidates, hasLength(1));
+        expect(candidates.first.mentorProfileId, 'mentor-profile-1');
+        expect(fakeApiClient.lastQueryParameters!['query'], 'Grace');
+        expect(fakeApiClient.lastQueryParameters!['locality'], 'Douala');
+        expect(fakeApiClient.lastQueryParameters!['latitude'], 4.0511);
+        expect(fakeApiClient.lastQueryParameters!['longitude'], 9.7679);
+        expect(fakeApiClient.lastQueryParameters!['limit'], 20);
+      },
+    );
+  });
+
   group('getMentees', () {
     test('returns paginated list of mentees', () async {
       fakeApiClient.setNextResponse(
@@ -297,81 +334,84 @@ void main() {
   });
 
   // ============================================
-  // MOCK STUBS (pending backend endpoints)
+  // UNSUPPORTED API SURFACES
   // ============================================
 
-  group('getMentors (mock)', () {
-    test('returns empty paginated result', () async {
-      final result = await mentorRepository.getMentors();
-      expect(result.items, isEmpty);
-      expect(result.totalCount, 0);
-      expect(result.hasNextPage, isFalse);
-      expect(result.hasPreviousPage, isFalse);
-    });
-
-    test('accepts filter parameters without error', () async {
-      final result = await mentorRepository.getMentors(
-        page: 2,
-        pageSize: 10,
-        searchQuery: 'Sarah',
-        expertise: ['Tech', 'Science'],
-        availableOnly: true,
-      );
-      expect(result.items, isEmpty);
-    });
+  group('getMentors', () {
+    test(
+      'fails explicitly because endpoint is outside current API contract',
+      () async {
+        await expectLater(
+          mentorRepository.getMentors(),
+          throwsA(isA<ApiException>()),
+        );
+      },
+    );
   });
 
-  group('getMentorDetail (mock)', () {
-    test('returns placeholder mentor with given ID', () async {
-      final mentor = await mentorRepository.getMentorDetail('mentor-1');
-      expect(mentor.user.id, 'mentor-1');
-    });
+  group('getMentorDetail', () {
+    test(
+      'fails explicitly because endpoint is outside current API contract',
+      () async {
+        await expectLater(
+          mentorRepository.getMentorDetail('mentor-1'),
+          throwsA(isA<ApiException>()),
+        );
+      },
+    );
   });
 
-  group('getSessions (mock)', () {
-    test('returns empty paginated result', () async {
-      final result = await mentorRepository.getSessions();
-      expect(result.items, isEmpty);
-      expect(result.totalCount, 0);
-    });
-
-    test('accepts status filter without error', () async {
-      final result = await mentorRepository.getSessions(
-        status: SessionStatus.scheduled,
-      );
-      expect(result.items, isEmpty);
-    });
+  group('getSessions', () {
+    test(
+      'fails explicitly because endpoint is outside current API contract',
+      () async {
+        await expectLater(
+          mentorRepository.getSessions(status: SessionStatus.scheduled),
+          throwsA(isA<ApiException>()),
+        );
+      },
+    );
   });
 
-  group('bookSession (mock)', () {
-    test('returns a mock session', () async {
-      final session = await mentorRepository.bookSession(
-        mentorId: 'mentor-1',
-        title: 'Career Guidance',
-        scheduledAt: DateTime(2024, 6, 20, 14),
-        description: 'Discuss career paths',
-      );
-
-      expect(session.title, 'Career Guidance');
-      expect(session.mentorId, 'mentor-1');
-      expect(session.durationMinutes, 60);
-      expect(session.status, SessionStatus.scheduled);
-    });
+  group('bookSession', () {
+    test(
+      'fails explicitly because endpoint is outside current API contract',
+      () async {
+        await expectLater(
+          mentorRepository.bookSession(
+            mentorId: 'mentor-1',
+            title: 'Career Guidance',
+            scheduledAt: DateTime(2024, 6, 20, 14),
+            description: 'Discuss career paths',
+          ),
+          throwsA(isA<ApiException>()),
+        );
+      },
+    );
   });
 
-  group('cancelSession (mock)', () {
-    test('completes without error', () async {
-      await expectLater(mentorRepository.cancelSession('session-1'), completes);
-    });
+  group('cancelSession', () {
+    test(
+      'fails explicitly because endpoint is outside current API contract',
+      () async {
+        await expectLater(
+          mentorRepository.cancelSession('session-1'),
+          throwsA(isA<ApiException>()),
+        );
+      },
+    );
   });
 
-  group('rateSession (mock)', () {
-    test('completes without error', () async {
-      await expectLater(
-        mentorRepository.rateSession(sessionId: 'session-1', rating: 5),
-        completes,
-      );
-    });
+  group('rateSession', () {
+    test(
+      'fails explicitly because endpoint is outside current API contract',
+      () async {
+        await expectLater(
+          mentorRepository.rateSession(sessionId: 'session-1', rating: 5),
+          throwsA(isA<ApiException>()),
+        );
+      },
+    );
   });
 
   group('PaginatedResult', () {

@@ -2,12 +2,7 @@
 ///
 /// Custom exceptions for handling API errors from Django backend.
 class ApiException implements Exception {
-
-  const ApiException({
-    required this.message,
-    this.statusCode,
-    this.data,
-  });
+  const ApiException({required this.message, this.statusCode, this.data});
   final String message;
   final int? statusCode;
   final dynamic data;
@@ -19,7 +14,8 @@ class ApiException implements Exception {
 /// Network error (no internet connection)
 class NetworkException extends ApiException {
   const NetworkException({
-    super.message = 'No internet connection. Please check your network.',
+    super.message =
+        'Unable to reach the backend server. Please check your connection.',
     super.statusCode,
   });
 }
@@ -50,9 +46,7 @@ class ForbiddenException extends ApiException {
 
 /// Banned/Suspended account (403 with suspended message)
 class BannedException extends ForbiddenException {
-  const BannedException({
-    super.message = 'Your account has been suspended.',
-  });
+  const BannedException({super.message = 'Your account has been suspended.'});
 }
 
 /// Not found error (404)
@@ -65,7 +59,6 @@ class NotFoundException extends ApiException {
 
 /// Validation error (400) - typically from Django serializer
 class ValidationException extends ApiException {
-
   const ValidationException({
     super.message = 'Validation error. Please check your input.',
     super.statusCode = 400,
@@ -95,7 +88,6 @@ class TimeoutException extends ApiException {
 
 /// Rate limit error (429)
 class RateLimitException extends ApiException {
-
   const RateLimitException({
     super.message = 'Too many requests. Please wait and try again.',
     super.statusCode = 429,

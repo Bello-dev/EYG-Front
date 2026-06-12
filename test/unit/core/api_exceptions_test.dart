@@ -30,7 +30,7 @@ void main() {
   group('NetworkException', () {
     test('has default message', () {
       const exception = NetworkException();
-      expect(exception.message, contains('internet'));
+      expect(exception.message, contains('backend server'));
     });
   });
 

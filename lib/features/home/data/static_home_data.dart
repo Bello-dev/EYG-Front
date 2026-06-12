@@ -2,11 +2,11 @@ import 'package:mentor_her/features/home/models/certification_progress.dart';
 import 'package:mentor_her/features/home/models/info_item.dart';
 import 'package:mentor_her/features/home/models/locked_feature.dart';
 
-/// Mock data for home screen development
-/// This simulates API responses and will be replaced with actual API calls
+/// Static editorial content for the home screen.
+/// Dynamic course/progress data is loaded from backend providers.
 
-class MockHomeData {
-  /// Mock certification progress
+class StaticHomeData {
+  /// Fallback certification progress content.
   static const CertificationProgress
   certificationProgress = CertificationProgress(
     id: 'cert_001',
@@ -21,7 +21,7 @@ class MockHomeData {
     moduleId: 'module_002',
   );
 
-  /// Mock locked features
+  /// Feature gates displayed until the user unlocks field-work capabilities.
   static const List<LockedFeature> lockedFeatures = [
     LockedFeature(
       id: 'feature_001',
@@ -39,7 +39,7 @@ class MockHomeData {
     ),
   ];
 
-  /// Mock info items
+  /// Static guidance cards shown on the home dashboard.
   static const List<InfoItem> infoItems = [
     InfoItem(
       id: 'info_001',

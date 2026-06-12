@@ -88,9 +88,9 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
         await ref.read(notificationProvider.notifier).loadUnreadCount();
       },
       child: ListView.separated(
-        padding: context.listPagePadding,
+        padding: EdgeInsets.zero,
         itemCount: state.notifications.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        separatorBuilder: (_, _) => const SizedBox(height: 1),
         itemBuilder: (context, index) {
           final notif = state.notifications[index];
           final isRead = notif.isRead;
@@ -98,23 +98,17 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
           return DecoratedBox(
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: isRead
-                    ? AppColors.primary.withValues(alpha: 0.06)
-                    : AppColors.primary.withValues(alpha: 0.16),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.06),
-                  blurRadius: 22,
-                  offset: const Offset(0, 10),
+              border: Border.symmetric(
+                horizontal: BorderSide(
+                  color: isRead
+                      ? AppColors.primary.withValues(alpha: 0.06)
+                      : AppColors.primary.withValues(alpha: 0.16),
                 ),
-              ],
+              ),
             ),
             child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: context.pageHorizontalPadding,
                 vertical: 10,
               ),
               leading: CircleAvatar(

@@ -1623,7 +1623,18 @@ components:
         course_title:
           type: string
           readOnly: true
-        pdf_url:
+        certificate_number:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          readOnly: true
+        access_url:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        verify_url:
           type: string
           format: uri
           readOnly: true
@@ -1636,7 +1647,10 @@ components:
       - course_title
       - created_at
       - id
-      - pdf_url
+      - access_url
+      - certificate_number
+      - status
+      - verify_url
     ChannelEnum:
       enum:
       - sms

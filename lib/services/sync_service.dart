@@ -14,14 +14,13 @@ import '../../core/network/api_client.dart';
 /// is restored. Listens for connectivity changes and automatically retries
 /// pending operations.
 class SyncService {
-
   SyncService({
     required AppDatabase database,
     required ApiClient apiClient,
     Connectivity? connectivity,
-  })  : _database = database,
-        _apiClient = apiClient,
-        _connectivity = connectivity ?? Connectivity();
+  }) : _database = database,
+       _apiClient = apiClient,
+       _connectivity = connectivity ?? Connectivity();
   final AppDatabase _database;
   final ApiClient _apiClient;
   final Connectivity _connectivity;
@@ -34,14 +33,14 @@ class SyncService {
 
   /// Start listening for connectivity changes
   void startListening() {
-    _connectivitySubscription = _connectivity.onConnectivityChanged.listen(
-      (result) {
-        if (result != ConnectivityResult.none) {
-          AppLogger.i('Connectivity restored — starting sync');
-          syncPendingItems();
-        }
-      },
-    );
+    _connectivitySubscription = _connectivity.onConnectivityChanged.listen((
+      result,
+    ) {
+      if (result != ConnectivityResult.none) {
+        AppLogger.i('Connectivity restored — starting sync');
+        syncPendingItems();
+      }
+    });
   }
 
   /// Stop listening for connectivity changes
@@ -104,14 +103,12 @@ class SyncService {
   Future<void> _handleSyncFailure(SyncQueueData item) async {
     final retries = item.retryCount + 1;
     if (retries >= maxRetries) {
-      AppLogger.e(
-        'Abandoning sync item ${item.id} after $maxRetries retries',
-      );
+      AppLogger.e('Abandoning sync item ${item.id} after $maxRetries retries');
       // Mark as synced to remove from queue
       await _database.markSynced(item.id);
+      return;
     }
-    // Note: retryCount update would require a dedicated method
-    // in AppDatabase — left as a TODO for schema v2
+    await _database.markSyncRetry(item.id, retryCount: retries);
   }
 
   /// Add a write operation to the sync queue (for offline use)

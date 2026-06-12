@@ -13,8 +13,7 @@ import '../features/mentorship/model/supervision_link_model.dart';
 
 /// Mentor Repository
 ///
-/// Handles mentor profile, mentees, supervision links,
-/// and mock stubs for mentor browsing & sessions (pending backend endpoints).
+/// Handles mentor profile, mentees, and supervision links.
 class MentorRepository {
   MentorRepository({required ApiClient apiClient}) : _apiClient = apiClient;
   final ApiClient _apiClient;
@@ -72,6 +71,8 @@ class MentorRepository {
   Future<List<MentorCandidateModel>> getOnboardingMentorCandidates({
     String? query,
     String? locality,
+    double? latitude,
+    double? longitude,
     int limit = 20,
   }) async {
     try {
@@ -79,6 +80,10 @@ class MentorRepository {
       if (query != null && query.isNotEmpty) params['query'] = query;
       if (locality != null && locality.isNotEmpty) {
         params['locality'] = locality;
+      }
+      if (latitude != null && longitude != null) {
+        params['latitude'] = latitude;
+        params['longitude'] = longitude;
       }
 
       final response = await _apiClient.get(
@@ -88,9 +93,7 @@ class MentorRepository {
 
       final list = response.data as List<dynamic>;
       return list
-          .map(
-            (e) => MentorCandidateModel.fromJson(e as Map<String, dynamic>),
-          )
+          .map((e) => MentorCandidateModel.fromJson(e as Map<String, dynamic>))
           .toList();
     } on DioException catch (e) {
       final apiError = e.error;
@@ -110,9 +113,7 @@ class MentorRepository {
   Future<MentorStatusModel> getMentorStatus() async {
     try {
       final response = await _apiClient.get(ApiEndpoints.mentorStatus);
-      return MentorStatusModel.fromJson(
-        response.data as Map<String, dynamic>,
-      );
+      return MentorStatusModel.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
@@ -421,13 +422,10 @@ class MentorRepository {
   }
 
   // ============================================
-  // MENTOR BROWSING (MOCK — pending backend endpoint)
+  // MENTOR BROWSING
   // ============================================
 
   /// Browse / search all mentors.
-  ///
-  /// TODO: Replace mock with real API call once backend adds
-  /// GET /mentors/ (or equivalent listing endpoint).
   Future<PaginatedResult<MentorModel>> getMentors({
     int page = 1,
     int pageSize = 20,
@@ -435,60 +433,36 @@ class MentorRepository {
     List<String>? expertise,
     bool? availableOnly,
   }) async {
-    // Mock: return empty paginated result
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    return const PaginatedResult<MentorModel>(
-      items: [],
-      totalCount: 0,
-      hasNextPage: false,
-      hasPreviousPage: false,
+    throw const ApiException(
+      message: 'Mentor browsing is not available in the current API contract.',
     );
   }
 
   /// Get a single mentor's public profile by ID.
-  ///
-  /// TODO: Replace mock with real API call once backend adds
-  /// GET /mentors/{id}/ endpoint.
   Future<MentorModel> getMentorDetail(String mentorId) async {
-    // Mock: return a placeholder mentor
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    final placeholder = UserModel(
-      id: mentorId,
-      phone: '',
-      displayName: 'Mentor $mentorId',
-      role: UserRole.mentor,
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
+    throw const ApiException(
+      message:
+          'Mentor detail browsing is not available in the current API contract.',
     );
-    return MentorModel(user: placeholder);
   }
 
   // ============================================
-  // SESSIONS (MOCK — pending backend endpoint)
+  // SESSIONS
   // ============================================
 
   /// List user's mentorship sessions.
-  ///
-  /// TODO: Replace mock with real API call once backend adds
-  /// GET /sessions/ (or equivalent) endpoint.
   Future<PaginatedResult<SessionModel>> getSessions({
     int page = 1,
     int pageSize = 20,
     SessionStatus? status,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    return const PaginatedResult<SessionModel>(
-      items: [],
-      totalCount: 0,
-      hasNextPage: false,
-      hasPreviousPage: false,
+    throw const ApiException(
+      message:
+          'Mentorship sessions are not available in the current API contract.',
     );
   }
 
   /// Book a mentorship session with a mentor.
-  ///
-  /// TODO: Replace mock with real API call once backend adds
-  /// POST /sessions/ (or equivalent) endpoint.
   Future<SessionModel> bookSession({
     required String mentorId,
     required String title,
@@ -496,41 +470,28 @@ class MentorRepository {
     int durationMinutes = 60,
     String? description,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    final now = DateTime.now();
-    return SessionModel(
-      id: 'mock-session-${now.millisecondsSinceEpoch}',
-      mentorId: mentorId,
-      menteeId: 'current-user',
-      title: title,
-      description: description,
-      scheduledAt: scheduledAt,
-      durationMinutes: durationMinutes,
-      createdAt: now,
-      updatedAt: now,
+    throw const ApiException(
+      message: 'Session booking is not available in the current API contract.',
     );
   }
 
   /// Cancel a scheduled session.
-  ///
-  /// TODO: Replace mock with real API call once backend adds
-  /// POST /sessions/{id}/cancel/ (or equivalent) endpoint.
   Future<void> cancelSession(String sessionId) async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    // Mock: no-op
+    throw const ApiException(
+      message:
+          'Session cancellation is not available in the current API contract.',
+    );
   }
 
   /// Rate a completed session.
-  ///
-  /// TODO: Replace mock with real API call once backend adds
-  /// POST /sessions/{id}/rate/ (or equivalent) endpoint.
   Future<void> rateSession({
     required String sessionId,
     required int rating,
     String? feedback,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    // Mock: no-op
+    throw const ApiException(
+      message: 'Session rating is not available in the current API contract.',
+    );
   }
 
   UserModel _userFromMentorProfile(Map<String, dynamic> data) {

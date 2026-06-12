@@ -55,55 +55,39 @@ class _MenteesViewState extends State<MenteesView>
         child: Column(
           children: [
             const AppHeader(),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                context.pageHorizontalPadding,
-                10,
-                context.pageHorizontalPadding,
-                16,
+            Container(
+              width: double.infinity,
+              height: 56,
+              margin: const EdgeInsets.only(top: 8, bottom: 12),
+              padding: EdgeInsets.symmetric(
+                horizontal: context.pageHorizontalPadding,
               ),
-              child: Container(
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryDeep,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryDeep.withValues(alpha: 0.14),
-                      blurRadius: 22,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
+              color: AppColors.primaryDeep,
+              child: TabBar(
+                controller: _tabController,
+                indicator: const UnderlineTabIndicator(
+                  borderSide: BorderSide(color: AppColors.white, width: 3),
                 ),
-                padding: const EdgeInsets.all(5),
-                child: TabBar(
-                  controller: _tabController,
-                  indicator: BoxDecoration(
-                    color: AppColors.white,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  labelColor: AppColors.primaryDeep,
-                  unselectedLabelColor: AppColors.white.withValues(alpha: 0.7),
-                  labelStyle: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 13,
-                    fontFamily: AppTextStyles.fontFamily,
-                  ),
-                  unselectedLabelStyle: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    fontFamily: AppTextStyles.fontFamily,
-                  ),
-                  dividerColor: Colors.transparent,
-                  padding: EdgeInsets.zero,
-                  labelPadding: EdgeInsets.zero,
-                  splashBorderRadius: BorderRadius.circular(20),
-                  tabs: [
-                    Tab(text: tr('mentees.tab_management')),
-                    Tab(text: tr('mentees.tab_past_sessions')),
-                  ],
+                indicatorSize: TabBarIndicatorSize.label,
+                labelColor: AppColors.white,
+                unselectedLabelColor: AppColors.white.withValues(alpha: 0.68),
+                labelStyle: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 13,
+                  fontFamily: AppTextStyles.fontFamily,
                 ),
+                unselectedLabelStyle: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  fontFamily: AppTextStyles.fontFamily,
+                ),
+                dividerColor: Colors.transparent,
+                padding: EdgeInsets.zero,
+                labelPadding: EdgeInsets.zero,
+                tabs: [
+                  Tab(text: tr('mentees.tab_management')),
+                  Tab(text: tr('mentees.tab_past_sessions')),
+                ],
               ),
             ),
             Expanded(
@@ -286,18 +270,13 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
       },
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: context.pageHorizontalPadding,
-          ),
-          child: Column(
-            children: [
-              _buildReportSection(mentees, reportingState),
-              const SizedBox(height: 24),
-              _buildMenteesSection(state, mentees),
-              const SizedBox(height: 24),
-            ],
-          ),
+        child: Column(
+          children: [
+            _buildReportSection(mentees, reportingState),
+            const SizedBox(height: 24),
+            _buildMenteesSection(state, mentees),
+            const SizedBox(height: 24),
+          ],
         ),
       ),
     );
@@ -307,18 +286,16 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     List<MenteeModel> mentees,
     ReportingState reportingState,
   ) => Container(
-    padding: const EdgeInsets.all(16),
+    width: double.infinity,
+    padding: EdgeInsets.symmetric(
+      horizontal: context.pageHorizontalPadding,
+      vertical: 16,
+    ),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(28),
-      border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.primary.withValues(alpha: 0.08),
-          blurRadius: 28,
-          offset: const Offset(0, 14),
-        ),
-      ],
+      border: Border.symmetric(
+        horizontal: BorderSide(color: AppColors.primary.withValues(alpha: 0.1)),
+      ),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -533,18 +510,18 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     final preview = mentees.take(3).toList();
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: context.pageHorizontalPadding,
+        vertical: 16,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.07),
-            blurRadius: 26,
-            offset: const Offset(0, 12),
+        border: Border.symmetric(
+          horizontal: BorderSide(
+            color: AppColors.primary.withValues(alpha: 0.1),
           ),
-        ],
+        ),
       ),
       child: Column(
         children: [
@@ -1042,19 +1019,16 @@ class MenteesPastSessionsTab extends StatelessWidget {
                 : report.sessionsCount;
 
             return Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              padding: const EdgeInsets.all(16),
+              margin: const EdgeInsets.only(bottom: 1),
+              padding: EdgeInsets.symmetric(
+                horizontal: context.pageHorizontalPadding,
+                vertical: 16,
+              ),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                border: Border.symmetric(
+                  horizontal: BorderSide(color: Colors.grey.shade200),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

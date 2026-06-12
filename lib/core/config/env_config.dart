@@ -1,7 +1,9 @@
 /// Environment Configuration
 ///
-/// Manages environment-specific settings (dev, staging, production).
-/// Usage: Pass --dart-define=FLAVOR=dev|staging|prod at build time.
+/// Manages environment-specific settings.
+///
+/// The app always targets the deployed backend API. This avoids mobile/emulator
+/// builds accidentally resolving `localhost` to the device itself.
 abstract class EnvConfig {
   /// Current environment flavor
   static const String flavor = String.fromEnvironment(
@@ -18,18 +20,8 @@ abstract class EnvConfig {
   /// Whether we're in production mode
   static bool get isProd => flavor == 'prod';
 
-  /// API base URL per environment
-  static String get apiBaseUrl {
-    switch (flavor) {
-      case 'prod':
-        return 'https://backend.educateyounggirls.org/api';
-      case 'staging':
-        return 'https://staging-api.mentorher.com/api';
-      case 'dev':
-      default:
-        return 'http://localhost:8000/api';
-    }
-  }
+  /// API base URL
+  static String get apiBaseUrl => 'https://backend.educateyounggirls.org/api';
 
   /// Whether to enable verbose logging
   static bool get enableLogging => !isProd;

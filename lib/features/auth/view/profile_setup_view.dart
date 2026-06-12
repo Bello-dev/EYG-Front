@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -27,7 +27,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
-  XFile? _selectedImage;
+  Uint8List? _selectedImageBytes;
   String? _selectedLanguage = 'en';
 
   static const _languageOptions = ['en', 'fr'];
@@ -52,8 +52,20 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
     try {
       final image = await _imagePicker.pickImage(source: ImageSource.gallery);
       if (image != null) {
+        final bytes = await image.readAsBytes();
+        final mimeType = image.mimeType ?? _guessImageMimeType(image.name);
+        if (mimeType == null) {
+          throw UnsupportedError('Unsupported image type');
+        }
+        ref
+            .read(profileSetupProvider.notifier)
+            .setProfilePhoto(
+              bytes: bytes,
+              filename: image.name,
+              mimeType: mimeType,
+            );
         setState(() {
-          _selectedImage = image;
+          _selectedImageBytes = bytes;
         });
       }
     } catch (e) {
@@ -64,6 +76,16 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
     }
   }
 
+  String? _guessImageMimeType(String filename) {
+    final normalized = filename.toLowerCase();
+    if (normalized.endsWith('.jpg') || normalized.endsWith('.jpeg')) {
+      return 'image/jpeg';
+    }
+    if (normalized.endsWith('.png')) return 'image/png';
+    if (normalized.endsWith('.webp')) return 'image/webp';
+    return null;
+  }
+
   void _continue() {
     // Navigate to additional details (bio + submit)
     context.push(RoutePaths.additionalDetails);
@@ -72,6 +94,8 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
   @override
   Widget build(BuildContext context) {
     final profileState = ref.watch(profileSetupProvider);
+    final selectedImageBytes =
+        _selectedImageBytes ?? profileState.profilePhotoBytes;
 
     final avatarSize = context.responsiveValue(compact: 96.0, medium: 120.0);
 
@@ -95,271 +119,270 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-                      Text(
-                        tr('profile_setup.title'),
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
-                            ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        tr('profile_setup.subtitle'),
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
-                      ),
+            Text(
+              tr('profile_setup.title'),
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Colors.black,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              tr('profile_setup.subtitle'),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(color: Colors.blueGrey),
+            ),
 
-                      SizedBox(height: context.isCompactHeight ? 24 : 40),
+            SizedBox(height: context.isCompactHeight ? 24 : 40),
 
-                      Center(
-                        child: GestureDetector(
-                          onTap: _pickImage,
-                          child: Stack(
-                            children: [
-                              Container(
+            Center(
+              child: GestureDetector(
+                onTap: _pickImage,
+                child: Stack(
+                  children: [
+                    Container(
+                      width: avatarSize,
+                      height: avatarSize,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white,
+                        border: Border.all(color: Colors.lightBlue.shade100),
+                      ),
+                      child: selectedImageBytes != null
+                          ? ClipOval(
+                              child: Image.memory(
+                                selectedImageBytes,
+                                fit: BoxFit.cover,
                                 width: avatarSize,
                                 height: avatarSize,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.white,
-                                  border: Border.all(
-                                    color: Colors.lightBlue.shade100,
-                                  ),
-                                ),
-                                child: _selectedImage != null
-                                    ? ClipOval(
-                                        child: Image.file(
-                                          File(_selectedImage!.path),
-                                          fit: BoxFit.cover,
-                                        ),
-                                      )
-                                    : const Icon(
-                                        Icons.add_a_photo_outlined,
-                                        size: 40,
-                                        color: Color(0xFF2CB5EA),
-                                      ),
                               ),
-                              Positioned(
-                                bottom: 0,
-                                right: 0,
-                                child: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF2CB5EA),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.edit,
-                                    color: Colors.white,
-                                    size: 16,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                            )
+                          : const Icon(
+                              Icons.add_a_photo_outlined,
+                              size: 40,
+                              color: Color(0xFF2CB5EA),
+                            ),
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF2CB5EA),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.edit,
+                          color: Colors.white,
+                          size: 16,
                         ),
                       ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
 
-                      const SizedBox(height: 32),
+            const SizedBox(height: 32),
 
-                      // Display Name (required by backend)
-                      Text(
-                        tr('profile_setup.display_name_label'),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blueGrey,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _displayNameController,
-                        decoration: InputDecoration(
-                          hintText: tr('profile_setup.display_name_hint'),
-                          prefixIcon: const Icon(Icons.person_outline),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.grey.shade300),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.grey.shade300),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 16,
-                          ),
-                        ),
-                      ),
+            // Display Name (required by backend)
+            Text(
+              tr('profile_setup.display_name_label'),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Colors.blueGrey,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _displayNameController,
+              decoration: InputDecoration(
+                hintText: tr('profile_setup.display_name_hint'),
+                prefixIcon: const Icon(Icons.person_outline),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
+              ),
+            ),
 
-                      const SizedBox(height: 24),
+            const SizedBox(height: 24),
 
-                      // First Name
-                      Text(
-                        tr('profile_setup.first_name_label'),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blueGrey,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _firstNameController,
-                        decoration: InputDecoration(
-                          hintText: tr('profile_setup.first_name_hint'),
-                          prefixIcon: const Icon(Icons.badge_outlined),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.grey.shade300),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.grey.shade300),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 16,
-                          ),
-                        ),
-                      ),
+            // First Name
+            Text(
+              tr('profile_setup.first_name_label'),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Colors.blueGrey,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _firstNameController,
+              decoration: InputDecoration(
+                hintText: tr('profile_setup.first_name_hint'),
+                prefixIcon: const Icon(Icons.badge_outlined),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
+              ),
+            ),
 
-                      const SizedBox(height: 24),
+            const SizedBox(height: 24),
 
-                      // Last Name
-                      Text(
-                        tr('profile_setup.last_name_label'),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blueGrey,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _lastNameController,
-                        decoration: InputDecoration(
-                          hintText: tr('profile_setup.last_name_hint'),
-                          prefixIcon: const Icon(Icons.badge_outlined),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.grey.shade300),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: Colors.grey.shade300),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 16,
-                          ),
-                        ),
-                      ),
+            // Last Name
+            Text(
+              tr('profile_setup.last_name_label'),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Colors.blueGrey,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _lastNameController,
+              decoration: InputDecoration(
+                hintText: tr('profile_setup.last_name_hint'),
+                prefixIcon: const Icon(Icons.badge_outlined),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
+              ),
+            ),
 
-                      const SizedBox(height: 24),
+            const SizedBox(height: 24),
 
-                      // Language Dropdown
-                      Text(
-                        tr('profile_setup.language_label'),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blueGrey,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey.shade300),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: _selectedLanguage,
-                            isExpanded: true,
-                            icon: const Icon(Icons.keyboard_arrow_down),
-                            items: _languageOptions
-                                .map(
-                                  (languageCode) => DropdownMenuItem(
-                                    value: languageCode,
-                                    child: Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.language,
-                                          color: Colors.blueGrey,
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Text(
-                                          languageCode == 'fr'
-                                              ? tr('settings.french')
-                                              : tr('settings.english'),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedLanguage = value;
-                              });
-                            },
-                          ),
-                        ),
-                      ),
-
-                      // Error message
-                      if (profileState.errorMessage != null) ...[
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.red.shade50,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.red.shade200),
-                          ),
+            // Language Dropdown
+            Text(
+              tr('profile_setup.language_label'),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Colors.blueGrey,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey.shade300),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _selectedLanguage,
+                  isExpanded: true,
+                  icon: const Icon(Icons.keyboard_arrow_down),
+                  items: _languageOptions
+                      .map(
+                        (languageCode) => DropdownMenuItem(
+                          value: languageCode,
                           child: Row(
                             children: [
-                              Icon(
-                                Icons.error_outline,
-                                color: Colors.red.shade700,
+                              const Icon(
+                                Icons.language,
+                                color: Colors.blueGrey,
                                 size: 20,
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  profileState.errorMessage!,
-                                  style: TextStyle(color: Colors.red.shade700),
-                                ),
+                              const SizedBox(width: 12),
+                              Text(
+                                languageCode == 'fr'
+                                    ? tr('settings.french')
+                                    : tr('settings.english'),
                               ),
                             ],
                           ),
                         ),
-                      ],
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      _selectedLanguage = value;
+                    });
+                  },
+                ),
+              ),
+            ),
 
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _displayNameController.text.trim().isNotEmpty
-                              ? _continue
-                              : null,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            textStyle: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          child: Text(tr('profile_setup.continue')),
-                        ),
+            // Error message
+            if (profileState.errorMessage != null) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      color: Colors.red.shade700,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        profileState.errorMessage!,
+                        style: TextStyle(color: Colors.red.shade700),
                       ),
-                      const SizedBox(height: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _displayNameController.text.trim().isNotEmpty
+                    ? _continue
+                    : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                child: Text(tr('profile_setup.continue')),
+              ),
+            ),
+            const SizedBox(height: 12),
           ],
         ),
       ),

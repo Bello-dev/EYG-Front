@@ -56,10 +56,7 @@ extension ResponsiveContext on BuildContext {
     viewPadding.bottom + 24,
   );
 
-  EdgeInsets pageInsets({
-    double top = 0,
-    double bottom = 0,
-  }) =>
+  EdgeInsets pageInsets({double top = 0, double bottom = 0}) =>
       EdgeInsets.fromLTRB(
         pageHorizontalPadding,
         top,
@@ -68,22 +65,19 @@ extension ResponsiveContext on BuildContext {
       );
 
   /// 2 columns on phone, 3 on tablet, 4 on desktop.
-  int get gridColumns2to4 => responsiveValue(compact: 2, medium: 3, expanded: 4);
+  int get gridColumns2to4 =>
+      responsiveValue(compact: 2, medium: 3, expanded: 4);
 
   /// 1 column on phone, 2 on tablet+.
-  int get gridColumns1to2 => responsiveValue(compact: 1, medium: 2, expanded: 2);
+  int get gridColumns1to2 =>
+      responsiveValue(compact: 1, medium: 2, expanded: 2);
 
   /// Admin stat cards: 2 on phone, 3 tablet, 4 desktop.
   int get statGridColumns => gridColumns2to4;
 
-  double get bottomSheetHeightFactor =>
-      isCompactHeight ? 0.92 : 0.75;
+  double get bottomSheetHeightFactor => isCompactHeight ? 0.92 : 0.75;
 
-  T responsiveValue<T>({
-    required T compact,
-    T? medium,
-    T? expanded,
-  }) {
+  T responsiveValue<T>({required T compact, T? medium, T? expanded}) {
     if (screenWidth >= AppBreakpoints.expanded && expanded != null) {
       return expanded;
     }
@@ -121,11 +115,7 @@ class ResponsiveContent extends StatelessWidget {
 
 /// Limits width on tablets/desktops without adding padding.
 class ResponsiveWidthLimiter extends StatelessWidget {
-  const ResponsiveWidthLimiter({
-    super.key,
-    required this.child,
-    this.maxWidth,
-  });
+  const ResponsiveWidthLimiter({super.key, required this.child, this.maxWidth});
 
   final Widget child;
   final double? maxWidth;
@@ -134,9 +124,7 @@ class ResponsiveWidthLimiter extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: maxWidth ?? context.pageMaxWidth,
-      ),
+      constraints: BoxConstraints(maxWidth: maxWidth ?? context.pageMaxWidth),
       child: child,
     ),
   );
@@ -161,26 +149,25 @@ class ResponsiveScrollPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final horizontal = context.pageHorizontalPadding;
     final bottomInset = context.viewInsets.bottom;
+    final keyboardOpen = bottomInset > 0;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final resolvedMinHeight =
             minHeight ??
-            (constraints.maxHeight - context.viewPadding.vertical).clamp(
-              0,
+            (keyboardOpen ? 0.0 : constraints.maxHeight).clamp(
+              0.0,
               double.infinity,
             );
 
-        final content = centerContent
-            ? ResponsiveContent(child: child)
-            : child;
+        final content = centerContent ? ResponsiveContent(child: child) : child;
 
         return SingleChildScrollView(
           padding:
               padding ??
               EdgeInsets.fromLTRB(
                 horizontal,
-                16,
+                keyboardOpen || context.isCompactHeight ? 8 : 16,
                 horizontal,
                 16 + bottomInset,
               ),
@@ -238,10 +225,7 @@ class ResponsiveFooterActions extends StatelessWidget {
     if (context.screenWidth < 360) {
       return Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          leading,
-          action,
-        ],
+        children: [leading, action],
       );
     }
 

@@ -85,28 +85,26 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
     return RefreshIndicator(
       onRefresh: () => ref.read(reportingProvider.notifier).loadMyReports(),
       child: ListView.builder(
-        padding: context.listPagePadding,
+        padding: EdgeInsets.zero,
         itemCount: state.myReports.length,
         itemBuilder: (context, index) {
           final report = state.myReports[index];
           return Container(
-            margin: const EdgeInsets.only(bottom: 14),
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 1),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(
-                color: AppColors.impact.withValues(alpha: 0.1),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.impact.withValues(alpha: 0.06),
-                  blurRadius: 24,
-                  offset: const Offset(0, 12),
+              border: Border.symmetric(
+                horizontal: BorderSide(
+                  color: AppColors.impact.withValues(alpha: 0.1),
                 ),
-              ],
+              ),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.symmetric(
+                horizontal: context.pageHorizontalPadding,
+                vertical: 16,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

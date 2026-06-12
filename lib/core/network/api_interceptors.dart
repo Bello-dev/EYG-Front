@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import '../../services/storage_service.dart';
 import '../auth/auth_session_manager.dart';
+import '../logging/app_logger.dart';
 import 'api_endpoints.dart';
 import 'api_exceptions.dart';
 
@@ -289,23 +290,26 @@ class ErrorHandlerInterceptor extends Interceptor {
 class LoggingInterceptor extends Interceptor {
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    print('→ ${options.method} ${options.uri}');
-    if (options.data != null) {
-      print('   Body: ${options.data}');
-    }
+    AppLogger.network(options.method, options.uri.toString());
     handler.next(options);
   }
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
-    print('← $response ${response.requestOptions.uri}');
+    AppLogger.network(
+      response.requestOptions.method,
+      response.requestOptions.uri.toString(),
+      statusCode: response.statusCode,
+    );
     handler.next(response);
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    print('✕ ${err.response?.statusCode} ${err.requestOptions.uri}');
-    print('   Error: ${err.message}');
+    AppLogger.w(
+      'Network error ${err.response?.statusCode ?? '-'} ${err.requestOptions.uri}',
+      err.message,
+    );
     handler.next(err);
   }
 }

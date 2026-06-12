@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,10 +9,7 @@ import '../../../core/network/api_exceptions.dart';
 import '../../mentorship/model/mentor_status_model.dart';
 
 /// Profile setup steps
-enum ProfileSetupStep {
-  basicInfo,
-  additionalDetails,
-}
+enum ProfileSetupStep { basicInfo, additionalDetails }
 
 /// Profile Setup State
 class ProfileSetupState {
@@ -26,6 +25,11 @@ class ProfileSetupState {
     this.mentorId,
     this.locality = '',
     this.estimatedAge,
+    this.latitude,
+    this.longitude,
+    this.profilePhotoBytes,
+    this.profilePhotoFilename,
+    this.profilePhotoMimeType,
   });
   final ProfileSetupStep currentStep;
   final bool isLoading;
@@ -39,6 +43,11 @@ class ProfileSetupState {
   final String? mentorId;
   final String locality;
   final int? estimatedAge;
+  final double? latitude;
+  final double? longitude;
+  final Uint8List? profilePhotoBytes;
+  final String? profilePhotoFilename;
+  final String? profilePhotoMimeType;
 
   bool get isBasicInfoComplete => displayName.isNotEmpty;
 
@@ -51,7 +60,8 @@ class ProfileSetupState {
       return mentorId != null && mentorId!.isNotEmpty;
     }
     if (mode == 'auto') {
-      return locality.trim().isNotEmpty;
+      return locality.trim().isNotEmpty ||
+          (latitude != null && longitude != null);
     }
     return false;
   }
@@ -68,6 +78,12 @@ class ProfileSetupState {
     String? mentorId,
     String? locality,
     int? estimatedAge,
+    double? latitude,
+    double? longitude,
+    Uint8List? profilePhotoBytes,
+    String? profilePhotoFilename,
+    String? profilePhotoMimeType,
+    bool clearProfilePhoto = false,
   }) => ProfileSetupState(
     currentStep: currentStep ?? this.currentStep,
     isLoading: isLoading ?? this.isLoading,
@@ -80,6 +96,17 @@ class ProfileSetupState {
     mentorId: mentorId ?? this.mentorId,
     locality: locality ?? this.locality,
     estimatedAge: estimatedAge ?? this.estimatedAge,
+    latitude: latitude ?? this.latitude,
+    longitude: longitude ?? this.longitude,
+    profilePhotoBytes: clearProfilePhoto
+        ? null
+        : profilePhotoBytes ?? this.profilePhotoBytes,
+    profilePhotoFilename: clearProfilePhoto
+        ? null
+        : profilePhotoFilename ?? this.profilePhotoFilename,
+    profilePhotoMimeType: clearProfilePhoto
+        ? null
+        : profilePhotoMimeType ?? this.profilePhotoMimeType,
   );
 }
 
@@ -102,6 +129,26 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
   void setEstimatedAge(int? value) =>
       state = state.copyWith(estimatedAge: value);
 
+  void setCoordinates({required double latitude, required double longitude}) {
+    state = state.copyWith(latitude: latitude, longitude: longitude);
+  }
+
+  void setProfilePhoto({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+  }) {
+    state = state.copyWith(
+      profilePhotoBytes: bytes,
+      profilePhotoFilename: filename,
+      profilePhotoMimeType: mimeType,
+    );
+  }
+
+  void clearProfilePhoto() {
+    state = state.copyWith(clearProfilePhoto: true);
+  }
+
   void setManualMentor(String mentorProfileId) {
     state = state.copyWith(
       mentorSelectionMode: 'manual',
@@ -110,10 +157,7 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
   }
 
   void setAutoMentorAssignment(String locality) {
-    state = state.copyWith(
-      mentorSelectionMode: 'auto',
-      locality: locality,
-    );
+    state = state.copyWith(mentorSelectionMode: 'auto', locality: locality);
   }
 
   void goToNextStep() {
@@ -132,9 +176,7 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
   /// Complete profile setup via POST /auth/complete-profile/
   Future<bool> completeSetup() async {
     if (!state.isBasicInfoComplete) {
-      state = state.copyWith(
-        errorMessage: tr('profile_setup.name_required'),
-      );
+      state = state.copyWith(errorMessage: tr('profile_setup.name_required'));
       return false;
     }
 
@@ -149,14 +191,28 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
 
     try {
       final authRepo = _ref.read(authRepositoryProvider);
+      String? photoUrl;
+      if (state.profilePhotoBytes != null &&
+          state.profilePhotoFilename != null &&
+          state.profilePhotoMimeType != null) {
+        photoUrl = await authRepo.uploadProfilePhoto(
+          bytes: state.profilePhotoBytes!,
+          filename: state.profilePhotoFilename!,
+          mimeType: state.profilePhotoMimeType!,
+        );
+      }
+
       await authRepo.completeProfile(
         displayName: state.displayName,
         firstName: state.firstName.isNotEmpty ? state.firstName : null,
         lastName: state.lastName.isNotEmpty ? state.lastName : null,
         bio: state.bio.isNotEmpty ? state.bio : null,
+        photoUrl: photoUrl,
         mentorSelectionMode: state.mentorSelectionMode,
         mentorId: state.mentorId,
         locality: state.locality.isNotEmpty ? state.locality : null,
+        latitude: state.latitude,
+        longitude: state.longitude,
         age: state.estimatedAge,
       );
 
@@ -164,10 +220,7 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
       return true;
     } on ApiException catch (e) {
       AppLogger.e('Failed to complete profile setup', e);
-      state = state.copyWith(
-        errorMessage: e.message,
-        isLoading: false,
-      );
+      state = state.copyWith(errorMessage: e.message, isLoading: false);
       return false;
     } catch (e) {
       AppLogger.e('Unexpected error completing profile', e);

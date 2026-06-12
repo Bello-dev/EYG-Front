@@ -195,11 +195,17 @@ class UserModel {
   /// Check if user is a mentor
   bool get isMentor => role == UserRole.mentor;
 
+  /// Check if user is a mentee
+  bool get isMentee => role == UserRole.mentee;
+
   /// Check if user is a sector chief
   bool get isSectorChief => role == UserRole.sectorChief;
 
   /// Check if user has admin privileges (ADMIN_HQ or SUPER_ADMIN)
   bool get isAdmin => role == UserRole.adminHq || role == UserRole.superAdmin;
+
+  /// Check if user can access mentor field-work features
+  bool get hasMentorWorkspaceAccess => isMentor || hasSupervisorAccess;
 
   /// Check if user has sector-chief-level privileges or higher
   bool get hasSupervisorAccess => role == UserRole.sectorChief || isAdmin;
@@ -226,9 +232,9 @@ enum UserRole {
   adminHq('ADMIN_HQ'),
   superAdmin('SUPER_ADMIN');
 
-  final String value;
-
   const UserRole(this.value);
+
+  final String value;
 
   /// Translation key for the display-friendly role label.
   String get labelKey {

@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/current_user_provider.dart';
@@ -365,94 +364,6 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
       lastQuizWasFinal: false,
       errorMessage: null,
     );
-  }
-
-  /// **DEBUG ONLY**: Auto-complete all modules and quizzes for rapid testing.
-  /// Completes all modules by setting max progress, then auto-answers all quizzes.
-  Future<void> testCompleteAllModulesForCertification({
-    required String courseId,
-    void Function(String)? onProgress,
-  }) async {
-    try {
-      final course = state.selectedCourse;
-      if (course == null) {
-        onProgress?.call('❌ Error: Course not loaded');
-        return;
-      }
-
-      // Step 1: Complete all modules
-      var moduleIndex = 0;
-      for (final section in course.sections) {
-        for (final module in section.modules) {
-          moduleIndex++;
-          onProgress?.call(
-            '📚 Completing module $moduleIndex/${course.moduleCount}: ${module.title}',
-          );
-
-          // Set max progress based on module type
-          var posSeconds = 0;
-          var scrollPercent = 0;
-          var pagesViewed = <int>[];
-
-          if (module.type == 'VIDEO_MP4' || module.type == 'AUDIO_MP3') {
-            // For video/audio: set position to near end (98%+)
-            posSeconds = ((module.durationMinutes ?? 10) * 60 * 98) ~/ 100;
-          } else if (module.type == 'PDF_DOC') {
-            // For PDF: mark all pages as viewed
-            pagesViewed = List.generate(20, (i) => i);
-          } else if (module.type == 'TEXT_ARTICLE') {
-            // For text: set scroll to 100% + time spent
-            scrollPercent = 100;
-          }
-
-          await saveModuleProgress(
-            courseId: courseId,
-            moduleId: module.id,
-            positionSeconds: posSeconds,
-            scrollPercent: scrollPercent,
-            pagesViewed: pagesViewed.isNotEmpty ? pagesViewed : null,
-            timeSpentSeconds: 60,
-          );
-        }
-      }
-
-      onProgress?.call('✅ All modules completed!');
-
-      // Step 2: Auto-answer all section quizzes
-      var sectionIndex = 0;
-      for (final section in course.sections) {
-        sectionIndex++;
-        if (section.quiz != null) {
-          onProgress?.call('🧠 Auto-answering section $sectionIndex quiz...');
-          try {
-            final answers = <String, String>{};
-            for (final question in section.quiz!.questions) {
-              // Answer with first option (A) — backend usually accepts any valid option
-              answers[question.id] = 'A';
-            }
-            await submitSectionQuiz(
-              courseId: courseId,
-              sectionId: section.id,
-              quizId: section.quiz!.id,
-              answers: answers,
-            );
-            onProgress?.call('✅ Section $sectionIndex quiz passed!');
-          } catch (e) {
-            onProgress?.call('⚠️ Section $sectionIndex quiz failed: $e');
-          }
-        }
-      }
-
-      onProgress?.call('🎓 Ready for final quiz! Refresh to proceed.');
-    } catch (e) {
-      onProgress?.call('❌ Error during test completion: $e');
-      state = state.copyWith(
-        errorMessage: tr(
-          'training.test_completion_failed',
-          namedArgs: {'error': '$e'},
-        ),
-      );
-    }
   }
 }
 

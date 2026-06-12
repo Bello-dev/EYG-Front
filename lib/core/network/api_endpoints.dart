@@ -35,6 +35,14 @@ abstract class ApiEndpoints {
   /// PATCH (auth required)
   static const String updateProfile = '/auth/profile/';
 
+  /// Init direct R2 upload for profile photo
+  /// POST: { "filename": "...", "mime_type": "image/png", "file_size": 123 }
+  static const String initProfilePhotoUpload =
+      '/auth/profile/photo-upload/init/';
+
+  /// Upload profile photo through backend when browser direct R2 PUT is blocked
+  static const String uploadProfilePhoto = '/auth/profile/photo-upload/';
+
   /// Complete profile (onboarding, first login)
   /// POST: { "display_name": "...", "first_name": "...", "last_name": "...", "bio": "..." }
   static const String completeProfile = '/auth/complete-profile/';

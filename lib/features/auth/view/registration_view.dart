@@ -52,7 +52,11 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: Colors.white,
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width,
+        maxHeight: MediaQuery.sizeOf(context).height,
+      ),
       builder: (context) => CountrySelectorBottomSheet(
         selectedCountry: _selectedCountry,
         onCountrySelected: (Country country) {
@@ -108,8 +112,10 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
   @override
   Widget build(BuildContext context) {
     final otpState = ref.watch(otpProvider);
+    final keyboardOpen = context.viewInsets.bottom > 0;
+    final compactVertical = context.isCompactHeight || keyboardOpen;
     final sectionGap = context.responsiveValue(
-      compact: 20.0,
+      compact: compactVertical ? 12.0 : 20.0,
       medium: 28.0,
       expanded: 32.0,
     );
@@ -167,14 +173,19 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
           children: [
             Text(
               tr('registration.title'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: AppColors.textPrimary,
+                fontSize: compactVertical ? 24 : null,
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: compactVertical ? 6 : 12),
             Text(
               tr('registration.subtitle'),
+              maxLines: compactVertical ? 2 : 4,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(
                 context,
               ).textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
@@ -240,7 +251,7 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
                 ),
               ),
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(compactVertical ? 12 : 16),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(18),
@@ -256,6 +267,8 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
                   Expanded(
                     child: Text(
                       tr('registration.info'),
+                      maxLines: compactVertical ? 2 : 4,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -299,6 +312,8 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
             ResponsiveFooterActions(
               leading: Text(
                 tr('registration.have_account'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: AppColors.textSecondary),
               ),
               action: TextButton(

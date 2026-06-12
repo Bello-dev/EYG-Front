@@ -76,7 +76,7 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
     return RefreshIndicator(
       onRefresh: () => ref.read(trainingProvider.notifier).loadCourses(),
       child: ListView.builder(
-        padding: context.listPagePadding,
+        padding: EdgeInsets.zero,
         itemCount: state.courses.length + 1,
         itemBuilder: (context, index) {
           if (index == 0) {
@@ -105,10 +105,14 @@ class _CoursesHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 18),
-    padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 1),
+    padding: EdgeInsets.symmetric(
+      horizontal: context.pageHorizontalPadding,
+      vertical: 26,
+    ),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
         colors: [
           AppColors.primaryDeep,
           AppColors.primaryDark,
@@ -117,14 +121,6 @@ class _CoursesHero extends StatelessWidget {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
-      borderRadius: BorderRadius.circular(30),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.primary.withValues(alpha: 0.18),
-          blurRadius: 30,
-          offset: const Offset(0, 16),
-        ),
-      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,24 +185,23 @@ class _CourseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 14),
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 1),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(26),
-      border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.primary.withValues(alpha: 0.08),
-          blurRadius: 28,
-          offset: const Offset(0, 14),
+      border: Border.symmetric(
+        horizontal: BorderSide(
+          color: AppColors.primary.withValues(alpha: 0.07),
         ),
-      ],
+      ),
     ),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(26),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.symmetric(
+          horizontal: context.pageHorizontalPadding,
+          vertical: 20,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

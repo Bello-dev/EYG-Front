@@ -161,196 +161,200 @@ class _QuizViewState extends ConsumerState<QuizView> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: context.listPagePadding,
+              padding: EdgeInsets.zero,
               child: ResponsiveWidthLimiter(
                 child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _SummaryCard(
-                    title: tr('training.quiz_final_status'),
-                    icon: Icons.workspace_premium_rounded,
-                    color: unlock.canUnlock
-                        ? AppColors.success
-                        : AppColors.warning,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          unlock.canUnlock
-                              ? tr('training.quiz_unlocked_ready')
-                              : tr('training.quiz_still_locked'),
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          unlock.unlockReason ??
-                              tr('training.quiz_unlock_reason_default'),
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          tr(
-                            'training.quiz_global_progress',
-                            namedArgs: {
-                              'percent': unlock.globalProgressPercent
-                                  .toStringAsFixed(0),
-                            },
-                          ),
-                        ),
-                        Text(
-                          tr(
-                            'training.quiz_minimum_required',
-                            namedArgs: {
-                              'percent': unlock.minRequired.toStringAsFixed(0),
-                            },
-                          ),
-                        ),
-                        Text(
-                          unlock.allSectionQuizzesPassed
-                              ? tr('training.quiz_all_sections_passed')
-                              : tr('training.quiz_sections_pending'),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (state.courseCompleted) ...[
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     _SummaryCard(
-                      title: tr('training.quiz_course_completed'),
-                      icon: Icons.verified_rounded,
-                      color: AppColors.success,
-                      child: Text(
-                        tr(
-                          'training.quiz_final_score',
-                          namedArgs: {
-                            'score':
-                                '${state.finalCourseScore ?? state.lastQuizAttempt?.scorePercent ?? 0}',
-                          },
-                        ),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      title: tr('training.quiz_final_status'),
+                      icon: Icons.workspace_premium_rounded,
+                      color: unlock.canUnlock
+                          ? AppColors.success
+                          : AppColors.warning,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            unlock.canUnlock
+                                ? tr('training.quiz_unlocked_ready')
+                                : tr('training.quiz_still_locked'),
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            unlock.unlockReason ??
+                                tr('training.quiz_unlock_reason_default'),
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            tr(
+                              'training.quiz_global_progress',
+                              namedArgs: {
+                                'percent': unlock.globalProgressPercent
+                                    .toStringAsFixed(0),
+                              },
+                            ),
+                          ),
+                          Text(
+                            tr(
+                              'training.quiz_minimum_required',
+                              namedArgs: {
+                                'percent': unlock.minRequired.toStringAsFixed(
+                                  0,
+                                ),
+                              },
+                            ),
+                          ),
+                          Text(
+                            unlock.allSectionQuizzesPassed
+                                ? tr('training.quiz_all_sections_passed')
+                                : tr('training.quiz_sections_pending'),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
+                    if (state.courseCompleted) ...[
+                      _SummaryCard(
+                        title: tr('training.quiz_course_completed'),
+                        icon: Icons.verified_rounded,
+                        color: AppColors.success,
+                        child: Text(
+                          tr(
+                            'training.quiz_final_score',
+                            namedArgs: {
+                              'score':
+                                  '${state.finalCourseScore ?? state.lastQuizAttempt?.scorePercent ?? 0}',
+                            },
+                          ),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: () => context.push(RoutePaths.certificates),
+                        icon: const Icon(Icons.download_rounded),
+                        label: Text(tr('training.open_certificate')),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.success,
+                          minimumSize: const Size.fromHeight(52),
+                        ),
+                      ),
+                    ] else ...[
+                      if (_finalQuizLoading)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 24),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (questions.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: AppColors.primary.withValues(alpha: 0.08),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                tr('training.quiz_questions_unavailable'),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                tr('training.quiz_refresh_hint'),
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.quiz_rounded,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      tr('training.quiz_final_title'),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                    Text(
+                                      tr(
+                                        'training.quiz_answer_all',
+                                        namedArgs: {
+                                          'count': '${questions.length}',
+                                        },
+                                      ),
+                                      style: TextStyle(
+                                        color: Colors.grey.shade700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ...questions.asMap().entries.map(
+                          (entry) => _QuestionCard(
+                            index: entry.key + 1,
+                            question: entry.value,
+                            selectedAnswer: _answers[entry.value.id],
+                            onSelected: (answer) {
+                              setState(() {
+                                _answers[entry.value.id] = answer;
+                              });
+                            },
+                          ),
+                        ),
+                      ],
+                    ],
+                    const SizedBox(height: 16),
                     FilledButton.icon(
-                      onPressed: () => context.push(RoutePaths.certificates),
-                      icon: const Icon(Icons.download_rounded),
-                      label: Text(tr('training.open_certificate')),
+                      onPressed: () => context.pop(),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      label: Text(tr('training.quiz_back_to_course')),
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.success,
+                        backgroundColor: AppColors.primary,
                         minimumSize: const Size.fromHeight(52),
                       ),
                     ),
-                  ] else ...[
-                    if (_finalQuizLoading)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (questions.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: AppColors.primary.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              tr('training.quiz_questions_unavailable'),
-                              style: const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              tr('training.quiz_refresh_hint'),
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else ...[
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.grey.shade200),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.quiz_rounded,
-                              color: AppColors.primary,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    tr('training.quiz_final_title'),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                  Text(
-                                    tr(
-                                      'training.quiz_answer_all',
-                                      namedArgs: {
-                                        'count': '${questions.length}',
-                                      },
-                                    ),
-                                    style: TextStyle(
-                                      color: Colors.grey.shade700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      ...questions.asMap().entries.map(
-                        (entry) => _QuestionCard(
-                          index: entry.key + 1,
-                          question: entry.value,
-                          selectedAnswer: _answers[entry.value.id],
-                          onSelected: (answer) {
-                            setState(() {
-                              _answers[entry.value.id] = answer;
-                            });
-                          },
-                        ),
-                      ),
-                    ],
                   ],
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: () => context.pop(),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    label: Text(tr('training.quiz_back_to_course')),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      minimumSize: const Size.fromHeight(52),
-                    ),
-                  ),
-                ],
                 ),
               ),
             ),
@@ -485,7 +489,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
 
         Expanded(
           child: ListView.builder(
-            padding: context.listPagePadding,
+            padding: EdgeInsets.zero,
             itemCount: questions.length,
             itemBuilder: (context, index) => _QuestionCard(
               index: index + 1,
@@ -551,140 +555,140 @@ class _QuizViewState extends ConsumerState<QuizView> {
     final attempt = state.lastQuizAttempt!;
 
     return SingleChildScrollView(
-      padding: context.listPagePadding,
+      padding: EdgeInsets.zero,
       child: ResponsiveWidthLimiter(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _SummaryCard(
               title: attempt.passed
-                ? tr('training.quiz_section_passed')
-                : tr('training.quiz_section_failed'),
-            icon: attempt.passed
-                ? Icons.celebration_rounded
-                : Icons.replay_rounded,
-            color: attempt.passed ? AppColors.success : AppColors.warning,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tr(
-                    'training.quiz_score',
-                    namedArgs: {'percent': '${attempt.scorePercent}'},
-                  ),
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  attempt.passed
-                      ? tr('training.quiz_passed_message')
-                      : tr(
-                          'training.quiz_failed_message',
-                          namedArgs: {
-                            'min':
-                                '${section.quiz?.minPassScore ?? course.minPassScore}',
-                          },
-                        ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            tr('training.quiz_your_answers'),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 10),
-          ...questions.map((question) {
-            final selectedAnswer =
-                attempt.answers[question.id] ?? tr('training.quiz_no_answer');
-            return Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: Colors.grey.shade200),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      question.question,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                  ? tr('training.quiz_section_passed')
+                  : tr('training.quiz_section_failed'),
+              icon: attempt.passed
+                  ? Icons.celebration_rounded
+                  : Icons.replay_rounded,
+              color: attempt.passed ? AppColors.success : AppColors.warning,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr(
+                      'training.quiz_score',
+                      namedArgs: {'percent': '${attempt.scorePercent}'},
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      tr(
-                        'training.quiz_your_response',
-                        namedArgs: {'answer': selectedAnswer},
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    attempt.passed
+                        ? tr('training.quiz_passed_message')
+                        : tr(
+                            'training.quiz_failed_message',
+                            namedArgs: {
+                              'min':
+                                  '${section.quiz?.minPassScore ?? course.minPassScore}',
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              tr('training.quiz_your_answers'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            ...questions.map((question) {
+              final selectedAnswer =
+                  attempt.answers[question.id] ?? tr('training.quiz_no_answer');
+              return Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: Colors.grey.shade200),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        question.question,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      Text(
+                        tr(
+                          'training.quiz_your_response',
+                          namedArgs: {'answer': selectedAnswer},
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+            if (!attempt.passed)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(top: 4, bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.warning.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.warning.withValues(alpha: 0.18),
+                  ),
+                ),
+                child: Text(
+                  tr('training.quiz_retry_hint'),
+                  style: const TextStyle(
+                    color: AppColors.warning,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            );
-          }),
-          if (!attempt.passed)
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(top: 4, bottom: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.warning.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.warning.withValues(alpha: 0.18),
+            const SizedBox(height: 12),
+            if (!attempt.passed)
+              OutlinedButton.icon(
+                onPressed: () {
+                  setState(_answers.clear);
+                  ref.read(trainingProvider.notifier).clearQuizResult();
+                },
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(tr('training.quiz_retry_button')),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
                 ),
               ),
-              child: Text(
-                tr('training.quiz_retry_hint'),
-                style: const TextStyle(
-                  color: AppColors.warning,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          const SizedBox(height: 12),
-          if (!attempt.passed)
-            OutlinedButton.icon(
-              onPressed: () {
-                setState(_answers.clear);
-                ref.read(trainingProvider.notifier).clearQuizResult();
-              },
-              icon: const Icon(Icons.refresh_rounded),
-              label: Text(tr('training.quiz_retry_button')),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-            ),
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            onPressed: () => context.pop(),
-            icon: const Icon(Icons.arrow_back_rounded),
-            label: Text(tr('training.quiz_back_to_course')),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              minimumSize: const Size.fromHeight(48),
-            ),
-          ),
-          if (state.courseCompleted) ...[
             const SizedBox(height: 10),
             FilledButton.icon(
-              onPressed: () => context.push(RoutePaths.certificates),
-              icon: const Icon(Icons.workspace_premium_rounded),
-              label: Text(tr('training.open_certificate')),
+              onPressed: () => context.pop(),
+              icon: const Icon(Icons.arrow_back_rounded),
+              label: Text(tr('training.quiz_back_to_course')),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.success,
+                backgroundColor: AppColors.primary,
                 minimumSize: const Size.fromHeight(48),
               ),
             ),
+            if (state.courseCompleted) ...[
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                onPressed: () => context.push(RoutePaths.certificates),
+                icon: const Icon(Icons.workspace_premium_rounded),
+                label: Text(tr('training.open_certificate')),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.success,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+              ),
+            ],
           ],
-        ],
         ),
       ),
     );
@@ -739,18 +743,15 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(20),
+    padding: EdgeInsets.symmetric(
+      horizontal: context.pageHorizontalPadding,
+      vertical: 20,
+    ),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: color.withValues(alpha: 0.25)),
-      boxShadow: [
-        BoxShadow(
-          color: color.withValues(alpha: 0.07),
-          blurRadius: 24,
-          offset: const Offset(0, 12),
-        ),
-      ],
+      border: Border.symmetric(
+        horizontal: BorderSide(color: color.withValues(alpha: 0.25)),
+      ),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -789,19 +790,24 @@ class _QuestionCard extends StatelessWidget {
   final ValueChanged<String> onSelected;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 16),
-    elevation: 0,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: BorderSide(
-        color: selectedAnswer != null
-            ? AppColors.primary.withValues(alpha: 0.3)
-            : Colors.grey.shade200,
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 1),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      border: Border.symmetric(
+        horizontal: BorderSide(
+          color: selectedAnswer != null
+              ? AppColors.primary.withValues(alpha: 0.3)
+              : Colors.grey.shade200,
+        ),
       ),
     ),
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.symmetric(
+        horizontal: context.pageHorizontalPadding,
+        vertical: 16,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
