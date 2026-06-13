@@ -1,8 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:mentor_her/core/platform/secure_embed_stub.dart'
+    if (dart.library.html) 'package:mentor_her/core/platform/secure_embed_web.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
 import 'package:video_player/video_player.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -43,6 +47,7 @@ class SecureVideoPlayer extends StatefulWidget {
 
 class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   WebViewController? _webViewController;
+  String? _webIframeViewType;
   DateTime _openedAt = DateTime.now();
   bool _completed = false;
   bool _controlsVisible = true;
@@ -110,6 +115,14 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     if (embedUrl == null || embedUrl.isEmpty) return;
     _openedAt = DateTime.now();
     _completed = false;
+    if (kIsWeb) {
+      _webIframeViewType = registerSecureIframe(
+        url: _uniqueUrl(embedUrl),
+        title: widget.title,
+      );
+      _embedReady = true;
+      return;
+    }
     final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.black)
@@ -386,6 +399,52 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   );
 
   Widget _buildEmbedPlayer() {
+    if (kIsWeb) {
+      final viewType = _webIframeViewType;
+      if (viewType == null || viewType.isEmpty) {
+        return _PlayerMessage(message: tr('training.module_video_init_error'));
+      }
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AspectRatio(
+            aspectRatio: widget.isFullscreen
+                ? MediaQuery.of(context).size.aspectRatio
+                : 16 / 9,
+            child: ColoredBox(
+              color: Colors.black,
+              child: buildSecureIframeView(viewType),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Row(
+              children: [
+                const Icon(Icons.lock_outline_rounded, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    tr('training.module_secure_video_ready'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: () => _complete(
+                    positionSeconds: widget.estimatedDurationSeconds,
+                    durationSeconds: widget.estimatedDurationSeconds,
+                  ),
+                  icon: const Icon(Icons.check_circle_outline_rounded),
+                  label: Text(tr('training.video_mark_complete')),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
     final controller = _webViewController;
     if (controller == null) {
       return _PlayerMessage(message: tr('training.module_video_init_error'));

@@ -156,6 +156,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
             unlocked: sectionUnlocked,
             requiredCompleted: requiredCompleted,
             completedModuleIds: state.completedModuleIds,
+            inProgressModuleIds: state.inProgressModuleIds,
             moduleTypeLabel: _getModuleTypeLabel,
             onModuleTap: (module) =>
                 _openModule(course: course, section: section, module: module),
@@ -337,6 +338,7 @@ class _SectionCard extends StatelessWidget {
     required this.unlocked,
     required this.requiredCompleted,
     required this.completedModuleIds,
+    required this.inProgressModuleIds,
     required this.moduleTypeLabel,
     required this.onModuleTap,
     required this.onQuizTap,
@@ -348,6 +350,7 @@ class _SectionCard extends StatelessWidget {
   final bool unlocked;
   final bool requiredCompleted;
   final Set<String> completedModuleIds;
+  final Set<String> inProgressModuleIds;
   final String Function(String type) moduleTypeLabel;
   final ValueChanged<ModuleModel> onModuleTap;
   final VoidCallback onQuizTap;
@@ -424,9 +427,11 @@ class _SectionCard extends StatelessWidget {
         const SizedBox(height: 14),
         ...section.modules.map((module) {
           final moduleCompleted = completedModuleIds.contains(module.id);
+          final moduleInProgress = inProgressModuleIds.contains(module.id);
           return _ModuleRow(
             module: module,
             completed: moduleCompleted,
+            inProgress: moduleInProgress,
             typeLabel: moduleTypeLabel(module.type),
             onTap: () => onModuleTap(module),
           );
@@ -478,12 +483,14 @@ class _ModuleRow extends StatelessWidget {
   const _ModuleRow({
     required this.module,
     required this.completed,
+    required this.inProgress,
     required this.typeLabel,
     required this.onTap,
   });
 
   final ModuleModel module;
   final bool completed;
+  final bool inProgress;
   final String typeLabel;
   final VoidCallback onTap;
 
@@ -498,11 +505,15 @@ class _ModuleRow extends StatelessWidget {
         decoration: BoxDecoration(
           color: completed
               ? AppColors.impact.withValues(alpha: 0.08)
+              : inProgress
+              ? AppColors.primary.withValues(alpha: 0.08)
               : AppColors.surfaceVariant,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: completed
                 ? AppColors.impact.withValues(alpha: 0.18)
+                : inProgress
+                ? AppColors.primary.withValues(alpha: 0.18)
                 : AppColors.primary.withValues(alpha: 0.06),
           ),
         ),
@@ -514,12 +525,16 @@ class _ModuleRow extends StatelessWidget {
               decoration: BoxDecoration(
                 color: completed
                     ? AppColors.impact.withValues(alpha: 0.12)
+                    : inProgress
+                    ? AppColors.primary.withValues(alpha: 0.16)
                     : AppColors.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Icon(
                 completed
                     ? Icons.check_rounded
+                    : inProgress
+                    ? Icons.play_arrow_rounded
                     : _iconForModuleType(module.type),
                 color: completed ? AppColors.impactDark : AppColors.primary,
                 size: 18,
@@ -541,7 +556,13 @@ class _ModuleRow extends StatelessWidget {
                   Text(
                     tr(
                       'training.module_tap_hint',
-                      namedArgs: {'type': typeLabel},
+                      namedArgs: {
+                        'type': completed
+                            ? tr('training.module_status_completed')
+                            : inProgress
+                            ? tr('training.module_status_in_progress')
+                            : typeLabel,
+                      },
                     ),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppColors.textSecondary,

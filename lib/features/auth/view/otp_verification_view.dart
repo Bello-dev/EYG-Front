@@ -136,137 +136,146 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: horizontal),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(height: compactVertical ? 0 : 8),
-                      Text(
-                        tr(
-                          isEmailChannel
-                              ? 'otp_verification.title_email'
-                              : 'otp_verification.title_phone',
-                        ),
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                              fontSize: compactVertical ? 24 : null,
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: horizontal),
+                    child: Align(
+                      alignment: compactVertical
+                          ? Alignment.center
+                          : const Alignment(0, 0.35),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            tr(
+                              isEmailChannel
+                                  ? 'otp_verification.title_email'
+                                  : 'otp_verification.title_phone',
                             ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      SizedBox(height: compactVertical ? 6 : 12),
-                      RichText(
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        text: TextSpan(
-                          text: tr(subtitlePrefixKey),
-                          style: Theme.of(context).textTheme.bodyLarge
-                              ?.copyWith(color: AppColors.textSecondary),
-                          children: [
-                            TextSpan(
-                              text: identifierDisplay,
+                            style: Theme.of(context).textTheme.headlineMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary,
+                                  fontSize: compactVertical ? 24 : null,
+                                ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          SizedBox(height: compactVertical ? 6 : 12),
+                          RichText(
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            text: TextSpan(
+                              text: tr(subtitlePrefixKey),
                               style: Theme.of(context).textTheme.bodyLarge
-                                  ?.copyWith(
-                                    color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: compactVertical ? 14 : 32),
-                      _OtpDigitRow(otpCode: otpCode),
-                      SizedBox(height: compactVertical ? 8 : 16),
-                      if (otpState.errorMessage != null)
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          margin: const EdgeInsets.only(bottom: 10),
-                          decoration: BoxDecoration(
-                            color: AppColors.error.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: AppColors.error.withValues(alpha: 0.2),
-                            ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(
-                                Icons.error_outline,
-                                color: AppColors.error,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  otpState.errorMessage!,
-                                  style: const TextStyle(
-                                    color: AppColors.error,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      Center(
-                        child: otpState.canResend
-                            ? TextButton(
-                                onPressed: _resendOtp,
-                                child: Text(
-                                  tr('otp_verification.resend'),
-                                  style: const TextStyle(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              )
-                            : RichText(
-                                textAlign: TextAlign.center,
-                                text: TextSpan(
-                                  text: tr('otp_verification.resend_prefix'),
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                  children: [
-                                    TextSpan(
-                                      text: tr(
-                                        'otp_verification.resend_timer',
-                                        namedArgs: {
-                                          'seconds': otpState.resendCountdown
-                                              .toString(),
-                                        },
+                                  ?.copyWith(color: AppColors.textSecondary),
+                              children: [
+                                TextSpan(
+                                  text: identifierDisplay,
+                                  style: Theme.of(context).textTheme.bodyLarge
+                                      ?.copyWith(
+                                        color: AppColors.textPrimary,
+                                        fontWeight: FontWeight.bold,
                                       ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: compactVertical ? 16 : 30),
+                          _OtpDigitRow(otpCode: otpCode),
+                          SizedBox(height: compactVertical ? 8 : 14),
+                          if (otpState.errorMessage != null)
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              margin: const EdgeInsets.only(bottom: 10),
+                              decoration: BoxDecoration(
+                                color: AppColors.error.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: AppColors.error.withValues(alpha: 0.2),
+                                ),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    Icons.error_outline,
+                                    color: AppColors.error,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      otpState.errorMessage!,
+                                      style: const TextStyle(
+                                        color: AppColors.error,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          Center(
+                            child: otpState.canResend
+                                ? TextButton(
+                                    onPressed: _resendOtp,
+                                    child: Text(
+                                      tr('otp_verification.resend'),
                                       style: const TextStyle(
                                         color: AppColors.primary,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
-                                  ],
+                                  )
+                                : RichText(
+                                    textAlign: TextAlign.center,
+                                    text: TextSpan(
+                                      text: tr(
+                                        'otp_verification.resend_prefix',
+                                      ),
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                      ),
+                                      children: [
+                                        TextSpan(
+                                          text: tr(
+                                            'otp_verification.resend_timer',
+                                            namedArgs: {
+                                              'seconds': otpState
+                                                  .resendCountdown
+                                                  .toString(),
+                                            },
+                                          ),
+                                          style: const TextStyle(
+                                            color: AppColors.primary,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                          ),
+                          SizedBox(height: compactVertical ? 0 : 4),
+                          Center(
+                            child: TextButton(
+                              onPressed: () => context.pop(),
+                              child: Text(
+                                tr(channelHintKey),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                  decoration: TextDecoration.underline,
                                 ),
                               ),
-                      ),
-                      SizedBox(height: compactVertical ? 0 : 4),
-                      Center(
-                        child: TextButton(
-                          onPressed: () => context.pop(),
-                          child: Text(
-                            tr(channelHintKey),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12,
-                              decoration: TextDecoration.underline,
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-                const Spacer(),
                 Container(
                   width: double.infinity,
                   padding: EdgeInsets.fromLTRB(

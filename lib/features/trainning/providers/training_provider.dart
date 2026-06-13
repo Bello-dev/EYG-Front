@@ -87,6 +87,23 @@ class TrainingState {
       .map((progress) => progress.moduleId)
       .toSet();
 
+  Map<String, ModuleProgressModel> get progressByModuleId => {
+    for (final progress in moduleProgresses) progress.moduleId: progress,
+  };
+
+  Set<String> get inProgressModuleIds => moduleProgresses
+      .where(
+        (progress) =>
+            !progress.isCompleted &&
+            (progress.completionStatus == 'in_progress' ||
+                progress.lastPositionSeconds > 0 ||
+                progress.scrollPercent > 0 ||
+                progress.pagesViewed.isNotEmpty ||
+                progress.timeSpentSeconds > 0),
+      )
+      .map((progress) => progress.moduleId)
+      .toSet();
+
   Set<String> get completedSectionIds =>
       progress?.sectionQuizzesPassed.entries
           .where((entry) => entry.value)
@@ -196,6 +213,11 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
     }
   }
+
+  Future<ModuleModel> refreshModuleAccess({
+    required String courseId,
+    required ModuleModel module,
+  }) => _repository.refreshModuleAccess(courseId: courseId, module: module);
 
   void markModuleViewed(String moduleId) {
     final updated = {...state.viewedModuleIds, moduleId};

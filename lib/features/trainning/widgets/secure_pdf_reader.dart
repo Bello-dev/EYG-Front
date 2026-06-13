@@ -1,6 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
+import 'package:mentor_her/core/platform/secure_embed_stub.dart'
+    if (dart.library.html) 'package:mentor_her/core/platform/secure_embed_web.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
 
 typedef PdfPageChangedCallback =
@@ -12,16 +15,21 @@ typedef PdfPageChangedCallback =
 
 class SecurePdfReader extends StatefulWidget {
   const SecurePdfReader({
-    required this.filePath,
     required this.title,
     required this.onPageChanged,
+    this.filePath,
+    this.sourceUrl,
     this.height = 640,
     this.initialPage = 0,
     this.isFullscreen = false,
     super.key,
-  });
+  }) : assert(
+         filePath != null || sourceUrl != null,
+         'A local file path or source URL is required.',
+       );
 
-  final String filePath;
+  final String? filePath;
+  final String? sourceUrl;
   final String title;
   final double height;
   final int initialPage;
@@ -35,6 +43,7 @@ class SecurePdfReader extends StatefulWidget {
 class _SecurePdfReaderState extends State<SecurePdfReader> {
   PDFViewController? _controller;
   final Set<int> _pagesViewed = <int>{};
+  String? _webViewType;
   int _currentPage = 1;
   int _totalPages = 0;
   bool _horizontal = false;
@@ -46,6 +55,34 @@ class _SecurePdfReaderState extends State<SecurePdfReader> {
   void initState() {
     super.initState();
     _currentPage = widget.initialPage + 1;
+    _registerWebPdfView();
+  }
+
+  @override
+  void didUpdateWidget(covariant SecurePdfReader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sourceUrl != widget.sourceUrl) {
+      _registerWebPdfView();
+    }
+  }
+
+  void _registerWebPdfView() {
+    final sourceUrl = widget.sourceUrl;
+    if (!kIsWeb || sourceUrl == null || sourceUrl.isEmpty) return;
+    _webViewType = registerSecureIframe(
+      url: _pdfViewerUrl(sourceUrl),
+      title: widget.title,
+      backgroundColor: '#ffffff',
+      sandbox: false,
+    );
+  }
+
+  String _pdfViewerUrl(String sourceUrl) {
+    final uri = Uri.tryParse(sourceUrl);
+    if (uri == null) {
+      return '$sourceUrl#toolbar=0&navpanes=0&scrollbar=0';
+    }
+    return uri.replace(fragment: 'toolbar=0&navpanes=0&scrollbar=0').toString();
   }
 
   @override
@@ -63,7 +100,7 @@ class _SecurePdfReaderState extends State<SecurePdfReader> {
         child: Column(
           children: [
             _buildToolbar(context),
-            Expanded(child: _buildPdfView()),
+            Expanded(child: kIsWeb ? _buildWebPdfView() : _buildPdfView()),
             _buildFooter(context),
           ],
         ),
@@ -81,48 +118,62 @@ class _SecurePdfReaderState extends State<SecurePdfReader> {
     );
   }
 
-  Widget _buildPdfView() => PDFView(
-    key: ValueKey(
-      '${widget.filePath}-$_horizontal-$_nightMode-$_pageSnap-$_fitPolicy',
-    ),
-    filePath: widget.filePath,
-    defaultPage: (_currentPage - 1).clamp(0, 100000).toInt(),
-    swipeHorizontal: _horizontal,
-    pageSnap: _pageSnap,
-    fitPolicy: _fitPolicy,
-    nightMode: _nightMode,
-    preventLinkNavigation: true,
-    onViewCreated: (controller) => _controller = controller,
-    onRender: (pages) {
-      if (!mounted) return;
-      setState(() {
-        _totalPages = pages ?? 0;
-        _pagesViewed.add(_currentPage);
-      });
-      _emitPageChanged();
-    },
-    onPageChanged: (page, total) {
-      if (!mounted || page == null) return;
-      setState(() {
-        _currentPage = page + 1;
-        _totalPages = total ?? _totalPages;
-        _pagesViewed.add(_currentPage);
-      });
-      _emitPageChanged();
-    },
-    onError: (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(tr('training.pdf_open_failed'))));
-    },
-    onPageError: (page, error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(tr('training.pdf_page_error'))));
-    },
-  );
+  Widget _buildPdfView() {
+    final filePath = widget.filePath;
+    if (filePath == null || filePath.isEmpty) {
+      return Center(child: Text(tr('training.pdf_open_failed')));
+    }
+    return PDFView(
+      key: ValueKey(
+        '$filePath-$_horizontal-$_nightMode-$_pageSnap-$_fitPolicy',
+      ),
+      filePath: filePath,
+      defaultPage: (_currentPage - 1).clamp(0, 100000).toInt(),
+      swipeHorizontal: _horizontal,
+      pageSnap: _pageSnap,
+      fitPolicy: _fitPolicy,
+      nightMode: _nightMode,
+      preventLinkNavigation: true,
+      onViewCreated: (controller) => _controller = controller,
+      onRender: (pages) {
+        if (!mounted) return;
+        setState(() {
+          _totalPages = pages ?? 0;
+          _pagesViewed.add(_currentPage);
+        });
+        _emitPageChanged();
+      },
+      onPageChanged: (page, total) {
+        if (!mounted || page == null) return;
+        setState(() {
+          _currentPage = page + 1;
+          _totalPages = total ?? _totalPages;
+          _pagesViewed.add(_currentPage);
+        });
+        _emitPageChanged();
+      },
+      onError: (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(tr('training.pdf_open_failed'))));
+      },
+      onPageError: (page, error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(tr('training.pdf_page_error'))));
+      },
+    );
+  }
+
+  Widget _buildWebPdfView() {
+    final viewType = _webViewType;
+    if (viewType == null || viewType.isEmpty) {
+      return Center(child: Text(tr('training.pdf_open_failed')));
+    }
+    return buildSecureIframeView(viewType);
+  }
 
   Widget _buildToolbar(BuildContext context) => Container(
     color: _nightMode ? const Color(0xFF121212) : AppColors.surface,
@@ -335,6 +386,7 @@ class _SecurePdfReaderState extends State<SecurePdfReader> {
           body: SafeArea(
             child: SecurePdfReader(
               filePath: widget.filePath,
+              sourceUrl: widget.sourceUrl,
               title: widget.title,
               initialPage: _currentPage - 1,
               isFullscreen: true,

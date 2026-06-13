@@ -3,11 +3,13 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
@@ -37,6 +39,8 @@ class ModuleDetailView extends ConsumerStatefulWidget {
 
 class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   String? _preparedModuleId;
+  ModuleModel? _preparedModule;
+  ModuleProgressModel? _moduleProgress;
   String? _contentError;
 
   // Scroll controller to detect end of text articles
@@ -70,6 +74,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       await notifier.saveModuleProgress(
         courseId: widget.courseId,
         moduleId: widget.moduleId,
+        timeSpentSeconds: 1,
       );
     });
 
@@ -98,7 +103,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     _videoController?.dispose();
     _audioStateSub?.cancel();
     _audioPlayer?.dispose();
-    _deleteTempPdf();
     _scrollController.dispose();
     super.dispose();
   }
@@ -141,10 +145,15 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       );
     }
 
+    final activeModule = _preparedModule?.id == module.id
+        ? _preparedModule!
+        : module;
+    _moduleProgress = state.progressByModuleId[activeModule.id];
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(module.title),
+        title: Text(activeModule.title),
         backgroundColor: AppColors.background,
       ),
       body: DecoratedBox(
@@ -168,9 +177,12 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildHeader(module: module, sectionTitle: section?.title),
+                    _buildHeader(
+                      module: activeModule,
+                      sectionTitle: section?.title,
+                    ),
                     const SizedBox(height: 16),
-                    _buildModuleContent(context, module),
+                    _buildModuleContent(context, activeModule),
                   ],
                 ),
               ),
@@ -191,7 +203,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                       onPressed: () {
                         final prev = ref
                             .read(trainingProvider.notifier)
-                            .prevModuleRef(module.id);
+                            .prevModuleRef(activeModule.id);
                         if (prev == null) return;
                         context.push(
                           RoutePaths.moduleDetailPath(
@@ -220,7 +232,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                           ? () {
                               final next = ref
                                   .read(trainingProvider.notifier)
-                                  .nextModuleRef(module.id);
+                                  .nextModuleRef(activeModule.id);
                               if (next == null) return;
                               context.push(
                                 RoutePaths.moduleDetailPath(
@@ -431,16 +443,31 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             ),
           ),
         ),
-        child: SelectableText.rich(
-          _buildMarkdownTextSpan(
-            context,
-            text.isNotEmpty ? text : tr('training.module_no_text'),
-          ),
-          style: TextStyle(
-            color: Colors.grey.shade800,
-            height: 1.6,
-            fontSize: 15,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SelectableText.rich(
+              _buildMarkdownTextSpan(
+                context,
+                text.isNotEmpty ? text : tr('training.module_no_text'),
+              ),
+              style: TextStyle(
+                color: Colors.grey.shade800,
+                height: 1.6,
+                fontSize: 15,
+              ),
+            ),
+            const SizedBox(height: 18),
+            _ManualCompleteButton(
+              onPressed: _completionSubmissionInFlight
+                  ? null
+                  : () => _onContentCompleted(
+                      module,
+                      scrollPercent: 100,
+                      timeSpentSeconds: _elapsedModuleSeconds(minimum: 20),
+                    ),
+            ),
+          ],
         ),
       );
     }
@@ -540,7 +567,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   }
 
   Widget _buildPdfInline(ModuleModel module) {
-    if (_pdfFilePath == null) {
+    final sourceUrl = module.resourceUrl;
+    if (!kIsWeb && _pdfFilePath == null) {
+      return _buildContentError(module, tr('training.module_pdf_not_ready'));
+    }
+    if (kIsWeb && (sourceUrl == null || sourceUrl.isEmpty)) {
       return _buildContentError(module, tr('training.module_pdf_not_ready'));
     }
 
@@ -554,7 +585,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         ),
         const SizedBox(height: 12),
         SecurePdfReader(
-          filePath: _pdfFilePath!,
+          filePath: kIsWeb ? null : _pdfFilePath!,
+          sourceUrl: kIsWeb ? sourceUrl : null,
           title: module.title,
           onPageChanged:
               ({
@@ -578,6 +610,25 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                 }
               },
         ),
+        if (kIsWeb) ...[
+          const SizedBox(height: 12),
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: context.pageHorizontalPadding,
+            ),
+            child: _ManualCompleteButton(
+              onPressed: _completionSubmissionInFlight
+                  ? null
+                  : () => _onContentCompleted(
+                      module,
+                      lastPageViewed: 1,
+                      totalPages: 1,
+                      pagesViewed: const [1],
+                      timeSpentSeconds: _elapsedModuleSeconds(minimum: 2),
+                    ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -735,14 +786,21 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   }
 
   Future<void> _prepareInlineContent(ModuleModel module) async {
+    if (_videoListener != null) {
+      _videoController?.removeListener(_videoListener!);
+      _videoListener = null;
+    }
     await _videoController?.dispose();
     _videoController = null;
+    await _audioStateSub?.cancel();
+    _audioStateSub = null;
     await _audioPlayer?.dispose();
     _audioPlayer = null;
-    _deleteTempPdf();
+    _pdfFilePath = null;
 
     setState(() {
       _contentError = null;
+      _preparedModule = module;
       _pdfFilePath = null;
       _pdfPagesViewed.clear();
       _audioPosition = Duration.zero;
@@ -755,7 +813,19 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       return;
     }
 
-    if (!module.hasFile) {
+    var playableModule = module;
+    try {
+      playableModule = await ref
+          .read(trainingProvider.notifier)
+          .refreshModuleAccess(courseId: widget.courseId, module: module);
+      if (mounted && _preparedModuleId == module.id) {
+        setState(() => _preparedModule = playableModule);
+      }
+    } catch (_) {
+      // Keep the module payload from course detail as a fallback.
+    }
+
+    if (!playableModule.hasFile) {
       setState(() {
         _contentError = tr('training.module_no_file_url');
         _isPreparingInlineContent = false;
@@ -763,7 +833,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       return;
     }
 
-    if (module.type == 'VIDEO_MP4' && module.usesSignedEmbed) {
+    if (playableModule.type == 'VIDEO_MP4' && playableModule.usesSignedEmbed) {
       setState(() {
         _isPreparingInlineContent = false;
       });
@@ -771,13 +841,19 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
 
     try {
-      final resourceUrl = module.resourceUrl!;
+      final resourceUrl = playableModule.resourceUrl!;
       final uri = Uri.parse(resourceUrl);
+      final savedProgress = _moduleProgress;
 
-      if (module.type == 'VIDEO_MP4') {
+      if (playableModule.type == 'VIDEO_MP4') {
         final controller = VideoPlayerController.networkUrl(uri);
         await controller.initialize();
         await controller.setLooping(false);
+        final savedPosition = savedProgress?.lastPositionSeconds ?? 0;
+        final duration = controller.value.duration.inSeconds;
+        if (savedPosition > 0 && (duration == 0 || savedPosition < duration)) {
+          await controller.seekTo(Duration(seconds: savedPosition));
+        }
         _videoController = controller;
         // attach listener to detect end-of-playback
         _videoListener = () {
@@ -790,7 +866,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             if (dur.inMilliseconds > 0 &&
                 pos >= dur - const Duration(seconds: 1)) {
               _onContentCompleted(
-                module,
+                playableModule,
                 positionSeconds: dur.inSeconds,
                 durationSeconds: dur.inSeconds,
                 timeSpentSeconds: _elapsedModuleSeconds(),
@@ -799,9 +875,13 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           } catch (_) {}
         };
         controller.addListener(_videoListener!);
-      } else if (module.type == 'AUDIO_MP3') {
+      } else if (playableModule.type == 'AUDIO_MP3') {
         final player = AudioPlayer();
         await player.setUrl(resourceUrl);
+        final savedPosition = savedProgress?.lastPositionSeconds ?? 0;
+        if (savedPosition > 0) {
+          await player.seek(Duration(seconds: savedPosition));
+        }
         player.positionStream.listen((position) {
           if (!mounted) return;
           setState(() {
@@ -822,9 +902,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             if (processing == ProcessingState.completed) {
               final durationSeconds = _audioDuration.inSeconds > 0
                   ? _audioDuration.inSeconds
-                  : _estimatedDurationSeconds(module);
+                  : _estimatedDurationSeconds(playableModule);
               _onContentCompleted(
-                module,
+                playableModule,
                 positionSeconds: durationSeconds,
                 durationSeconds: durationSeconds,
                 timeSpentSeconds: _elapsedModuleSeconds(),
@@ -832,12 +912,13 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             }
           } catch (_) {}
         });
-      } else if (module.type == 'PDF_DOC') {
-        final tempDir = await getTemporaryDirectory();
-        final path =
-            '${tempDir.path}/lms_${module.id}_${DateTime.now().millisecondsSinceEpoch}.pdf';
-        await Dio().download(resourceUrl, path);
-        _pdfFilePath = path;
+      } else if (playableModule.type == 'PDF_DOC') {
+        if (!kIsWeb) {
+          _pdfFilePath = await _downloadPersistentPdf(
+            module: playableModule,
+            resourceUrl: resourceUrl,
+          );
+        }
       }
     } catch (e) {
       _contentError = tr(
@@ -851,6 +932,35 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         _isPreparingInlineContent = false;
       });
     }
+  }
+
+  Future<String> _downloadPersistentPdf({
+    required ModuleModel module,
+    required String resourceUrl,
+  }) async {
+    final documentsDir = await getApplicationDocumentsDirectory();
+    final cacheDir = Directory(p.join(documentsDir.path, '.mh_secure_content'));
+    if (!cacheDir.existsSync()) {
+      cacheDir.createSync(recursive: true);
+    }
+    final token = _opaqueModuleToken(module);
+    final path = p.join(cacheDir.path, '$token.bin');
+    final file = File(path);
+    if (!file.existsSync() || file.lengthSync() == 0) {
+      await Dio().download(resourceUrl, path);
+    }
+    return path;
+  }
+
+  String _opaqueModuleToken(ModuleModel module) {
+    final seed = '${module.id}:${module.fileHash ?? module.resourceUrl ?? ''}';
+    return seed.codeUnits
+        .fold<int>(0x811c9dc5, (hash, codeUnit) {
+          final next = hash ^ codeUnit;
+          return (next * 0x01000193) & 0x7fffffff;
+        })
+        .toRadixString(16)
+        .padLeft(8, '0');
   }
 
   Future<void> _onContentCompleted(
@@ -914,20 +1024,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     final minutes = (totalSeconds ~/ 60).toString().padLeft(2, '0');
     final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
-  }
-
-  void _deleteTempPdf() {
-    final path = _pdfFilePath;
-    if (path == null || path.isEmpty) return;
-    _pdfFilePath = null;
-    try {
-      final file = File(path);
-      if (file.existsSync()) {
-        file.deleteSync();
-      }
-    } catch (_) {
-      // Temporary cache cleanup is best-effort.
-    }
   }
 
   String _moduleLabel(String type) {
@@ -1292,6 +1388,25 @@ class _SecureContentNotice extends StatelessWidget {
           ),
         ),
       ],
+    ),
+  );
+}
+
+class _ManualCompleteButton extends StatelessWidget {
+  const _ManualCompleteButton({required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+    onPressed: onPressed,
+    icon: const Icon(Icons.check_circle_outline_rounded),
+    label: Text(tr('training.mark_module_complete')),
+    style: FilledButton.styleFrom(
+      backgroundColor: AppColors.primary,
+      foregroundColor: AppColors.white,
+      minimumSize: const Size.fromHeight(48),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
   );
 }
