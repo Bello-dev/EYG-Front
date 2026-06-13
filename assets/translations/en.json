@@ -644,6 +644,8 @@
     "quotes_add": "Add",
     "quotes_empty": "No active admin quote. System quotes stored in the database will be used.",
     "quotes_text_label": "Quote",
+    "quotes_text_en_label": "Quote in English",
+    "quotes_text_fr_label": "Quote in French",
     "quotes_author_label": "Author",
     "quotes_expires_at": "Expires on {date}",
     "pending_risks_title": "Pending Risks Alert",

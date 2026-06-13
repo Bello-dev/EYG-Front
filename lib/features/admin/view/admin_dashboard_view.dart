@@ -485,7 +485,8 @@ class _DailyQuotesAdminSection extends ConsumerWidget {
   );
 
   Future<void> _showQuoteDialog(BuildContext context, WidgetRef ref) async {
-    final textController = TextEditingController();
+    final textEnController = TextEditingController();
+    final textFrController = TextEditingController();
     final authorController = TextEditingController(text: 'MentorHer');
 
     await showDialog<void>(
@@ -496,10 +497,19 @@ class _DailyQuotesAdminSection extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
-              controller: textController,
+              controller: textEnController,
               maxLines: 4,
               decoration: InputDecoration(
-                labelText: tr('admin.quotes_text_label'),
+                labelText: tr('admin.quotes_text_en_label'),
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: textFrController,
+              maxLines: 4,
+              decoration: InputDecoration(
+                labelText: tr('admin.quotes_text_fr_label'),
                 alignLabelWithHint: true,
               ),
             ),
@@ -519,12 +529,14 @@ class _DailyQuotesAdminSection extends ConsumerWidget {
           ),
           FilledButton(
             onPressed: () async {
-              final text = textController.text.trim();
-              if (text.isEmpty) return;
+              final textEn = textEnController.text.trim();
+              final textFr = textFrController.text.trim();
+              if (textEn.isEmpty || textFr.isEmpty) return;
               await ref
                   .read(adminRepositoryProvider)
                   .createDailyQuote(
-                    textContent: text,
+                    textContentEn: textEn,
+                    textContentFr: textFr,
                     author: authorController.text.trim(),
                   );
               ref.invalidate(adminDailyQuotesProvider);

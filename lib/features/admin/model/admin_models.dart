@@ -41,6 +41,8 @@ class AdminDailyQuoteModel {
   AdminDailyQuoteModel({
     required this.id,
     required this.textContent,
+    required this.textContentEn,
+    required this.textContentFr,
     required this.author,
     required this.displayDate,
     required this.startsAt,
@@ -48,21 +50,29 @@ class AdminDailyQuoteModel {
     required this.isActive,
   });
 
-  factory AdminDailyQuoteModel.fromJson(Map<String, dynamic> json) =>
-      AdminDailyQuoteModel(
-        id: _asString(json['id']),
-        textContent: _asString(json['text_content']),
-        author: _asString(json['author']),
-        displayDate: _asDateTime(json['display_date']) ?? DateTime.now(),
-        startsAt: _asDateTime(json['starts_at']) ?? DateTime.now(),
-        expiresAt:
-            _asDateTime(json['expires_at']) ??
-            DateTime.now().add(const Duration(hours: 24)),
-        isActive: _asBool(json['is_active'], fallback: true),
-      );
+  factory AdminDailyQuoteModel.fromJson(
+    Map<String, dynamic> json,
+  ) => AdminDailyQuoteModel(
+    id: _asString(json['id']),
+    textContent: _asString(_get(json, ['text_content', 'textContent'])),
+    textContentEn: _asString(_get(json, ['text_content_en', 'textContentEn'])),
+    textContentFr: _asString(_get(json, ['text_content_fr', 'textContentFr'])),
+    author: _asString(json['author']),
+    displayDate:
+        _asDateTime(_get(json, ['display_date', 'displayDate'])) ??
+        DateTime.now(),
+    startsAt:
+        _asDateTime(_get(json, ['starts_at', 'startsAt'])) ?? DateTime.now(),
+    expiresAt:
+        _asDateTime(_get(json, ['expires_at', 'expiresAt'])) ??
+        DateTime.now().add(const Duration(hours: 24)),
+    isActive: _asBool(_get(json, ['is_active', 'isActive']), fallback: true),
+  );
 
   final String id;
   final String textContent;
+  final String textContentEn;
+  final String textContentFr;
   final String author;
   final DateTime displayDate;
   final DateTime startsAt;

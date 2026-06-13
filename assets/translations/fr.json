@@ -644,6 +644,8 @@
     "quotes_add": "Ajouter",
     "quotes_empty": "Aucune citation admin active. Les citations système enregistrées en base seront utilisées.",
     "quotes_text_label": "Citation",
+    "quotes_text_en_label": "Citation en anglais",
+    "quotes_text_fr_label": "Citation en français",
     "quotes_author_label": "Auteur",
     "quotes_expires_at": "Expire le {date}",
     "pending_risks_title": "Alerte risques en attente",

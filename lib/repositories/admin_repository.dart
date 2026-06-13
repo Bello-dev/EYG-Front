@@ -186,7 +186,8 @@ class AdminRepository {
   }
 
   Future<AdminDailyQuoteModel> createDailyQuote({
-    required String textContent,
+    required String textContentEn,
+    required String textContentFr,
     String? author,
     DateTime? startsAt,
     DateTime? expiresAt,
@@ -195,7 +196,8 @@ class AdminRepository {
     final response = await _dio.post(
       ApiEndpoints.adminQuotes,
       data: {
-        'text_content': textContent,
+        'text_content_en': textContentEn,
+        'text_content_fr': textContentFr,
         'author': author ?? '',
         'starts_at': start.toUtc().toIso8601String(),
         'expires_at': (expiresAt ?? start.add(const Duration(hours: 24)))
@@ -210,6 +212,8 @@ class AdminRepository {
   Future<AdminDailyQuoteModel> updateDailyQuote(
     String quoteId, {
     String? textContent,
+    String? textContentEn,
+    String? textContentFr,
     String? author,
     bool? isActive,
     DateTime? startsAt,
@@ -217,6 +221,8 @@ class AdminRepository {
   }) async {
     final data = <String, dynamic>{};
     if (textContent != null) data['text_content'] = textContent;
+    if (textContentEn != null) data['text_content_en'] = textContentEn;
+    if (textContentFr != null) data['text_content_fr'] = textContentFr;
     if (author != null) data['author'] = author;
     if (isActive != null) data['is_active'] = isActive;
     if (startsAt != null) {

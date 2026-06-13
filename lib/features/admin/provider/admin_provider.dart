@@ -107,10 +107,14 @@ final adminDailyQuotesProvider =
     });
 
 final createAdminDailyQuoteProvider = FutureProvider.autoDispose
-    .family<void, ({String textContent, String author})>((ref, params) async {
+    .family<
+      void,
+      ({String textContentEn, String textContentFr, String author})
+    >((ref, params) async {
       final repository = ref.watch(adminRepositoryProvider);
       await repository.createDailyQuote(
-        textContent: params.textContent,
+        textContentEn: params.textContentEn,
+        textContentFr: params.textContentFr,
         author: params.author,
       );
       ref.invalidate(adminDailyQuotesProvider);

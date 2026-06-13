@@ -5,6 +5,8 @@ class QuoteModel {
   const QuoteModel({
     this.id,
     required this.text,
+    this.textEn,
+    this.textFr,
     this.author,
     this.startsAt,
     this.expiresAt,
@@ -17,16 +19,28 @@ class QuoteModel {
     text:
         json['text'] as String? ??
         json['text_content'] as String? ??
+        json['textContent'] as String? ??
         json['quote'] as String? ??
         '',
+    textEn:
+        json['text_content_en'] as String? ?? json['textContentEn'] as String?,
+    textFr:
+        json['text_content_fr'] as String? ?? json['textContentFr'] as String?,
     author: json['author'] as String?,
-    startsAt: DateTime.tryParse((json['starts_at'] ?? '').toString()),
-    expiresAt: DateTime.tryParse((json['expires_at'] ?? '').toString()),
-    isActive: json['is_active'] as bool? ?? true,
-    isDefault: json['is_default'] as bool? ?? false,
+    startsAt: DateTime.tryParse(
+      (json['starts_at'] ?? json['startsAt'] ?? '').toString(),
+    ),
+    expiresAt: DateTime.tryParse(
+      (json['expires_at'] ?? json['expiresAt'] ?? '').toString(),
+    ),
+    isActive: json['is_active'] as bool? ?? json['isActive'] as bool? ?? true,
+    isDefault:
+        json['is_default'] as bool? ?? json['isDefault'] as bool? ?? false,
   );
   final String? id;
   final String text;
+  final String? textEn;
+  final String? textFr;
   final String? author;
   final DateTime? startsAt;
   final DateTime? expiresAt;

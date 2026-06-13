@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
 
 import '../../services/storage_service.dart';
 import 'api_endpoints.dart';
@@ -8,7 +9,6 @@ import 'api_interceptors.dart';
 ///
 /// Dio HTTP client configured for Django REST Framework backend.
 class ApiClient {
-
   ApiClient({
     required StorageService storageService,
     String? baseUrl,
@@ -23,16 +23,15 @@ class ApiClient {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          'Accept-Language':
+              WidgetsBinding.instance.platformDispatcher.locale.languageCode,
         },
       ),
     );
 
     // Add interceptors
     _dio.interceptors.addAll([
-      AuthInterceptor(
-        storageService: _storageService,
-        dio: _dio,
-      ),
+      AuthInterceptor(storageService: _storageService, dio: _dio),
       ErrorHandlerInterceptor(),
       if (enableLogging) LoggingInterceptor(),
     ]);
@@ -54,11 +53,11 @@ class ApiClient {
     Options? options,
     CancelToken? cancelToken,
   }) async => _dio.get<T>(
-      path,
-      queryParameters: queryParameters,
-      options: options,
-      cancelToken: cancelToken,
-    );
+    path,
+    queryParameters: queryParameters,
+    options: options,
+    cancelToken: cancelToken,
+  );
 
   /// POST request
   Future<Response<T>> post<T>(
@@ -68,12 +67,12 @@ class ApiClient {
     Options? options,
     CancelToken? cancelToken,
   }) async => _dio.post<T>(
-      path,
-      data: data,
-      queryParameters: queryParameters,
-      options: options,
-      cancelToken: cancelToken,
-    );
+    path,
+    data: data,
+    queryParameters: queryParameters,
+    options: options,
+    cancelToken: cancelToken,
+  );
 
   /// PUT request
   Future<Response<T>> put<T>(
@@ -83,12 +82,12 @@ class ApiClient {
     Options? options,
     CancelToken? cancelToken,
   }) async => _dio.put<T>(
-      path,
-      data: data,
-      queryParameters: queryParameters,
-      options: options,
-      cancelToken: cancelToken,
-    );
+    path,
+    data: data,
+    queryParameters: queryParameters,
+    options: options,
+    cancelToken: cancelToken,
+  );
 
   /// PATCH request
   Future<Response<T>> patch<T>(
@@ -98,12 +97,12 @@ class ApiClient {
     Options? options,
     CancelToken? cancelToken,
   }) async => _dio.patch<T>(
-      path,
-      data: data,
-      queryParameters: queryParameters,
-      options: options,
-      cancelToken: cancelToken,
-    );
+    path,
+    data: data,
+    queryParameters: queryParameters,
+    options: options,
+    cancelToken: cancelToken,
+  );
 
   /// DELETE request
   Future<Response<T>> delete<T>(
@@ -113,12 +112,12 @@ class ApiClient {
     Options? options,
     CancelToken? cancelToken,
   }) async => _dio.delete<T>(
-      path,
-      data: data,
-      queryParameters: queryParameters,
-      options: options,
-      cancelToken: cancelToken,
-    );
+    path,
+    data: data,
+    queryParameters: queryParameters,
+    options: options,
+    cancelToken: cancelToken,
+  );
 
   // ============================================
   // MULTIPART (File Upload)
