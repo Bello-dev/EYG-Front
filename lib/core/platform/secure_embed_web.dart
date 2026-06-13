@@ -1,9 +1,7 @@
-// ignore_for_file: avoid_web_libraries_in_flutter
-
-import 'dart:html' as html;
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/widgets.dart';
+import 'package:web/web.dart' as web;
 
 String registerSecureIframe({
   required String url,
@@ -14,17 +12,18 @@ String registerSecureIframe({
   final viewType =
       'mentorher-secure-iframe-${DateTime.now().microsecondsSinceEpoch}';
   ui_web.platformViewRegistry.registerViewFactory(viewType, (int viewId) {
-    final iframe = html.IFrameElement()
+    final iframe = web.document.createElement('iframe') as web.HTMLIFrameElement
       ..src = url
       ..title = title
-      ..style.border = '0'
-      ..style.width = '100%'
-      ..style.height = '100%'
-      ..style.display = 'block'
-      ..style.backgroundColor = backgroundColor
       ..allow = 'autoplay; fullscreen; picture-in-picture'
       ..allowFullscreen = true
       ..referrerPolicy = 'strict-origin-when-cross-origin';
+    iframe.style
+      ..border = '0'
+      ..width = '100%'
+      ..height = '100%'
+      ..display = 'block'
+      ..backgroundColor = backgroundColor;
     if (sandbox) {
       iframe.setAttribute(
         'sandbox',

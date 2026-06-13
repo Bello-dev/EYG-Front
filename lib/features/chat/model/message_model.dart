@@ -2,7 +2,6 @@
 ///
 /// Represents a chat message.
 class MessageModel {
-
   const MessageModel({
     required this.id,
     required this.conversationId,
@@ -15,15 +14,17 @@ class MessageModel {
   });
 
   factory MessageModel.fromJson(Map<String, dynamic> json) => MessageModel(
-      id: json['id'] as String,
-      conversationId: json['conversationId'] as String,
-      senderId: json['senderId'] as String,
-      content: json['content'] as String,
-      type: MessageType.fromString(json['type'] as String? ?? 'text'),
-      status: MessageStatus.fromString(json['status'] as String? ?? 'sent'),
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      readAt: json['readAt'] != null ? DateTime.parse(json['readAt'] as String) : null,
-    );
+    id: json['id'] as String,
+    conversationId: json['conversationId'] as String,
+    senderId: json['senderId'] as String,
+    content: json['content'] as String,
+    type: MessageType.fromString(json['type'] as String? ?? 'text'),
+    status: MessageStatus.fromString(json['status'] as String? ?? 'sent'),
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    readAt: json['readAt'] != null
+        ? DateTime.parse(json['readAt'] as String)
+        : null,
+  );
   final String id;
   final String conversationId;
   final String senderId;
@@ -49,7 +50,6 @@ class MessageModel {
 
 /// Conversation Model
 class ConversationModel {
-
   const ConversationModel({
     required this.id,
     required this.participantIds,
@@ -59,16 +59,19 @@ class ConversationModel {
     required this.updatedAt,
   });
 
-  factory ConversationModel.fromJson(Map<String, dynamic> json) => ConversationModel(
-      id: json['id'] as String,
-      participantIds: (json['participantIds'] as List<dynamic>).map((e) => e as String).toList(),
-      lastMessage: json['lastMessage'] != null
-          ? MessageModel.fromJson(json['lastMessage'] as Map<String, dynamic>)
-          : null,
-      unreadCount: json['unreadCount'] as int? ?? 0,
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      updatedAt: DateTime.parse(json['updatedAt'] as String),
-    );
+  factory ConversationModel.fromJson(Map<String, dynamic> json) =>
+      ConversationModel(
+        id: json['id'] as String,
+        participantIds: (json['participantIds'] as List<dynamic>)
+            .map((e) => e as String)
+            .toList(),
+        lastMessage: json['lastMessage'] != null
+            ? MessageModel.fromJson(json['lastMessage'] as Map<String, dynamic>)
+            : null,
+        unreadCount: json['unreadCount'] as int? ?? 0,
+        createdAt: DateTime.parse(json['createdAt'] as String),
+        updatedAt: DateTime.parse(json['updatedAt'] as String),
+      );
   final String id;
   final List<String> participantIds;
   final MessageModel? lastMessage;
@@ -92,10 +95,14 @@ enum MessageType {
   file('file'),
   system('system');
 
-  final String value;
   const MessageType(this.value);
 
-  static MessageType fromString(String value) => MessageType.values.firstWhere((t) => t.value == value, orElse: () => MessageType.text);
+  final String value;
+
+  static MessageType fromString(String value) => MessageType.values.firstWhere(
+    (t) => t.value == value,
+    orElse: () => MessageType.text,
+  );
 }
 
 enum MessageStatus {
@@ -105,8 +112,10 @@ enum MessageStatus {
   read('read'),
   failed('failed');
 
-  final String value;
   const MessageStatus(this.value);
 
-  static MessageStatus fromString(String value) => MessageStatus.values.firstWhere((s) => s.value == value, orElse: () => MessageStatus.sent);
+  final String value;
+
+  static MessageStatus fromString(String value) => MessageStatus.values
+      .firstWhere((s) => s.value == value, orElse: () => MessageStatus.sent);
 }

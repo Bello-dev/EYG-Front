@@ -25,7 +25,7 @@ class SyncService {
   final ApiClient _apiClient;
   final Connectivity _connectivity;
 
-  StreamSubscription<ConnectivityResult>? _connectivitySubscription;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   bool _isSyncing = false;
 
   /// Maximum retry count before abandoning a sync item
@@ -34,9 +34,9 @@ class SyncService {
   /// Start listening for connectivity changes
   void startListening() {
     _connectivitySubscription = _connectivity.onConnectivityChanged.listen((
-      result,
+      results,
     ) {
-      if (result != ConnectivityResult.none) {
+      if (results.any((result) => result != ConnectivityResult.none)) {
         AppLogger.i('Connectivity restored — starting sync');
         syncPendingItems();
       }

@@ -2,7 +2,6 @@
 ///
 /// Represents a mentorship session between mentor and mentee.
 class SessionModel {
-
   /// Creates a session model
   const SessionModel({
     required this.id,
@@ -25,23 +24,24 @@ class SessionModel {
 
   /// Creates from JSON
   factory SessionModel.fromJson(Map<String, dynamic> json) => SessionModel(
-      id: json['id'] as String,
-      mentorId: json['mentorId'] as String,
-      menteeId: json['menteeId'] as String,
-      title: json['title'] as String,
-      description: json['description'] as String?,
-      scheduledAt: DateTime.parse(json['scheduledAt'] as String),
-      durationMinutes: json['durationMinutes'] as int? ?? 60,
-      status: SessionStatus.fromString(json['status'] as String),
-      type: SessionType.fromString(json['type'] as String),
-      meetingLink: json['meetingLink'] as String?,
-      location: json['location'] as String?,
-      notes: json['notes'] as String?,
-      rating: json['rating'] as int?,
-      feedback: json['feedback'] as String?,
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      updatedAt: DateTime.parse(json['updatedAt'] as String),
-    );
+    id: json['id'] as String,
+    mentorId: json['mentorId'] as String,
+    menteeId: json['menteeId'] as String,
+    title: json['title'] as String,
+    description: json['description'] as String?,
+    scheduledAt: DateTime.parse(json['scheduledAt'] as String),
+    durationMinutes: json['durationMinutes'] as int? ?? 60,
+    status: SessionStatus.fromString(json['status'] as String),
+    type: SessionType.fromString(json['type'] as String),
+    meetingLink: json['meetingLink'] as String?,
+    location: json['location'] as String?,
+    notes: json['notes'] as String?,
+    rating: json['rating'] as int?,
+    feedback: json['feedback'] as String?,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    updatedAt: DateTime.parse(json['updatedAt'] as String),
+  );
+
   /// Unique session identifier
   final String id;
 
@@ -92,23 +92,23 @@ class SessionModel {
 
   /// Converts to JSON
   Map<String, dynamic> toJson() => {
-      'id': id,
-      'mentorId': mentorId,
-      'menteeId': menteeId,
-      'title': title,
-      'description': description,
-      'scheduledAt': scheduledAt.toIso8601String(),
-      'durationMinutes': durationMinutes,
-      'status': status.value,
-      'type': type.value,
-      'meetingLink': meetingLink,
-      'location': location,
-      'notes': notes,
-      'rating': rating,
-      'feedback': feedback,
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
-    };
+    'id': id,
+    'mentorId': mentorId,
+    'menteeId': menteeId,
+    'title': title,
+    'description': description,
+    'scheduledAt': scheduledAt.toIso8601String(),
+    'durationMinutes': durationMinutes,
+    'status': status.value,
+    'type': type.value,
+    'meetingLink': meetingLink,
+    'location': location,
+    'notes': notes,
+    'rating': rating,
+    'feedback': feedback,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   /// Get session end time
   DateTime get endTime => scheduledAt.add(Duration(minutes: durationMinutes));
@@ -145,23 +145,23 @@ class SessionModel {
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => SessionModel(
-      id: id ?? this.id,
-      mentorId: mentorId ?? this.mentorId,
-      menteeId: menteeId ?? this.menteeId,
-      title: title ?? this.title,
-      description: description ?? this.description,
-      scheduledAt: scheduledAt ?? this.scheduledAt,
-      durationMinutes: durationMinutes ?? this.durationMinutes,
-      status: status ?? this.status,
-      type: type ?? this.type,
-      meetingLink: meetingLink ?? this.meetingLink,
-      location: location ?? this.location,
-      notes: notes ?? this.notes,
-      rating: rating ?? this.rating,
-      feedback: feedback ?? this.feedback,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-    );
+    id: id ?? this.id,
+    mentorId: mentorId ?? this.mentorId,
+    menteeId: menteeId ?? this.menteeId,
+    title: title ?? this.title,
+    description: description ?? this.description,
+    scheduledAt: scheduledAt ?? this.scheduledAt,
+    durationMinutes: durationMinutes ?? this.durationMinutes,
+    status: status ?? this.status,
+    type: type ?? this.type,
+    meetingLink: meetingLink ?? this.meetingLink,
+    location: location ?? this.location,
+    notes: notes ?? this.notes,
+    rating: rating ?? this.rating,
+    feedback: feedback ?? this.feedback,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
 
   @override
   String toString() => 'SessionModel(id: $id, title: $title, status: $status)';
@@ -184,14 +184,15 @@ enum SessionStatus {
   cancelled('cancelled'),
   noShow('no_show');
 
-  final String value;
-
   const SessionStatus(this.value);
 
-  static SessionStatus fromString(String value) => SessionStatus.values.firstWhere(
-      (status) => status.value == value,
-      orElse: () => SessionStatus.scheduled,
-    );
+  final String value;
+
+  static SessionStatus fromString(String value) =>
+      SessionStatus.values.firstWhere(
+        (status) => status.value == value,
+        orElse: () => SessionStatus.scheduled,
+      );
 }
 
 /// Session type enumeration
@@ -200,12 +201,12 @@ enum SessionType {
   inPerson('in_person'),
   phone('phone');
 
-  final String value;
-
   const SessionType(this.value);
 
+  final String value;
+
   static SessionType fromString(String value) => SessionType.values.firstWhere(
-      (type) => type.value == value,
-      orElse: () => SessionType.virtual,
-    );
+    (type) => type.value == value,
+    orElse: () => SessionType.virtual,
+  );
 }

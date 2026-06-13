@@ -41,10 +41,16 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
   }
 
   void _syncToProvider() {
-    final notifier = ref.read(profileSetupProvider.notifier);
-    notifier.setDisplayName(_displayNameController.text.trim());
-    notifier.setFirstName(_firstNameController.text.trim());
-    notifier.setLastName(_lastNameController.text.trim());
+    final displayName = _displayNameController.text.trim();
+    final firstName = _firstNameController.text.trim();
+    final lastName = _lastNameController.text.trim();
+    ref
+        .read(profileSetupProvider.notifier)
+        .setNameFields(
+          displayName: displayName,
+          firstName: firstName,
+          lastName: lastName,
+        );
     setState(() {}); // Rebuild button state
   }
 

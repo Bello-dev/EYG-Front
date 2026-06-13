@@ -83,102 +83,101 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
         else
           ...List.generate(state.certificates.length, (index) {
             final cert = state.certificates[index];
-            return Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(bottom: 1),
-              decoration: BoxDecoration(
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 1),
+              child: Material(
                 color: AppColors.surface,
-                border: Border.symmetric(
+                shape: Border.symmetric(
                   horizontal: BorderSide(
                     color: AppColors.equality.withValues(alpha: 0.22),
                   ),
                 ),
-              ),
-              child: ListTile(
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: context.pageHorizontalPadding,
-                  vertical: 16,
-                ),
-                leading: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppColors.equality.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(18),
+                child: ListTile(
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: context.pageHorizontalPadding,
+                    vertical: 16,
                   ),
-                  child: const Icon(
-                    Icons.workspace_premium_rounded,
-                    color: AppColors.equalityDark,
-                    size: 28,
+                  leading: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.equality.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: const Icon(
+                      Icons.workspace_premium_rounded,
+                      color: AppColors.equalityDark,
+                      size: 28,
+                    ),
                   ),
-                ),
-                title: Text(
-                  cert.courseTitle.isNotEmpty
-                      ? cert.courseTitle
-                      : tr('training.certificate_fallback'),
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w900,
+                  title: Text(
+                    cert.courseTitle.isNotEmpty
+                        ? cert.courseTitle
+                        : tr('training.certificate_fallback'),
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
-                ),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        tr(
-                          'training.certificate_number',
-                          namedArgs: {
-                            'number': cert.certificateNumber.isNotEmpty
-                                ? cert.certificateNumber
-                                : cert.id,
-                          },
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tr(
+                            'training.certificate_number',
+                            namedArgs: {
+                              'number': cert.certificateNumber.isNotEmpty
+                                  ? cert.certificateNumber
+                                  : cert.id,
+                            },
+                          ),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 13,
+                          ),
                         ),
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 13,
+                        const SizedBox(height: 2),
+                        Text(
+                          tr(
+                            'training.certificate_issued',
+                            namedArgs: {'date': _formatDate(cert.createdAt)},
+                          ),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 13,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        tr(
-                          'training.certificate_issued',
-                          namedArgs: {'date': _formatDate(cert.createdAt)},
+                        const SizedBox(height: 4),
+                        Text(
+                          _certificateAccessUrl(cert).isNotEmpty
+                              ? tr('training.pdf_available')
+                              : tr('training.pdf_pending'),
+                          style: const TextStyle(
+                            color: AppColors.impactDark,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _certificateAccessUrl(cert).isNotEmpty
-                            ? tr('training.pdf_available')
-                            : tr('training.pdf_pending'),
-                        style: const TextStyle(
-                          color: AppColors.impactDark,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                trailing: IconButton(
-                  tooltip: tr('training.pdf_secure_reader_title'),
-                  icon: _openingCertificate
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(
-                          Icons.visibility_rounded,
-                          color: AppColors.textSecondary,
-                        ),
-                  onPressed: _openingCertificate
-                      ? null
-                      : () => _openCertificate(cert),
+                  trailing: IconButton(
+                    tooltip: tr('training.pdf_secure_reader_title'),
+                    icon: _openingCertificate
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(
+                            Icons.visibility_rounded,
+                            color: AppColors.textSecondary,
+                          ),
+                    onPressed: _openingCertificate
+                        ? null
+                        : () => _openCertificate(cert),
+                  ),
                 ),
               ),
             );
@@ -264,7 +263,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
             appBar: AppBar(title: Text(cert.courseTitle)),
             body: SafeArea(
               child: SecurePdfReader(
-                filePath: path!,
+                filePath: path,
                 title: cert.courseTitle,
                 isFullscreen: true,
                 onPageChanged:

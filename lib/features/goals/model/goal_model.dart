@@ -2,7 +2,6 @@
 ///
 /// Represents a goal set by a mentee.
 class GoalModel {
-
   const GoalModel({
     required this.id,
     required this.userId,
@@ -20,27 +19,31 @@ class GoalModel {
   });
 
   factory GoalModel.fromJson(Map<String, dynamic> json) => GoalModel(
-      id: json['id'] as String,
-      userId: json['userId'] as String,
-      title: json['title'] as String,
-      description: json['description'] as String?,
-      category: GoalCategory.fromString(json['category'] as String? ?? 'personal'),
-      targetDate: json['targetDate'] != null
-          ? DateTime.parse(json['targetDate'] as String)
-          : null,
-      status: GoalStatus.fromString(json['status'] as String? ?? 'active'),
-      progress: json['progress'] as int? ?? 0,
-      priority: GoalPriority.fromString(json['priority'] as String? ?? 'medium'),
-      milestones: (json['milestones'] as List<dynamic>?)
-              ?.map((m) => MilestoneModel.fromJson(m as Map<String, dynamic>))
-              .toList() ??
-          [],
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      updatedAt: DateTime.parse(json['updatedAt'] as String),
-      completedAt: json['completedAt'] != null
-          ? DateTime.parse(json['completedAt'] as String)
-          : null,
-    );
+    id: json['id'] as String,
+    userId: json['userId'] as String,
+    title: json['title'] as String,
+    description: json['description'] as String?,
+    category: GoalCategory.fromString(
+      json['category'] as String? ?? 'personal',
+    ),
+    targetDate: json['targetDate'] != null
+        ? DateTime.parse(json['targetDate'] as String)
+        : null,
+    status: GoalStatus.fromString(json['status'] as String? ?? 'active'),
+    progress: json['progress'] as int? ?? 0,
+    priority: GoalPriority.fromString(json['priority'] as String? ?? 'medium'),
+    milestones:
+        (json['milestones'] as List<dynamic>?)
+            ?.map((m) => MilestoneModel.fromJson(m as Map<String, dynamic>))
+            .toList() ??
+        [],
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    updatedAt: DateTime.parse(json['updatedAt'] as String),
+    completedAt: json['completedAt'] != null
+        ? DateTime.parse(json['completedAt'] as String)
+        : null,
+  );
+
   /// Unique identifier
   final String id;
 
@@ -81,20 +84,20 @@ class GoalModel {
   final DateTime? completedAt;
 
   Map<String, dynamic> toJson() => {
-      'id': id,
-      'userId': userId,
-      'title': title,
-      'description': description,
-      'category': category.value,
-      'targetDate': targetDate?.toIso8601String(),
-      'status': status.value,
-      'progress': progress,
-      'priority': priority.value,
-      'milestones': milestones.map((m) => m.toJson()).toList(),
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
-      'completedAt': completedAt?.toIso8601String(),
-    };
+    'id': id,
+    'userId': userId,
+    'title': title,
+    'description': description,
+    'category': category.value,
+    'targetDate': targetDate?.toIso8601String(),
+    'status': status.value,
+    'progress': progress,
+    'priority': priority.value,
+    'milestones': milestones.map((m) => m.toJson()).toList(),
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+    'completedAt': completedAt?.toIso8601String(),
+  };
 
   bool get isCompleted => status == GoalStatus.completed;
   bool get isOverdue =>
@@ -117,25 +120,24 @@ class GoalModel {
     DateTime? updatedAt,
     DateTime? completedAt,
   }) => GoalModel(
-      id: id ?? this.id,
-      userId: userId ?? this.userId,
-      title: title ?? this.title,
-      description: description ?? this.description,
-      category: category ?? this.category,
-      targetDate: targetDate ?? this.targetDate,
-      status: status ?? this.status,
-      progress: progress ?? this.progress,
-      priority: priority ?? this.priority,
-      milestones: milestones ?? this.milestones,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-      completedAt: completedAt ?? this.completedAt,
-    );
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    title: title ?? this.title,
+    description: description ?? this.description,
+    category: category ?? this.category,
+    targetDate: targetDate ?? this.targetDate,
+    status: status ?? this.status,
+    progress: progress ?? this.progress,
+    priority: priority ?? this.priority,
+    milestones: milestones ?? this.milestones,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    completedAt: completedAt ?? this.completedAt,
+  );
 }
 
 /// Milestone model for goal sub-tasks
 class MilestoneModel {
-
   const MilestoneModel({
     required this.id,
     required this.title,
@@ -144,24 +146,24 @@ class MilestoneModel {
   });
 
   factory MilestoneModel.fromJson(Map<String, dynamic> json) => MilestoneModel(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      isCompleted: json['isCompleted'] as bool? ?? false,
-      completedAt: json['completedAt'] != null
-          ? DateTime.parse(json['completedAt'] as String)
-          : null,
-    );
+    id: json['id'] as String,
+    title: json['title'] as String,
+    isCompleted: json['isCompleted'] as bool? ?? false,
+    completedAt: json['completedAt'] != null
+        ? DateTime.parse(json['completedAt'] as String)
+        : null,
+  );
   final String id;
   final String title;
   final bool isCompleted;
   final DateTime? completedAt;
 
   Map<String, dynamic> toJson() => {
-      'id': id,
-      'title': title,
-      'isCompleted': isCompleted,
-      'completedAt': completedAt?.toIso8601String(),
-    };
+    'id': id,
+    'title': title,
+    'isCompleted': isCompleted,
+    'completedAt': completedAt?.toIso8601String(),
+  };
 }
 
 enum GoalCategory {
@@ -171,13 +173,12 @@ enum GoalCategory {
   career('career'),
   health('health');
 
-  final String value;
   const GoalCategory(this.value);
 
-  static GoalCategory fromString(String value) => GoalCategory.values.firstWhere(
-      (c) => c.value == value,
-      orElse: () => GoalCategory.personal,
-    );
+  final String value;
+
+  static GoalCategory fromString(String value) => GoalCategory.values
+      .firstWhere((c) => c.value == value, orElse: () => GoalCategory.personal);
 }
 
 enum GoalStatus {
@@ -186,13 +187,14 @@ enum GoalStatus {
   paused('paused'),
   cancelled('cancelled');
 
-  final String value;
   const GoalStatus(this.value);
 
+  final String value;
+
   static GoalStatus fromString(String value) => GoalStatus.values.firstWhere(
-      (s) => s.value == value,
-      orElse: () => GoalStatus.active,
-    );
+    (s) => s.value == value,
+    orElse: () => GoalStatus.active,
+  );
 }
 
 enum GoalPriority {
@@ -200,11 +202,10 @@ enum GoalPriority {
   medium('medium'),
   high('high');
 
-  final String value;
   const GoalPriority(this.value);
 
-  static GoalPriority fromString(String value) => GoalPriority.values.firstWhere(
-      (p) => p.value == value,
-      orElse: () => GoalPriority.medium,
-    );
+  final String value;
+
+  static GoalPriority fromString(String value) => GoalPriority.values
+      .firstWhere((p) => p.value == value, orElse: () => GoalPriority.medium);
 }

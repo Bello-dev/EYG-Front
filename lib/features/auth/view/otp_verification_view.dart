@@ -76,7 +76,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
         ? 'otp_verification.channel_hint_email'
         : 'otp_verification.channel_hint_phone';
     final compactVertical = context.isCompactHeight;
-    final keyVerticalPadding = compactVertical ? 10.0 : 18.0;
+    final keyVerticalPadding = compactVertical ? 6.0 : 14.0;
     final keyFontSize = context.responsiveValue(compact: 22.0, medium: 24.0);
 
     return AuthPageShell(
@@ -182,7 +182,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                               ],
                             ),
                           ),
-                          SizedBox(height: compactVertical ? 16 : 30),
+                          SizedBox(height: compactVertical ? 10 : 24),
                           _OtpDigitRow(otpCode: otpCode),
                           SizedBox(height: compactVertical ? 8 : 14),
                           if (otpState.errorMessage != null)
@@ -280,9 +280,9 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                   width: double.infinity,
                   padding: EdgeInsets.fromLTRB(
                     horizontal,
-                    compactVertical ? 8 : 14,
+                    compactVertical ? 4 : 10,
                     horizontal,
-                    bottomPadding + 8,
+                    bottomPadding + (compactVertical ? 4 : 8),
                   ),
                   color: AppColors.surface,
                   child: Column(
@@ -376,7 +376,9 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,
                               foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              padding: EdgeInsets.symmetric(
+                                vertical: compactVertical ? 12 : 16,
+                              ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -420,11 +422,13 @@ class _OtpDigitRow extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       const digitCount = 6;
-      final gap = context.responsiveValue(compact: 6.0, medium: 10.0);
-      final availableWidth = constraints.maxWidth;
+      final gap = context.responsiveValue(compact: 5.0, medium: 8.0);
+      final availableWidth = constraints.maxWidth.isFinite
+          ? constraints.maxWidth
+          : MediaQuery.sizeOf(context).width;
       final totalGap = gap * (digitCount - 1);
       final cellWidth = ((availableWidth - totalGap) / digitCount).clamp(
-        36.0,
+        28.0,
         56.0,
       );
       final cellHeight = (cellWidth * 1.12).clamp(44.0, 60.0);
@@ -437,29 +441,35 @@ class _OtpDigitRow extends StatelessWidget {
           final filled = index < otpCode.length;
           final char = filled ? otpCode[index] : '';
 
-          return Padding(
-            padding: EdgeInsets.only(right: index == digitCount - 1 ? 0 : gap),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: cellWidth,
-              height: cellHeight,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: active || filled
-                      ? AppColors.primary
-                      : Colors.grey.shade300,
-                  width: active ? 2 : 1,
-                ),
-                borderRadius: BorderRadius.circular(12),
-                color: AppColors.surface,
+          return Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(
+                right: index == digitCount - 1 ? 0 : gap,
               ),
-              child: Text(
-                char,
-                style: TextStyle(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                height: cellHeight,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: active || filled
+                        ? AppColors.primary
+                        : Colors.grey.shade300,
+                    width: active ? 2 : 1,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.surface,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    char,
+                    style: TextStyle(
+                      fontSize: fontSize,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
                 ),
               ),
             ),

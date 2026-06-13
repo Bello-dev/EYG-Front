@@ -186,8 +186,6 @@ final authStateProvider =
       final notifier = AuthStateNotifier(
         authRepository: ref.watch(authRepositoryProvider),
         storageService: ref.watch(storageServiceProvider),
-      );
-
-      notifier.initialize();
+      )..initialize();
       return notifier;
     });

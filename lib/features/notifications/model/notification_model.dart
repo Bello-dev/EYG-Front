@@ -65,8 +65,9 @@ enum NotificationType {
   reminder('reminder'),
   system('system');
 
-  final String value;
   const NotificationType(this.value);
+
+  final String value;
 
   static NotificationType fromString(String value) {
     final normalized = value.toLowerCase();

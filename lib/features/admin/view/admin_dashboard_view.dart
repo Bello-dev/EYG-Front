@@ -46,11 +46,12 @@ class AdminDashboardView extends ConsumerWidget {
         ),
         child: RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(weekOverviewProvider);
-            ref.invalidate(adminRisksProvider);
-            ref.invalidate(adminPendingRisksProvider);
-            ref.invalidate(adminMentorsProvider);
-            ref.invalidate(adminMenteesProvider);
+            ref
+              ..invalidate(weekOverviewProvider)
+              ..invalidate(adminRisksProvider)
+              ..invalidate(adminPendingRisksProvider)
+              ..invalidate(adminMentorsProvider)
+              ..invalidate(adminMenteesProvider);
             await Future.delayed(const Duration(milliseconds: 500));
           },
           child: SingleChildScrollView(
@@ -447,10 +448,7 @@ class _PendingRisksAlert extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                tr(
-                  'admin.pending_risks_count',
-                  namedArgs: {'count': '$count'},
-                ),
+                tr('admin.pending_risks_count', namedArgs: {'count': '$count'}),
                 style: Theme.of(
                   context,
                 ).textTheme.bodySmall?.copyWith(color: AppColors.empowerment),

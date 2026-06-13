@@ -1,13 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
+import '../../repositories/core_repository.dart';
+import '../../services/storage_service.dart';
 import '../config/env_config.dart';
 import '../constants/app_constants.dart';
 import '../logging/app_logger.dart';
 import '../models/core_models.dart';
 import '../network/api_client.dart';
-import '../../repositories/core_repository.dart';
-import '../../services/storage_service.dart';
 
 /// Checks for mandatory app updates via POST /version/check/.
 class VersionCheckService {

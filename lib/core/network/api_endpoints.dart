@@ -81,7 +81,7 @@ abstract class ApiEndpoints {
   static const String supervisionLinks = '/mentors/links/';
 
   /// Create supervision link (SECTOR_CHIEF+)
-  /// POST: { "mentor": "<uuid>", "parent_mentor": "<uuid>" }
+  /// POST: `{ "mentor": "<uuid>", "parent_mentor": "<uuid>" }`
   static const String createSupervisionLink = '/mentors/links/create/';
 
   /// Delete supervision link (SECTOR_CHIEF+)
@@ -161,7 +161,7 @@ abstract class ApiEndpoints {
 
   /// Submit quiz answers
   /// POST /training/courses/{courseId}/section-quiz/
-  /// Body: { "answers": { "<questionId>": "A"|"B"|"C"|"D" } }
+  /// Body: `{ "answers": { "<questionId>": "A"|"B"|"C"|"D" } }`
   static String sectionQuiz(String courseId) =>
       '/training/courses/$courseId/section-quiz/';
 
@@ -219,7 +219,7 @@ abstract class ApiEndpoints {
   static const String shopItems = '/shop/items/';
 
   /// Purchase an item
-  /// POST: { "item_id": "<uuid>" }
+  /// POST: `{ "item_id": "<uuid>" }`
   static const String purchase = '/shop/purchase/';
 
   /// Upcoming events

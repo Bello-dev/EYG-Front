@@ -20,11 +20,7 @@ void main() {
           'isCompleted': true,
           'completedAt': '2024-06-01T00:00:00.000Z',
         },
-        {
-          'id': 'm2',
-          'title': 'Build first app',
-          'isCompleted': false,
-        },
+        {'id': 'm2', 'title': 'Build first app', 'isCompleted': false},
       ],
       'createdAt': '2024-01-01T00:00:00.000Z',
       'updatedAt': '2024-06-01T00:00:00.000Z',
@@ -54,10 +50,7 @@ void main() {
     });
 
     test('isCompleted returns true for completed goals', () {
-      final goal = GoalModel.fromJson({
-        ...testJson,
-        'status': 'completed',
-      });
+      final goal = GoalModel.fromJson({...testJson, 'status': 'completed'});
       expect(goal.isCompleted, isTrue);
     });
 
@@ -85,18 +78,14 @@ void main() {
     });
 
     test('isOverdue returns false when no target date', () {
-      final json = Map<String, dynamic>.from(testJson);
-      json.remove('targetDate');
+      final json = Map<String, dynamic>.from(testJson)..remove('targetDate');
       final goal = GoalModel.fromJson(json);
       expect(goal.isOverdue, isFalse);
     });
 
     test('copyWith creates updated copy', () {
       final goal = GoalModel.fromJson(testJson);
-      final updated = goal.copyWith(
-        progress: 75,
-        status: GoalStatus.completed,
-      );
+      final updated = goal.copyWith(progress: 75, status: GoalStatus.completed);
 
       expect(updated.progress, 75);
       expect(updated.status, GoalStatus.completed);

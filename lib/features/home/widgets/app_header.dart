@@ -12,7 +12,7 @@ import '../../auth/model/user_model.dart';
 
 /// App Header Widget
 ///
-/// Displays the MentorHer logo, quick links, and user summary with avatar.
+/// Displays the MentorHer logo, quick links, and profile avatar.
 class AppHeader extends ConsumerWidget {
   const AppHeader({super.key, this.unreadNotificationsCount = 0});
 
@@ -74,6 +74,8 @@ class AppHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userAsyncValue = ref.watch(currentUserProvider);
+    final compact = MediaQuery.sizeOf(context).width < 390;
+    final iconSize = compact ? 40.0 : 44.0;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -84,35 +86,38 @@ class AppHeader extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          Container(
-            height: 48,
-            width: 150,
-            alignment: Alignment.centerLeft,
-            child: SvgPicture.asset(
-              'assets/images/mentor_her_logo_horizontal.svg',
+          Flexible(
+            flex: compact ? 3 : 4,
+            child: Container(
+              height: 48,
+              constraints: BoxConstraints(maxWidth: compact ? 112 : 150),
+              alignment: Alignment.centerLeft,
+              child: SvgPicture.asset(
+                'assets/images/mentor_her_logo_horizontal.svg',
+              ),
             ),
           ),
-          const Spacer(),
-          IconButton(
+          SizedBox(width: compact ? 4 : 8),
+          _HeaderIconButton(
             tooltip: tr('home.header_shop'),
+            icon: Icons.storefront_outlined,
             onPressed: () => context.push(RoutePaths.shop),
-            icon: const Icon(Icons.storefront_outlined, color: AppColors.primary),
+            size: iconSize,
           ),
-          IconButton(
+          _HeaderIconButton(
             tooltip: tr('home.header_events'),
+            icon: Icons.event_outlined,
             onPressed: () => context.push(RoutePaths.events),
-            icon: const Icon(Icons.event_outlined, color: AppColors.primary),
+            size: iconSize,
           ),
           Stack(
             clipBehavior: Clip.none,
             children: [
-              IconButton(
+              _HeaderIconButton(
                 tooltip: tr('home.header_notifications'),
                 onPressed: () => context.push(RoutePaths.notifications),
-                icon: const Icon(
-                  Icons.notifications_outlined,
-                  color: AppColors.primary,
-                ),
+                icon: Icons.notifications_outlined,
+                size: iconSize,
               ),
               if (unreadNotificationsCount > 0)
                 Positioned(
@@ -124,7 +129,10 @@ class AppHeader extends ConsumerWidget {
                       color: AppColors.error,
                       shape: BoxShape.circle,
                     ),
-                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                    constraints: const BoxConstraints(
+                      minWidth: 16,
+                      minHeight: 16,
+                    ),
                     child: Text(
                       unreadNotificationsCount > 9
                           ? '9+'
@@ -140,130 +148,134 @@ class AppHeader extends ConsumerWidget {
                 ),
             ],
           ),
-          Flexible(
-            child: userAsyncValue.when(
-              data: (user) {
-                final displayName = _getDisplayName(user);
-                final roleLabel =
-                    user?.role.label ?? tr('home.header_profile_fallback');
-                final initials = _getInitials(user);
-
-                return GestureDetector(
-                  onTap: () => context.push(RoutePaths.editProfile),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              displayName,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.black,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              roleLabel,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey[600],
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [AppColors.primary, AppColors.primaryDark],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.24),
-                              blurRadius: 18,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          initials,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-              loading: () => Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppColors.primary, AppColors.primaryDark],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                ),
-              ),
-              error: (error, stackTrace) => GestureDetector(
-                onTap: () => context.push(RoutePaths.editProfile),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [AppColors.primary, AppColors.primaryDark],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    tr('home.header_fallback_initials'),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
+          SizedBox(width: compact ? 4 : 8),
+          userAsyncValue.when(
+            data: (user) => _ProfileAvatarButton(
+              size: iconSize,
+              initials: _getInitials(user),
+              photoUrl: user?.photoUrl,
+              onTap: () => context.push(RoutePaths.editProfile),
+            ),
+            loading: () => _ProfileAvatarButton.loading(size: iconSize),
+            error: (error, stackTrace) => _ProfileAvatarButton(
+              size: iconSize,
+              initials: tr('home.header_fallback_initials'),
+              onTap: () => context.push(RoutePaths.editProfile),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+class _ProfileAvatarButton extends StatelessWidget {
+  const _ProfileAvatarButton({
+    required this.size,
+    required this.initials,
+    required this.onTap,
+    this.photoUrl,
+  }) : loading = false;
+
+  const _ProfileAvatarButton.loading({required this.size})
+    : initials = '',
+      onTap = null,
+      photoUrl = null,
+      loading = true;
+
+  final double size;
+  final String initials;
+  final String? photoUrl;
+  final VoidCallback? onTap;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final imageUrl = photoUrl?.trim();
+    return InkWell(
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [AppColors.primary, AppColors.primaryDark],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.24),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        alignment: Alignment.center,
+        child: loading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : imageUrl != null && imageUrl.isNotEmpty
+            ? Image.network(
+                imageUrl,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => _AvatarInitials(initials: initials),
+              )
+            : _AvatarInitials(initials: initials),
+      ),
+    );
+  }
+}
+
+class _AvatarInitials extends StatelessWidget {
+  const _AvatarInitials({required this.initials});
+
+  final String initials;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    initials,
+    style: const TextStyle(
+      color: Colors.white,
+      fontSize: 15,
+      fontWeight: FontWeight.bold,
+    ),
+  );
+}
+
+class _HeaderIconButton extends StatelessWidget {
+  const _HeaderIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    required this.size,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: IconButton(
+      tooltip: tooltip,
+      padding: EdgeInsets.zero,
+      constraints: BoxConstraints.tight(Size.square(size)),
+      onPressed: onPressed,
+      icon: Icon(icon, color: AppColors.primary, size: 22),
+    ),
+  );
 }

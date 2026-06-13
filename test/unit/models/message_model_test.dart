@@ -41,8 +41,7 @@ void main() {
     });
 
     test('isRead returns false when readAt is null', () {
-      final json = Map<String, dynamic>.from(testJson);
-      json.remove('readAt');
+      final json = Map<String, dynamic>.from(testJson)..remove('readAt');
       final message = MessageModel.fromJson(json);
       expect(message.isRead, isFalse);
     });

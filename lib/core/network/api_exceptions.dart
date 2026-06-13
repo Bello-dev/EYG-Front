@@ -15,7 +15,7 @@ class ApiException implements Exception {
 class NetworkException extends ApiException {
   const NetworkException({
     super.message =
-        'Unable to reach the backend server. Please check your connection.',
+        'We could not connect. Please check your internet connection and try again.',
     super.statusCode,
   });
 }
@@ -23,7 +23,7 @@ class NetworkException extends ApiException {
 /// Server error (500, 502, 503, etc.)
 class ServerException extends ApiException {
   const ServerException({
-    super.message = 'Server error. Please try again later.',
+    super.message = 'Something went wrong. Please try again in a moment.',
     super.statusCode,
   });
 }
@@ -82,7 +82,7 @@ class ValidationException extends ApiException {
 /// Timeout error
 class TimeoutException extends ApiException {
   const TimeoutException({
-    super.message = 'Request timed out. Please try again.',
+    super.message = 'This is taking too long. Please try again.',
   });
 }
 

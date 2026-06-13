@@ -27,8 +27,9 @@ class AdminAnalyticsView extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(adminAnalyticsProvider);
-          ref.invalidate(adminPerformanceTrendsProvider);
+          ref
+            ..invalidate(adminAnalyticsProvider)
+            ..invalidate(adminPerformanceTrendsProvider);
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -44,26 +45,32 @@ class AdminAnalyticsView extends ConsumerWidget {
               const SizedBox(height: 24),
               Text(
                 tr('admin.export_section'),
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _ExportButton(type: 'reports', label: tr('admin.export_reports')),
-                  _ExportButton(type: 'mentors', label: tr('admin.export_mentors')),
+                  _ExportButton(
+                    type: 'reports',
+                    label: tr('admin.export_reports'),
+                  ),
+                  _ExportButton(
+                    type: 'mentors',
+                    label: tr('admin.export_mentors'),
+                  ),
                   _ExportButton(type: 'risks', label: tr('admin.export_risks')),
                 ],
               ),
               const SizedBox(height: 24),
               Text(
                 tr('admin.trends_section'),
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 12),
               trendsAsync.when(
@@ -93,14 +100,26 @@ class _KpiGrid extends StatelessWidget {
     crossAxisSpacing: 12,
     childAspectRatio: 1.4,
     children: [
-      _KpiCard(label: tr('admin.kpi_active_mentors'), value: '${analytics.activeMentors28d}'),
-      _KpiCard(label: tr('admin.kpi_certified'), value: '${analytics.certifiedMentors}'),
-      _KpiCard(label: tr('admin.kpi_mentees'), value: '${analytics.totalMentees}'),
+      _KpiCard(
+        label: tr('admin.kpi_active_mentors'),
+        value: '${analytics.activeMentors28d}',
+      ),
+      _KpiCard(
+        label: tr('admin.kpi_certified'),
+        value: '${analytics.certifiedMentors}',
+      ),
+      _KpiCard(
+        label: tr('admin.kpi_mentees'),
+        value: '${analytics.totalMentees}',
+      ),
       _KpiCard(
         label: tr('admin.kpi_submission_rate'),
         value: '${analytics.reportSubmissionRate.toStringAsFixed(1)}%',
       ),
-      _KpiCard(label: tr('admin.kpi_dropout_risks'), value: '${analytics.dropoutRisksPending}'),
+      _KpiCard(
+        label: tr('admin.kpi_dropout_risks'),
+        value: '${analytics.dropoutRisksPending}',
+      ),
       _KpiCard(
         label: tr('admin.kpi_approval_rate'),
         value: '${analytics.approvalRate.toStringAsFixed(1)}%',
@@ -135,7 +154,10 @@ class _KpiCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+        ),
       ],
     ),
   );
@@ -151,20 +173,26 @@ class _ExportButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => OutlinedButton.icon(
     onPressed: () async {
       try {
-        final bytes = await ref.read(adminRepositoryProvider).downloadExport(type: type);
+        final bytes = await ref
+            .read(adminRepositoryProvider)
+            .downloadExport(type: type);
         final dir = await getApplicationDocumentsDirectory();
         final file = File('${dir.path}/mentorher_$type.csv');
         await file.writeAsBytes(bytes);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(tr('admin.export_saved', namedArgs: {'path': file.path}))),
+            SnackBar(
+              content: Text(
+                tr('admin.export_saved', namedArgs: {'path': file.path}),
+              ),
+            ),
           );
         }
       } catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(tr('admin.export_failed'))),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(tr('admin.export_failed'))));
         }
       }
     },
@@ -190,7 +218,10 @@ class _TrendSummary extends StatelessWidget {
     return Column(
       children: [
         _TrendRow(label: tr('admin.trend_reports_today'), value: latestReports),
-        _TrendRow(label: tr('admin.trend_sessions_today'), value: latestSessions),
+        _TrendRow(
+          label: tr('admin.trend_sessions_today'),
+          value: latestSessions,
+        ),
       ],
     );
   }
@@ -203,12 +234,15 @@ class _TrendRow extends StatelessWidget {
   final double value;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(label),
-    trailing: Text(
-      value.toStringAsFixed(0),
-      style: const TextStyle(fontWeight: FontWeight.bold),
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(label),
+      trailing: Text(
+        value.toStringAsFixed(0),
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
     ),
   );
 }

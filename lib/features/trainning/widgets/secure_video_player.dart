@@ -185,6 +185,14 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
           _embedPosition = Duration(milliseconds: (seconds * 1000).round());
           _embedDuration = Duration(milliseconds: (duration * 1000).round());
         });
+        if (duration > 0 && seconds >= duration - 2) {
+          unawaited(
+            _complete(
+              positionSeconds: duration.round(),
+              durationSeconds: duration.round(),
+            ),
+          );
+        }
         return;
       }
       if (event == 'ended') {
@@ -418,29 +426,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-            child: Row(
-              children: [
-                const Icon(Icons.lock_outline_rounded, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    tr('training.module_secure_video_ready'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.icon(
-                  onPressed: () => _complete(
-                    positionSeconds: widget.estimatedDurationSeconds,
-                    durationSeconds: widget.estimatedDurationSeconds,
-                  ),
-                  icon: const Icon(Icons.check_circle_outline_rounded),
-                  label: Text(tr('training.video_mark_complete')),
-                ),
-              ],
-            ),
+            child: _PlayerCaption(text: tr('training.video_finish_hint')),
           ),
         ],
       );
@@ -568,20 +554,6 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
                 : Icons.fullscreen_rounded,
           ),
         ),
-        FilledButton.icon(
-          onPressed: _embedReady
-              ? () => _complete(
-                  positionSeconds: _embedPosition.inSeconds > 0
-                      ? _embedPosition.inSeconds
-                      : widget.estimatedDurationSeconds,
-                  durationSeconds: _embedDuration.inSeconds > 0
-                      ? _embedDuration.inSeconds
-                      : widget.estimatedDurationSeconds,
-                )
-              : null,
-          icon: const Icon(Icons.check_circle_outline_rounded),
-          label: Text(tr('training.video_mark_complete')),
-        ),
       ],
     ),
   );
@@ -596,9 +568,15 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
     child: Row(
       children: [
-        Text(
-          _formatDuration(position),
-          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+        SizedBox(
+          width: 58,
+          child: Text(
+            _formatDuration(position),
+            maxLines: 1,
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
         ),
         Expanded(
           child: Slider(
@@ -607,9 +585,16 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
             onChanged: onChanged,
           ),
         ),
-        Text(
-          _formatDuration(duration),
-          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+        SizedBox(
+          width: 58,
+          child: Text(
+            _formatDuration(duration),
+            maxLines: 1,
+            textAlign: TextAlign.end,
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
         ),
       ],
     ),
@@ -786,6 +771,28 @@ class _ToolbarPill extends StatelessWidget {
         Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
       ],
     ),
+  );
+}
+
+class _PlayerCaption extends StatelessWidget {
+  const _PlayerCaption({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const Icon(Icons.lock_outline_rounded, size: 18),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          text,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+    ],
   );
 }
 

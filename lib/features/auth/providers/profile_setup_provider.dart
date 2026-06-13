@@ -122,6 +122,16 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
 
   void setLastName(String value) => state = state.copyWith(lastName: value);
 
+  void setNameFields({
+    required String displayName,
+    required String firstName,
+    required String lastName,
+  }) => state = state.copyWith(
+    displayName: displayName,
+    firstName: firstName,
+    lastName: lastName,
+  );
+
   void setBio(String value) => state = state.copyWith(bio: value);
 
   void setLocality(String value) => state = state.copyWith(locality: value);

@@ -155,6 +155,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       appBar: AppBar(
         title: Text(activeModule.title),
         backgroundColor: AppColors.background,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () =>
+              context.go(RoutePaths.courseDetailPath(widget.courseId)),
+        ),
       ),
       body: DecoratedBox(
         decoration: const BoxDecoration(
@@ -214,7 +219,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                         );
                       },
                       icon: const Icon(Icons.arrow_back_rounded),
-                      label: Text(tr('training.module_prev')),
+                      label: Text(
+                        tr('training.module_prev'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.white,
                         side: BorderSide(
@@ -229,22 +238,24 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                       onPressed:
                           (state.completedModuleIds.contains(module.id) ||
                               _localCompleted)
-                          ? () {
-                              final next = ref
-                                  .read(trainingProvider.notifier)
-                                  .nextModuleRef(activeModule.id);
-                              if (next == null) return;
-                              context.push(
-                                RoutePaths.moduleDetailPath(
-                                  widget.courseId,
-                                  next['moduleId']!,
-                                  sectionId: next['sectionId'],
-                                ),
-                              );
-                            }
+                          ? () => _handleNextAction(
+                              state: state,
+                              activeModule: activeModule,
+                              section: section,
+                            )
                           : null,
-                      icon: const Icon(Icons.arrow_forward_rounded),
-                      label: Text(tr('training.module_next')),
+                      icon: Icon(
+                        _nextActionGoesToQuiz(state, activeModule, section)
+                            ? Icons.quiz_rounded
+                            : Icons.arrow_forward_rounded,
+                      ),
+                      label: Text(
+                        _nextActionGoesToQuiz(state, activeModule, section)
+                            ? tr('training.module_take_quiz')
+                            : tr('training.module_next'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.white,
                         foregroundColor: AppColors.primaryDeep,
@@ -263,6 +274,54 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  bool _nextActionGoesToQuiz(
+    TrainingState state,
+    ModuleModel activeModule,
+    SectionModel? section,
+  ) {
+    if (section == null || section.quiz == null) return false;
+    if (state.progress?.sectionQuizzesPassed[section.id] == true) return false;
+    final currentIndex = section.modules.indexWhere(
+      (module) => module.id == activeModule.id,
+    );
+    if (currentIndex < 0 || currentIndex != section.modules.length - 1) {
+      return false;
+    }
+    return section.modules.every(
+      (module) =>
+          module.id == activeModule.id ||
+          state.completedModuleIds.contains(module.id),
+    );
+  }
+
+  void _handleNextAction({
+    required TrainingState state,
+    required ModuleModel activeModule,
+    required SectionModel? section,
+  }) {
+    if (_nextActionGoesToQuiz(state, activeModule, section)) {
+      context.push(
+        RoutePaths.quizPath(widget.courseId, sectionId: section!.id),
+      );
+      return;
+    }
+
+    final next = ref
+        .read(trainingProvider.notifier)
+        .nextModuleRef(activeModule.id);
+    if (next == null) {
+      context.go(RoutePaths.courseDetailPath(widget.courseId));
+      return;
+    }
+    context.push(
+      RoutePaths.moduleDetailPath(
+        widget.courseId,
+        next['moduleId']!,
+        sectionId: next['sectionId'],
       ),
     );
   }
@@ -457,16 +516,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                 fontSize: 15,
               ),
             ),
-            const SizedBox(height: 18),
-            _ManualCompleteButton(
-              onPressed: _completionSubmissionInFlight
-                  ? null
-                  : () => _onContentCompleted(
-                      module,
-                      scrollPercent: 100,
-                      timeSpentSeconds: _elapsedModuleSeconds(minimum: 20),
-                    ),
-            ),
           ],
         ),
       );
@@ -610,25 +659,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                 }
               },
         ),
-        if (kIsWeb) ...[
-          const SizedBox(height: 12),
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: context.pageHorizontalPadding,
-            ),
-            child: _ManualCompleteButton(
-              onPressed: _completionSubmissionInFlight
-                  ? null
-                  : () => _onContentCompleted(
-                      module,
-                      lastPageViewed: 1,
-                      totalPages: 1,
-                      pagesViewed: const [1],
-                      timeSpentSeconds: _elapsedModuleSeconds(minimum: 2),
-                    ),
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -746,7 +776,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               FilledButton.icon(
                 onPressed: () async {
@@ -772,7 +804,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                       : tr('training.module_play'),
                 ),
               ),
-              const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: () => _audioPlayer?.seek(Duration.zero),
                 icon: const Icon(Icons.restart_alt_rounded),
@@ -920,11 +951,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           );
         }
       }
-    } catch (e) {
-      _contentError = tr(
-        'training.module_load_error',
-        namedArgs: {'error': '$e'},
-      );
+    } catch (_) {
+      _contentError = tr('training.module_load_error');
     }
 
     if (mounted) {
@@ -1388,25 +1416,6 @@ class _SecureContentNotice extends StatelessWidget {
           ),
         ),
       ],
-    ),
-  );
-}
-
-class _ManualCompleteButton extends StatelessWidget {
-  const _ManualCompleteButton({required this.onPressed});
-
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) => FilledButton.icon(
-    onPressed: onPressed,
-    icon: const Icon(Icons.check_circle_outline_rounded),
-    label: Text(tr('training.mark_module_complete')),
-    style: FilledButton.styleFrom(
-      backgroundColor: AppColors.primary,
-      foregroundColor: AppColors.white,
-      minimumSize: const Size.fromHeight(48),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
   );
 }

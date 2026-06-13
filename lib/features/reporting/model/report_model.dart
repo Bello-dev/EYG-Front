@@ -3,6 +3,7 @@
 /// Matches the Django backend `/reports/mine/` and `/reports/submit/`.
 /// Represents a weekly mentorship report submitted by a mentor.
 library;
+
 import 'package:easy_localization/easy_localization.dart';
 
 class ReportSessionInputModel {
@@ -242,8 +243,9 @@ enum RiskSeverity {
   high('HIGH'),
   critical('CRITICAL');
 
-  final String value;
   const RiskSeverity(this.value);
+
+  final String value;
 
   String get label {
     switch (this) {

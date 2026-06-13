@@ -95,15 +95,13 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
           final notif = state.notifications[index];
           final isRead = notif.isRead;
 
-          return DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border.symmetric(
-                horizontal: BorderSide(
-                  color: isRead
-                      ? AppColors.primary.withValues(alpha: 0.06)
-                      : AppColors.primary.withValues(alpha: 0.16),
-                ),
+          return Material(
+            color: AppColors.surface,
+            shape: Border.symmetric(
+              horizontal: BorderSide(
+                color: isRead
+                    ? AppColors.primary.withValues(alpha: 0.06)
+                    : AppColors.primary.withValues(alpha: 0.16),
               ),
             ),
             child: ListTile(

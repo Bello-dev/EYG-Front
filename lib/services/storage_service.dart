@@ -4,12 +4,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 ///
 /// Handles secure storage of tokens and sensitive data.
 class StorageService {
-
   StorageService({FlutterSecureStorage? storage})
     : _storage =
           storage ??
           const FlutterSecureStorage(
-            aOptions: AndroidOptions(encryptedSharedPreferences: true),
             iOptions: IOSOptions(
               accessibility: KeychainAccessibility.first_unlock,
             ),
@@ -52,7 +50,8 @@ class StorageService {
   }
 
   /// Get refresh token
-  Future<String?> getRefreshToken() async => _storage.read(key: _refreshTokenKey);
+  Future<String?> getRefreshToken() async =>
+      _storage.read(key: _refreshTokenKey);
 
   /// Delete refresh token
   Future<void> deleteRefreshToken() async {
@@ -131,7 +130,8 @@ class StorageService {
   }
 
   /// Get session creation timestamp
-  Future<String?> getSessionCreatedAt() async => _storage.read(key: _sessionCreatedAtKey);
+  Future<String?> getSessionCreatedAt() async =>
+      _storage.read(key: _sessionCreatedAtKey);
 
   /// Check if session is still valid (within 14 days)
   Future<bool> isSessionValid() async {

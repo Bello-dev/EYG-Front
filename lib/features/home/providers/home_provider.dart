@@ -80,5 +80,6 @@ class HomeNotifier extends StateNotifier<HomeState> {
   Future<void> refresh() => loadDashboard();
 }
 
-final homeDashboardProvider =
-    StateNotifierProvider<HomeNotifier, HomeState>(HomeNotifier.new);
+final homeDashboardProvider = StateNotifierProvider<HomeNotifier, HomeState>(
+  HomeNotifier.new,
+);

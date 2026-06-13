@@ -124,6 +124,7 @@ final resolveRiskProvider = FutureProvider.autoDispose
       }
 
       // Refresh risks list after action
-      ref.invalidate(adminRisksProvider);
-      ref.invalidate(adminPendingRisksProvider);
+      ref
+        ..invalidate(adminRisksProvider)
+        ..invalidate(adminPendingRisksProvider);
     });

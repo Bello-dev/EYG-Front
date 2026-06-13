@@ -77,8 +77,9 @@ class AdminRisksView extends ConsumerWidget {
           ),
           data: (risks) => RefreshIndicator(
             onRefresh: () async {
-              ref.invalidate(adminPendingRisksProvider);
-              ref.invalidate(adminRisksProvider);
+              ref
+                ..invalidate(adminPendingRisksProvider)
+                ..invalidate(adminRisksProvider);
               await Future.delayed(const Duration(milliseconds: 500));
             },
             child: risks.isEmpty
@@ -113,8 +114,9 @@ class AdminRisksView extends ConsumerWidget {
                       return RiskFlagCard(
                         risk: risk,
                         onActionTaken: () {
-                          ref.invalidate(adminPendingRisksProvider);
-                          ref.invalidate(adminRisksProvider);
+                          ref
+                            ..invalidate(adminPendingRisksProvider)
+                            ..invalidate(adminRisksProvider);
                         },
                       );
                     },
@@ -162,7 +164,10 @@ class _RiskFlagCardState extends ConsumerState<RiskFlagCard> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('admin.risk_marked', namedArgs: {'action': _actionLabel(action)}),
+              tr(
+                'admin.risk_marked',
+                namedArgs: {'action': _actionLabel(action)},
+              ),
             ),
             backgroundColor: Colors.green,
             duration: const Duration(seconds: 2),
@@ -286,9 +291,7 @@ class _RiskFlagCardState extends ConsumerState<RiskFlagCard> {
                     Text(
                       tr(
                         'admin.risk_created',
-                        namedArgs: {
-                          'date': _formatDate(widget.risk.createdAt),
-                        },
+                        namedArgs: {'date': _formatDate(widget.risk.createdAt)},
                       ),
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: AppColors.textSecondary,

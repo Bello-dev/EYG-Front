@@ -3,10 +3,10 @@
 /// Matches the Django backend `/mentors/mentees/` response.
 /// A mentee is a young girl being mentored.
 library;
+
 import 'package:easy_localization/easy_localization.dart';
 
 class MenteeModel {
-
   const MenteeModel({
     required this.id,
     required this.fullName,
@@ -58,6 +58,7 @@ class MenteeModel {
           : DateTime.now(),
     );
   }
+
   /// UUID
   final String id;
 
@@ -119,19 +120,19 @@ class MenteeModel {
     String? phone,
     String? email,
   }) => MenteeModel(
-      id: id,
-      fullName: fullName ?? this.fullName,
-      age: age ?? this.age,
-      schoolStatus: schoolStatus ?? this.schoolStatus,
-      schoolName: schoolName ?? this.schoolName,
-      grade: grade ?? this.grade,
-      notes: notes ?? this.notes,
-      phone: phone ?? this.phone,
-      email: email ?? this.email,
-      mentorId: mentorId,
-      createdAt: createdAt,
-      updatedAt: DateTime.now(),
-    );
+    id: id,
+    fullName: fullName ?? this.fullName,
+    age: age ?? this.age,
+    schoolStatus: schoolStatus ?? this.schoolStatus,
+    schoolName: schoolName ?? this.schoolName,
+    grade: grade ?? this.grade,
+    notes: notes ?? this.notes,
+    phone: phone ?? this.phone,
+    email: email ?? this.email,
+    mentorId: mentorId,
+    createdAt: createdAt,
+    updatedAt: DateTime.now(),
+  );
 
   @override
   String toString() => 'MenteeModel(id: $id, fullName: $fullName)';
@@ -151,8 +152,9 @@ enum SchoolStatus {
   droppedOut('DROPPED_OUT'),
   graduated('GRADUATED');
 
-  final String value;
   const SchoolStatus(this.value);
+
+  final String value;
 
   String get label {
     switch (this) {
