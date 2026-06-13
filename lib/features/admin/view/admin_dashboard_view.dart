@@ -16,6 +16,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
 
 class AdminDashboardView extends ConsumerWidget {
@@ -25,6 +26,7 @@ class AdminDashboardView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final weekOverviewAsync = ref.watch(weekOverviewProvider);
     final pendingRisksAsync = ref.watch(adminPendingRisksProvider);
+    final dailyQuotesAsync = ref.watch(adminDailyQuotesProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -51,7 +53,8 @@ class AdminDashboardView extends ConsumerWidget {
               ..invalidate(adminRisksProvider)
               ..invalidate(adminPendingRisksProvider)
               ..invalidate(adminMentorsProvider)
-              ..invalidate(adminMenteesProvider);
+              ..invalidate(adminMenteesProvider)
+              ..invalidate(adminDailyQuotesProvider);
             await Future.delayed(const Duration(milliseconds: 500));
           },
           child: SingleChildScrollView(
@@ -66,6 +69,11 @@ class AdminDashboardView extends ConsumerWidget {
                   data: (overview) => _WeekOverviewCards(overview: overview),
                 ),
                 const _QuickActionsRow(),
+                dailyQuotesAsync.when(
+                  loading: () => const _LoadingOverview(),
+                  error: (err, stack) => _ErrorWidget(error: err),
+                  data: (quotes) => _DailyQuotesAdminSection(quotes: quotes),
+                ),
                 pendingRisksAsync.when(
                   loading: () => const SizedBox.shrink(),
                   error: (_, _) => const SizedBox.shrink(),
@@ -413,6 +421,206 @@ class _ActionButton extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _DailyQuotesAdminSection extends ConsumerWidget {
+  const _DailyQuotesAdminSection({required this.quotes});
+
+  final List<AdminDailyQuoteModel> quotes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr('admin.quotes_title'),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    tr('admin.quotes_subtitle'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            FilledButton.icon(
+              onPressed: () => _showQuoteDialog(context, ref),
+              icon: const Icon(Icons.add),
+              label: Text(tr('admin.quotes_add')),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (quotes.isEmpty)
+          Text(
+            tr('admin.quotes_empty'),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+          )
+        else
+          ...quotes.map((quote) => _QuoteAdminTile(quote: quote)),
+      ],
+    ),
+  );
+
+  Future<void> _showQuoteDialog(BuildContext context, WidgetRef ref) async {
+    final textController = TextEditingController();
+    final authorController = TextEditingController(text: 'MentorHer');
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(tr('admin.quotes_add')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: textController,
+              maxLines: 4,
+              decoration: InputDecoration(
+                labelText: tr('admin.quotes_text_label'),
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: authorController,
+              decoration: InputDecoration(
+                labelText: tr('admin.quotes_author_label'),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(tr('common.cancel')),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final text = textController.text.trim();
+              if (text.isEmpty) return;
+              await ref
+                  .read(adminRepositoryProvider)
+                  .createDailyQuote(
+                    textContent: text,
+                    author: authorController.text.trim(),
+                  );
+              ref.invalidate(adminDailyQuotesProvider);
+              if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+            },
+            child: Text(tr('common.save')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuoteAdminTile extends ConsumerWidget {
+  const _QuoteAdminTile({required this.quote});
+
+  final AdminDailyQuoteModel quote;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final statusColor = quote.isActive && !quote.isExpired
+        ? AppColors.equalityDark
+        : AppColors.textSecondary;
+    final expiresLabel = DateFormat.yMMMd(
+      context.locale.toString(),
+    ).add_Hm().format(quote.expiresAt.toLocal());
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.format_quote_rounded, color: AppColors.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  quote.textContent,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (quote.author.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    quote.author,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Text(
+                  tr(
+                    'admin.quotes_expires_at',
+                    namedArgs: {'date': expiresLabel},
+                  ),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: statusColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: quote.isActive,
+            onChanged: (value) async {
+              await ref
+                  .read(adminRepositoryProvider)
+                  .updateDailyQuote(quote.id, isActive: value);
+              ref.invalidate(adminDailyQuotesProvider);
+            },
+          ),
+          IconButton(
+            tooltip: tr('common.delete'),
+            onPressed: () async {
+              await ref
+                  .read(adminRepositoryProvider)
+                  .deleteDailyQuote(quote.id);
+              ref.invalidate(adminDailyQuotesProvider);
+            },
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // ===================================================================

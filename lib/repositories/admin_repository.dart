@@ -37,8 +37,8 @@ class AdminRepository {
     final totalReports = (data['total_reports'] as int?) ?? 0;
     final approvedReports = (data['approved_reports'] as int?) ?? 0;
     final flaggedReports = (data['flagged_reports'] as int?) ?? 0;
-    final processingReports =
-        (totalReports - approvedReports - flaggedReports).clamp(0, totalReports);
+    final processingReports = (totalReports - approvedReports - flaggedReports)
+        .clamp(0, totalReports);
 
     final sessionTotal = sessionAnalytics?.totalSessions ?? 0;
     final attendanceRate = sessionAnalytics?.attendanceRate ?? 0.0;
@@ -146,7 +146,9 @@ class AdminRepository {
       queryParameters: {'days': days},
     );
 
-    return PerformanceTrendModel.fromJson(response.data as Map<String, dynamic>);
+    return PerformanceTrendModel.fromJson(
+      response.data as Map<String, dynamic>,
+    );
   }
 
   Future<SessionAnalyticsModel> getSessionAnalytics({
@@ -162,12 +164,77 @@ class AdminRepository {
       queryParameters: params,
     );
 
-    return SessionAnalyticsModel.fromJson(response.data as Map<String, dynamic>);
+    return SessionAnalyticsModel.fromJson(
+      response.data as Map<String, dynamic>,
+    );
   }
 
   Future<AdminAnalyticsModel> getAnalytics() async {
     final response = await _dio.get(ApiEndpoints.dashboardAnalytics);
     return AdminAnalyticsModel.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<List<AdminDailyQuoteModel>> getDailyQuotes() async {
+    final response = await _dio.get(ApiEndpoints.adminQuotes);
+    final list = response.data as List<dynamic>;
+    return list
+        .map(
+          (entry) =>
+              AdminDailyQuoteModel.fromJson(entry as Map<String, dynamic>),
+        )
+        .toList();
+  }
+
+  Future<AdminDailyQuoteModel> createDailyQuote({
+    required String textContent,
+    String? author,
+    DateTime? startsAt,
+    DateTime? expiresAt,
+  }) async {
+    final start = startsAt ?? DateTime.now();
+    final response = await _dio.post(
+      ApiEndpoints.adminQuotes,
+      data: {
+        'text_content': textContent,
+        'author': author ?? '',
+        'starts_at': start.toUtc().toIso8601String(),
+        'expires_at': (expiresAt ?? start.add(const Duration(hours: 24)))
+            .toUtc()
+            .toIso8601String(),
+        'is_active': true,
+      },
+    );
+    return AdminDailyQuoteModel.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<AdminDailyQuoteModel> updateDailyQuote(
+    String quoteId, {
+    String? textContent,
+    String? author,
+    bool? isActive,
+    DateTime? startsAt,
+    DateTime? expiresAt,
+  }) async {
+    final data = <String, dynamic>{};
+    if (textContent != null) data['text_content'] = textContent;
+    if (author != null) data['author'] = author;
+    if (isActive != null) data['is_active'] = isActive;
+    if (startsAt != null) {
+      data['starts_at'] = startsAt.toUtc().toIso8601String();
+    }
+    if (expiresAt != null) {
+      data['expires_at'] = expiresAt.toUtc().toIso8601String();
+    }
+
+    final response = await _dio.patch(
+      ApiEndpoints.adminQuoteDetail(quoteId),
+      data: data,
+    );
+    return AdminDailyQuoteModel.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<void> deleteDailyQuote(String quoteId) async {
+    await _dio.delete(ApiEndpoints.adminQuoteDetail(quoteId));
   }
 
   Future<List<int>> downloadExport({
@@ -203,17 +270,11 @@ class AdminRepository {
     );
   }
 
-  Future<void> markRiskNeedsFollowUp(String riskId) async => resolveRisk(
-    riskId,
-    status: 'FLAGGED',
-    notes: 'Marked for follow-up',
-  );
+  Future<void> markRiskNeedsFollowUp(String riskId) async =>
+      resolveRisk(riskId, status: 'FLAGGED', notes: 'Marked for follow-up');
 
-  Future<void> markRiskInterventionStarted(String riskId) async => resolveRisk(
-    riskId,
-    status: 'FLAGGED',
-    notes: 'Intervention started',
-  );
+  Future<void> markRiskInterventionStarted(String riskId) async =>
+      resolveRisk(riskId, status: 'FLAGGED', notes: 'Intervention started');
 
   Future<void> markRiskResolved(String riskId, {String? notes}) async =>
       resolveRisk(riskId, status: 'RESOLVED', notes: notes);

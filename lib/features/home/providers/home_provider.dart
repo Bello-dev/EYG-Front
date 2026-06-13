@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/service_locator.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../core/models/core_models.dart';
 import '../../../core/network/api_exceptions.dart';
 import '../../mentorship/model/mentor_status_model.dart';
 
@@ -11,40 +14,50 @@ class HomeState {
   const HomeState({
     this.isLoading = false,
     this.errorMessage,
-    this.quoteOfTheDay,
-    this.quoteAuthor,
+    this.quotes = const [],
+    this.currentQuoteIndex = 0,
+    this.quoteRotationIntervalSeconds = 60,
     this.mentorStatus,
     this.unreadNotificationsCount = 0,
   });
 
   final bool isLoading;
   final String? errorMessage;
-  final String? quoteOfTheDay;
-  final String? quoteAuthor;
+  final List<QuoteModel> quotes;
+  final int currentQuoteIndex;
+  final int quoteRotationIntervalSeconds;
   final MentorStatusModel? mentorStatus;
   final int unreadNotificationsCount;
 
   HomeState copyWith({
     bool? isLoading,
     String? errorMessage,
-    String? quoteOfTheDay,
-    String? quoteAuthor,
+    List<QuoteModel>? quotes,
+    int? currentQuoteIndex,
+    int? quoteRotationIntervalSeconds,
     MentorStatusModel? mentorStatus,
     int? unreadNotificationsCount,
   }) => HomeState(
     isLoading: isLoading ?? this.isLoading,
     errorMessage: errorMessage,
-    quoteOfTheDay: quoteOfTheDay ?? this.quoteOfTheDay,
-    quoteAuthor: quoteAuthor ?? this.quoteAuthor,
+    quotes: quotes ?? this.quotes,
+    currentQuoteIndex: currentQuoteIndex ?? this.currentQuoteIndex,
+    quoteRotationIntervalSeconds:
+        quoteRotationIntervalSeconds ?? this.quoteRotationIntervalSeconds,
     mentorStatus: mentorStatus ?? this.mentorStatus,
     unreadNotificationsCount:
         unreadNotificationsCount ?? this.unreadNotificationsCount,
   );
+
+  QuoteModel? get currentQuote => quotes.isEmpty
+      ? null
+      : quotes[currentQuoteIndex.clamp(0, quotes.length - 1)];
 }
 
 class HomeNotifier extends StateNotifier<HomeState> {
   HomeNotifier(this._ref) : super(const HomeState());
   final Ref _ref;
+  Timer? _quoteTimer;
 
   Future<void> loadDashboard() async {
     state = state.copyWith(isLoading: true);
@@ -54,17 +67,19 @@ class HomeNotifier extends StateNotifier<HomeState> {
       final mentorRepo = _ref.read(mentorRepositoryProvider);
       final notificationRepo = _ref.read(notificationRepositoryProvider);
 
-      final quote = await coreRepo.getQuoteOfDay();
+      final quotesPayload = await coreRepo.getDailyQuotes();
       final mentorStatus = await mentorRepo.getMentorStatus();
       final unreadCount = await notificationRepo.getUnreadCount();
 
       state = state.copyWith(
         isLoading: false,
-        quoteOfTheDay: quote.text,
-        quoteAuthor: quote.author,
+        quotes: quotesPayload.quotes,
+        currentQuoteIndex: 0,
+        quoteRotationIntervalSeconds: quotesPayload.rotationIntervalSeconds,
         mentorStatus: mentorStatus,
         unreadNotificationsCount: unreadCount,
       );
+      _startQuoteRotation();
     } on ApiException catch (e) {
       AppLogger.e('Home dashboard load failed', e);
       state = state.copyWith(isLoading: false, errorMessage: e.message);
@@ -78,6 +93,27 @@ class HomeNotifier extends StateNotifier<HomeState> {
   }
 
   Future<void> refresh() => loadDashboard();
+
+  void _startQuoteRotation() {
+    _quoteTimer?.cancel();
+    if (state.quotes.length <= 1) return;
+    _quoteTimer = Timer.periodic(
+      Duration(seconds: state.quoteRotationIntervalSeconds),
+      (_) {
+        if (state.quotes.length <= 1) return;
+        state = state.copyWith(
+          currentQuoteIndex:
+              (state.currentQuoteIndex + 1) % state.quotes.length,
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _quoteTimer?.cancel();
+    super.dispose();
+  }
 }
 
 final homeDashboardProvider = StateNotifierProvider<HomeNotifier, HomeState>(

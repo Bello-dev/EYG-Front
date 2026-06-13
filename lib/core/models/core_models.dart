@@ -2,29 +2,76 @@
 ///
 /// From GET /quote/today/
 class QuoteModel {
-
   const QuoteModel({
+    this.id,
     required this.text,
     this.author,
+    this.startsAt,
+    this.expiresAt,
+    this.isActive = true,
+    this.isDefault = false,
   });
 
   factory QuoteModel.fromJson(Map<String, dynamic> json) => QuoteModel(
-      text:
-          json['text'] as String? ??
-          json['text_content'] as String? ??
-          json['quote'] as String? ??
-          '',
-      author: json['author'] as String?,
-    );
+    id: json['id'] as String?,
+    text:
+        json['text'] as String? ??
+        json['text_content'] as String? ??
+        json['quote'] as String? ??
+        '',
+    author: json['author'] as String?,
+    startsAt: DateTime.tryParse((json['starts_at'] ?? '').toString()),
+    expiresAt: DateTime.tryParse((json['expires_at'] ?? '').toString()),
+    isActive: json['is_active'] as bool? ?? true,
+    isDefault: json['is_default'] as bool? ?? false,
+  );
+  final String? id;
   final String text;
   final String? author;
+  final DateTime? startsAt;
+  final DateTime? expiresAt;
+  final bool isActive;
+  final bool isDefault;
+}
+
+class DailyQuotesPayload {
+  const DailyQuotesPayload({
+    required this.quotes,
+    this.rotationIntervalSeconds = 60,
+    this.source = 'admin',
+  });
+
+  factory DailyQuotesPayload.fromJson(Map<String, dynamic> json) {
+    final rawQuotes = json['quotes'];
+    final quotes = rawQuotes is List
+        ? rawQuotes
+              .whereType<Map<String, dynamic>>()
+              .map(QuoteModel.fromJson)
+              .where((quote) => quote.text.trim().isNotEmpty)
+              .toList()
+        : [
+            QuoteModel.fromJson(json),
+          ].where((quote) => quote.text.trim().isNotEmpty).toList();
+
+    return DailyQuotesPayload(
+      quotes: quotes,
+      rotationIntervalSeconds:
+          json['rotation_interval_seconds'] as int? ??
+          json['rotationIntervalSeconds'] as int? ??
+          60,
+      source: json['source'] as String? ?? 'admin',
+    );
+  }
+
+  final List<QuoteModel> quotes;
+  final int rotationIntervalSeconds;
+  final String source;
 }
 
 /// Version check result
 ///
 /// From POST /version/check/
 class VersionCheckResult {
-
   const VersionCheckResult({
     this.updateRequired = false,
     this.latestVersion,
@@ -53,7 +100,6 @@ class VersionCheckResult {
 
 /// Dashboard statistics (ADMIN_HQ+)
 class DashboardStats {
-
   const DashboardStats({
     this.totalMentors = 0,
     this.totalMentees = 0,
@@ -63,12 +109,12 @@ class DashboardStats {
   });
 
   factory DashboardStats.fromJson(Map<String, dynamic> json) => DashboardStats(
-      totalMentors: json['totalMentors'] as int? ?? 0,
-      totalMentees: json['totalMentees'] as int? ?? 0,
-      totalReports: json['totalReports'] as int? ?? 0,
-      pendingRisks: json['pendingRisks'] as int? ?? 0,
-      activeCourses: json['activeCourses'] as int? ?? 0,
-    );
+    totalMentors: json['totalMentors'] as int? ?? 0,
+    totalMentees: json['totalMentees'] as int? ?? 0,
+    totalReports: json['totalReports'] as int? ?? 0,
+    pendingRisks: json['pendingRisks'] as int? ?? 0,
+    activeCourses: json['activeCourses'] as int? ?? 0,
+  );
   final int totalMentors;
   final int totalMentees;
   final int totalReports;

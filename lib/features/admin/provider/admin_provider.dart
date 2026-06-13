@@ -100,6 +100,39 @@ final adminAnalyticsProvider = FutureProvider.autoDispose<AdminAnalyticsModel>((
   return repository.getAnalytics();
 });
 
+final adminDailyQuotesProvider =
+    FutureProvider.autoDispose<List<AdminDailyQuoteModel>>((ref) async {
+      final repository = ref.watch(adminRepositoryProvider);
+      return repository.getDailyQuotes();
+    });
+
+final createAdminDailyQuoteProvider = FutureProvider.autoDispose
+    .family<void, ({String textContent, String author})>((ref, params) async {
+      final repository = ref.watch(adminRepositoryProvider);
+      await repository.createDailyQuote(
+        textContent: params.textContent,
+        author: params.author,
+      );
+      ref.invalidate(adminDailyQuotesProvider);
+    });
+
+final updateAdminDailyQuoteStatusProvider = FutureProvider.autoDispose
+    .family<void, ({String quoteId, bool isActive})>((ref, params) async {
+      final repository = ref.watch(adminRepositoryProvider);
+      await repository.updateDailyQuote(
+        params.quoteId,
+        isActive: params.isActive,
+      );
+      ref.invalidate(adminDailyQuotesProvider);
+    });
+
+final deleteAdminDailyQuoteProvider = FutureProvider.autoDispose
+    .family<void, String>((ref, quoteId) async {
+      final repository = ref.watch(adminRepositoryProvider);
+      await repository.deleteDailyQuote(quoteId);
+      ref.invalidate(adminDailyQuotesProvider);
+    });
+
 // ===================================================================
 // Risk Resolution Actions
 // ===================================================================

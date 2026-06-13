@@ -133,11 +133,11 @@ class _HomeViewState extends ConsumerState<HomeView> {
                   const SizedBox(height: 6),
                   const GreetingSection(),
 
-                  if (homeState.quoteOfTheDay != null) ...[
+                  if (homeState.currentQuote != null) ...[
                     const SizedBox(height: 1),
                     _QuoteCard(
-                      quote: homeState.quoteOfTheDay!,
-                      author: homeState.quoteAuthor,
+                      quote: homeState.currentQuote!.text,
+                      author: homeState.currentQuote!.author,
                     ),
                   ],
 

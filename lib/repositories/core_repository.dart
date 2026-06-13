@@ -9,7 +9,6 @@ import '../core/network/api_exceptions.dart';
 ///
 /// Handles health check, version check, and quote of the day.
 class CoreRepository {
-
   CoreRepository({required ApiClient apiClient}) : _apiClient = apiClient;
   final ApiClient _apiClient;
 
@@ -30,13 +29,14 @@ class CoreRepository {
         ApiEndpoints.versionCheck,
         data: {'current_version': currentVersion},
       );
-      return VersionCheckResult.fromJson(
-        response.data as Map<String, dynamic>,
-      );
+      return VersionCheckResult.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -46,13 +46,21 @@ class CoreRepository {
 
   /// Quote of the day (GET /quote/today/)
   Future<QuoteModel> getQuoteOfDay() async {
+    final payload = await getDailyQuotes();
+    return payload.quotes.first;
+  }
+
+  Future<DailyQuotesPayload> getDailyQuotes() async {
     try {
       final response = await _apiClient.get(ApiEndpoints.quoteOfDay);
-      return QuoteModel.fromJson(response.data as Map<String, dynamic>);
+      return DailyQuotesPayload.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {

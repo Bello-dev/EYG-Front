@@ -319,4 +319,9 @@ abstract class ApiEndpoints {
   /// Quote of the day
   /// GET (auth)
   static const String quoteOfDay = '/quote/today/';
+
+  /// Admin daily quotes
+  static const String adminQuotes = '/quote/admin/';
+
+  static String adminQuoteDetail(String quoteId) => '/quote/admin/$quoteId/';
 }
