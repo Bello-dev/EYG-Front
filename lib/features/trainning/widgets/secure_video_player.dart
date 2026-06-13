@@ -49,6 +49,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   WebViewController? _webViewController;
   String? _webIframeViewType;
   DateTime _openedAt = DateTime.now();
+  Timer? _embedCompletionFallbackTimer;
   bool _completed = false;
   bool _embedReady = false;
   Duration _embedDuration = Duration.zero;
@@ -76,6 +77,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
 
   @override
   void dispose() {
+    _embedCompletionFallbackTimer?.cancel();
     widget.controller?.removeListener(_onVideoChanged);
     super.dispose();
   }
@@ -106,6 +108,16 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     if (embedUrl == null || embedUrl.isEmpty) return;
     _openedAt = DateTime.now();
     _completed = false;
+    _embedCompletionFallbackTimer?.cancel();
+    _embedCompletionFallbackTimer = Timer(_embedFallbackCompletionDelay(), () {
+      if (!mounted || _completed) return;
+      unawaited(
+        _complete(
+          positionSeconds: widget.estimatedDurationSeconds,
+          durationSeconds: widget.estimatedDurationSeconds,
+        ),
+      );
+    });
     if (kIsWeb) {
       _webIframeViewType = registerSecureIframe(
         url: _uniqueUrl(embedUrl),
@@ -193,6 +205,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   Future<void> _complete({int? positionSeconds, int? durationSeconds}) async {
     if (_completed) return;
     _completed = true;
+    _embedCompletionFallbackTimer?.cancel();
     await widget.onCompleted(
       positionSeconds: positionSeconds,
       durationSeconds: durationSeconds,
@@ -208,6 +221,13 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   int _elapsedSeconds({int minimum = 1}) {
     final elapsed = DateTime.now().difference(_openedAt).inSeconds;
     return elapsed < minimum ? minimum : elapsed;
+  }
+
+  Duration _embedFallbackCompletionDelay() {
+    final estimated = widget.estimatedDurationSeconds;
+    final thresholdSeconds = (estimated * 0.9).round();
+    final boundedSeconds = thresholdSeconds.clamp(45, 180);
+    return Duration(seconds: boundedSeconds);
   }
 
   @override

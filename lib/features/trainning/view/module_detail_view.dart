@@ -152,6 +152,17 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         ? _preparedModule!
         : module;
     _moduleProgress = state.progressByModuleId[activeModule.id];
+    final savedProgress = _moduleProgress;
+    final locallyCompleteFromProgress =
+        savedProgress != null &&
+        _hasReachedCompletionThreshold(
+          Duration(seconds: savedProgress.lastPositionSeconds),
+          Duration(seconds: savedProgress.durationSeconds),
+        );
+    final canContinue =
+        state.completedModuleIds.contains(module.id) ||
+        _localCompleted ||
+        locallyCompleteFromProgress;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -238,9 +249,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton.icon(
-                      onPressed:
-                          (state.completedModuleIds.contains(module.id) ||
-                              _localCompleted)
+                      onPressed: canContinue
                           ? () => _handleNextAction(
                               state: state,
                               activeModule: activeModule,
@@ -1029,7 +1038,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     int? timeSpentSeconds,
   }) async {
     if (_localCompleted || _completionSubmissionInFlight) return;
-    if (module.type == 'VIDEO_MP4' || module.type == 'AUDIO_MP3') {
+    final isTimedMedia =
+        module.type == 'VIDEO_MP4' || module.type == 'AUDIO_MP3';
+    if (isTimedMedia) {
       _localCompleted = true;
       if (mounted) setState(() {});
     }
@@ -1052,13 +1063,13 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     } finally {
       if (mounted) {
         _completionSubmissionInFlight = false;
-        if (completedNow) _localCompleted = true;
+        if (completedNow || isTimedMedia) _localCompleted = true;
         setState(() {});
       } else {
         _completionSubmissionInFlight = false;
       }
     }
-    if (!mounted || !completedNow) return;
+    if (!mounted || (!completedNow && !isTimedMedia)) return;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(tr('training.module_completed'))));
