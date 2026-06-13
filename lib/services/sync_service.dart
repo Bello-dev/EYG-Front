@@ -84,19 +84,76 @@ class SyncService {
   /// Process a single sync queue item
   Future<void> _processSyncItem(SyncQueueData item) async {
     final payload = jsonDecode(item.payload) as Map<String, dynamic>;
+    dynamic responseData;
 
     switch (item.method.toUpperCase()) {
       case 'POST':
-        await _apiClient.post(item.endpoint, data: payload);
+        final response = await _apiClient.post(item.endpoint, data: payload);
+        responseData = response.data;
       case 'PATCH':
-        await _apiClient.patch(item.endpoint, data: payload);
+        final response = await _apiClient.patch(item.endpoint, data: payload);
+        responseData = response.data;
       case 'PUT':
-        await _apiClient.put(item.endpoint, data: payload);
+        final response = await _apiClient.put(item.endpoint, data: payload);
+        responseData = response.data;
       case 'DELETE':
         await _apiClient.delete(item.endpoint);
       default:
         AppLogger.w('Unknown HTTP method: ${item.method}');
     }
+
+    await _updateCacheFromSyncResponse(item, responseData);
+  }
+
+  Future<void> _updateCacheFromSyncResponse(
+    SyncQueueData item,
+    dynamic responseData,
+  ) async {
+    if (responseData is! Map<String, dynamic>) return;
+    final now = DateTime.now();
+
+    if (item.endpoint.contains('/section-quiz/') ||
+        item.endpoint.contains('/final-quiz/')) {
+      final attemptId = responseData['id']?.toString();
+      final courseId = responseData['course']?.toString();
+      final quizId = responseData['quiz']?.toString();
+      if (attemptId == null || courseId == null || quizId == null) return;
+      final normalized = Map<String, dynamic>.from(responseData);
+      normalized['pending_sync'] = false;
+      await _database.upsertCachedQuizAttempt(
+        CachedQuizAttemptsCompanion.insert(
+          attemptId: attemptId,
+          courseId: courseId,
+          quizId: quizId,
+          sectionId: Value(responseData['section']?.toString()),
+          rawJson: jsonEncode(normalized),
+          pendingSync: const Value(false),
+          cachedAt: Value(now),
+        ),
+      );
+      return;
+    }
+
+    if (item.endpoint.contains('/progress/update/') ||
+        item.endpoint.contains('/save-position/')) {
+      final moduleId = responseData['module']?.toString();
+      final courseId = _extractCourseId(item.endpoint);
+      if (moduleId == null || courseId == null) return;
+      await _database.upsertCachedModuleProgress(
+        CachedModuleProgressesCompanion.insert(
+          moduleId: moduleId,
+          courseId: courseId,
+          rawJson: jsonEncode(responseData),
+          dirty: const Value(false),
+          cachedAt: Value(now),
+        ),
+      );
+    }
+  }
+
+  String? _extractCourseId(String endpoint) {
+    final match = RegExp('/training/courses/([^/]+)/').firstMatch(endpoint);
+    return match?.group(1);
   }
 
   /// Handle sync failure — increment retry count or abandon

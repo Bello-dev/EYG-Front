@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../repositories/auth_repository.dart';
@@ -7,9 +9,12 @@ import '../../repositories/notification_repository.dart';
 import '../../repositories/report_repository.dart';
 import '../../repositories/shop_repository.dart';
 import '../../repositories/training_repository.dart';
+import '../../services/media_cache_service.dart';
 import '../../services/storage_service.dart';
+import '../../services/sync_service.dart';
 import '../auth/auth_session_manager.dart';
 import '../config/env_config.dart';
+import '../database/app_database.dart';
 import '../network/api_client.dart';
 
 /// ============================================
@@ -20,6 +25,13 @@ import '../network/api_client.dart';
 final storageServiceProvider = Provider<StorageService>(
   (ref) => StorageService(),
 );
+
+/// Local app database provider (singleton)
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
+  final database = AppDatabase();
+  ref.onDispose(database.close);
+  return database;
+});
 
 /// API client provider (singleton, depends on storage)
 final apiClientProvider = Provider<ApiClient>((ref) {
@@ -39,7 +51,11 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final apiClient = ref.watch(apiClientProvider);
   final storageService = ref.watch(storageServiceProvider);
-  return AuthRepository(apiClient: apiClient, storageService: storageService);
+  return AuthRepository(
+    apiClient: apiClient,
+    storageService: storageService,
+    database: ref.watch(appDatabaseProvider),
+  );
 });
 
 /// Mentor repository provider
@@ -51,8 +67,26 @@ final mentorRepositoryProvider = Provider<MentorRepository>((ref) {
 /// Training repository provider
 final trainingRepositoryProvider = Provider<TrainingRepository>((ref) {
   final apiClient = ref.watch(apiClientProvider);
-  return TrainingRepository(apiClient: apiClient);
+  return TrainingRepository(
+    apiClient: apiClient,
+    database: ref.watch(appDatabaseProvider),
+  );
 });
+
+/// Offline sync service provider.
+final syncServiceProvider = Provider<SyncService>((ref) {
+  final service = SyncService(
+    database: ref.watch(appDatabaseProvider),
+    apiClient: ref.watch(apiClientProvider),
+  )..startListening();
+  unawaited(service.syncPendingItems());
+  ref.onDispose(service.dispose);
+  return service;
+});
+
+final mediaCacheServiceProvider = Provider<MediaCacheService>(
+  (ref) => MediaCacheService(database: ref.watch(appDatabaseProvider)),
+);
 
 /// Report repository provider
 final reportRepositoryProvider = Provider<ReportRepository>((ref) {
@@ -130,7 +164,8 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
         return;
       }
 
-      final user = await _authRepository.getCurrentUser();
+      final cachedUser = await _authRepository.getCachedCurrentUser();
+      final user = cachedUser ?? await _authRepository.getCurrentUser();
       if (user == null) {
         state = AppAuthState.unauthenticated;
       } else if (user.isBanned) {
@@ -141,6 +176,15 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
         state = AppAuthState.authenticated;
       }
     } catch (e) {
+      final cachedUser = await _authRepository.getCachedCurrentUser();
+      if (cachedUser != null) {
+        state = cachedUser.isBanned
+            ? AppAuthState.banned
+            : cachedUser.profileComplete
+            ? AppAuthState.authenticated
+            : AppAuthState.needsProfileSetup;
+        return;
+      }
       state = AppAuthState.unauthenticated;
     }
   }

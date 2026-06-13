@@ -1,16 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:mentor_her/core/di/service_locator.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/router/app_router.dart';
@@ -856,7 +854,13 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       // Keep the module payload from course detail as a fallback.
     }
 
-    if (!playableModule.hasFile) {
+    final cachedPath = !kIsWeb
+        ? await ref
+              .read(mediaCacheServiceProvider)
+              .getCachedModuleAssetPath(playableModule)
+        : null;
+
+    if (!playableModule.hasFile && cachedPath == null) {
       setState(() {
         _contentError = tr('training.module_no_file_url');
         _isPreparingInlineContent = false;
@@ -872,12 +876,24 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
 
     try {
-      final resourceUrl = playableModule.resourceUrl!;
-      final uri = Uri.parse(resourceUrl);
+      final resourceUrl = playableModule.resourceUrl;
       final savedProgress = _moduleProgress;
 
       if (playableModule.type == 'VIDEO_MP4') {
-        final controller = VideoPlayerController.networkUrl(uri);
+        final controller = kIsWeb
+            ? VideoPlayerController.networkUrl(Uri.parse(resourceUrl!))
+            : VideoPlayerController.file(
+                File(
+                  cachedPath ??
+                      await ref
+                          .read(mediaCacheServiceProvider)
+                          .getOrDownloadModuleAsset(
+                            courseId: widget.courseId,
+                            module: playableModule,
+                            remoteUrl: resourceUrl!,
+                          ),
+                ),
+              );
         await controller.initialize();
         await controller.setLooping(false);
         final savedPosition = savedProgress?.lastPositionSeconds ?? 0;
@@ -908,7 +924,20 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         controller.addListener(_videoListener!);
       } else if (playableModule.type == 'AUDIO_MP3') {
         final player = AudioPlayer();
-        await player.setUrl(resourceUrl);
+        if (kIsWeb) {
+          await player.setUrl(resourceUrl!);
+        } else {
+          await player.setFilePath(
+            cachedPath ??
+                await ref
+                    .read(mediaCacheServiceProvider)
+                    .getOrDownloadModuleAsset(
+                      courseId: widget.courseId,
+                      module: playableModule,
+                      remoteUrl: resourceUrl!,
+                    ),
+          );
+        }
         final savedPosition = savedProgress?.lastPositionSeconds ?? 0;
         if (savedPosition > 0) {
           await player.seek(Duration(seconds: savedPosition));
@@ -945,10 +974,15 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         });
       } else if (playableModule.type == 'PDF_DOC') {
         if (!kIsWeb) {
-          _pdfFilePath = await _downloadPersistentPdf(
-            module: playableModule,
-            resourceUrl: resourceUrl,
-          );
+          _pdfFilePath =
+              cachedPath ??
+              await ref
+                  .read(mediaCacheServiceProvider)
+                  .getOrDownloadModuleAsset(
+                    courseId: widget.courseId,
+                    module: playableModule,
+                    remoteUrl: resourceUrl!,
+                  );
         }
       }
     } catch (_) {
@@ -960,35 +994,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         _isPreparingInlineContent = false;
       });
     }
-  }
-
-  Future<String> _downloadPersistentPdf({
-    required ModuleModel module,
-    required String resourceUrl,
-  }) async {
-    final documentsDir = await getApplicationDocumentsDirectory();
-    final cacheDir = Directory(p.join(documentsDir.path, '.mh_secure_content'));
-    if (!cacheDir.existsSync()) {
-      cacheDir.createSync(recursive: true);
-    }
-    final token = _opaqueModuleToken(module);
-    final path = p.join(cacheDir.path, '$token.bin');
-    final file = File(path);
-    if (!file.existsSync() || file.lengthSync() == 0) {
-      await Dio().download(resourceUrl, path);
-    }
-    return path;
-  }
-
-  String _opaqueModuleToken(ModuleModel module) {
-    final seed = '${module.id}:${module.fileHash ?? module.resourceUrl ?? ''}';
-    return seed.codeUnits
-        .fold<int>(0x811c9dc5, (hash, codeUnit) {
-          final next = hash ^ codeUnit;
-          return (next * 0x01000193) & 0x7fffffff;
-        })
-        .toRadixString(16)
-        .padLeft(8, '0');
   }
 
   Future<void> _onContentCompleted(

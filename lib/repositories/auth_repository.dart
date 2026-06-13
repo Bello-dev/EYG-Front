@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 
+import '../core/database/app_database.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_endpoints.dart';
 import '../core/network/api_exceptions.dart';
@@ -21,10 +24,13 @@ class AuthRepository {
   AuthRepository({
     required ApiClient apiClient,
     required StorageService storageService,
+    AppDatabase? database,
   }) : _apiClient = apiClient,
-       _storageService = storageService;
+       _storageService = storageService,
+       _database = database;
   final ApiClient _apiClient;
   final StorageService _storageService;
+  final AppDatabase? _database;
 
   static const int maxProfilePhotoBytes = 5 * 1024 * 1024;
 
@@ -99,6 +105,7 @@ class AuthRepository {
       if (data['user'] != null) {
         user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
         await _storageService.saveUserId(user.id);
+        await _cacheUser(user);
       }
 
       return AuthResult(
@@ -159,6 +166,7 @@ class AuthRepository {
 
       final user = UserModel.fromJson(response.data as Map<String, dynamic>);
       await _storageService.saveUserId(user.id);
+      await _cacheUser(user);
 
       return user;
     } on DioException catch (e) {
@@ -270,16 +278,34 @@ class AuthRepository {
   Future<UserModel?> getCurrentUser() async {
     try {
       final response = await _apiClient.get(ApiEndpoints.me);
-      return UserModel.fromJson(response.data as Map<String, dynamic>);
+      final user = UserModel.fromJson(response.data as Map<String, dynamic>);
+      await _cacheUser(user);
+      return user;
     } on UnauthorizedException {
       return null;
     } on DioException catch (e) {
       if (e.error is UnauthorizedException) return null;
+      final cached = await getCachedCurrentUser();
+      if (cached != null && _isOfflineLike(e.error)) return cached;
       if (e.error is ApiException) throw e.error as ApiException;
       throw ApiException(message: e.message ?? 'Failed to get user');
-    } on ApiException {
+    } on ApiException catch (e) {
+      final cached = await getCachedCurrentUser();
+      if (cached != null && _isOfflineLike(e)) return cached;
       rethrow;
     }
+  }
+
+  /// Return the last known user without touching the network.
+  Future<UserModel?> getCachedCurrentUser() async {
+    final db = _database;
+    if (db == null) return null;
+    final userId = await _storageService.getUserId();
+    final row = userId != null && userId.isNotEmpty
+        ? await db.getCachedUser(userId)
+        : await db.getLatestCachedUser();
+    if (row == null) return null;
+    return UserModel.fromJson(jsonDecode(row.rawJson) as Map<String, dynamic>);
   }
 
   /// Update current user profile via PATCH /auth/profile/
@@ -306,7 +332,10 @@ class AuthRepository {
       data: data,
     );
 
-    return UserModel.fromJson(response.data as Map<String, dynamic>);
+    final user = UserModel.fromJson(response.data as Map<String, dynamic>);
+    await _storageService.saveUserId(user.id);
+    await _cacheUser(user);
+    return user;
   }
 
   // ============================================
@@ -356,10 +385,26 @@ class AuthRepository {
   /// Logout — clear all tokens and cached data
   Future<void> logout() async {
     await _storageService.clearAll();
+    await _database?.clearAllData();
   }
 
   /// Get stored user ID (for offline reference)
   Future<String?> getStoredUserId() async => _storageService.getUserId();
+
+  Future<void> _cacheUser(UserModel user) async {
+    await _database?.upsertCachedUser(
+      CachedUsersCompanion.insert(
+        userId: user.id,
+        rawJson: jsonEncode(user.toJson()),
+        cachedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  bool _isOfflineLike(Object? error) =>
+      error is NetworkException ||
+      error is TimeoutException ||
+      error is ServerException;
 }
 
 /// Authentication result from verify-otp

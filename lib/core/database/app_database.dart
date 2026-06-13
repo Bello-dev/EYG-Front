@@ -15,6 +15,16 @@ part 'app_database.g.dart';
 /// and user data. Syncs with the Django backend when online.
 @DriftDatabase(
   tables: [
+    CachedUsers,
+    CachedCourses,
+    CachedCourseDetails,
+    CachedCourseProgresses,
+    CachedModuleProgresses,
+    CachedFinalQuizzes,
+    CachedFinalQuizUnlocks,
+    CachedQuizAttempts,
+    CachedCertificates,
+    CachedMediaAssets,
     CachedMentors,
     CachedSessions,
     CachedResources,
@@ -29,7 +39,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -37,9 +47,159 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
     },
     onUpgrade: (m, from, to) async {
-      // Handle future schema migrations here
+      if (from < 2) {
+        await m.createTable(cachedUsers);
+        await m.createTable(cachedCourses);
+        await m.createTable(cachedCourseDetails);
+        await m.createTable(cachedCourseProgresses);
+        await m.createTable(cachedModuleProgresses);
+        await m.createTable(cachedFinalQuizzes);
+        await m.createTable(cachedFinalQuizUnlocks);
+        await m.createTable(cachedQuizAttempts);
+        await m.createTable(cachedCertificates);
+        await m.createTable(cachedMediaAssets);
+      }
     },
   );
+
+  // ============================================
+  // USER OPERATIONS
+  // ============================================
+
+  Future<CachedUser?> getCachedUser(String userId) => (select(
+    cachedUsers,
+  )..where((u) => u.userId.equals(userId))).getSingleOrNull();
+
+  Future<CachedUser?> getLatestCachedUser() => (select(
+    cachedUsers,
+  )..orderBy([(u) => OrderingTerm.desc(u.cachedAt)])).getSingleOrNull();
+
+  Future<void> upsertCachedUser(CachedUsersCompanion user) =>
+      into(cachedUsers).insertOnConflictUpdate(user);
+
+  // ============================================
+  // TRAINING CACHE OPERATIONS
+  // ============================================
+
+  Future<List<CachedCourse>> getCachedCourses() => (select(
+    cachedCourses,
+  )..orderBy([(c) => OrderingTerm.asc(c.title)])).get();
+
+  Future<void> replaceCachedCourses(List<CachedCoursesCompanion> courses) =>
+      transaction(() async {
+        await delete(cachedCourses).go();
+        await batch((b) {
+          b.insertAll(cachedCourses, courses);
+        });
+      });
+
+  Future<CachedCourseDetail?> getCachedCourseDetail(String courseId) => (select(
+    cachedCourseDetails,
+  )..where((course) => course.courseId.equals(courseId))).getSingleOrNull();
+
+  Future<void> upsertCachedCourseDetail(CachedCourseDetailsCompanion detail) =>
+      into(cachedCourseDetails).insertOnConflictUpdate(detail);
+
+  Future<CachedCourseProgressesData?> getCachedCourseProgress(
+    String courseId,
+  ) => (select(
+    cachedCourseProgresses,
+  )..where((progress) => progress.courseId.equals(courseId))).getSingleOrNull();
+
+  Future<void> upsertCachedCourseProgress(
+    CachedCourseProgressesCompanion progress,
+  ) => into(cachedCourseProgresses).insertOnConflictUpdate(progress);
+
+  Future<List<CachedModuleProgressesData>> getCachedModuleProgresses(
+    String courseId,
+  ) => (select(
+    cachedModuleProgresses,
+  )..where((progress) => progress.courseId.equals(courseId))).get();
+
+  Future<CachedModuleProgressesData?> getCachedModuleProgress(
+    String moduleId,
+  ) => (select(
+    cachedModuleProgresses,
+  )..where((progress) => progress.moduleId.equals(moduleId))).getSingleOrNull();
+
+  Future<void> upsertCachedModuleProgress(
+    CachedModuleProgressesCompanion progress,
+  ) => into(cachedModuleProgresses).insertOnConflictUpdate(progress);
+
+  Future<void> replaceCachedModuleProgresses(
+    String courseId,
+    List<CachedModuleProgressesCompanion> progresses,
+  ) => transaction(() async {
+    await (delete(
+      cachedModuleProgresses,
+    )..where((progress) => progress.courseId.equals(courseId))).go();
+    await batch((b) {
+      b.insertAll(cachedModuleProgresses, progresses);
+    });
+  });
+
+  Future<CachedFinalQuizze?> getCachedFinalQuiz(String courseId) => (select(
+    cachedFinalQuizzes,
+  )..where((quiz) => quiz.courseId.equals(courseId))).getSingleOrNull();
+
+  Future<void> upsertCachedFinalQuiz(CachedFinalQuizzesCompanion quiz) =>
+      into(cachedFinalQuizzes).insertOnConflictUpdate(quiz);
+
+  Future<CachedFinalQuizUnlock?> getCachedFinalQuizUnlock(String courseId) =>
+      (select(
+        cachedFinalQuizUnlocks,
+      )..where((unlock) => unlock.courseId.equals(courseId))).getSingleOrNull();
+
+  Future<void> upsertCachedFinalQuizUnlock(
+    CachedFinalQuizUnlocksCompanion unlock,
+  ) => into(cachedFinalQuizUnlocks).insertOnConflictUpdate(unlock);
+
+  Future<List<CachedQuizAttempt>> getCachedQuizAttempts(String courseId) =>
+      (select(cachedQuizAttempts)
+            ..where((attempt) => attempt.courseId.equals(courseId))
+            ..orderBy([(attempt) => OrderingTerm.desc(attempt.cachedAt)]))
+          .get();
+
+  Future<CachedQuizAttempt?> getLatestCachedQuizAttempt({
+    required String courseId,
+    String? sectionId,
+  }) {
+    final query = select(cachedQuizAttempts)
+      ..where((attempt) => attempt.courseId.equals(courseId))
+      ..orderBy([(attempt) => OrderingTerm.desc(attempt.cachedAt)]);
+    if (sectionId != null) {
+      query.where((attempt) => attempt.sectionId.equals(sectionId));
+    }
+    query.limit(1);
+    return query.getSingleOrNull();
+  }
+
+  Future<void> upsertCachedQuizAttempt(CachedQuizAttemptsCompanion attempt) =>
+      into(cachedQuizAttempts).insertOnConflictUpdate(attempt);
+
+  Future<List<CachedCertificate>> getCachedCertificates() => (select(
+    cachedCertificates,
+  )..orderBy([(cert) => OrderingTerm.desc(cert.cachedAt)])).get();
+
+  Future<void> replaceCachedCertificates(
+    List<CachedCertificatesCompanion> certificates,
+  ) => transaction(() async {
+    await delete(cachedCertificates).go();
+    await batch((b) {
+      b.insertAll(cachedCertificates, certificates);
+    });
+  });
+
+  // ============================================
+  // MEDIA CACHE OPERATIONS
+  // ============================================
+
+  Future<CachedMediaAsset?> getCachedMediaAsset(String moduleId) => (select(
+    cachedMediaAssets,
+  )..where((asset) => asset.moduleId.equals(moduleId))).getSingleOrNull();
+
+  Future<void> upsertCachedMediaAsset(CachedMediaAssetsCompanion asset) =>
+      into(cachedMediaAssets).insertOnConflictUpdate(asset);
 
   // ============================================
   // MENTOR OPERATIONS
@@ -148,6 +308,16 @@ class AppDatabase extends _$AppDatabase {
 
   /// Clear entire database (for logout)
   Future<void> clearAllData() async {
+    await delete(cachedUsers).go();
+    await delete(cachedCourses).go();
+    await delete(cachedCourseDetails).go();
+    await delete(cachedCourseProgresses).go();
+    await delete(cachedModuleProgresses).go();
+    await delete(cachedFinalQuizzes).go();
+    await delete(cachedFinalQuizUnlocks).go();
+    await delete(cachedQuizAttempts).go();
+    await delete(cachedCertificates).go();
+    await delete(cachedMediaAssets).go();
     await delete(cachedMentors).go();
     await delete(cachedSessions).go();
     await delete(cachedResources).go();

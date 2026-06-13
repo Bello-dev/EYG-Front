@@ -508,6 +508,43 @@ class ProgressTrackingModel {
     }
     return const {};
   }
+
+  Map<String, dynamic> toJson() => {
+    'course': courseId,
+    'total_modules': totalModules,
+    'completed_modules': completedModules,
+    'progress_percent': progressPercent,
+    'section_progress': sectionProgress,
+    'section_quizzes_passed': sectionQuizzesPassed,
+    'section_names': sectionNames,
+    'final_quiz_unlocked': finalQuizUnlocked,
+    'final_quiz_passed': finalQuizPassed,
+    'last_updated': lastUpdated.toIso8601String(),
+  };
+
+  ProgressTrackingModel copyWith({
+    String? courseId,
+    int? totalModules,
+    int? completedModules,
+    double? progressPercent,
+    Map<String, int>? sectionProgress,
+    Map<String, bool>? sectionQuizzesPassed,
+    Map<String, String>? sectionNames,
+    bool? finalQuizUnlocked,
+    bool? finalQuizPassed,
+    DateTime? lastUpdated,
+  }) => ProgressTrackingModel(
+    courseId: courseId ?? this.courseId,
+    totalModules: totalModules ?? this.totalModules,
+    completedModules: completedModules ?? this.completedModules,
+    progressPercent: progressPercent ?? this.progressPercent,
+    sectionProgress: sectionProgress ?? this.sectionProgress,
+    sectionQuizzesPassed: sectionQuizzesPassed ?? this.sectionQuizzesPassed,
+    sectionNames: sectionNames ?? this.sectionNames,
+    finalQuizUnlocked: finalQuizUnlocked ?? this.finalQuizUnlocked,
+    finalQuizPassed: finalQuizPassed ?? this.finalQuizPassed,
+    lastUpdated: lastUpdated ?? this.lastUpdated,
+  );
 }
 
 class ModuleProgressModel {
@@ -601,6 +638,58 @@ class ModuleProgressModel {
   final double scrollPercent;
   final DateTime? firstAccessedAt;
   final DateTime? lastAccessedAt;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'module': moduleId,
+    'module_title': moduleTitle,
+    'module_type': moduleType,
+    'is_completed': isCompleted,
+    'completion_status': completionStatus,
+    'last_position_seconds': lastPositionSeconds,
+    'duration_seconds': durationSeconds,
+    'time_spent_seconds': timeSpentSeconds,
+    'last_page_viewed': lastPageViewed,
+    'total_pages': totalPages,
+    'pages_viewed': pagesViewed,
+    'scroll_percent': scrollPercent,
+    'first_accessed_at': firstAccessedAt?.toIso8601String(),
+    'last_accessed_at': lastAccessedAt?.toIso8601String(),
+  };
+
+  ModuleProgressModel copyWith({
+    String? id,
+    String? moduleId,
+    String? moduleTitle,
+    String? moduleType,
+    bool? isCompleted,
+    String? completionStatus,
+    int? lastPositionSeconds,
+    int? durationSeconds,
+    int? timeSpentSeconds,
+    int? lastPageViewed,
+    int? totalPages,
+    List<int>? pagesViewed,
+    double? scrollPercent,
+    DateTime? firstAccessedAt,
+    DateTime? lastAccessedAt,
+  }) => ModuleProgressModel(
+    id: id ?? this.id,
+    moduleId: moduleId ?? this.moduleId,
+    moduleTitle: moduleTitle ?? this.moduleTitle,
+    moduleType: moduleType ?? this.moduleType,
+    isCompleted: isCompleted ?? this.isCompleted,
+    completionStatus: completionStatus ?? this.completionStatus,
+    lastPositionSeconds: lastPositionSeconds ?? this.lastPositionSeconds,
+    durationSeconds: durationSeconds ?? this.durationSeconds,
+    timeSpentSeconds: timeSpentSeconds ?? this.timeSpentSeconds,
+    lastPageViewed: lastPageViewed ?? this.lastPageViewed,
+    totalPages: totalPages ?? this.totalPages,
+    pagesViewed: pagesViewed ?? this.pagesViewed,
+    scrollPercent: scrollPercent ?? this.scrollPercent,
+    firstAccessedAt: firstAccessedAt ?? this.firstAccessedAt,
+    lastAccessedAt: lastAccessedAt ?? this.lastAccessedAt,
+  );
 }
 
 class QuizAttemptModel {
@@ -613,6 +702,7 @@ class QuizAttemptModel {
     required this.passed,
     required this.answers,
     required this.createdAt,
+    this.pendingSync = false,
   });
 
   factory QuizAttemptModel.fromJson(
@@ -635,6 +725,8 @@ class QuizAttemptModel {
     createdAt: (json['created_at'] ?? json['createdAt']) != null
         ? DateTime.parse((json['created_at'] ?? json['createdAt']) as String)
         : DateTime.now(),
+    pendingSync:
+        json['pending_sync'] as bool? ?? json['pendingSync'] as bool? ?? false,
   );
   final String id;
   final String quizId;
@@ -644,6 +736,19 @@ class QuizAttemptModel {
   final bool passed;
   final Map<String, String> answers;
   final DateTime createdAt;
+  final bool pendingSync;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'quiz': quizId,
+    'section': sectionId,
+    'course': courseId,
+    'score_percent': scorePercent,
+    'passed': passed,
+    'answers': answers,
+    'created_at': createdAt.toIso8601String(),
+    'pending_sync': pendingSync,
+  };
 }
 
 class CertificateModel {

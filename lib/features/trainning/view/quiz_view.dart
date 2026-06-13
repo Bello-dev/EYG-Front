@@ -221,6 +221,22 @@ class _QuizViewState extends ConsumerState<QuizView> {
                       ),
                     ),
                     const SizedBox(height: 16),
+                    if (state.lastQuizWasFinal &&
+                        state.lastQuizAttempt?.pendingSync == true) ...[
+                      _SummaryCard(
+                        title: tr('training.quiz_pending_validation_title'),
+                        icon: Icons.schedule_send_rounded,
+                        color: AppColors.primary,
+                        child: Text(
+                          tr('training.quiz_pending_validation_message'),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     if (state.courseCompleted) ...[
                       _SummaryCard(
                         title: tr('training.quiz_course_completed'),
@@ -553,6 +569,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
     List<QuizQuestionModel> questions,
   ) {
     final attempt = state.lastQuizAttempt!;
+    final isPending = attempt.pendingSync;
 
     return SingleChildScrollView(
       padding: EdgeInsets.zero,
@@ -561,38 +578,56 @@ class _QuizViewState extends ConsumerState<QuizView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _SummaryCard(
-              title: attempt.passed
+              title: isPending
+                  ? tr('training.quiz_pending_validation_title')
+                  : attempt.passed
                   ? tr('training.quiz_section_passed')
                   : tr('training.quiz_section_failed'),
-              icon: attempt.passed
+              icon: isPending
+                  ? Icons.schedule_send_rounded
+                  : attempt.passed
                   ? Icons.celebration_rounded
                   : Icons.replay_rounded,
-              color: attempt.passed ? AppColors.success : AppColors.warning,
+              color: isPending
+                  ? AppColors.primary
+                  : attempt.passed
+                  ? AppColors.success
+                  : AppColors.warning,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    tr(
-                      'training.quiz_score',
-                      namedArgs: {'percent': '${attempt.scorePercent}'},
+                  if (isPending)
+                    Text(
+                      tr('training.quiz_pending_validation_message'),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    )
+                  else
+                    Text(
+                      tr(
+                        'training.quiz_score',
+                        namedArgs: {'percent': '${attempt.scorePercent}'},
+                      ),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
                   const SizedBox(height: 6),
-                  Text(
-                    attempt.passed
-                        ? tr('training.quiz_passed_message')
-                        : tr(
-                            'training.quiz_failed_message',
-                            namedArgs: {
-                              'min':
-                                  '${section.quiz?.minPassScore ?? course.minPassScore}',
-                            },
-                          ),
-                  ),
+                  if (!isPending)
+                    Text(
+                      attempt.passed
+                          ? tr('training.quiz_passed_message')
+                          : tr(
+                              'training.quiz_failed_message',
+                              namedArgs: {
+                                'min':
+                                    '${section.quiz?.minPassScore ?? course.minPassScore}',
+                              },
+                            ),
+                    ),
                 ],
               ),
             ),
@@ -633,7 +668,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                 ),
               );
             }),
-            if (!attempt.passed)
+            if (!isPending && !attempt.passed)
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(top: 4, bottom: 8),
@@ -654,7 +689,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                 ),
               ),
             const SizedBox(height: 12),
-            if (!attempt.passed)
+            if (!isPending && !attempt.passed)
               OutlinedButton.icon(
                 onPressed: () {
                   setState(_answers.clear);

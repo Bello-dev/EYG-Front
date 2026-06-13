@@ -10,6 +10,7 @@ import 'core/config/env_config.dart';
 import 'core/logging/app_logger.dart';
 import 'core/services/crashlytics_service.dart';
 import 'core/services/version_check_service.dart';
+import 'services/background_sync_service.dart';
 
 /// MentorHer App Entry Point
 ///
@@ -29,9 +30,8 @@ void main() {
       }
 
       // Non-blocking version check (mandatory updates handled in-app)
-      unawaited(
-        VersionCheckService.checkForUpdates(),
-      );
+      unawaited(VersionCheckService.checkForUpdates());
+      unawaited(BackgroundSyncService.initialize());
 
       // Set preferred orientations (portrait only for mobile-first)
       await SystemChrome.setPreferredOrientations([

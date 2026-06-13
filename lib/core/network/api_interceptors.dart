@@ -72,9 +72,10 @@ class AuthInterceptor extends Interceptor {
         await _storageService.deleteTokens();
         AuthSessionManager.instance.notifySessionExpired();
       } catch (e) {
-        // Refresh failed - clear tokens and propagate error
-        await _storageService.deleteTokens();
-        AuthSessionManager.instance.notifySessionExpired();
+        if (!_isTransientRefreshError(e)) {
+          await _storageService.deleteTokens();
+          AuthSessionManager.instance.notifySessionExpired();
+        }
       }
     }
 
@@ -131,10 +132,29 @@ class AuthInterceptor extends Interceptor {
 
         return true;
       }
-    } catch (e) {
-      // Token refresh failed
+    } on DioException catch (e) {
+      final apiError = e.error;
+      final status = e.response?.statusCode ?? 0;
+      if (apiError is NetworkException ||
+          apiError is TimeoutException ||
+          status >= 500 ||
+          e.response == null) {
+        rethrow;
+      }
+      // Token refresh was rejected by the backend.
     }
 
+    return false;
+  }
+
+  bool _isTransientRefreshError(Object error) {
+    if (error is DioException) {
+      final apiError = error.error;
+      return apiError is NetworkException ||
+          apiError is TimeoutException ||
+          (error.response?.statusCode ?? 0) >= 500 ||
+          error.response == null;
+    }
     return false;
   }
 

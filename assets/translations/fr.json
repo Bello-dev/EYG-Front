@@ -534,6 +534,8 @@
     "quiz_submitting_ellipsis": "Soumission…",
     "quiz_section_passed": "Section réussie",
     "quiz_section_failed": "Section échouée",
+    "quiz_pending_validation_title": "En attente de validation",
+    "quiz_pending_validation_message": "Vos réponses sont enregistrées sur cet appareil. Elles seront validées automatiquement dès qu'internet sera disponible.",
     "quiz_score": "Score : {percent}%",
     "quiz_passed_message": "Vous avez réussi le quiz de cette section.",
     "quiz_failed_message": "Il faut au moins {min}% pour réussir le quiz de cette section.",

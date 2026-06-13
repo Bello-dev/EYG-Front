@@ -30,14 +30,14 @@ void main() {
   group('NetworkException', () {
     test('has default message', () {
       const exception = NetworkException();
-      expect(exception.message, contains('backend server'));
+      expect(exception.message, contains('connect'));
     });
   });
 
   group('ServerException', () {
     test('has default message', () {
       const exception = ServerException();
-      expect(exception.message, contains('Server'));
+      expect(exception.message, contains('try again'));
     });
 
     test('accepts custom status code', () {
@@ -121,7 +121,7 @@ void main() {
   group('TimeoutException', () {
     test('has default message', () {
       const exception = TimeoutException();
-      expect(exception.message, contains('timed out'));
+      expect(exception.message, contains('too long'));
     });
   });
 
