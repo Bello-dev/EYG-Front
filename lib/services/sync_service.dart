@@ -15,13 +15,13 @@ import '../../core/network/api_client.dart';
 /// pending operations.
 class SyncService {
   SyncService({
-    required AppDatabase database,
+    required AppDatabase? database,
     required ApiClient apiClient,
     Connectivity? connectivity,
   }) : _database = database,
        _apiClient = apiClient,
        _connectivity = connectivity ?? Connectivity();
-  final AppDatabase _database;
+  final AppDatabase? _database;
   final ApiClient _apiClient;
   final Connectivity _connectivity;
 
@@ -33,6 +33,7 @@ class SyncService {
 
   /// Start listening for connectivity changes
   void startListening() {
+    if (_database == null) return;
     _connectivitySubscription = _connectivity.onConnectivityChanged.listen((
       results,
     ) {
@@ -51,11 +52,13 @@ class SyncService {
 
   /// Process all pending sync items
   Future<void> syncPendingItems() async {
+    final database = _database;
+    if (database == null) return;
     if (_isSyncing) return;
     _isSyncing = true;
 
     try {
-      final pending = await _database.getPendingSyncItems();
+      final pending = await database.getPendingSyncItems();
       if (pending.isEmpty) {
         AppLogger.d('No pending sync items');
         return;
@@ -66,7 +69,7 @@ class SyncService {
       for (final item in pending) {
         try {
           await _processSyncItem(item);
-          await _database.markSynced(item.id);
+          await database.markSynced(item.id);
           AppLogger.d('Synced item ${item.id}: ${item.endpoint}');
         } on Exception catch (e) {
           AppLogger.w('Failed to sync item ${item.id}: $e');
@@ -75,7 +78,7 @@ class SyncService {
       }
 
       // Clean up completed items
-      await _database.clearSyncedItems();
+      await database.clearSyncedItems();
     } finally {
       _isSyncing = false;
     }
@@ -120,7 +123,7 @@ class SyncService {
       if (attemptId == null || courseId == null || quizId == null) return;
       final normalized = Map<String, dynamic>.from(responseData);
       normalized['pending_sync'] = false;
-      await _database.upsertCachedQuizAttempt(
+      await _database?.upsertCachedQuizAttempt(
         CachedQuizAttemptsCompanion.insert(
           attemptId: attemptId,
           courseId: courseId,
@@ -139,7 +142,7 @@ class SyncService {
       final moduleId = responseData['module']?.toString();
       final courseId = _extractCourseId(item.endpoint);
       if (moduleId == null || courseId == null) return;
-      await _database.upsertCachedModuleProgress(
+      await _database?.upsertCachedModuleProgress(
         CachedModuleProgressesCompanion.insert(
           moduleId: moduleId,
           courseId: courseId,
@@ -162,10 +165,10 @@ class SyncService {
     if (retries >= maxRetries) {
       AppLogger.e('Abandoning sync item ${item.id} after $maxRetries retries');
       // Mark as synced to remove from queue
-      await _database.markSynced(item.id);
+      await _database?.markSynced(item.id);
       return;
     }
-    await _database.markSyncRetry(item.id, retryCount: retries);
+    await _database?.markSyncRetry(item.id, retryCount: retries);
   }
 
   /// Add a write operation to the sync queue (for offline use)
@@ -174,7 +177,9 @@ class SyncService {
     required String method,
     required Map<String, dynamic> payload,
   }) async {
-    await _database.addToSyncQueue(
+    final database = _database;
+    if (database == null) return;
+    await database.addToSyncQueue(
       SyncQueueCompanion.insert(
         endpoint: endpoint,
         method: Value(method),

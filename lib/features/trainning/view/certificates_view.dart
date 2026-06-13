@@ -1,17 +1,15 @@
-import 'dart:io';
-
-import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
+import '../widgets/certificate_pdf_source.dart';
 import '../widgets/secure_pdf_reader.dart';
 
 /// Certificates View — lists user's earned certificates
@@ -244,10 +242,10 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
     setState(() => _openingCertificate = true);
     String? path;
     try {
-      final tempDir = await getTemporaryDirectory();
-      path =
-          '${tempDir.path}/certificate_${cert.id}_${DateTime.now().millisecondsSinceEpoch}.pdf';
-      await Dio().download(accessUrl, path);
+      path = await downloadCertificatePdf(
+        certificateId: cert.id,
+        accessUrl: accessUrl,
+      );
       if (!mounted) return;
       setState(() => _openingCertificate = false);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -263,7 +261,8 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
             appBar: AppBar(title: Text(cert.courseTitle)),
             body: SafeArea(
               child: SecurePdfReader(
-                filePath: path,
+                filePath: kIsWeb ? null : path,
+                sourceUrl: kIsWeb ? accessUrl : null,
                 title: cert.courseTitle,
                 isFullscreen: true,
                 onPageChanged:
@@ -288,12 +287,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
         setState(() => _openingCertificate = false);
       }
       if (path != null) {
-        try {
-          final file = File(path);
-          if (file.existsSync()) {
-            file.deleteSync();
-          }
-        } catch (_) {}
+        await deleteTemporaryCertificatePdf(path);
       }
     }
   }

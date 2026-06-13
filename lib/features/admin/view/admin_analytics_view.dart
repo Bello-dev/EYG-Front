@@ -1,14 +1,12 @@
-import 'dart:io';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
+import '../utils/export_saver.dart';
 
 /// Admin analytics dashboard with KPIs and CSV export.
 class AdminAnalyticsView extends ConsumerWidget {
@@ -176,14 +174,12 @@ class _ExportButton extends ConsumerWidget {
         final bytes = await ref
             .read(adminRepositoryProvider)
             .downloadExport(type: type);
-        final dir = await getApplicationDocumentsDirectory();
-        final file = File('${dir.path}/mentorher_$type.csv');
-        await file.writeAsBytes(bytes);
+        final path = await saveCsvExport(type: type, bytes: bytes);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                tr('admin.export_saved', namedArgs: {'path': file.path}),
+                tr('admin.export_saved', namedArgs: {'path': path}),
               ),
             ),
           );

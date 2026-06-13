@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
@@ -16,6 +15,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
+import '../widgets/media_player_source.dart';
 import '../widgets/secure_pdf_reader.dart';
 import '../widgets/secure_video_player.dart';
 
@@ -901,17 +901,15 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       if (playableModule.type == 'VIDEO_MP4') {
         final controller = kIsWeb
             ? VideoPlayerController.networkUrl(Uri.parse(resourceUrl!))
-            : VideoPlayerController.file(
-                File(
-                  cachedPath ??
-                      await ref
-                          .read(mediaCacheServiceProvider)
-                          .getOrDownloadModuleAsset(
-                            courseId: widget.courseId,
-                            module: playableModule,
-                            remoteUrl: resourceUrl!,
-                          ),
-                ),
+            : fileVideoController(
+                cachedPath ??
+                    await ref
+                        .read(mediaCacheServiceProvider)
+                        .getOrDownloadModuleAsset(
+                          courseId: widget.courseId,
+                          module: playableModule,
+                          remoteUrl: resourceUrl!,
+                        ),
               );
         await controller.initialize();
         await controller.setLooping(false);

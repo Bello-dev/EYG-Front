@@ -134,8 +134,9 @@ class TrainingRepository {
       final progress = ModuleProgressModel.fromJson(
         response.data as Map<String, dynamic>,
       );
-      await _cacheModuleProgress(courseId, progress, dirty: false);
-      return progress;
+      final mergedProgress = await _mergeWithCachedCompletedProgress(progress);
+      await _cacheModuleProgress(courseId, mergedProgress, dirty: false);
+      return mergedProgress;
     } on Object catch (error) {
       if (cached != null && _canUseCache(error)) return cached;
       throw _toApiException(error, fallbackMessage: 'Network error');
@@ -153,8 +154,12 @@ class TrainingRepository {
       final progresses = _readListPayload(
         response.data,
       ).map(ModuleProgressModel.fromJson).toList();
-      await _cacheModuleProgresses(courseId, progresses);
-      return progresses;
+      final mergedProgresses = <ModuleProgressModel>[];
+      for (final progress in progresses) {
+        mergedProgresses.add(await _mergeWithCachedCompletedProgress(progress));
+      }
+      await _cacheModuleProgresses(courseId, mergedProgresses);
+      return mergedProgresses;
     } on Object catch (error) {
       if (cached.isNotEmpty && _canUseCache(error)) return cached;
       throw _toApiException(error, fallbackMessage: 'Network error');
@@ -386,8 +391,9 @@ class TrainingRepository {
       final progress = ModuleProgressModel.fromJson(
         response.data as Map<String, dynamic>,
       );
-      await _cacheModuleProgress(courseId, progress, dirty: false);
-      return progress;
+      final mergedProgress = await _mergeWithCachedCompletedProgress(progress);
+      await _cacheModuleProgress(courseId, mergedProgress, dirty: false);
+      return mergedProgress;
     } on Object catch (error) {
       if (!_canQueue(error)) {
         throw _toApiException(error, fallbackMessage: 'Network error');
@@ -491,6 +497,67 @@ class TrainingRepository {
       return durationSeconds > 0 && positionSeconds >= durationSeconds * 0.9;
     }
     return false;
+  }
+
+  Future<ModuleProgressModel> _mergeWithCachedCompletedProgress(
+    ModuleProgressModel incoming,
+  ) async {
+    final cached = await _readCachedModuleProgress(incoming.moduleId);
+    if (cached?.isCompleted != true || incoming.isCompleted) return incoming;
+
+    final pagesViewed = <int>{
+      ...cached!.pagesViewed,
+      ...incoming.pagesViewed,
+    }.toList()..sort();
+
+    return ModuleProgressModel(
+      id: incoming.id.isNotEmpty ? incoming.id : cached.id,
+      moduleId: incoming.moduleId,
+      moduleTitle: incoming.moduleTitle.isNotEmpty
+          ? incoming.moduleTitle
+          : cached.moduleTitle,
+      moduleType: incoming.moduleType.isNotEmpty
+          ? incoming.moduleType
+          : cached.moduleType,
+      isCompleted: true,
+      completionStatus: 'completed',
+      lastPositionSeconds: _maxInt(
+        cached.lastPositionSeconds,
+        incoming.lastPositionSeconds,
+      ),
+      durationSeconds: _maxInt(
+        cached.durationSeconds,
+        incoming.durationSeconds,
+      ),
+      timeSpentSeconds: _maxInt(
+        cached.timeSpentSeconds,
+        incoming.timeSpentSeconds,
+      ),
+      lastPageViewed: _maxInt(cached.lastPageViewed, incoming.lastPageViewed),
+      totalPages: _maxInt(cached.totalPages, incoming.totalPages),
+      pagesViewed: pagesViewed,
+      scrollPercent: _maxDouble(cached.scrollPercent, incoming.scrollPercent),
+      firstAccessedAt: _earliestDate(
+        cached.firstAccessedAt,
+        incoming.firstAccessedAt,
+      ),
+      lastAccessedAt: _latestDate(
+        cached.lastAccessedAt,
+        incoming.lastAccessedAt,
+      ),
+    );
+  }
+
+  DateTime? _earliestDate(DateTime? a, DateTime? b) {
+    if (a == null) return b;
+    if (b == null) return a;
+    return a.isBefore(b) ? a : b;
+  }
+
+  DateTime? _latestDate(DateTime? a, DateTime? b) {
+    if (a == null) return b;
+    if (b == null) return a;
+    return a.isAfter(b) ? a : b;
   }
 
   Future<ProgressTrackingModel?> _deriveCourseProgress(

@@ -1,10 +1,6 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import 'app_database_connection.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -33,7 +29,7 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(_openConnection());
+  AppDatabase() : super(openConnection());
 
   /// For testing
   AppDatabase.forTesting(super.e);
@@ -325,9 +321,3 @@ class AppDatabase extends _$AppDatabase {
     await delete(syncQueue).go();
   }
 }
-
-LazyDatabase _openConnection() => LazyDatabase(() async {
-  final dbFolder = await getApplicationDocumentsDirectory();
-  final file = File(p.join(dbFolder.path, 'mentorher.sqlite'));
-  return NativeDatabase.createInBackground(file);
-});

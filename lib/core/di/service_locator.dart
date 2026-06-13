@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../repositories/auth_repository.dart';
@@ -27,7 +28,8 @@ final storageServiceProvider = Provider<StorageService>(
 );
 
 /// Local app database provider (singleton)
-final appDatabaseProvider = Provider<AppDatabase>((ref) {
+final appDatabaseProvider = Provider<AppDatabase?>((ref) {
+  if (kIsWeb) return null;
   final database = AppDatabase();
   ref.onDispose(database.close);
   return database;
