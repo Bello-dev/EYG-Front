@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,6 +75,8 @@ class FakeFlutterSecureStorage extends Fake implements FlutterSecureStorage {
 class FakeApiClient extends Fake implements ApiClient {
   Response? _nextResponse;
   ApiException? _nextError;
+  String? lastPostPath;
+  dynamic lastPostData;
 
   void setNextResponse(Response response) {
     _nextResponse = response;
@@ -93,6 +97,8 @@ class FakeApiClient extends Fake implements ApiClient {
     CancelToken? cancelToken,
   }) async {
     if (_nextError != null) throw _nextError!;
+    lastPostPath = path;
+    lastPostData = data;
     return _nextResponse! as Response<T>;
   }
 
@@ -280,6 +286,31 @@ void main() {
       expect(user.displayName, 'Jane Doe');
       expect(await storageService.getUserId(), 'user-1');
     });
+  });
+
+  group('uploadProfilePhoto', () {
+    test(
+      'uploads profile photo through backend relay and returns public URL',
+      () async {
+        fakeApiClient.setNextResponse(
+          Response(
+            requestOptions: RequestOptions(),
+            statusCode: 200,
+            data: {'public_url': 'https://assets.example.com/avatar.jpg'},
+          ),
+        );
+
+        final publicUrl = await authRepository.uploadProfilePhoto(
+          bytes: Uint8List.fromList(List<int>.filled(12, 1)),
+          filename: 'avatar.jpg',
+          mimeType: 'image/jpeg',
+        );
+
+        expect(publicUrl, 'https://assets.example.com/avatar.jpg');
+        expect(fakeApiClient.lastPostPath, '/auth/profile/photo-upload/');
+        expect(fakeApiClient.lastPostData, isA<FormData>());
+      },
+    );
   });
 
   group('getCurrentUser', () {

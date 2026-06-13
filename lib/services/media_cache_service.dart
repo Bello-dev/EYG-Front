@@ -79,6 +79,74 @@ class MediaCacheService {
     return cached.localPath;
   }
 
+  Future<String> getOrDownloadNetworkAsset({
+    required String cacheKey,
+    required String remoteUrl,
+    String contentType = 'ASSET',
+    String? mimeType,
+  }) async {
+    final assetId = _assetCacheId(cacheKey);
+    final cached = await _database.getCachedMediaAsset(assetId);
+    if (cached != null && cached.remoteUrl == remoteUrl) {
+      final cachedFile = File(cached.localPath);
+      if (cachedFile.existsSync() && cachedFile.lengthSync() > 0) {
+        await _database.upsertCachedMediaAsset(
+          CachedMediaAssetsCompanion.insert(
+            moduleId: cached.moduleId,
+            courseId: Value(cached.courseId),
+            contentType: cached.contentType,
+            remoteUrl: cached.remoteUrl,
+            localPath: cached.localPath,
+            fileHash: Value(cached.fileHash),
+            mimeType: Value(cached.mimeType),
+            byteSize: Value(cached.byteSize),
+            status: Value(cached.status),
+            cachedAt: Value(cached.cachedAt),
+            lastAccessedAt: Value(DateTime.now()),
+          ),
+        );
+        return cached.localPath;
+      }
+    }
+
+    final cacheDir = await _mediaCacheDir();
+    final token = _opaqueAssetToken(cacheKey, remoteUrl);
+    final filePath = p.join(cacheDir.path, '$token.bin');
+    final file = File(filePath);
+    if (!file.existsSync() || file.lengthSync() == 0) {
+      await _dio.download(remoteUrl, filePath);
+    }
+
+    await _database.upsertCachedMediaAsset(
+      CachedMediaAssetsCompanion.insert(
+        moduleId: assetId,
+        courseId: const Value(null),
+        contentType: contentType,
+        remoteUrl: remoteUrl,
+        localPath: filePath,
+        fileHash: const Value(null),
+        mimeType: Value(mimeType),
+        byteSize: Value(file.lengthSync()),
+        status: const Value('ready'),
+        cachedAt: Value(DateTime.now()),
+        lastAccessedAt: Value(DateTime.now()),
+      ),
+    );
+    return filePath;
+  }
+
+  Future<String?> getCachedNetworkAssetPath({
+    required String cacheKey,
+    String? remoteUrl,
+  }) async {
+    final cached = await _database.getCachedMediaAsset(_assetCacheId(cacheKey));
+    if (cached == null) return null;
+    if (remoteUrl != null && cached.remoteUrl != remoteUrl) return null;
+    final file = File(cached.localPath);
+    if (!file.existsSync() || file.lengthSync() == 0) return null;
+    return cached.localPath;
+  }
+
   Future<Directory> _mediaCacheDir() async {
     final documentsDir = await getApplicationDocumentsDirectory();
     final cacheDir = Directory(p.join(documentsDir.path, '.mh_secure_content'));
@@ -90,12 +158,19 @@ class MediaCacheService {
 
   String _opaqueModuleToken(ModuleModel module) {
     final seed = '${module.id}:${module.fileHash ?? module.resourceUrl ?? ''}';
-    return seed.codeUnits
-        .fold<int>(0x811c9dc5, (hash, codeUnit) {
-          final next = hash ^ codeUnit;
-          return (next * 0x01000193) & 0x7fffffff;
-        })
-        .toRadixString(16)
-        .padLeft(8, '0');
+    return _hashToken(seed);
   }
+
+  String _assetCacheId(String cacheKey) => 'asset:$cacheKey';
+
+  String _opaqueAssetToken(String cacheKey, String remoteUrl) =>
+      _hashToken('$cacheKey:$remoteUrl');
+
+  String _hashToken(String seed) => seed.codeUnits
+      .fold<int>(0x811c9dc5, (hash, codeUnit) {
+        final next = hash ^ codeUnit;
+        return (next * 0x01000193) & 0x7fffffff;
+      })
+      .toRadixString(16)
+      .padLeft(8, '0');
 }

@@ -388,6 +388,8 @@
     "last_name": "Last Name",
     "email": "Email",
     "bio": "Bio",
+    "change_photo": "Change photo",
+    "image_error": "Unable to load this image. Choose a JPG, PNG, or WebP photo.",
     "save_changes": "Save Changes",
     "field_required": "{label} is required",
     "update_success": "Profile updated successfully!",

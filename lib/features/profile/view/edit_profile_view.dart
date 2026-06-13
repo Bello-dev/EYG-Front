@@ -1,12 +1,16 @@
+import 'dart:typed_data';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/local_cached_image.dart';
 
 /// Edit Profile View — PATCH /auth/profile/
 class EditProfileView extends ConsumerStatefulWidget {
@@ -23,10 +27,15 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
   final _lastNameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _bioCtrl = TextEditingController();
+  final ImagePicker _imagePicker = ImagePicker();
 
   bool _isLoading = false;
   String? _errorMessage;
   bool _initialised = false;
+  String? _photoUrl;
+  Uint8List? _selectedPhotoBytes;
+  String? _selectedPhotoFilename;
+  String? _selectedPhotoMimeType;
 
   @override
   void didChangeDependencies() {
@@ -47,6 +56,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
         _lastNameCtrl.text = user.lastName ?? '';
         _emailCtrl.text = user.email ?? '';
         _bioCtrl.text = user.bio ?? '';
+        _photoUrl = user.photoUrl;
       }
     } catch (_) {
       // Silently fail — fields stay empty for fresh entry
@@ -109,41 +119,48 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
                     child: Column(
                       children: [
                         Center(
-                          child: Stack(
-                            children: [
-                              CircleAvatar(
-                                radius: 50,
-                                backgroundColor: AppColors.primary.withValues(
-                                  alpha: 0.12,
-                                ),
-                                child: const Icon(
-                                  Icons.person_rounded,
-                                  size: 48,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                              Positioned(
-                                bottom: 0,
-                                right: 0,
-                                child: Container(
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: AppColors.surface,
-                                      width: 2,
+                          child: Semantics(
+                            button: true,
+                            label: tr('profile.change_photo'),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: _pickPhoto,
+                              child: Stack(
+                                children: [
+                                  _ProfilePhotoPreview(
+                                    selectedBytes: _selectedPhotoBytes,
+                                    photoUrl: _photoUrl,
+                                  ),
+                                  Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(6),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: AppColors.surface,
+                                          width: 2,
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.camera_alt_rounded,
+                                        size: 18,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
-                                  child: const Icon(
-                                    Icons.camera_alt_rounded,
-                                    size: 18,
-                                    color: Colors.white,
-                                  ),
-                                ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
+                        ),
+                        const SizedBox(height: 10),
+                        TextButton.icon(
+                          onPressed: _isLoading ? null : _pickPhoto,
+                          icon: const Icon(Icons.photo_camera_outlined),
+                          label: Text(tr('profile.change_photo')),
                         ),
                         const SizedBox(height: 28),
                         _field(
@@ -268,6 +285,44 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
         : null,
   );
 
+  Future<void> _pickPhoto() async {
+    try {
+      final image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 88,
+      );
+      if (image == null) return;
+
+      final bytes = await image.readAsBytes();
+      final mimeType = image.mimeType ?? _guessImageMimeType(image.name);
+      if (mimeType == null) {
+        throw UnsupportedError('Unsupported image type');
+      }
+
+      setState(() {
+        _selectedPhotoBytes = bytes;
+        _selectedPhotoFilename = image.name;
+        _selectedPhotoMimeType = mimeType;
+        _errorMessage = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _errorMessage = tr('profile.image_error'));
+    }
+  }
+
+  String? _guessImageMimeType(String filename) {
+    final normalized = filename.toLowerCase();
+    if (normalized.endsWith('.jpg') || normalized.endsWith('.jpeg')) {
+      return 'image/jpeg';
+    }
+    if (normalized.endsWith('.png')) return 'image/png';
+    if (normalized.endsWith('.webp')) return 'image/webp';
+    return null;
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -278,6 +333,17 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
 
     try {
       final repo = ref.read(authRepositoryProvider);
+      var photoUrl = _photoUrl;
+      if (_selectedPhotoBytes != null &&
+          _selectedPhotoFilename != null &&
+          _selectedPhotoMimeType != null) {
+        photoUrl = await repo.uploadProfilePhoto(
+          bytes: _selectedPhotoBytes!,
+          filename: _selectedPhotoFilename!,
+          mimeType: _selectedPhotoMimeType!,
+        );
+      }
+
       await repo.updateProfile(
         displayName: _displayNameCtrl.text.trim(),
         firstName: _firstNameCtrl.text.trim().isNotEmpty
@@ -290,6 +356,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
             ? _emailCtrl.text.trim()
             : null,
         bio: _bioCtrl.text.trim().isNotEmpty ? _bioCtrl.text.trim() : null,
+        photoUrl: photoUrl,
       );
 
       if (mounted) {
@@ -311,4 +378,53 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
       }
     }
   }
+}
+
+class _ProfilePhotoPreview extends StatelessWidget {
+  const _ProfilePhotoPreview({this.selectedBytes, this.photoUrl});
+
+  final Uint8List? selectedBytes;
+  final String? photoUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = photoUrl?.trim() ?? '';
+    return Container(
+      width: 104,
+      height: 104,
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.12),
+        shape: BoxShape.circle,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: selectedBytes != null
+          ? Image.memory(selectedBytes!, fit: BoxFit.cover)
+          : url.isNotEmpty
+          ? LocalCachedImage(
+              url: url,
+              cacheKey: 'edit-profile-avatar-${_stableAssetToken(url)}',
+              width: 104,
+              height: 104,
+              fit: BoxFit.cover,
+              fallback: const _ProfilePhotoFallback(),
+            )
+          : const _ProfilePhotoFallback(),
+    );
+  }
+
+  static String _stableAssetToken(String value) => value.codeUnits
+      .fold<int>(0x811c9dc5, (hash, codeUnit) {
+        final next = hash ^ codeUnit;
+        return (next * 0x01000193) & 0x7fffffff;
+      })
+      .toRadixString(16)
+      .padLeft(8, '0');
+}
+
+class _ProfilePhotoFallback extends StatelessWidget {
+  const _ProfilePhotoFallback();
+
+  @override
+  Widget build(BuildContext context) =>
+      const Icon(Icons.person_rounded, size: 48, color: AppColors.primary);
 }

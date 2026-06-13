@@ -44,16 +44,36 @@ class _HomeViewState extends ConsumerState<HomeView> {
   void initState() {
     super.initState();
     _currentNavIndex = widget.initialNavIndex;
-    Future.microtask(() {
-      ref.read(trainingProvider.notifier).loadCourses();
-      ref.read(homeDashboardProvider.notifier).loadDashboard();
-    });
+    Future.microtask(_loadHomeData);
   }
 
   void _onNavTap(int index) {
     setState(() {
       _currentNavIndex = index;
     });
+  }
+
+  Future<void> _loadHomeData() async {
+    final trainingNotifier = ref.read(trainingProvider.notifier);
+    final homeNotifier = ref.read(homeDashboardProvider.notifier);
+    await Future.wait([
+      homeNotifier.loadDashboard(),
+      trainingNotifier.loadCourses(),
+    ]);
+    if (!mounted) return;
+
+    final trainingState = ref.read(trainingProvider);
+    if (trainingState.courses.isEmpty) return;
+
+    final mentorStatus = ref.read(homeDashboardProvider).mentorStatus;
+    final preferredCourseId = mentorStatus?.certificationCourseId;
+    final course = preferredCourseId == null
+        ? trainingState.courses.first
+        : trainingState.courses.firstWhere(
+            (course) => course.id == preferredCourseId,
+            orElse: () => trainingState.courses.first,
+          );
+    await trainingNotifier.loadCourseDetail(course.id);
   }
 
   @override
@@ -120,10 +140,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
         Expanded(
           child: RefreshIndicator(
             onRefresh: () async {
-              await Future.wait([
-                ref.read(homeDashboardProvider.notifier).refresh(),
-                ref.read(trainingProvider.notifier).loadCourses(),
-              ]);
+              await _loadHomeData();
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -248,10 +265,29 @@ class _HomeViewState extends ConsumerState<HomeView> {
       return null;
     }
 
-    final course = trainingState.courses.first;
-    final level = status?.certificationLevel ?? 0;
-    final totalModules = course.moduleCount > 0 ? course.moduleCount : 5;
-    final currentModule = level.clamp(1, totalModules);
+    final progress = trainingState.progress;
+    final course = progress == null
+        ? trainingState.courses.first
+        : trainingState.courses.firstWhere(
+            (course) => course.id == progress.courseId,
+            orElse: () => trainingState.courses.first,
+          );
+    final totalModules = progress?.totalModules ?? course.moduleCount;
+    final safeTotalModules = totalModules > 0 ? totalModules : 1;
+    final completedModules = (progress?.completedModules ?? 0).clamp(
+      0,
+      safeTotalModules,
+    );
+    final currentModule = completedModules >= safeTotalModules
+        ? safeTotalModules
+        : completedModules + 1;
+    final progressPercentage =
+        progress?.progressPercent.round().clamp(0, 100) ??
+        ((completedModules / safeTotalModules) * 100).round().clamp(0, 100);
+    final minutesRemaining = ((safeTotalModules - completedModules) * 15).clamp(
+      0,
+      999,
+    );
 
     return CertificationProgress(
       id: status?.certificationCourseId ?? course.id,
@@ -259,10 +295,10 @@ class _HomeViewState extends ConsumerState<HomeView> {
       imageUrl:
           'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800',
       badgeText: 'home.cert_badge',
-      progressPercentage: ((currentModule / totalModules) * 100).round(),
+      progressPercentage: progressPercentage,
       currentModule: currentModule,
-      totalModules: totalModules,
-      minutesRemaining: 15,
+      totalModules: safeTotalModules,
+      minutesRemaining: minutesRemaining,
       moduleId: course.id,
     );
   }

@@ -194,6 +194,21 @@ class AuthRepository {
       );
     }
 
+    // Profile photos are small and user-blocking. Use the backend relay first
+    // so mobile clients do not fail on provider-specific signed PUT behavior.
+    try {
+      return await _uploadProfilePhotoViaBackend(
+        bytes: bytes,
+        filename: filename,
+        mimeType: mimeType,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      // Keep the direct R2 path as a secondary route if the relay is temporarily
+      // unavailable but the direct upload session can still be issued.
+    }
+
     final initResponse = await _apiClient.post(
       ApiEndpoints.initProfilePhotoUpload,
       data: {
@@ -233,6 +248,12 @@ class AuthRepository {
       );
       return publicUrl;
     } on DioException {
+      return _uploadProfilePhotoViaBackend(
+        bytes: bytes,
+        filename: filename,
+        mimeType: mimeType,
+      );
+    } catch (_) {
       return _uploadProfilePhotoViaBackend(
         bytes: bytes,
         filename: filename,

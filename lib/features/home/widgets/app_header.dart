@@ -8,6 +8,7 @@ import '../../../core/di/current_user_provider.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/local_cached_image.dart';
 import '../../auth/model/user_model.dart';
 
 /// App Header Widget
@@ -225,17 +226,26 @@ class _ProfileAvatarButton extends StatelessWidget {
                 ),
               )
             : imageUrl != null && imageUrl.isNotEmpty
-            ? Image.network(
-                imageUrl,
+            ? LocalCachedImage(
+                url: imageUrl,
+                cacheKey: 'profile-avatar-${_stableAssetToken(imageUrl)}',
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => _AvatarInitials(initials: initials),
+                fallback: _AvatarInitials(initials: initials),
               )
             : _AvatarInitials(initials: initials),
       ),
     );
   }
+
+  String _stableAssetToken(String value) => value.codeUnits
+      .fold<int>(0x811c9dc5, (hash, codeUnit) {
+        final next = hash ^ codeUnit;
+        return (next * 0x01000193) & 0x7fffffff;
+      })
+      .toRadixString(16)
+      .padLeft(8, '0');
 }
 
 class _AvatarInitials extends StatelessWidget {

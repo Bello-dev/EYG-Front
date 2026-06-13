@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
+import 'package:mentor_her/core/widgets/local_cached_image.dart';
 import 'package:mentor_her/features/home/models/certification_progress.dart';
 
 /// Certification Progress Card Widget
@@ -30,12 +31,13 @@ class CertificationProgressCard extends StatelessWidget {
         // Hero Image with Badge
         Stack(
           children: [
-            Image.network(
-              progress.imageUrl,
+            LocalCachedImage(
+              url: progress.imageUrl,
+              cacheKey: 'home-certification-${progress.id}',
               height: 180,
               width: double.infinity,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
+              fallback: Container(
                 height: 180,
                 color: Colors.grey.shade200,
                 child: const Icon(Icons.image, size: 48, color: Colors.grey),

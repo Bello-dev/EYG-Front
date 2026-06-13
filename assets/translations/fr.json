@@ -388,6 +388,8 @@
     "last_name": "Nom",
     "email": "E-mail",
     "bio": "Bio",
+    "change_photo": "Changer la photo",
+    "image_error": "Impossible de charger cette image. Choisissez une photo JPG, PNG ou WebP.",
     "save_changes": "Enregistrer",
     "field_required": "{label} est obligatoire",
     "update_success": "Profil mis à jour avec succès !",
