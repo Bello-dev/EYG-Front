@@ -251,3 +251,68 @@ SliverGridDelegate responsiveCardGridDelegate(BuildContext context) =>
         expanded: 0.9,
       ),
     );
+
+/// Grid for action/stat cards that must never force horizontal scrolling.
+class ResponsiveWrapGrid extends StatelessWidget {
+  const ResponsiveWrapGrid({
+    super.key,
+    required this.children,
+    this.spacing = 12,
+    this.runSpacing = 12,
+    this.minItemWidth = 140,
+    this.maxColumns,
+  });
+
+  final List<Widget> children;
+  final double spacing;
+  final double runSpacing;
+  final double minItemWidth;
+  final int? maxColumns;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final availableWidth = constraints.maxWidth.isFinite
+          ? constraints.maxWidth
+          : context.screenWidth - (context.pageHorizontalPadding * 2);
+      final rawColumns = ((availableWidth + spacing) / (minItemWidth + spacing))
+          .floor()
+          .clamp(1, maxColumns ?? 4);
+      final columns = rawColumns > children.length
+          ? children.length
+          : rawColumns;
+      final itemWidth = (availableWidth - (spacing * (columns - 1))) / columns;
+
+      return Wrap(
+        spacing: spacing,
+        runSpacing: runSpacing,
+        children: [
+          for (final child in children)
+            SizedBox(width: itemWidth.clamp(0, availableWidth), child: child),
+        ],
+      );
+    },
+  );
+}
+
+/// Metadata row that automatically wraps on narrow screens.
+class ResponsiveMetaWrap extends StatelessWidget {
+  const ResponsiveMetaWrap({
+    super.key,
+    required this.children,
+    this.spacing = 8,
+    this.runSpacing = 8,
+  });
+
+  final List<Widget> children;
+  final double spacing;
+  final double runSpacing;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: spacing,
+    runSpacing: runSpacing,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: children,
+  );
+}

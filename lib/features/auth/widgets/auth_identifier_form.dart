@@ -39,18 +39,12 @@ class AuthIdentifierForm extends StatelessWidget {
   final double fieldRadius;
   final Color fieldFillColor;
 
-  Widget _singleLineLabel(
+  Widget _fieldLabel(
     BuildContext context,
     String text, {
     TextStyle? style,
     TextAlign textAlign = TextAlign.start,
-  }) => Text(
-    text,
-    textAlign: textAlign,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: style,
-  );
+  }) => Text(text, textAlign: textAlign, softWrap: true, style: style);
 
   Widget _countryPicker(BuildContext context) => InkWell(
     onTap: onOpenCountryPicker,
@@ -132,7 +126,7 @@ class AuthIdentifierForm extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _singleLineLabel(
+      _fieldLabel(
         context,
         tr('auth.email_recommended'),
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -178,7 +172,11 @@ class AuthIdentifierForm extends StatelessWidget {
       const SizedBox(height: 14),
       Text(
         tr('auth.email_verification_hint'),
-        style: TextStyle(color: Colors.blueGrey.shade400, fontSize: 13),
+        style: TextStyle(
+          color: Colors.blueGrey.shade500,
+          fontSize: context.screenWidth < 380 ? 12 : 13,
+          height: 1.3,
+        ),
       ),
       if (isReviewerEmailEntered) ...[
         const SizedBox(height: 12),
@@ -219,8 +217,6 @@ class AuthIdentifierForm extends StatelessWidget {
         child: Text(
           noEmailFallbackText,
           textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: Colors.blueGrey.shade500,
             fontSize: 12,
@@ -229,7 +225,7 @@ class AuthIdentifierForm extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 18),
-      _singleLineLabel(
+      _fieldLabel(
         context,
         tr('auth.phone_optional'),
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -243,7 +239,11 @@ class AuthIdentifierForm extends StatelessWidget {
         const SizedBox(height: 14),
         Text(
           phoneRequiredHintText,
-          style: TextStyle(color: Colors.blueGrey.shade400, fontSize: 13),
+          style: TextStyle(
+            color: Colors.blueGrey.shade500,
+            fontSize: context.screenWidth < 380 ? 12 : 13,
+            height: 1.3,
+          ),
         ),
       ],
     ],

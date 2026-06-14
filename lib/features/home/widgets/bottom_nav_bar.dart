@@ -65,6 +65,9 @@ class BottomNavBar extends StatelessWidget {
   }) {
     final isActive = currentIndex == index;
     final color = AppColors.white.withValues(alpha: isActive ? 1 : 0.64);
+    final width = MediaQuery.sizeOf(context).width;
+    final veryCompact = width < 360;
+    final compact = width < 410;
 
     return Expanded(
       child: InkWell(
@@ -72,7 +75,10 @@ class BottomNavBar extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          padding: EdgeInsets.symmetric(
+            horizontal: veryCompact ? 2 : 6,
+            vertical: compact ? 6 : 8,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -86,18 +92,25 @@ class BottomNavBar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
-              Icon(isActive ? activeIcon : icon, color: color, size: 23),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 11,
-                  fontWeight: isActive ? FontWeight.w900 : FontWeight.w700,
-                ),
+              Icon(
+                isActive ? activeIcon : icon,
+                color: color,
+                size: veryCompact ? 21 : 23,
               ),
+              if (!veryCompact) ...[
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: compact ? 10 : 11,
+                    fontWeight: isActive ? FontWeight.w900 : FontWeight.w700,
+                  ),
+                ),
+              ],
             ],
           ),
         ),

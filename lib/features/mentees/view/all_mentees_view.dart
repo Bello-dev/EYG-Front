@@ -43,6 +43,7 @@ class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
   Widget build(BuildContext context) {
     final state = ref.watch(mentorshipProvider);
     final allMentees = state.mentees;
+    final compact = context.screenWidth < 380;
 
     final filteredMentees = _selectedFilter == 'enrolled'
         ? allMentees
@@ -98,49 +99,53 @@ class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
         children: [
           // Filter Tabs
           Container(
-            height: 40,
+            constraints: BoxConstraints(minHeight: compact ? 44 : 40),
             margin: EdgeInsets.symmetric(
               horizontal: context.pageHorizontalPadding,
               vertical: 8,
             ),
-            child: Row(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: _filters.map((filter) {
                 final isSelected = _selectedFilter == filter;
-                return Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _selectedFilter = filter;
-                      });
-                    },
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.primary
-                            : const Color(0xFFF5F7FA),
-                        borderRadius: BorderRadius.circular(20),
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _selectedFilter = filter;
+                    });
+                  },
+                  child: Container(
+                    constraints: BoxConstraints(
+                      minWidth: compact
+                          ? (context.screenWidth -
+                                    context.pageHorizontalPadding * 2 -
+                                    8) /
+                                2
+                          : 0,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppColors.primary
+                          : const Color(0xFFF5F7FA),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      _filterLabel(filter),
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : Colors.grey[600],
+                        fontWeight: isSelected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        fontSize: 12,
                       ),
-                      alignment: Alignment.center,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _filterLabel(filter),
-                            style: TextStyle(
-                              color: isSelected
-                                  ? Colors.white
-                                  : Colors.grey[600],
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              fontSize: 12, // Slightly smaller to fit
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 );
@@ -283,18 +288,25 @@ class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
               ),
             ),
             const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: statusColor.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: context.screenWidth < 380 ? 96 : 140,
               ),
-              child: Text(
-                mentee.schoolStatus.label,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: statusColor,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  mentee.schoolStatus.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: statusColor,
+                  ),
                 ),
               ),
             ),

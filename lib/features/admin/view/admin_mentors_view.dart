@@ -195,23 +195,25 @@ class MentorCard extends StatelessWidget {
             const SizedBox(height: 12),
 
             // Last Active & Activities
-            Row(
+            ResponsiveMetaWrap(
               children: [
                 const Icon(
                   Icons.history,
                   size: 16,
                   color: AppColors.textSecondary,
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  tr(
-                    'admin.last_active',
-                    namedArgs: {
-                      'date': _formatDate(mentor.lastActive),
-                    },
-                  ),
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.textSecondary,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 260),
+                  child: Text(
+                    tr(
+                      'admin.last_active',
+                      namedArgs: {'date': _formatDate(mentor.lastActive)},
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
               ],

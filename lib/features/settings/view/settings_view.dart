@@ -93,6 +93,8 @@ class SettingsView extends ConsumerWidget {
                             children: [
                               Text(
                                 tr('settings.edit_profile'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: AppColors.textPrimary,
                                   fontWeight: FontWeight.w900,
@@ -102,6 +104,8 @@ class SettingsView extends ConsumerWidget {
                               const SizedBox(height: 4),
                               Text(
                                 tr('settings.edit_profile_subtitle'),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: 13,
@@ -410,6 +414,8 @@ class _SettingsTile extends StatelessWidget {
       leading: Icon(icon, color: AppColors.primary, size: 22),
       title: Text(
         title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
         style: const TextStyle(
           color: AppColors.textPrimary,
           fontSize: 15,
@@ -420,11 +426,15 @@ class _SettingsTile extends StatelessWidget {
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Flexible(
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width < 380 ? 72 : 120,
+                  ),
                   child: Text(
                     trailing!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
                     style: const TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 14,

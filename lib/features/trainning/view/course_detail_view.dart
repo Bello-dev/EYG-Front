@@ -189,107 +189,116 @@ class _CourseHero extends StatelessWidget {
   final CourseModel course;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: EdgeInsets.symmetric(
-      horizontal: context.pageHorizontalPadding,
-      vertical: 26,
-    ),
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        colors: [
-          AppColors.primaryDeep,
-          AppColors.primaryDark,
-          AppColors.primary,
-        ],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
+  Widget build(BuildContext context) {
+    final compact = context.screenWidth < 380;
+    final bubbleSize = compact ? 92.0 : 132.0;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: context.pageHorizontalPadding,
+        vertical: compact ? 22 : 26,
       ),
-    ),
-    child: Stack(
-      children: [
-        Positioned(
-          right: -34,
-          top: -42,
-          child: Container(
-            height: 132,
-            width: 132,
-            decoration: BoxDecoration(
-              color: AppColors.white.withValues(alpha: 0.08),
-              shape: BoxShape.circle,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primaryDeep,
+            AppColors.primaryDark,
+            AppColors.primary,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -34,
+            top: -42,
+            child: Container(
+              height: bubbleSize,
+              width: bubbleSize,
+              decoration: BoxDecoration(
+                color: AppColors.white.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
             ),
           ),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                color: AppColors.white.withValues(alpha: 0.13),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                tr('training.certification_path'),
-                style: const TextStyle(
-                  color: AppColors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.white.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  tr('training.certification_path'),
+                  style: const TextStyle(
+                    color: AppColors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              course.title,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: AppColors.white,
-                fontWeight: FontWeight.w900,
-                height: 1.12,
-              ),
-            ),
-            if ((course.description ?? '').trim().isNotEmpty) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 18),
               Text(
-                course.description!,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.white.withValues(alpha: 0.84),
-                  height: 1.45,
+                course.title,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: AppColors.white,
+                  fontWeight: FontWeight.w900,
+                  height: 1.12,
+                  fontSize: compact ? 22 : null,
                 ),
               ),
-            ],
-            const SizedBox(height: 18),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                _StatChip(
-                  icon: Icons.book_outlined,
-                  label: tr(
-                    'training.modules_count',
-                    namedArgs: {'count': '${course.moduleCount}'},
-                  ),
-                ),
-                _StatChip(
-                  icon: Icons.view_list_rounded,
-                  label: tr(
-                    'training.sections_count',
-                    namedArgs: {'count': '${course.sectionCount}'},
-                  ),
-                ),
-                _StatChip(
-                  icon: Icons.workspace_premium_outlined,
-                  label: tr(
-                    'training.final_at',
-                    namedArgs: {'percent': '${course.minGlobalProgress}'},
+              if ((course.description ?? '').trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  course.description!,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.white.withValues(alpha: 0.84),
+                    height: 1.45,
                   ),
                 ),
               ],
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  _StatChip(
+                    icon: Icons.book_outlined,
+                    label: tr(
+                      'training.modules_count',
+                      namedArgs: {'count': '${course.moduleCount}'},
+                    ),
+                  ),
+                  _StatChip(
+                    icon: Icons.view_list_rounded,
+                    label: tr(
+                      'training.sections_count',
+                      namedArgs: {'count': '${course.sectionCount}'},
+                    ),
+                  ),
+                  _StatChip(
+                    icon: Icons.workspace_premium_outlined,
+                    label: tr(
+                      'training.final_at',
+                      namedArgs: {'percent': '${course.minGlobalProgress}'},
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _SectionHeader extends StatelessWidget {
@@ -693,6 +702,8 @@ class _StatusBadge extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           color: color,
           fontSize: 11,
@@ -721,7 +732,17 @@ class _StatChip extends StatelessWidget {
       children: [
         Icon(icon, color: Colors.white, size: 16),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(color: Colors.white, fontSize: 13)),
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width < 380 ? 190 : 260,
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white, fontSize: 13),
+          ),
+        ),
       ],
     ),
   );

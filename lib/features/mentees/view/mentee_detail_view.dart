@@ -576,16 +576,20 @@ class _InfoRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 110,
+          width: MediaQuery.sizeOf(context).width < 380 ? 88 : 110,
           child: Text(
             label,
             style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             value,
             style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+            softWrap: true,
           ),
         ),
       ],

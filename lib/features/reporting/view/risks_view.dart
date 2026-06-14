@@ -92,17 +92,22 @@ class _RisksViewState extends ConsumerState<RisksView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Icon(
                         _severityIcon(risk.severity),
                         color: severityColor,
                         size: 20,
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 220),
                         child: Text(
                           '${risk.severity.value} ${tr('reporting.risk_suffix')}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontWeight: FontWeight.w900,
                             color: severityColor,
@@ -112,6 +117,8 @@ class _RisksViewState extends ConsumerState<RisksView> {
                       if (risk.mentorName != null)
                         Text(
                           risk.mentorName!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,

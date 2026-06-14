@@ -75,30 +75,40 @@ class AppHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userAsyncValue = ref.watch(currentUserProvider);
-    final compact = MediaQuery.sizeOf(context).width < 390;
-    final iconSize = compact ? 40.0 : 44.0;
+    final width = MediaQuery.sizeOf(context).width;
+    final veryCompact = width < 360;
+    final compact = width < 430;
+    final iconSize = veryCompact
+        ? 36.0
+        : compact
+        ? 38.0
+        : 44.0;
+    final logoWidth = veryCompact
+        ? 88.0
+        : compact
+        ? 108.0
+        : 150.0;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        context.pageHorizontalPadding,
+        veryCompact ? 12 : context.pageHorizontalPadding,
         14,
-        context.pageHorizontalPadding,
+        veryCompact ? 12 : context.pageHorizontalPadding,
         10,
       ),
       child: Row(
         children: [
-          Flexible(
-            flex: compact ? 3 : 4,
+          Expanded(
             child: Container(
-              height: 48,
-              constraints: BoxConstraints(maxWidth: compact ? 112 : 150),
+              height: iconSize + 4,
+              constraints: BoxConstraints(maxWidth: logoWidth),
               alignment: Alignment.centerLeft,
               child: SvgPicture.asset(
                 'assets/images/mentor_her_logo_horizontal.svg',
               ),
             ),
           ),
-          SizedBox(width: compact ? 4 : 8),
+          SizedBox(width: veryCompact ? 2 : 6),
           _HeaderIconButton(
             tooltip: tr('home.header_shop'),
             icon: Icons.storefront_outlined,
@@ -149,7 +159,7 @@ class AppHeader extends ConsumerWidget {
                 ),
             ],
           ),
-          SizedBox(width: compact ? 4 : 8),
+          SizedBox(width: veryCompact ? 2 : 6),
           userAsyncValue.when(
             data: (user) => _ProfileAvatarButton(
               size: iconSize,
@@ -285,7 +295,7 @@ class _HeaderIconButton extends StatelessWidget {
       padding: EdgeInsets.zero,
       constraints: BoxConstraints.tight(Size.square(size)),
       onPressed: onPressed,
-      icon: Icon(icon, color: AppColors.primary, size: 22),
+      icon: Icon(icon, color: AppColors.primary, size: size <= 38 ? 20 : 22),
     ),
   );
 }

@@ -386,30 +386,41 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
           ),
         ),
         const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: _ReportField(
-                label: tr('mentees.date'),
-                value: _selectedDate == null
-                    ? 'dd/mm/yyyy'
-                    : '${_selectedDate!.day.toString().padLeft(2, '0')}/${_selectedDate!.month.toString().padLeft(2, '0')}/${_selectedDate!.year}',
-                icon: Icons.calendar_today,
-                onTap: () => _selectDate(context),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _ReportField(
-                label: tr('mentees.time'),
-                value: _selectedTime == null
-                    ? '--:--'
-                    : _selectedTime!.format(context),
-                icon: Icons.access_time,
-                onTap: () => _selectTime(context),
-              ),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final stack = constraints.maxWidth < 340;
+            final dateField = _ReportField(
+              label: tr('mentees.date'),
+              value: _selectedDate == null
+                  ? 'dd/mm/yyyy'
+                  : '${_selectedDate!.day.toString().padLeft(2, '0')}/${_selectedDate!.month.toString().padLeft(2, '0')}/${_selectedDate!.year}',
+              icon: Icons.calendar_today,
+              onTap: () => _selectDate(context),
+            );
+            final timeField = _ReportField(
+              label: tr('mentees.time'),
+              value: _selectedTime == null
+                  ? '--:--'
+                  : _selectedTime!.format(context),
+              icon: Icons.access_time,
+              onTap: () => _selectTime(context),
+            );
+
+            if (stack) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [dateField, const SizedBox(height: 12), timeField],
+              );
+            }
+
+            return Row(
+              children: [
+                Expanded(child: dateField),
+                const SizedBox(width: 16),
+                Expanded(child: timeField),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 16),
         Text(

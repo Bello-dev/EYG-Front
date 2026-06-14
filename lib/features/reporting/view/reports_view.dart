@@ -108,7 +108,7 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  ResponsiveMetaWrap(
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -135,9 +135,10 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
                           ),
                         ),
                       ),
-                      const Spacer(),
                       Text(
                         _formatDate(report.createdAt),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 12,

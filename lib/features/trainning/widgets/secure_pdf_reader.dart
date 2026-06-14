@@ -178,91 +178,104 @@ class _SecurePdfReaderState extends State<SecurePdfReader> {
   Widget _buildToolbar(BuildContext context) => Container(
     color: _nightMode ? const Color(0xFF121212) : AppColors.surface,
     padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            widget.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: _nightMode ? Colors.white : AppColors.textPrimary,
-              fontWeight: FontWeight.w800,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 390;
+        return Row(
+          children: [
+            if (!compact)
+              Expanded(
+                child: Text(
+                  widget.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _nightMode ? Colors.white : AppColors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              )
+            else
+              const Spacer(),
+            IconButton(
+              tooltip: tr('training.pdf_previous_page'),
+              onPressed: _currentPage > 1
+                  ? () => _goToPage(_currentPage - 2)
+                  : null,
+              icon: const Icon(Icons.chevron_left_rounded),
             ),
-          ),
-        ),
-        IconButton(
-          tooltip: tr('training.pdf_previous_page'),
-          onPressed: _currentPage > 1
-              ? () => _goToPage(_currentPage - 2)
-              : null,
-          icon: const Icon(Icons.chevron_left_rounded),
-        ),
-        _PageIndicator(
-          currentPage: _currentPage,
-          totalPages: _totalPages,
-          nightMode: _nightMode,
-          onTap: _openPageJumpDialog,
-        ),
-        IconButton(
-          tooltip: tr('training.pdf_next_page'),
-          onPressed: _totalPages == 0 || _currentPage < _totalPages
-              ? () => _goToPage(_currentPage)
-              : null,
-          icon: const Icon(Icons.chevron_right_rounded),
-        ),
-        PopupMenuButton<_PdfAction>(
-          tooltip: tr('training.pdf_options'),
-          onSelected: _handleAction,
-          itemBuilder: (context) => [
-            PopupMenuItem<_PdfAction>(
-              value: _PdfAction.toggleDirection,
-              child: Text(
-                _horizontal
-                    ? tr('training.pdf_vertical_mode')
-                    : tr('training.pdf_horizontal_mode'),
+            Flexible(
+              flex: 0,
+              child: _PageIndicator(
+                currentPage: _currentPage,
+                totalPages: _totalPages,
+                nightMode: _nightMode,
+                onTap: _openPageJumpDialog,
               ),
             ),
-            PopupMenuItem<_PdfAction>(
-              value: _PdfAction.toggleNight,
-              child: Text(
-                _nightMode
-                    ? tr('training.pdf_light_mode')
-                    : tr('training.pdf_night_mode'),
+            IconButton(
+              tooltip: tr('training.pdf_next_page'),
+              onPressed: _totalPages == 0 || _currentPage < _totalPages
+                  ? () => _goToPage(_currentPage)
+                  : null,
+              icon: const Icon(Icons.chevron_right_rounded),
+            ),
+            PopupMenuButton<_PdfAction>(
+              tooltip: tr('training.pdf_options'),
+              onSelected: _handleAction,
+              itemBuilder: (context) => [
+                PopupMenuItem<_PdfAction>(
+                  value: _PdfAction.toggleDirection,
+                  child: Text(
+                    _horizontal
+                        ? tr('training.pdf_vertical_mode')
+                        : tr('training.pdf_horizontal_mode'),
+                  ),
+                ),
+                PopupMenuItem<_PdfAction>(
+                  value: _PdfAction.toggleNight,
+                  child: Text(
+                    _nightMode
+                        ? tr('training.pdf_light_mode')
+                        : tr('training.pdf_night_mode'),
+                  ),
+                ),
+                PopupMenuItem<_PdfAction>(
+                  value: _PdfAction.toggleSnap,
+                  child: Text(
+                    _pageSnap
+                        ? tr('training.pdf_free_scroll')
+                        : tr('training.pdf_snap_pages'),
+                  ),
+                ),
+                PopupMenuItem<_PdfAction>(
+                  value: _PdfAction.fitWidth,
+                  child: Text(tr('training.pdf_fit_width')),
+                ),
+                PopupMenuItem<_PdfAction>(
+                  value: _PdfAction.fitHeight,
+                  child: Text(tr('training.pdf_fit_height')),
+                ),
+                PopupMenuItem<_PdfAction>(
+                  value: _PdfAction.fitPage,
+                  child: Text(tr('training.pdf_fit_page')),
+                ),
+              ],
+            ),
+            IconButton(
+              tooltip: tr('training.pdf_fullscreen'),
+              onPressed: widget.isFullscreen
+                  ? _closeFullscreen
+                  : _openFullscreen,
+              icon: Icon(
+                widget.isFullscreen
+                    ? Icons.fullscreen_exit_rounded
+                    : Icons.fullscreen_rounded,
               ),
-            ),
-            PopupMenuItem<_PdfAction>(
-              value: _PdfAction.toggleSnap,
-              child: Text(
-                _pageSnap
-                    ? tr('training.pdf_free_scroll')
-                    : tr('training.pdf_snap_pages'),
-              ),
-            ),
-            PopupMenuItem<_PdfAction>(
-              value: _PdfAction.fitWidth,
-              child: Text(tr('training.pdf_fit_width')),
-            ),
-            PopupMenuItem<_PdfAction>(
-              value: _PdfAction.fitHeight,
-              child: Text(tr('training.pdf_fit_height')),
-            ),
-            PopupMenuItem<_PdfAction>(
-              value: _PdfAction.fitPage,
-              child: Text(tr('training.pdf_fit_page')),
             ),
           ],
-        ),
-        IconButton(
-          tooltip: tr('training.pdf_fullscreen'),
-          onPressed: widget.isFullscreen ? _closeFullscreen : _openFullscreen,
-          icon: Icon(
-            widget.isFullscreen
-                ? Icons.fullscreen_exit_rounded
-                : Icons.fullscreen_rounded,
-          ),
-        ),
-      ],
+        );
+      },
     ),
   );
 

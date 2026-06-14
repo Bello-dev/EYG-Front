@@ -259,7 +259,7 @@ class _RiskFlagCardState extends ConsumerState<RiskFlagCard> {
                         ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 8),
 
                     // Expand icon
                     Icon(

@@ -155,7 +155,7 @@ class _ShopViewState extends ConsumerState<ShopView> {
                   crossAxisCount: context.gridColumns2to4,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  childAspectRatio: 0.78,
+                  childAspectRatio: context.screenWidth < 360 ? 0.68 : 0.78,
                 ),
                 itemCount: state.items.length,
                 itemBuilder: (context, index) {
@@ -235,18 +235,23 @@ class _ShopItemCard extends StatelessWidget {
               fontSize: 14,
             ),
           ),
-          const Spacer(),
-          Row(
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               Text(
                 '$price 💎',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   color: AppColors.equalityDark,
                   fontSize: 15,
                 ),
               ),
-              const Spacer(),
               SizedBox(
                 height: 32,
                 child: FilledButton(
@@ -256,7 +261,11 @@ class _ShopItemCard extends StatelessWidget {
                     backgroundColor: AppColors.primary,
                     textStyle: const TextStyle(fontSize: 12),
                   ),
-                  child: Text(tr('shop.buy')),
+                  child: Text(
+                    tr('shop.buy'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ],

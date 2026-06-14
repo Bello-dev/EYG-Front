@@ -47,10 +47,18 @@ class LockedFeatureCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Title and Badge
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(
+                  SizedBox(
+                    width:
+                        (context.screenWidth -
+                                context.pageHorizontalPadding * 2 -
+                                48 -
+                                16)
+                            .clamp(160.0, double.infinity),
                     child: Text(
                       tr(feature.title),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(

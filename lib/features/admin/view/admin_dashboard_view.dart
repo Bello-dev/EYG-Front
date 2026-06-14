@@ -194,51 +194,49 @@ class _WeekOverviewCards extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          spacing: 12,
-          children: [
-            _StatCard(
-              label: tr('admin.stat_reports'),
-              value: '${overview.reports.total}',
-              subtitle: tr(
-                'admin.stat_reports_approved',
-                namedArgs: {'count': '${overview.reports.approved}'},
-              ),
-              color: AppColors.impact,
-              icon: Icons.assignment_turned_in,
+      ResponsiveWrapGrid(
+        maxColumns: 4,
+        minItemWidth: 150,
+        children: [
+          _StatCard(
+            label: tr('admin.stat_reports'),
+            value: '${overview.reports.total}',
+            subtitle: tr(
+              'admin.stat_reports_approved',
+              namedArgs: {'count': '${overview.reports.approved}'},
             ),
-            _StatCard(
-              label: tr('admin.stat_sessions'),
-              value: '${overview.sessions.total}',
-              subtitle: '${overview.sessions.totalHours.toStringAsFixed(1)}h',
-              color: AppColors.primary,
-              icon: Icons.group,
+            color: AppColors.impact,
+            icon: Icons.assignment_turned_in,
+          ),
+          _StatCard(
+            label: tr('admin.stat_sessions'),
+            value: '${overview.sessions.total}',
+            subtitle: '${overview.sessions.totalHours.toStringAsFixed(1)}h',
+            color: AppColors.primary,
+            icon: Icons.group,
+          ),
+          _StatCard(
+            label: tr('admin.stat_attendance'),
+            value:
+                '${(overview.sessions.attendanceRate * 100).toStringAsFixed(0)}%',
+            subtitle: tr(
+              'admin.stat_attendance_present',
+              namedArgs: {
+                'present': '${overview.sessions.present}',
+                'total': '${overview.sessions.total}',
+              },
             ),
-            _StatCard(
-              label: tr('admin.stat_attendance'),
-              value:
-                  '${(overview.sessions.attendanceRate * 100).toStringAsFixed(0)}%',
-              subtitle: tr(
-                'admin.stat_attendance_present',
-                namedArgs: {
-                  'present': '${overview.sessions.present}',
-                  'total': '${overview.sessions.total}',
-                },
-              ),
-              color: AppColors.equalityDark,
-              icon: Icons.check_circle,
-            ),
-            _StatCard(
-              label: tr('admin.stat_risks'),
-              value: '${overview.risks.pending}',
-              subtitle: tr('admin.stat_risks_pending'),
-              color: AppColors.empowerment,
-              icon: Icons.warning,
-            ),
-          ],
-        ),
+            color: AppColors.equalityDark,
+            icon: Icons.check_circle,
+          ),
+          _StatCard(
+            label: tr('admin.stat_risks'),
+            value: '${overview.risks.pending}',
+            subtitle: tr('admin.stat_risks_pending'),
+            color: AppColors.empowerment,
+            icon: Icons.warning,
+          ),
+        ],
       ),
     ],
   );
@@ -260,7 +258,7 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 150,
+    width: double.infinity,
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: AppColors.surface,
@@ -278,15 +276,19 @@ class _StatCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w600,
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
+            const SizedBox(width: 8),
             Container(
               width: 34,
               height: 34,
@@ -309,6 +311,8 @@ class _StatCard extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           subtitle,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: Theme.of(
             context,
           ).textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
@@ -337,12 +341,9 @@ class _QuickActionsRow extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
-      GridView.count(
-        crossAxisCount: context.gridColumns2to4,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
+      ResponsiveWrapGrid(
+        maxColumns: 3,
+        minItemWidth: 150,
         children: [
           _ActionButton(
             label: tr('admin.action_view_mentors'),
@@ -610,14 +611,17 @@ class _QuoteAdminTile extends ConsumerWidget {
               ],
             ),
           ),
-          Switch(
-            value: quote.isActive,
-            onChanged: (value) async {
-              await ref
-                  .read(adminRepositoryProvider)
-                  .updateDailyQuote(quote.id, isActive: value);
-              ref.invalidate(adminDailyQuotesProvider);
-            },
+          Flexible(
+            flex: 0,
+            child: Switch(
+              value: quote.isActive,
+              onChanged: (value) async {
+                await ref
+                    .read(adminRepositoryProvider)
+                    .updateDailyQuote(quote.id, isActive: value);
+                ref.invalidate(adminDailyQuotesProvider);
+              },
+            ),
           ),
           IconButton(
             tooltip: tr('common.delete'),
