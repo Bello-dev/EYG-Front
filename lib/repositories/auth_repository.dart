@@ -104,7 +104,6 @@ class AuthRepository {
       UserModel? user;
       if (data['user'] != null) {
         user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
-        await _storageService.saveUserId(user.id);
         await _cacheUser(user);
       }
 
@@ -165,7 +164,6 @@ class AuthRepository {
       );
 
       final user = UserModel.fromJson(response.data as Map<String, dynamic>);
-      await _storageService.saveUserId(user.id);
       await _cacheUser(user);
 
       return user;
@@ -319,6 +317,17 @@ class AuthRepository {
 
   /// Return the last known user without touching the network.
   Future<UserModel?> getCachedCurrentUser() async {
+    final storedJson = await _storageService.getCurrentUserJson();
+    if (storedJson != null && storedJson.isNotEmpty) {
+      try {
+        return UserModel.fromJson(
+          jsonDecode(storedJson) as Map<String, dynamic>,
+        );
+      } catch (_) {
+        // Fall through to the Drift cache if the lightweight cache is stale.
+      }
+    }
+
     final db = _database;
     if (db == null) return null;
     final userId = await _storageService.getUserId();
@@ -354,7 +363,6 @@ class AuthRepository {
     );
 
     final user = UserModel.fromJson(response.data as Map<String, dynamic>);
-    await _storageService.saveUserId(user.id);
     await _cacheUser(user);
     return user;
   }
@@ -413,6 +421,8 @@ class AuthRepository {
   Future<String?> getStoredUserId() async => _storageService.getUserId();
 
   Future<void> _cacheUser(UserModel user) async {
+    await _storageService.saveUserId(user.id);
+    await _storageService.saveCurrentUserJson(jsonEncode(user.toJson()));
     await _database?.upsertCachedUser(
       CachedUsersCompanion.insert(
         userId: user.id,

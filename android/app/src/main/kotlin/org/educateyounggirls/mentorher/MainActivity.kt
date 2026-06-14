@@ -1,4 +1,4 @@
-package com.mentorher.educateyounggirls
+package org.educateyounggirls.mentorher
 
 import io.flutter.embedding.android.FlutterActivity
 

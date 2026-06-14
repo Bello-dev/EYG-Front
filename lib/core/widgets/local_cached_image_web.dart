@@ -29,6 +29,7 @@ class LocalCachedImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
+      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
       errorBuilder: (_, _, _) => fallbackWidget,
     );
   }

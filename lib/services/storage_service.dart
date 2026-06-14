@@ -18,6 +18,7 @@ class StorageService {
   static const String _accessTokenKey = 'access_token';
   static const String _refreshTokenKey = 'refresh_token';
   static const String _userIdKey = 'user_id';
+  static const String _currentUserJsonKey = 'current_user_json';
   static const String _phoneNumberKey = 'phone_number';
   static const String _onboardingCompleteKey = 'onboarding_complete';
   static const String _sessionCreatedAtKey = 'session_created_at';
@@ -95,6 +96,15 @@ class StorageService {
 
   /// Get user ID
   Future<String?> getUserId() async => _storage.read(key: _userIdKey);
+
+  /// Save last known current user as JSON for lightweight web/mobile fallback.
+  Future<void> saveCurrentUserJson(String json) async {
+    await _storage.write(key: _currentUserJsonKey, value: json);
+  }
+
+  /// Get last known current user JSON without touching the network.
+  Future<String?> getCurrentUserJson() async =>
+      _storage.read(key: _currentUserJsonKey);
 
   /// Save phone number
   Future<void> savePhoneNumber(String phone) async {

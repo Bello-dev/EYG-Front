@@ -51,7 +51,7 @@ class QuoteModel {
 class DailyQuotesPayload {
   const DailyQuotesPayload({
     required this.quotes,
-    this.rotationIntervalSeconds = 60,
+    this.rotationIntervalSeconds = 15,
     this.source = 'admin',
   });
 
@@ -72,7 +72,7 @@ class DailyQuotesPayload {
       rotationIntervalSeconds:
           json['rotation_interval_seconds'] as int? ??
           json['rotationIntervalSeconds'] as int? ??
-          60,
+          15,
       source: json['source'] as String? ?? 'admin',
     );
   }

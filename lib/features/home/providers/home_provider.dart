@@ -16,7 +16,7 @@ class HomeState {
     this.errorMessage,
     this.quotes = const [],
     this.currentQuoteIndex = 0,
-    this.quoteRotationIntervalSeconds = 60,
+    this.quoteRotationIntervalSeconds = 15,
     this.mentorStatus,
     this.unreadNotificationsCount = 0,
   });
