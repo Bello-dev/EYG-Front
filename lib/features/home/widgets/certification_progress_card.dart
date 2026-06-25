@@ -137,15 +137,11 @@ class CertificationProgressCard extends StatelessWidget {
                   ).textTheme.bodyMedium?.copyWith(color: Colors.blueGrey),
                 ),
                 const SizedBox(height: 20),
-                Flex(
-                  direction: stackActions ? Axis.vertical : Axis.horizontal,
-                  crossAxisAlignment: stackActions
-                      ? CrossAxisAlignment.stretch
-                      : CrossAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      fit: stackActions ? FlexFit.loose : FlexFit.tight,
-                      child: Row(
+                if (stackActions)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
                         children: [
                           const Icon(
                             Icons.access_time,
@@ -169,14 +165,8 @@ class CertificationProgressCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                    ),
-                    SizedBox(
-                      width: stackActions ? 0 : 12,
-                      height: stackActions ? 14 : 0,
-                    ),
-                    Flexible(
-                      fit: stackActions ? FlexFit.loose : FlexFit.tight,
-                      child: ElevatedButton(
+                      const SizedBox(height: 12),
+                      ElevatedButton(
                         onPressed: onResumeTap,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF2CB5EA),
@@ -202,9 +192,69 @@ class CertificationProgressCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.access_time,
+                              size: 18,
+                              color: Colors.blueGrey,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                tr(
+                                  'home.time_left',
+                                  namedArgs: {
+                                    'minutes': progress.minutesRemaining
+                                        .toString(),
+                                  },
+                                ),
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(color: Colors.blueGrey),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 180,
+                        child: ElevatedButton(
+                          onPressed: onResumeTap,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF2CB5EA),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: Text(
+                            tr(
+                              'home.resume_module',
+                              namedArgs: {
+                                'module': progress.currentModule.toString(),
+                              },
+                            ),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
