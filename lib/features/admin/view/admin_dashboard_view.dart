@@ -196,7 +196,7 @@ class _WeekOverviewCards extends StatelessWidget {
       const SizedBox(height: 12),
       ResponsiveWrapGrid(
         maxColumns: 4,
-        minItemWidth: 150,
+        minItemWidth: 120,
         children: [
           _StatCard(
             label: tr('admin.stat_reports'),
@@ -343,7 +343,7 @@ class _QuickActionsRow extends StatelessWidget {
       const SizedBox(height: 12),
       ResponsiveWrapGrid(
         maxColumns: 3,
-        minItemWidth: 150,
+        minItemWidth: 120,
         children: [
           _ActionButton(
             label: tr('admin.action_view_mentors'),
@@ -399,26 +399,22 @@ class _ActionButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.07),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 32, color: AppColors.primary),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium,
-            textAlign: TextAlign.center,
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 32, color: AppColors.primary),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelMedium,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     ),
   );
