@@ -126,7 +126,7 @@ class SettingsView extends ConsumerWidget {
               const SizedBox(height: 24),
 
               if (canAccessAdmin || canAccessSupervisor) ...[
-                _SettingsGroup(
+                _FullWidthActionSection(
                   title:
                       (canAccessAdmin
                               ? tr('settings.admin_space')
@@ -343,6 +343,68 @@ class SettingsView extends ConsumerWidget {
   }
 }
 
+class _FullWidthActionSection extends StatelessWidget {
+  const _FullWidthActionSection({required this.title, required this.items});
+
+  final String title;
+  final List<_SettingsTile> items;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Container(
+        width: double.infinity,
+        margin: EdgeInsets.zero,
+        decoration: BoxDecoration(
+          color: AppColors.primary.withValues(alpha: 0.04),
+          border: Border(
+            top: BorderSide(color: AppColors.primary.withValues(alpha: 0.08)),
+            bottom: BorderSide(
+              color: AppColors.primary.withValues(alpha: 0.08),
+            ),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                context.pageHorizontalPadding,
+                14,
+                context.pageHorizontalPadding,
+                10,
+              ),
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: AppColors.primaryDark,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+            Divider(
+              height: 1,
+              color: AppColors.primary.withValues(alpha: 0.08),
+            ),
+            for (int i = 0; i < items.length; i++) ...[
+              items[i],
+              if (i < items.length - 1)
+                Divider(
+                  height: 1,
+                  indent: 0,
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                ),
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
 class _SettingsGroup extends StatelessWidget {
   const _SettingsGroup({required this.title, required this.items});
   final String title;
@@ -353,11 +415,7 @@ class _SettingsGroup extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Padding(
-        padding: EdgeInsets.only(
-          left: context.pageHorizontalPadding,
-          right: context.pageHorizontalPadding,
-          bottom: 8,
-        ),
+        padding: const EdgeInsets.only(bottom: 8),
         child: Text(
           title,
           style: const TextStyle(
@@ -371,8 +429,9 @@ class _SettingsGroup extends StatelessWidget {
       DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.surface,
-          border: Border.symmetric(
-            horizontal: BorderSide(
+          border: Border(
+            top: BorderSide(color: AppColors.primary.withValues(alpha: 0.08)),
+            bottom: BorderSide(
               color: AppColors.primary.withValues(alpha: 0.08),
             ),
           ),
@@ -384,7 +443,7 @@ class _SettingsGroup extends StatelessWidget {
               if (i < items.length - 1)
                 Divider(
                   height: 1,
-                  indent: 56,
+                  indent: 0,
                   color: AppColors.primary.withValues(alpha: 0.08),
                 ),
             ],

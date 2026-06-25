@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/admin/view/admin_analytics_view.dart';
+import '../../features/admin/view/admin_courses_view.dart';
 import '../../features/admin/view/admin_dashboard_view.dart';
 import '../../features/admin/view/admin_mentees_view.dart';
 import '../../features/admin/view/admin_mentors_view.dart';
 import '../../features/admin/view/admin_proxy_report_view.dart';
 import '../../features/admin/view/admin_risks_view.dart';
 import '../../features/admin/view/admin_sessions_view.dart';
+import '../../features/admin/view/admin_users_view.dart';
 import '../../features/auth/view/additional_details_view.dart';
 import '../../features/auth/view/login_view.dart';
 import '../../features/auth/view/otp_verification_view.dart';
@@ -93,6 +95,8 @@ abstract class RoutePaths {
   static const String adminSessions = '/admin/sessions';
   static const String adminAnalytics = '/admin/analytics';
   static const String adminProxyReport = '/admin/proxy-report';
+  static const String adminUsers = '/admin/users';
+  static const String adminCourses = '/admin/courses';
 
   // Banned
   static const String banned = '/banned';
@@ -446,6 +450,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.adminProxyReport,
         builder: (context, state) => const AdminProxyReportView(),
+      ),
+      GoRoute(
+        path: RoutePaths.adminUsers,
+        builder: (context, state) => const AdminUsersView(),
+      ),
+      GoRoute(
+        path: RoutePaths.adminCourses,
+        builder: (context, state) => const AdminCoursesView(),
       ),
 
       // ============================================

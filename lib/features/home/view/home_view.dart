@@ -506,49 +506,72 @@ class _QuoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: EdgeInsets.symmetric(
-      horizontal: context.pageHorizontalPadding,
-      vertical: 20,
-    ),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      border: Border.symmetric(
-        horizontal: BorderSide(
-          color: AppColors.primary.withValues(alpha: 0.08),
-        ),
+      border: Border(
+        top: BorderSide(color: AppColors.primary.withValues(alpha: 0.08)),
+        bottom: BorderSide(color: AppColors.primary.withValues(alpha: 0.08)),
+        left: BorderSide(color: AppColors.primary.withValues(alpha: 0.16)),
       ),
     ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          tr('home.quote_label'),
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: AppColors.primaryDark,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.8,
+    child: Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: context.pageHorizontalPadding,
+        vertical: 18,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.09),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.format_quote_rounded,
+              color: AppColors.primary,
+              size: 20,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          '"$quote"',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            color: AppColors.textPrimary,
-            fontStyle: FontStyle.italic,
-            height: 1.45,
-          ),
-        ),
-        if (author != null && author!.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(
-            '— $author',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w600,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr('home.quote_label'),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.primaryDark,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '"$quote"',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontStyle: FontStyle.italic,
+                    height: 1.5,
+                  ),
+                ),
+                if (author != null && author!.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    author!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
-      ],
+      ),
     ),
   );
 }

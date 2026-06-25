@@ -24,6 +24,7 @@ void main() {
       expect(AccessControl.canAccessPath(user, '/reports'), isFalse);
       expect(AccessControl.canAccessPath(user, '/admin/risks'), isFalse);
       expect(AccessControl.canAccessPath(user, '/admin'), isFalse);
+      expect(AccessControl.canAccessPath(user, '/admin/courses'), isFalse);
     });
 
     test('MENTOR can access mentor workspace only', () {
@@ -35,6 +36,7 @@ void main() {
       expect(AccessControl.canAccessPath(user, '/mentees/abc'), isTrue);
       expect(AccessControl.canAccessPath(user, '/reports'), isTrue);
       expect(AccessControl.canAccessPath(user, '/admin/risks'), isFalse);
+      expect(AccessControl.canAccessPath(user, '/admin/courses'), isFalse);
     });
 
     test(
@@ -47,6 +49,7 @@ void main() {
         expect(AccessControl.hasAdminWorkspace(user), isFalse);
         expect(AccessControl.canAccessPath(user, '/admin/risks'), isTrue);
         expect(AccessControl.canAccessPath(user, '/admin'), isFalse);
+        expect(AccessControl.canAccessPath(user, '/admin/courses'), isFalse);
       },
     );
 
@@ -58,6 +61,7 @@ void main() {
         expect(AccessControl.hasSupervisorWorkspace(user), isTrue);
         expect(AccessControl.hasAdminWorkspace(user), isTrue);
         expect(AccessControl.canAccessPath(user, '/admin'), isTrue);
+        expect(AccessControl.canAccessPath(user, '/admin/courses'), isTrue);
         expect(AccessControl.canAccessPath(user, '/admin/analytics'), isTrue);
         expect(AccessControl.canAccessPath(user, '/reports/risks'), isTrue);
       }

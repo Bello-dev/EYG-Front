@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/service_locator.dart';
 import '../../../repositories/admin_repository.dart';
+import '../../auth/model/user_model.dart';
 import '../model/admin_models.dart';
 
 // ===================================================================
@@ -99,6 +100,34 @@ final adminAnalyticsProvider = FutureProvider.autoDispose<AdminAnalyticsModel>((
   final repository = ref.watch(adminRepositoryProvider);
   return repository.getAnalytics();
 });
+
+typedef AdminUsersQuery = ({String search, UserRole? role, String? status});
+typedef AdminCoursesQuery = ({String search, String? status});
+
+final adminUsersProvider = FutureProvider.autoDispose
+    .family<List<AdminUserModel>, AdminUsersQuery>((ref, query) async {
+      final repository = ref.watch(adminRepositoryProvider);
+      return repository.getAdminUsers(
+        search: query.search,
+        role: query.role,
+        status: query.status,
+      );
+    });
+
+final adminCoursesProvider = FutureProvider.autoDispose
+    .family<List<AdminCourseModel>, AdminCoursesQuery>((ref, query) async {
+      final repository = ref.watch(adminRepositoryProvider);
+      return repository.getAdminCourses(
+        search: query.search,
+        status: query.status,
+      );
+    });
+
+final adminCourseDetailProvider = FutureProvider.autoDispose
+    .family<AdminCourseModel, String>((ref, courseId) async {
+      final repository = ref.watch(adminRepositoryProvider);
+      return repository.getAdminCourse(courseId);
+    });
 
 final adminDailyQuotesProvider =
     FutureProvider.autoDispose<List<AdminDailyQuoteModel>>((ref) async {

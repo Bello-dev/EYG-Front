@@ -3,6 +3,8 @@ library;
 
 import 'package:easy_localization/easy_localization.dart';
 
+import '../../auth/model/user_model.dart';
+
 String _asString(dynamic value, {String fallback = ''}) {
   if (value == null) return fallback;
   final str = value.toString().trim();
@@ -88,6 +90,395 @@ dynamic _get(Map<String, dynamic> json, List<String> keys) {
     if (json.containsKey(k)) return json[k];
   }
   return null;
+}
+
+class AdminUserModel {
+  AdminUserModel({
+    required this.id,
+    required this.phoneNumber,
+    required this.email,
+    required this.role,
+    required this.displayName,
+    required this.firstName,
+    required this.lastName,
+    required this.bio,
+    required this.photoUrl,
+    required this.isPhoneVerified,
+    required this.isEmailVerified,
+    required this.germsBalance,
+    required this.profileComplete,
+    required this.isBanned,
+    required this.isActive,
+    required this.isStaff,
+    required this.isSuperuser,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory AdminUserModel.fromJson(Map<String, dynamic> json) => AdminUserModel(
+    id: _asString(json['id']),
+    phoneNumber: _asString(_get(json, ['phone_number', 'phoneNumber'])),
+    email: _asString(json['email']),
+    role: UserRole.fromString(_asString(json['role'], fallback: 'MENTEE')),
+    displayName: _asString(_get(json, ['display_name', 'displayName'])),
+    firstName: _asString(_get(json, ['first_name', 'firstName'])),
+    lastName: _asString(_get(json, ['last_name', 'lastName'])),
+    bio: _asString(json['bio']),
+    photoUrl: _asString(_get(json, ['photo_url', 'photoUrl'])),
+    isPhoneVerified: _asBool(
+      _get(json, ['is_phone_verified', 'isPhoneVerified']),
+    ),
+    isEmailVerified: _asBool(
+      _get(json, ['is_email_verified', 'isEmailVerified']),
+    ),
+    germsBalance: _asInt(_get(json, ['germs_balance', 'germsBalance'])),
+    profileComplete: _asBool(
+      _get(json, ['profile_complete', 'profileComplete']),
+    ),
+    isBanned: _asBool(_get(json, ['is_banned', 'isBanned'])),
+    isActive: _asBool(_get(json, ['is_active', 'isActive']), fallback: true),
+    isStaff: _asBool(_get(json, ['is_staff', 'isStaff'])),
+    isSuperuser: _asBool(_get(json, ['is_superuser', 'isSuperuser'])),
+    createdAt: _asDateTime(_get(json, ['created_at', 'createdAt'])),
+    updatedAt: _asDateTime(_get(json, ['updated_at', 'updatedAt'])),
+  );
+
+  final String id;
+  final String phoneNumber;
+  final String email;
+  final UserRole role;
+  final String displayName;
+  final String firstName;
+  final String lastName;
+  final String bio;
+  final String photoUrl;
+  final bool isPhoneVerified;
+  final bool isEmailVerified;
+  final int germsBalance;
+  final bool profileComplete;
+  final bool isBanned;
+  final bool isActive;
+  final bool isStaff;
+  final bool isSuperuser;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  String get title {
+    final name = displayName.trim();
+    if (name.isNotEmpty) return name;
+    final fullName = '$firstName $lastName'.trim();
+    if (fullName.isNotEmpty) return fullName;
+    if (email.isNotEmpty) return email;
+    return phoneNumber;
+  }
+
+  bool get isSuspended => isBanned || !isActive;
+
+  String get statusKey {
+    if (isBanned) return 'admin.users_status_suspended';
+    if (!isActive) return 'admin.users_status_inactive';
+    if (!profileComplete) return 'admin.users_status_incomplete';
+    return 'admin.users_status_active';
+  }
+}
+
+class AdminCourseValidationIssueModel {
+  const AdminCourseValidationIssueModel({
+    required this.code,
+    required this.message,
+    required this.sectionId,
+    required this.moduleId,
+  });
+
+  factory AdminCourseValidationIssueModel.fromJson(Map<String, dynamic> json) =>
+      AdminCourseValidationIssueModel(
+        code: _asString(json['code']),
+        message: _asString(json['message']),
+        sectionId: _asString(_get(json, ['section_id', 'sectionId'])),
+        moduleId: _asString(_get(json, ['module_id', 'moduleId'])),
+      );
+
+  final String code;
+  final String message;
+  final String sectionId;
+  final String moduleId;
+}
+
+class AdminCourseValidationModel {
+  const AdminCourseValidationModel({
+    required this.isComplete,
+    required this.canPublish,
+    required this.issues,
+  });
+
+  factory AdminCourseValidationModel.fromJson(Map<String, dynamic>? json) {
+    final data = json ?? const <String, dynamic>{};
+    final issueList = data['issues'] as List<dynamic>? ?? const [];
+    return AdminCourseValidationModel(
+      isComplete: _asBool(_get(data, ['is_complete', 'isComplete'])),
+      canPublish: _asBool(_get(data, ['can_publish', 'canPublish'])),
+      issues: issueList
+          .map(
+            (entry) => AdminCourseValidationIssueModel.fromJson(
+              entry as Map<String, dynamic>,
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  final bool isComplete;
+  final bool canPublish;
+  final List<AdminCourseValidationIssueModel> issues;
+
+  static const empty = AdminCourseValidationModel(
+    isComplete: false,
+    canPublish: false,
+    issues: [],
+  );
+}
+
+class AdminQuizQuestionModel {
+  const AdminQuizQuestionModel({
+    required this.id,
+    required this.questionText,
+    required this.optionA,
+    required this.optionB,
+    required this.optionC,
+    required this.optionD,
+    required this.correctOption,
+    required this.orderIndex,
+  });
+
+  factory AdminQuizQuestionModel.fromJson(Map<String, dynamic> json) =>
+      AdminQuizQuestionModel(
+        id: _asString(json['id']),
+        questionText: _asString(_get(json, ['question_text', 'questionText'])),
+        optionA: _asString(_get(json, ['option_a', 'optionA'])),
+        optionB: _asString(_get(json, ['option_b', 'optionB'])),
+        optionC: _asString(_get(json, ['option_c', 'optionC'])),
+        optionD: _asString(_get(json, ['option_d', 'optionD'])),
+        correctOption: _asString(
+          _get(json, ['correct_option', 'correctOption']),
+          fallback: 'A',
+        ),
+        orderIndex: _asInt(_get(json, ['order_index', 'orderIndex'])),
+      );
+
+  final String id;
+  final String questionText;
+  final String optionA;
+  final String optionB;
+  final String optionC;
+  final String optionD;
+  final String correctOption;
+  final int orderIndex;
+}
+
+class AdminQuizModel {
+  const AdminQuizModel({
+    required this.id,
+    required this.quizType,
+    required this.minPassScore,
+    required this.questionCount,
+    required this.questions,
+  });
+
+  factory AdminQuizModel.fromJson(Map<String, dynamic>? json) {
+    final data = json ?? const <String, dynamic>{};
+    final questionList = data['questions'] as List<dynamic>? ?? const [];
+    return AdminQuizModel(
+      id: _asString(data['id']),
+      quizType: _asString(_get(data, ['quiz_type', 'quizType'])),
+      minPassScore: _asInt(_get(data, ['min_pass_score', 'minPassScore'])),
+      questionCount: _asInt(_get(data, ['question_count', 'questionCount'])),
+      questions: questionList
+          .map(
+            (entry) =>
+                AdminQuizQuestionModel.fromJson(entry as Map<String, dynamic>),
+          )
+          .toList(),
+    );
+  }
+
+  final String id;
+  final String quizType;
+  final int minPassScore;
+  final int questionCount;
+  final List<AdminQuizQuestionModel> questions;
+
+  bool get exists => id.isNotEmpty;
+}
+
+class AdminModuleModel {
+  const AdminModuleModel({
+    required this.id,
+    required this.title,
+    required this.type,
+    required this.assetProvider,
+    required this.assetStatus,
+    required this.originalFilename,
+    required this.mimeType,
+    required this.textContent,
+    required this.fileSize,
+    required this.externalAssetId,
+    required this.orderIndex,
+    required this.durationMinutes,
+  });
+
+  factory AdminModuleModel.fromJson(Map<String, dynamic> json) =>
+      AdminModuleModel(
+        id: _asString(json['id']),
+        title: _asString(json['title']),
+        type: _asString(json['type']),
+        assetProvider: _asString(
+          _get(json, ['asset_provider', 'assetProvider']),
+        ),
+        assetStatus: _asString(_get(json, ['asset_status', 'assetStatus'])),
+        originalFilename: _asString(
+          _get(json, ['original_filename', 'originalFilename']),
+        ),
+        mimeType: _asString(_get(json, ['mime_type', 'mimeType'])),
+        textContent: _asString(_get(json, ['text_content', 'textContent'])),
+        fileSize: _asInt(_get(json, ['file_size', 'fileSize'])),
+        externalAssetId: _asString(
+          _get(json, ['external_asset_id', 'externalAssetId']),
+        ),
+        orderIndex: _asInt(_get(json, ['order_index', 'orderIndex'])),
+        durationMinutes: _asInt(
+          _get(json, ['duration_minutes', 'durationMinutes']),
+        ),
+      );
+
+  final String id;
+  final String title;
+  final String type;
+  final String assetProvider;
+  final String assetStatus;
+  final String originalFilename;
+  final String mimeType;
+  final String textContent;
+  final int fileSize;
+  final String externalAssetId;
+  final int orderIndex;
+  final int durationMinutes;
+
+  bool get needsAsset => type != 'TEXT_ARTICLE';
+  bool get assetReady => !needsAsset || assetStatus == 'READY';
+}
+
+class AdminSectionModel {
+  const AdminSectionModel({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.orderIndex,
+    required this.moduleCount,
+    required this.modules,
+    required this.quiz,
+  });
+
+  factory AdminSectionModel.fromJson(Map<String, dynamic> json) {
+    final modules = json['modules'] as List<dynamic>? ?? const [];
+    final quizData = _get(json, ['quiz']);
+    return AdminSectionModel(
+      id: _asString(json['id']),
+      title: _asString(json['title']),
+      description: _asString(json['description']),
+      orderIndex: _asInt(_get(json, ['order_index', 'orderIndex'])),
+      moduleCount: _asInt(_get(json, ['module_count', 'moduleCount'])),
+      modules: modules
+          .map(
+            (entry) => AdminModuleModel.fromJson(entry as Map<String, dynamic>),
+          )
+          .toList(),
+      quiz: quizData is Map<String, dynamic>
+          ? AdminQuizModel.fromJson(quizData)
+          : AdminQuizModel.fromJson(null),
+    );
+  }
+
+  final String id;
+  final String title;
+  final String description;
+  final int orderIndex;
+  final int moduleCount;
+  final List<AdminModuleModel> modules;
+  final AdminQuizModel quiz;
+}
+
+class AdminCourseModel {
+  const AdminCourseModel({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.minGlobalProgress,
+    required this.minPassScore,
+    required this.rewardGerms,
+    required this.isCertificationCourse,
+    required this.requiredForMentorCertification,
+    required this.isPublished,
+    required this.sectionCount,
+    required this.moduleCount,
+    required this.sections,
+    required this.finalQuiz,
+    required this.validation,
+  });
+
+  factory AdminCourseModel.fromJson(Map<String, dynamic> json) {
+    final sections = json['sections'] as List<dynamic>? ?? const [];
+    final finalQuizData = _get(json, ['final_quiz', 'finalQuiz']);
+    final validationData = _get(json, ['validation']);
+    return AdminCourseModel(
+      id: _asString(json['id']),
+      title: _asString(json['title']),
+      description: _asString(json['description']),
+      minGlobalProgress: _asInt(
+        _get(json, ['min_global_progress', 'minGlobalProgress']),
+      ),
+      minPassScore: _asInt(_get(json, ['min_pass_score', 'minPassScore'])),
+      rewardGerms: _asInt(_get(json, ['reward_germs', 'rewardGerms'])),
+      isCertificationCourse: _asBool(
+        _get(json, ['is_certification_course', 'isCertificationCourse']),
+      ),
+      requiredForMentorCertification: _asBool(
+        _get(json, [
+          'required_for_mentor_certification',
+          'requiredForMentorCertification',
+        ]),
+      ),
+      isPublished: _asBool(_get(json, ['is_published', 'isPublished'])),
+      sectionCount: _asInt(_get(json, ['section_count', 'sectionCount'])),
+      moduleCount: _asInt(_get(json, ['module_count', 'moduleCount'])),
+      sections: sections
+          .map(
+            (entry) =>
+                AdminSectionModel.fromJson(entry as Map<String, dynamic>),
+          )
+          .toList(),
+      finalQuiz: finalQuizData is Map<String, dynamic>
+          ? AdminQuizModel.fromJson(finalQuizData)
+          : AdminQuizModel.fromJson(null),
+      validation: validationData is Map<String, dynamic>
+          ? AdminCourseValidationModel.fromJson(validationData)
+          : AdminCourseValidationModel.empty,
+    );
+  }
+
+  final String id;
+  final String title;
+  final String description;
+  final int minGlobalProgress;
+  final int minPassScore;
+  final int rewardGerms;
+  final bool isCertificationCourse;
+  final bool requiredForMentorCertification;
+  final bool isPublished;
+  final int sectionCount;
+  final int moduleCount;
+  final List<AdminSectionModel> sections;
+  final AdminQuizModel finalQuiz;
+  final AdminCourseValidationModel validation;
 }
 
 // ===================================================================

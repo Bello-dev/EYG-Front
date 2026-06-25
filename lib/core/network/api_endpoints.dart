@@ -47,6 +47,14 @@ abstract class ApiEndpoints {
   /// POST: { "display_name": "...", "first_name": "...", "last_name": "...", "bio": "..." }
   static const String completeProfile = '/auth/complete-profile/';
 
+  /// Admin user management
+  /// GET/POST (auth, ADMIN_HQ+)
+  static const String adminUsers = '/auth/admin/users/';
+
+  /// Admin user detail
+  /// GET/PATCH/DELETE /auth/admin/users/{userId}/
+  static String adminUserDetail(String userId) => '/auth/admin/users/$userId/';
+
   // ============================================
   // MENTORSHIP ENDPOINTS (/api/mentors/)
   // ============================================
@@ -181,6 +189,75 @@ abstract class ApiEndpoints {
   /// GET /training/courses/{courseId}/modules/{moduleId}/access/
   static String moduleAccess(String courseId, String moduleId) =>
       '/training/courses/$courseId/modules/$moduleId/access/';
+
+  /// Direct module asset upload init.
+  /// POST /training/courses/{courseId}/modules/{moduleId}/uploads/init/
+  static String moduleUploadInit(String courseId, String moduleId) =>
+      '/training/courses/$courseId/modules/$moduleId/uploads/init/';
+
+  /// Direct module asset upload completion.
+  /// POST /training/courses/{courseId}/modules/{moduleId}/uploads/complete/
+  static String moduleUploadComplete(String courseId, String moduleId) =>
+      '/training/courses/$courseId/modules/$moduleId/uploads/complete/';
+
+  /// Admin LMS course authoring
+  /// GET/POST /training/admin/courses/
+  static const String adminCourses = '/training/admin/courses/';
+
+  /// Admin LMS course detail
+  /// GET/PATCH/DELETE /training/admin/courses/{courseId}/
+  static String adminCourseDetail(String courseId) =>
+      '/training/admin/courses/$courseId/';
+
+  /// Admin LMS section creation
+  /// POST /training/admin/courses/{courseId}/sections/
+  static String adminCourseSections(String courseId) =>
+      '/training/admin/courses/$courseId/sections/';
+
+  /// Admin LMS section detail
+  /// PATCH/DELETE /training/admin/courses/{courseId}/sections/{sectionId}/
+  static String adminCourseSectionDetail(String courseId, String sectionId) =>
+      '/training/admin/courses/$courseId/sections/$sectionId/';
+
+  /// Admin LMS module creation
+  /// POST /training/admin/courses/{courseId}/sections/{sectionId}/modules/
+  static String adminCourseModules(String courseId, String sectionId) =>
+      '/training/admin/courses/$courseId/sections/$sectionId/modules/';
+
+  /// Admin LMS module detail
+  /// PATCH/DELETE /training/admin/courses/{courseId}/sections/{sectionId}/modules/{moduleId}/
+  static String adminCourseModuleDetail(
+    String courseId,
+    String sectionId,
+    String moduleId,
+  ) =>
+      '/training/admin/courses/$courseId/sections/$sectionId/modules/$moduleId/';
+
+  /// Admin LMS section quiz
+  /// POST/PATCH/DELETE /training/admin/courses/{courseId}/sections/{sectionId}/quiz/
+  static String adminSectionQuiz(String courseId, String sectionId) =>
+      '/training/admin/courses/$courseId/sections/$sectionId/quiz/';
+
+  /// Admin LMS final quiz
+  /// POST/PATCH/DELETE /training/admin/courses/{courseId}/final-quiz/
+  static String adminFinalQuiz(String courseId) =>
+      '/training/admin/courses/$courseId/final-quiz/';
+
+  /// Admin LMS validation
+  /// GET /training/admin/courses/{courseId}/validate/
+  static String adminCourseValidate(String courseId) =>
+      '/training/admin/courses/$courseId/validate/';
+
+  /// Admin LMS publish/unpublish
+  static String adminCoursePublish(String courseId) =>
+      '/training/admin/courses/$courseId/publish/';
+
+  static String adminCourseUnpublish(String courseId) =>
+      '/training/admin/courses/$courseId/unpublish/';
+
+  /// Admin LMS reorder
+  static String adminCourseReorder(String courseId) =>
+      '/training/admin/courses/$courseId/reorder/';
 
   // ============================================
   // REPORTING ENDPOINTS (/api/reports/)

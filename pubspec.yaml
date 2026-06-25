@@ -45,6 +45,7 @@ dependencies:
 
   # Image picker
   image_picker: ^1.2.2
+  file_picker: ^10.3.8
 
   # Consent-based proximity matching
   geolocator: ^13.0.4
@@ -103,6 +104,8 @@ dependency_overrides:
   # upgrade path when Android Built-in Kotlin becomes mandatory.
   workmanager_android:
     path: third_party/workmanager_android
+  file_picker:
+    path: third_party/file_picker
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

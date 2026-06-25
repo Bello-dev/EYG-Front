@@ -29,7 +29,8 @@ abstract final class AccessControl {
     return true;
   }
 
-  static bool _isAdminOnlyRoute(String path) => path == '/admin';
+  static bool _isAdminOnlyRoute(String path) =>
+      path == '/admin' || path == '/admin/users' || path == '/admin/courses';
 
   static bool _isSupervisorRoute(String path) {
     if (path == '/reports/risks' || path.startsWith('/reports/risks/')) {

@@ -236,13 +236,13 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(widget.isFullscreen ? 0 : 24),
+        borderRadius: BorderRadius.zero,
         border: widget.isFullscreen
             ? null
             : Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(widget.isFullscreen ? 0 : 20),
+        borderRadius: BorderRadius.zero,
         child: body,
       ),
     );
@@ -464,7 +464,7 @@ class _FullscreenButton extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: Colors.black.withValues(alpha: 0.42),
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.zero,
     ),
     child: IconButton(
       tooltip: tr('training.video_fullscreen'),

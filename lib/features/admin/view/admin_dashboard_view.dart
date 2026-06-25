@@ -58,31 +58,49 @@ class AdminDashboardView extends ConsumerWidget {
             await Future.delayed(const Duration(milliseconds: 500));
           },
           child: SingleChildScrollView(
-            padding: context.listPagePadding,
+            padding: EdgeInsets.fromLTRB(
+              0,
+              0,
+              0,
+              context.viewPadding.bottom + 24,
+            ),
             child: Column(
-              spacing: 24,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const _AdminHero(),
-                weekOverviewAsync.when(
-                  loading: () => const _LoadingOverview(),
-                  error: (err, stack) => _ErrorWidget(error: err),
-                  data: (overview) => _WeekOverviewCards(overview: overview),
+                const SizedBox(height: 20),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.pageHorizontalPadding,
+                  ),
+                  child: Column(
+                    spacing: 24,
+                    children: [
+                      weekOverviewAsync.when(
+                        loading: () => const _LoadingOverview(),
+                        error: (err, stack) => _ErrorWidget(error: err),
+                        data: (overview) =>
+                            _WeekOverviewCards(overview: overview),
+                      ),
+                      const _QuickActionsRow(),
+                      dailyQuotesAsync.when(
+                        loading: () => const _LoadingOverview(),
+                        error: (err, stack) => _ErrorWidget(error: err),
+                        data: (quotes) =>
+                            _DailyQuotesAdminSection(quotes: quotes),
+                      ),
+                      pendingRisksAsync.when(
+                        loading: () => const SizedBox.shrink(),
+                        error: (_, _) => const SizedBox.shrink(),
+                        data: (risks) {
+                          if (risks.isEmpty) return const SizedBox.shrink();
+                          return _PendingRisksAlert(count: risks.length);
+                        },
+                      ),
+                      const _DashboardInfoSection(),
+                    ],
+                  ),
                 ),
-                const _QuickActionsRow(),
-                dailyQuotesAsync.when(
-                  loading: () => const _LoadingOverview(),
-                  error: (err, stack) => _ErrorWidget(error: err),
-                  data: (quotes) => _DailyQuotesAdminSection(quotes: quotes),
-                ),
-                pendingRisksAsync.when(
-                  loading: () => const SizedBox.shrink(),
-                  error: (_, _) => const SizedBox.shrink(),
-                  data: (risks) {
-                    if (risks.isEmpty) return const SizedBox.shrink();
-                    return _PendingRisksAlert(count: risks.length);
-                  },
-                ),
-                const _DashboardInfoSection(),
               ],
             ),
           ),
@@ -99,8 +117,8 @@ class _AdminHero extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
         colors: [
           AppColors.primaryDeep,
           AppColors.primaryDark,
@@ -109,14 +127,6 @@ class _AdminHero extends StatelessWidget {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
-      borderRadius: BorderRadius.circular(30),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.primary.withValues(alpha: 0.2),
-          blurRadius: 30,
-          offset: const Offset(0, 16),
-        ),
-      ],
     ),
     child: Stack(
       children: [
@@ -139,7 +149,7 @@ class _AdminHero extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
                 color: AppColors.white.withValues(alpha: 0.13),
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
                 tr('admin.hero_badge'),
@@ -346,6 +356,16 @@ class _QuickActionsRow extends StatelessWidget {
         minItemWidth: 120,
         children: [
           _ActionButton(
+            label: tr('admin.action_manage_users'),
+            icon: Icons.manage_accounts_outlined,
+            onTap: () => context.push(RoutePaths.adminUsers),
+          ),
+          _ActionButton(
+            label: tr('admin.action_manage_courses'),
+            icon: Icons.school_outlined,
+            onTap: () => context.push(RoutePaths.adminCourses),
+          ),
+          _ActionButton(
             label: tr('admin.action_view_mentors'),
             icon: Icons.people,
             onTap: () => context.push(RoutePaths.adminMentors),
@@ -432,15 +452,17 @@ class _DailyQuotesAdminSection extends ConsumerWidget {
     decoration: BoxDecoration(
       color: AppColors.surface,
       border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(12),
     ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 420;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
+            if (compact) ...[
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -457,27 +479,62 @@ class _DailyQuotesAdminSection extends ConsumerWidget {
                       color: AppColors.textSecondary,
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _showQuoteDialog(context, ref),
+                      icon: const Icon(Icons.add),
+                      label: Text(tr('admin.quotes_add')),
+                    ),
+                  ),
                 ],
               ),
-            ),
-            FilledButton.icon(
-              onPressed: () => _showQuoteDialog(context, ref),
-              icon: const Icon(Icons.add),
-              label: Text(tr('admin.quotes_add')),
-            ),
+            ] else ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tr('admin.quotes_title'),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w900,
+                              ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          tr('admin.quotes_subtitle'),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () => _showQuoteDialog(context, ref),
+                    icon: const Icon(Icons.add),
+                    label: Text(tr('admin.quotes_add')),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 16),
+            if (quotes.isEmpty)
+              Text(
+                tr('admin.quotes_empty'),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              )
+            else
+              ...quotes.map((quote) => _QuoteAdminTile(quote: quote)),
           ],
-        ),
-        const SizedBox(height: 16),
-        if (quotes.isEmpty)
-          Text(
-            tr('admin.quotes_empty'),
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-          )
-        else
-          ...quotes.map((quote) => _QuoteAdminTile(quote: quote)),
-      ],
+        );
+      },
     ),
   );
 
@@ -488,60 +545,82 @@ class _DailyQuotesAdminSection extends ConsumerWidget {
 
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(tr('admin.quotes_add')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: textEnController,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: tr('admin.quotes_text_en_label'),
-                alignLabelWithHint: true,
+      builder: (dialogContext) => LayoutBuilder(
+        builder: (context, constraints) {
+          final dialogWidth = constraints.maxWidth < 520
+              ? constraints.maxWidth
+              : 520.0;
+
+          return AlertDialog(
+            insetPadding: EdgeInsets.symmetric(
+              horizontal: constraints.maxWidth < 520 ? 12 : 24,
+              vertical: 20,
+            ),
+            contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            title: Text(tr('admin.quotes_add')),
+            content: SizedBox(
+              width: dialogWidth,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: textEnController,
+                      minLines: 3,
+                      maxLines: 5,
+                      decoration: InputDecoration(
+                        labelText: tr('admin.quotes_text_en_label'),
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: textFrController,
+                      minLines: 3,
+                      maxLines: 5,
+                      decoration: InputDecoration(
+                        labelText: tr('admin.quotes_text_fr_label'),
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: authorController,
+                      decoration: InputDecoration(
+                        labelText: tr('admin.quotes_author_label'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: textFrController,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: tr('admin.quotes_text_fr_label'),
-                alignLabelWithHint: true,
+            actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            actionsOverflowButtonSpacing: 8,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(tr('common.cancel')),
               ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: authorController,
-              decoration: InputDecoration(
-                labelText: tr('admin.quotes_author_label'),
+              FilledButton(
+                onPressed: () async {
+                  final textEn = textEnController.text.trim();
+                  final textFr = textFrController.text.trim();
+                  if (textEn.isEmpty || textFr.isEmpty) return;
+                  await ref
+                      .read(adminRepositoryProvider)
+                      .createDailyQuote(
+                        textContentEn: textEn,
+                        textContentFr: textFr,
+                        author: authorController.text.trim(),
+                      );
+                  ref.invalidate(adminDailyQuotesProvider);
+                  if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                },
+                child: Text(tr('common.save')),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(tr('common.cancel')),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final textEn = textEnController.text.trim();
-              final textFr = textFrController.text.trim();
-              if (textEn.isEmpty || textFr.isEmpty) return;
-              await ref
-                  .read(adminRepositoryProvider)
-                  .createDailyQuote(
-                    textContentEn: textEn,
-                    textContentFr: textFr,
-                    author: authorController.text.trim(),
-                  );
-              ref.invalidate(adminDailyQuotesProvider);
-              if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-            },
-            child: Text(tr('common.save')),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -566,70 +645,98 @@ class _QuoteAdminTile extends ConsumerWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.format_quote_rounded, color: AppColors.primary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  quote.textContent,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (quote.author.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    quote.author,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 460;
+
+          final info = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.format_quote_rounded, color: AppColors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      quote.textContent,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                Text(
-                  tr(
-                    'admin.quotes_expires_at',
-                    namedArgs: {'date': expiresLabel},
-                  ),
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: statusColor,
-                    fontWeight: FontWeight.w700,
-                  ),
+                    if (quote.author.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        quote.author,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Text(
+                      tr(
+                        'admin.quotes_expires_at',
+                        namedArgs: {'date': expiresLabel},
+                      ),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: statusColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          Flexible(
-            flex: 0,
-            child: Switch(
-              value: quote.isActive,
-              onChanged: (value) async {
-                await ref
-                    .read(adminRepositoryProvider)
-                    .updateDailyQuote(quote.id, isActive: value);
-                ref.invalidate(adminDailyQuotesProvider);
-              },
-            ),
-          ),
-          IconButton(
-            tooltip: tr('common.delete'),
-            onPressed: () async {
-              await ref
-                  .read(adminRepositoryProvider)
-                  .deleteDailyQuote(quote.id);
-              ref.invalidate(adminDailyQuotesProvider);
-            },
-            icon: const Icon(Icons.delete_outline),
-          ),
-        ],
+              ),
+            ],
+          );
+
+          final actions = Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: compact ? WrapAlignment.start : WrapAlignment.end,
+            children: [
+              Switch(
+                value: quote.isActive,
+                onChanged: (value) async {
+                  await ref
+                      .read(adminRepositoryProvider)
+                      .updateDailyQuote(quote.id, isActive: value);
+                  ref.invalidate(adminDailyQuotesProvider);
+                },
+              ),
+              IconButton(
+                tooltip: tr('common.delete'),
+                onPressed: () async {
+                  await ref
+                      .read(adminRepositoryProvider)
+                      .deleteDailyQuote(quote.id);
+                  ref.invalidate(adminDailyQuotesProvider);
+                },
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ],
+          );
+
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [info, const SizedBox(height: 12), actions],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: info),
+              const SizedBox(width: 12),
+              actions,
+            ],
+          );
+        },
       ),
     );
   }
