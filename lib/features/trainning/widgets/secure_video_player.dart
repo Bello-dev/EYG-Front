@@ -241,10 +241,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
             ? null
             : Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.zero,
-        child: body,
-      ),
+      child: ClipRRect(child: body),
     );
   }
 

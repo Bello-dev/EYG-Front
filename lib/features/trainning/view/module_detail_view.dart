@@ -13,6 +13,7 @@ import 'package:video_player/video_player.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
+import '../../../services/media_cache_service.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
 import '../widgets/media_player_source.dart';
@@ -53,6 +54,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   Duration _audioPosition = Duration.zero;
   Duration _audioDuration = Duration.zero;
   String? _pdfFilePath;
+  bool _videoUsesLocalFile = false;
   final Set<int> _pdfPagesViewed = <int>{};
   DateTime? _moduleOpenedAt;
   int _lastPlaybackPositionSaveSecond = 0;
@@ -569,9 +571,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   }
 
   Widget _buildVideoInline(ModuleModel module) {
-    if (module.usesSignedEmbed) return _buildSignedVideoInline(module);
-
     final controller = _videoController;
+    if (module.usesSignedEmbed && !_videoUsesLocalFile) {
+      return _buildSignedVideoInline(module);
+    }
+
     if (controller == null || !controller.value.isInitialized) {
       return _buildContentError(module, tr('training.module_video_init_error'));
     }
@@ -844,11 +848,13 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     await _audioPlayer?.dispose();
     _audioPlayer = null;
     _pdfFilePath = null;
+    _videoUsesLocalFile = false;
 
     setState(() {
       _contentError = null;
       _preparedModule = module;
       _pdfFilePath = null;
+      _videoUsesLocalFile = false;
       _pdfPagesViewed.clear();
       _audioPosition = Duration.zero;
       _audioDuration = Duration.zero;
@@ -873,13 +879,17 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       // Keep the module payload from course detail as a fallback.
     }
 
+    final mediaCacheService = kIsWeb
+        ? null
+        : ref.read(mediaCacheServiceProvider);
     final cachedPath = !kIsWeb
-        ? await ref
-              .read(mediaCacheServiceProvider)
-              .getCachedModuleAssetPath(playableModule)
+        ? await mediaCacheService!.getCachedModuleAssetPath(playableModule)
         : null;
+    final downloadableUrl = _downloadableResourceUrl(playableModule);
 
-    if (!playableModule.hasFile && cachedPath == null) {
+    if (!playableModule.hasFile &&
+        cachedPath == null &&
+        (downloadableUrl == null || downloadableUrl.isEmpty)) {
       setState(() {
         _contentError = tr('training.module_no_file_url');
         _isPreparingInlineContent = false;
@@ -888,6 +898,26 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
 
     if (playableModule.type == 'VIDEO_MP4' && playableModule.usesSignedEmbed) {
+      if (!kIsWeb && cachedPath != null) {
+        try {
+          final controller = fileVideoController(cachedPath);
+          await controller.initialize();
+          await controller.setLooping(false);
+          _videoController = controller;
+          _videoUsesLocalFile = true;
+          _attachVideoProgressListener(playableModule, controller);
+        } catch (_) {
+          _contentError = tr('training.module_load_error');
+        }
+      } else if (!kIsWeb &&
+          downloadableUrl != null &&
+          downloadableUrl.isNotEmpty) {
+        _cacheModuleAssetInBackground(
+          mediaCacheService!,
+          module: playableModule,
+          remoteUrl: downloadableUrl,
+        );
+      }
       setState(() {
         _isPreparingInlineContent = false;
       });
@@ -899,17 +929,16 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       final savedProgress = _moduleProgress;
 
       if (playableModule.type == 'VIDEO_MP4') {
+        final mediaUrl = downloadableUrl ?? resourceUrl;
         final controller = kIsWeb
-            ? VideoPlayerController.networkUrl(Uri.parse(resourceUrl!))
+            ? VideoPlayerController.networkUrl(Uri.parse(mediaUrl!))
             : fileVideoController(
                 cachedPath ??
-                    await ref
-                        .read(mediaCacheServiceProvider)
-                        .getOrDownloadModuleAsset(
-                          courseId: widget.courseId,
-                          module: playableModule,
-                          remoteUrl: resourceUrl!,
-                        ),
+                    await mediaCacheService!.getOrDownloadModuleAsset(
+                      courseId: widget.courseId,
+                      module: playableModule,
+                      remoteUrl: mediaUrl!,
+                    ),
               );
         await controller.initialize();
         await controller.setLooping(false);
@@ -919,40 +948,21 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           await controller.seekTo(Duration(seconds: savedPosition));
         }
         _videoController = controller;
-        // attach listener to detect end-of-playback
-        _videoListener = () {
-          try {
-            if (!mounted) return;
-            final c = _videoController;
-            if (c == null || !c.value.isInitialized) return;
-            final pos = c.value.position;
-            final dur = c.value.duration;
-            _savePlaybackPositionPeriodically(playableModule, position: pos);
-            if (_hasReachedCompletionThreshold(pos, dur)) {
-              _onContentCompleted(
-                playableModule,
-                positionSeconds: pos.inSeconds,
-                durationSeconds: dur.inSeconds,
-                timeSpentSeconds: _elapsedModuleSeconds(),
-              );
-            }
-          } catch (_) {}
-        };
-        controller.addListener(_videoListener!);
+        _videoUsesLocalFile = !kIsWeb;
+        _attachVideoProgressListener(playableModule, controller);
       } else if (playableModule.type == 'AUDIO_MP3') {
+        final mediaUrl = downloadableUrl ?? resourceUrl;
         final player = AudioPlayer();
         if (kIsWeb) {
-          await player.setUrl(resourceUrl!);
+          await player.setUrl(mediaUrl!);
         } else {
           await player.setFilePath(
             cachedPath ??
-                await ref
-                    .read(mediaCacheServiceProvider)
-                    .getOrDownloadModuleAsset(
-                      courseId: widget.courseId,
-                      module: playableModule,
-                      remoteUrl: resourceUrl!,
-                    ),
+                await mediaCacheService!.getOrDownloadModuleAsset(
+                  courseId: widget.courseId,
+                  module: playableModule,
+                  remoteUrl: mediaUrl!,
+                ),
           );
         }
         final savedPosition = savedProgress?.lastPositionSeconds ?? 0;
@@ -1003,15 +1013,14 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         });
       } else if (playableModule.type == 'PDF_DOC') {
         if (!kIsWeb) {
+          final mediaUrl = downloadableUrl ?? resourceUrl;
           _pdfFilePath =
               cachedPath ??
-              await ref
-                  .read(mediaCacheServiceProvider)
-                  .getOrDownloadModuleAsset(
-                    courseId: widget.courseId,
-                    module: playableModule,
-                    remoteUrl: resourceUrl!,
-                  );
+              await mediaCacheService!.getOrDownloadModuleAsset(
+                courseId: widget.courseId,
+                module: playableModule,
+                remoteUrl: mediaUrl!,
+              );
         }
       }
     } catch (_) {
@@ -1023,6 +1032,64 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         _isPreparingInlineContent = false;
       });
     }
+  }
+
+  String? _downloadableResourceUrl(ModuleModel module) {
+    final offlineUrl = module.offlineResourceUrl?.trim();
+    if (offlineUrl != null && offlineUrl.isNotEmpty) {
+      return offlineUrl;
+    }
+    if (!module.usesSignedEmbed) {
+      final resourceUrl = module.resourceUrl?.trim();
+      if (resourceUrl != null && resourceUrl.isNotEmpty) {
+        return resourceUrl;
+      }
+    }
+    return null;
+  }
+
+  void _attachVideoProgressListener(
+    ModuleModel module,
+    VideoPlayerController controller,
+  ) {
+    _videoListener = () {
+      try {
+        if (!mounted) return;
+        if (!controller.value.isInitialized) return;
+        final pos = controller.value.position;
+        final dur = controller.value.duration;
+        _savePlaybackPositionPeriodically(module, position: pos);
+        if (_hasReachedCompletionThreshold(pos, dur)) {
+          _onContentCompleted(
+            module,
+            positionSeconds: pos.inSeconds,
+            durationSeconds: dur.inSeconds,
+            timeSpentSeconds: _elapsedModuleSeconds(),
+          );
+        }
+      } catch (_) {}
+    };
+    controller.addListener(_videoListener!);
+  }
+
+  void _cacheModuleAssetInBackground(
+    MediaCacheService mediaCacheService, {
+    required ModuleModel module,
+    required String remoteUrl,
+  }) {
+    unawaited(
+      (() async {
+        try {
+          await mediaCacheService.getOrDownloadModuleAsset(
+            courseId: widget.courseId,
+            module: module,
+            remoteUrl: remoteUrl,
+          );
+        } catch (_) {
+          // The online player remains available; cache will retry next access.
+        }
+      })(),
+    );
   }
 
   Future<void> _onContentCompleted(

@@ -97,6 +97,7 @@ abstract class RoutePaths {
   static const String adminProxyReport = '/admin/proxy-report';
   static const String adminUsers = '/admin/users';
   static const String adminCourses = '/admin/courses';
+  static const String adminCourseEditor = '/admin/courses/editor';
 
   // Banned
   static const String banned = '/banned';
@@ -458,6 +459,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.adminCourses,
         builder: (context, state) => const AdminCoursesView(),
+      ),
+      GoRoute(
+        path: RoutePaths.adminCourseEditor,
+        builder: (context, state) => AdminCoursesView(
+          initialCourseId: state.uri.queryParameters['courseId'],
+          startCreate: state.uri.queryParameters['new'] == '1',
+        ),
       ),
 
       // ============================================

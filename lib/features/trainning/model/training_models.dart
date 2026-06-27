@@ -165,6 +165,9 @@ class ModuleModel {
     this.thumbnailUrl,
     this.accessType,
     this.accessUrl,
+    this.offlineAccessType,
+    this.offlineAccessUrl,
+    this.offlineResolution,
     this.expiresAt,
     this.streamVideoId,
     this.streamLibraryId,
@@ -202,6 +205,15 @@ class ModuleModel {
         json['thumbnail_url'] as String? ?? json['thumbnailUrl'] as String?,
     accessType: json['access_type'] as String? ?? json['accessType'] as String?,
     accessUrl: json['access_url'] as String? ?? json['accessUrl'] as String?,
+    offlineAccessType:
+        json['offline_access_type'] as String? ??
+        json['offlineAccessType'] as String?,
+    offlineAccessUrl:
+        json['offline_access_url'] as String? ??
+        json['offlineAccessUrl'] as String?,
+    offlineResolution:
+        json['offline_resolution'] as String? ??
+        json['offlineResolution'] as String?,
     expiresAt: _parseEpochOrIsoDate(json['expires_at'] ?? json['expiresAt']),
     streamVideoId:
         json['stream_video_id'] as String? ?? json['streamVideoId'] as String?,
@@ -236,6 +248,9 @@ class ModuleModel {
   final String? thumbnailUrl;
   final String? accessType;
   final String? accessUrl;
+  final String? offlineAccessType;
+  final String? offlineAccessUrl;
+  final String? offlineResolution;
   final DateTime? expiresAt;
   final String? streamVideoId;
   final String? streamLibraryId;
@@ -258,6 +273,17 @@ class ModuleModel {
   }
 
   bool get hasFile => resourceUrl != null && resourceUrl!.isNotEmpty;
+
+  String? get offlineResourceUrl {
+    final signedUrl = offlineAccessUrl?.trim();
+    if (signedUrl != null && signedUrl.isNotEmpty) {
+      return signedUrl;
+    }
+    if (!usesSignedEmbed) {
+      return resourceUrl;
+    }
+    return null;
+  }
 
   bool get usesSignedEmbed =>
       accessType == 'signed_embed' ||
@@ -286,6 +312,9 @@ class ModuleModel {
     'thumbnail_url': thumbnailUrl,
     'access_type': accessType,
     'access_url': accessUrl,
+    'offline_access_type': offlineAccessType,
+    'offline_access_url': offlineAccessUrl,
+    'offline_resolution': offlineResolution,
     'expires_at': expiresAt?.toIso8601String(),
     'stream_video_id': streamVideoId,
     'stream_library_id': streamLibraryId,

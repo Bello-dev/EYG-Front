@@ -22,27 +22,21 @@ class MediaCacheService {
     required String remoteUrl,
   }) async {
     final cached = await _database.getCachedMediaAsset(module.id);
-    if (cached != null &&
-        cached.remoteUrl == remoteUrl &&
-        cached.fileHash == module.fileHash &&
-        File(cached.localPath).existsSync() &&
-        File(cached.localPath).lengthSync() > 0) {
-      await _database.upsertCachedMediaAsset(
-        CachedMediaAssetsCompanion.insert(
-          moduleId: cached.moduleId,
-          courseId: Value(cached.courseId),
-          contentType: cached.contentType,
-          remoteUrl: cached.remoteUrl,
-          localPath: cached.localPath,
-          fileHash: Value(cached.fileHash),
-          mimeType: Value(cached.mimeType),
-          byteSize: Value(cached.byteSize),
-          status: Value(cached.status),
-          cachedAt: Value(cached.cachedAt),
-          lastAccessedAt: Value(DateTime.now()),
-        ),
-      );
-      return cached.localPath;
+    if (cached != null) {
+      final cachedFile = File(cached.localPath);
+      if (_canReuseCachedModuleAsset(cached, module) &&
+          cachedFile.existsSync() &&
+          cachedFile.lengthSync() > 0) {
+        await _touchCachedAsset(cached, remoteUrl: remoteUrl);
+        return cached.localPath;
+      }
+      if (cachedFile.existsSync()) {
+        try {
+          cachedFile.deleteSync();
+        } catch (_) {
+          // A failed delete is not fatal; the new opaque path will be used.
+        }
+      }
     }
 
     final cacheDir = await _mediaCacheDir();
@@ -50,7 +44,7 @@ class MediaCacheService {
     final filePath = p.join(cacheDir.path, '$token.bin');
     final file = File(filePath);
     if (!file.existsSync() || file.lengthSync() == 0) {
-      await _dio.download(remoteUrl, filePath);
+      await _downloadAtomically(remoteUrl, filePath);
     }
 
     await _database.upsertCachedMediaAsset(
@@ -74,8 +68,10 @@ class MediaCacheService {
   Future<String?> getCachedModuleAssetPath(ModuleModel module) async {
     final cached = await _database.getCachedMediaAsset(module.id);
     if (cached == null) return null;
+    if (!_canReuseCachedModuleAsset(cached, module)) return null;
     final file = File(cached.localPath);
     if (!file.existsSync() || file.lengthSync() == 0) return null;
+    await _touchCachedAsset(cached);
     return cached.localPath;
   }
 
@@ -114,7 +110,7 @@ class MediaCacheService {
     final filePath = p.join(cacheDir.path, '$token.bin');
     final file = File(filePath);
     if (!file.existsSync() || file.lengthSync() == 0) {
-      await _dio.download(remoteUrl, filePath);
+      await _downloadAtomically(remoteUrl, filePath);
     }
 
     await _database.upsertCachedMediaAsset(
@@ -157,8 +153,65 @@ class MediaCacheService {
   }
 
   String _opaqueModuleToken(ModuleModel module) {
-    final seed = '${module.id}:${module.fileHash ?? module.resourceUrl ?? ''}';
+    final stableAssetId =
+        module.fileHash ??
+        module.externalAssetId ??
+        module.contentFileUrl ??
+        module.originalFilename ??
+        module.type;
+    final seed = '${module.id}:$stableAssetId';
     return _hashToken(seed);
+  }
+
+  bool _canReuseCachedModuleAsset(CachedMediaAsset cached, ModuleModel module) {
+    if (cached.contentType != module.type) return false;
+    final incomingHash = module.fileHash?.trim();
+    final cachedHash = cached.fileHash?.trim();
+    if (incomingHash != null && incomingHash.isNotEmpty) {
+      return cachedHash == incomingHash;
+    }
+    return true;
+  }
+
+  Future<void> _touchCachedAsset(
+    CachedMediaAsset cached, {
+    String? remoteUrl,
+  }) async {
+    final file = File(cached.localPath);
+    await _database.upsertCachedMediaAsset(
+      CachedMediaAssetsCompanion.insert(
+        moduleId: cached.moduleId,
+        courseId: Value(cached.courseId),
+        contentType: cached.contentType,
+        remoteUrl: remoteUrl ?? cached.remoteUrl,
+        localPath: cached.localPath,
+        fileHash: Value(cached.fileHash),
+        mimeType: Value(cached.mimeType),
+        byteSize: Value(
+          file.existsSync() ? file.lengthSync() : cached.byteSize,
+        ),
+        status: Value(cached.status),
+        cachedAt: Value(cached.cachedAt),
+        lastAccessedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> _downloadAtomically(String remoteUrl, String filePath) async {
+    final tempPath = '$filePath.download';
+    final tempFile = File(tempPath);
+    if (tempFile.existsSync()) {
+      tempFile.deleteSync();
+    }
+    await _dio.download(remoteUrl, tempPath);
+    if (!tempFile.existsSync() || tempFile.lengthSync() == 0) {
+      throw StateError('Downloaded media file is empty.');
+    }
+    final targetFile = File(filePath);
+    if (targetFile.existsSync()) {
+      targetFile.deleteSync();
+    }
+    tempFile.renameSync(filePath);
   }
 
   String _assetCacheId(String cacheKey) => 'asset:$cacheKey';
