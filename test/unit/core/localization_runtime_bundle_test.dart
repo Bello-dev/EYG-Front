@@ -16,6 +16,9 @@ void main() {
     'training.course_steps.quiz_locked_snackbar',
     'training.final_exam.title',
     'training.final_exam.badge_locked',
+    'training.final_exam.flow.congrats_title',
+    'training.final_exam.flow.start_exam',
+    'training.final_exam.flow.timeout_title',
     'training.video_lesson_tip.label',
   ];
 

@@ -121,6 +121,7 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
 
   final TrainingRepository _repository;
   final Ref _ref;
+  int _courseDetailRequestGen = 0;
 
   bool sectionModulesComplete(SectionModel section) {
     if (section.modules.isEmpty) {
@@ -176,8 +177,32 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
     }
   }
 
+  String? _activeSectionForCourse(CourseModel course) {
+    final current = state.activeSectionId;
+    if (current != null && course.sections.any((section) => section.id == current)) {
+      return current;
+    }
+    return course.sections.isNotEmpty ? course.sections.first.id : null;
+  }
+
   Future<void> loadCourseDetail(String courseId) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    final requestGen = ++_courseDetailRequestGen;
+    final switchingCourse = state.selectedCourse?.id != courseId;
+
+    if (switchingCourse) {
+      state = state.copyWith(
+        isLoading: true,
+        errorMessage: null,
+        selectedCourse: null,
+        progress: null,
+        finalUnlockResult: null,
+        moduleProgresses: [],
+        viewedModuleIds: {},
+        activeSectionId: null,
+      );
+    } else {
+      state = state.copyWith(isLoading: true, errorMessage: null);
+    }
 
     try {
       final results = await Future.wait([
@@ -186,6 +211,8 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
         _repository.canUnlockFinalQuiz(courseId),
         _repository.listModuleProgress(courseId),
       ]);
+
+      if (requestGen != _courseDetailRequestGen) return;
 
       final course = results[0] as CourseModel;
       final progress = results[1] as ProgressTrackingModel;
@@ -200,16 +227,16 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
         viewedModuleIds: moduleProgresses
             .map((progress) => progress.moduleId)
             .toSet(),
-        activeSectionId: course.sections.isNotEmpty
-            ? state.activeSectionId ?? course.sections.first.id
-            : null,
+        activeSectionId: _activeSectionForCourse(course),
         courses: state.courses,
         isLoading: false,
       );
       await loadCertificates();
     } on ApiException catch (e) {
+      if (requestGen != _courseDetailRequestGen) return;
       state = state.copyWith(isLoading: false, errorMessage: e.message);
     } catch (e) {
+      if (requestGen != _courseDetailRequestGen) return;
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
     }
   }
@@ -353,6 +380,26 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
 
   Future<void> refreshCourseState(String courseId) async {
     await loadCourseDetail(courseId);
+  }
+
+  Future<bool> resetCourseProgress(String courseId) async {
+    try {
+      await _repository.resetCourseProgress(courseId);
+      state = state.copyWith(
+        moduleProgresses: [],
+        viewedModuleIds: {},
+        progress: null,
+        finalUnlockResult: null,
+      );
+      await loadCourseDetail(courseId);
+      return true;
+    } on ApiException catch (e) {
+      state = state.copyWith(errorMessage: e.message);
+      return false;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return false;
+    }
   }
 
   /// Load final quiz questions (GET /training/courses/{courseId}/final-quiz/).

@@ -39,6 +39,25 @@ void main() {
         ),
         472,
       );
+      expect(
+        TrainingCompletion.resolveMediaDurationSeconds(
+          durationSeconds: null,
+          positionSeconds: null,
+        ),
+        isNull,
+      );
+    });
+
+    test('hasReachedVideoThreshold works with estimated duration fallback', () {
+      const estimatedDuration = 180;
+      const watchedSeconds = 177;
+      expect(
+        TrainingCompletion.hasReachedVideoThreshold(
+          watchedSeconds,
+          estimatedDuration,
+        ),
+        isTrue,
+      );
     });
   });
 }

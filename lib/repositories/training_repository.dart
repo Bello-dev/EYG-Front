@@ -410,6 +410,32 @@ class TrainingRepository {
     }
   }
 
+  Future<ProgressTrackingModel> resetCourseProgress(String courseId) async {
+    if (!await _hasNetwork()) throw const NetworkException();
+
+    try {
+      final response = await _apiClient.post(
+        ApiEndpoints.resetCourseProgress(courseId),
+      );
+      final progress = ProgressTrackingModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+      await _cacheCourseProgress(progress, dirty: false);
+
+      final listResponse = await _apiClient.get(
+        ApiEndpoints.listModuleProgress(courseId),
+      );
+      final progresses = _readListPayload(
+        listResponse.data,
+      ).map(ModuleProgressModel.fromJson).toList();
+      await _cacheModuleProgresses(courseId, progresses);
+
+      return progress;
+    } on Object catch (error) {
+      throw _toApiException(error, fallbackMessage: 'Network error');
+    }
+  }
+
   // ============================================
   // LOCAL PROGRESS MERGE
   // ============================================
@@ -547,8 +573,11 @@ class TrainingRepository {
   Future<ModuleProgressModel> _mergeWithCachedCompletedProgress(
     ModuleProgressModel incoming,
   ) async {
+    // Server wins when it reports incomplete (e.g. dev reset).
+    if (!incoming.isCompleted) return incoming;
+
     final cached = await _readCachedModuleProgress(incoming.moduleId);
-    if (cached?.isCompleted != true || incoming.isCompleted) return incoming;
+    if (cached?.isCompleted != true) return incoming;
 
     final pagesViewed = <int>{
       ...cached!.pagesViewed,

@@ -30,11 +30,59 @@ class BunnyPlayerEmbedHtml {
       let lastTime = 0;
       let lastDuration = 0;
       let poller = null;
+      let endedPosted = false;
+      let hasStartedPlayback = false;
 
       function post(event, data) {
         const payload = JSON.stringify(Object.assign({event: event}, data || {}));
         if (window.MentorHerPlayer && window.MentorHerPlayer.postMessage) {
           window.MentorHerPlayer.postMessage(payload);
+        }
+      }
+
+      function readTimeupdateData(data) {
+        if (typeof data === 'number') {
+          lastTime = Number(data || 0);
+          return;
+        }
+        if (!data || typeof data !== 'object') {
+          return;
+        }
+        const seconds = data.seconds ?? data.currentTime ?? data.time;
+        const duration = data.duration ?? data.totalTime;
+        if (seconds != null) {
+          lastTime = Number(seconds || 0);
+        }
+        if (duration != null && Number(duration) > 0) {
+          lastDuration = Number(duration);
+        }
+      }
+
+      function isAtStreamEnd(seconds, duration) {
+        return duration > 0 && seconds > 0 && seconds + 1.5 >= duration;
+      }
+
+      function postEndedFromPlayer(reason) {
+        if (endedPosted || !player) return;
+        try {
+          player.getCurrentTime(function(seconds) {
+            const current = Number(seconds || lastTime || 0);
+            player.getDuration(function(duration) {
+              const total = Number(duration || lastDuration || 0);
+              if (current > 0) lastTime = current;
+              if (total > 0) lastDuration = total;
+              if (!isAtStreamEnd(lastTime, lastDuration)) return;
+              endedPosted = true;
+              const endPosition = Math.max(lastTime, lastDuration);
+              post('ended', {
+                seconds: endPosition,
+                duration: lastDuration,
+                reason: reason || 'ended',
+              });
+            });
+          });
+        } catch (error) {
+          post('error', {message: String(error || '')});
         }
       }
 
@@ -45,6 +93,9 @@ class BunnyPlayerEmbedHtml {
             player.getDuration(function(duration) {
               lastDuration = Number(duration || lastDuration || 0);
               post('timeupdate', {seconds: lastTime, duration: lastDuration});
+              if (hasStartedPlayback && isAtStreamEnd(lastTime, lastDuration)) {
+                postEndedFromPlayer('progress_at_end');
+              }
             });
           });
         } catch (error) {
@@ -54,7 +105,7 @@ class BunnyPlayerEmbedHtml {
 
       function ensurePolling() {
         if (poller) return;
-        poller = setInterval(postProgress, 2000);
+        poller = setInterval(postProgress, 1000);
       }
 
       player = new playerjs.Player(iframe);
@@ -63,15 +114,36 @@ class BunnyPlayerEmbedHtml {
         postProgress();
         ensurePolling();
       });
-      player.on('play', function() { post('play'); ensurePolling(); });
-      player.on('pause', function() { post('pause'); postProgress(); });
-      player.on('timeupdate', function(data) {
-        lastTime = data && data.seconds ? data.seconds : 0;
-        lastDuration = data && data.duration ? data.duration : lastDuration;
-        post('timeupdate', {seconds: lastTime, duration: lastDuration});
+      player.on('play', function() {
+        hasStartedPlayback = true;
+        post('play');
+        ensurePolling();
       });
-      player.on('ended', function() { postProgress(); post('ended'); });
-      player.on('error', function(error) { post('error', {message: String(error || '')}); });
+      player.on('pause', function() {
+        post('pause');
+        postProgress();
+        if (hasStartedPlayback) {
+          postEndedFromPlayer('pause_at_end');
+        }
+      });
+      player.on('timeupdate', function(data) {
+        readTimeupdateData(data);
+        post('timeupdate', {seconds: lastTime, duration: lastDuration});
+        if (hasStartedPlayback && isAtStreamEnd(lastTime, lastDuration)) {
+          postEndedFromPlayer('timeupdate_at_end');
+        }
+      });
+      player.on('ended', function() {
+        postEndedFromPlayer('ended');
+      });
+      player.on('error', function(error) {
+        post('error', {message: String(error || '')});
+      });
+
+      setTimeout(function() {
+        ensurePolling();
+        postProgress();
+      }, 2500);
     </script>
   </body>
 </html>

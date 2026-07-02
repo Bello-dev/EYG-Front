@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:mentor_her/core/config/env_config.dart';
+import 'package:mentor_her/core/logging/app_logger.dart';
 import 'package:mentor_her/core/platform/secure_embed_stub.dart'
     if (dart.library.html) 'package:mentor_her/core/platform/secure_embed_web.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
@@ -43,13 +46,22 @@ bool isAllowedEmbedNavigation({
       host.endsWith('bunnycdn.com');
 }
 
+/// Bunny embed completion is accepted only on playerjs `ended` with progress.
+bool shouldCompleteEmbedVideo({
+  required String event,
+  int seconds = 0,
+  int duration = 0,
+}) {
+  if (event != 'ended') return false;
+  return seconds > 0 || duration > 0;
+}
+
 class SecureVideoPlayer extends StatefulWidget {
   const SecureVideoPlayer({
     required this.title,
     required this.onCompleted,
     this.controller,
     this.embedUrl,
-    this.estimatedDurationSeconds = 600,
     super.key,
   }) : assert(
          controller != null || embedUrl != null,
@@ -59,7 +71,6 @@ class SecureVideoPlayer extends StatefulWidget {
   final String title;
   final VideoPlayerController? controller;
   final String? embedUrl;
-  final int estimatedDurationSeconds;
   final VideoCompletedCallback onCompleted;
 
   bool get isEmbed => embedUrl != null;
@@ -83,7 +94,6 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   WebViewController? _webViewController;
   String? _webIframeViewType;
   DateTime _openedAt = DateTime.now();
-  Timer? _embedCompletionFallbackTimer;
   bool _completed = false;
   bool _embedReady = false;
   Duration _embedDuration = Duration.zero;
@@ -114,7 +124,6 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
 
   @override
   void dispose() {
-    _embedCompletionFallbackTimer?.cancel();
     widget.controller?.removeListener(_onVideoChanged);
     if (!kIsWeb) {
       unawaited(_restoreAppOrientations());
@@ -140,8 +149,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     if (controller == null || !controller.value.isInitialized) return;
     final position = controller.value.position;
     final duration = controller.value.duration;
-    if (duration.inMilliseconds > 0 &&
-        _hasReachedCompletionThreshold(position, duration)) {
+    if (_hasReachedVideoEnd(position, duration)) {
       unawaited(
         _complete(
           positionSeconds: position.inSeconds,
@@ -156,7 +164,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     if (embedUrl == null || embedUrl.isEmpty) return;
     _openedAt = DateTime.now();
     _completed = false;
-    _embedCompletionFallbackTimer?.cancel();
+    _embedDuration = Duration.zero;
     if (kIsWeb) {
       _webIframeViewType = registerSecureIframe(
         url: _uniqueUrl(embedUrl),
@@ -175,7 +183,12 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
       ..setNavigationDelegate(
         NavigationDelegate(onNavigationRequest: _allowEmbedNavigation),
       );
-    unawaited(controller.loadHtmlString(BunnyPlayerEmbedHtml.build(embedUrl)));
+    unawaited(
+      controller.loadHtmlString(
+        BunnyPlayerEmbedHtml.build(embedUrl),
+        baseUrl: 'https://iframe.mediadelivery.net',
+      ),
+    );
     _webViewController = controller;
   }
 
@@ -199,6 +212,9 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   void _processEmbedPlayerPayload(Map<String, dynamic> payload) {
     if (!mounted) return;
     final event = payload['event'] as String? ?? '';
+    if (EnvConfig.enableLogging && event != 'timeupdate') {
+      AppLogger.d('Bunny embed event: $payload');
+    }
     if (event == 'ready') {
       setState(() => _embedReady = true);
       return;
@@ -213,34 +229,37 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
       return;
     }
     if (event == 'timeupdate') {
-      final seconds = (payload['seconds'] as num?)?.toDouble() ?? 0;
-      final duration = (payload['duration'] as num?)?.toDouble() ?? 0;
-      if (duration > 0) {
-        _embedDuration = Duration(milliseconds: (duration * 1000).round());
-      }
-      if (duration > 0 &&
-          TrainingCompletion.hasReachedVideoThreshold(
-            seconds.round(),
-            duration.round(),
-          )) {
-        unawaited(
-          _complete(
-            positionSeconds: seconds.round(),
-            durationSeconds: duration.round(),
-          ),
-        );
+      final seconds = (payload['seconds'] as num?)?.round() ?? 0;
+      final reportedDuration = (payload['duration'] as num?)?.round() ?? 0;
+      if (reportedDuration > 0) {
+        _embedDuration = Duration(seconds: reportedDuration);
+      } else if (seconds > _embedDuration.inSeconds) {
+        _embedDuration = Duration(seconds: seconds);
       }
       return;
     }
     if (event == 'ended') {
-      final endPosition = _embedDuration.inSeconds;
+      final seconds = (payload['seconds'] as num?)?.round() ?? 0;
+      final reportedDuration = (payload['duration'] as num?)?.round() ?? 0;
+      final trackedDuration = math.max(
+        reportedDuration,
+        _embedDuration.inSeconds,
+      );
+      final trackedSeconds = math.max(
+        seconds,
+        trackedDuration,
+      );
+      if (!shouldCompleteEmbedVideo(
+        event: event,
+        seconds: trackedSeconds,
+        duration: trackedDuration,
+      )) {
+        return;
+      }
       unawaited(
         _complete(
-          positionSeconds: endPosition > 0 ? endPosition : null,
-          durationSeconds: TrainingCompletion.resolveMediaDurationSeconds(
-            durationSeconds: _embedDuration.inSeconds,
-            positionSeconds: endPosition,
-          ),
+          positionSeconds: trackedSeconds,
+          durationSeconds: trackedDuration,
         ),
       );
     }
@@ -249,24 +268,34 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   Future<void> _complete({int? positionSeconds, int? durationSeconds}) async {
     if (_completed) return;
     _completed = true;
-    _embedCompletionFallbackTimer?.cancel();
     final resolvedDuration = TrainingCompletion.resolveMediaDurationSeconds(
       durationSeconds: durationSeconds,
       positionSeconds: positionSeconds,
     );
     final resolvedPosition = positionSeconds ?? resolvedDuration;
+    if (resolvedDuration == null ||
+        resolvedPosition == null ||
+        resolvedPosition <= 0) {
+      _completed = false;
+      return;
+    }
     final succeeded = await widget.onCompleted(
       positionSeconds: resolvedPosition,
       durationSeconds: resolvedDuration,
-      timeSpentSeconds: _elapsedSeconds(minimum: 10),
+      timeSpentSeconds: TrainingCompletion.effectiveTimeSpentSeconds(
+        durationSeconds: resolvedDuration,
+        elapsedSeconds: _elapsedSeconds(minimum: 10),
+      ),
     );
     if (!succeeded) {
       _completed = false;
     }
   }
 
-  bool _hasReachedCompletionThreshold(Duration position, Duration duration) =>
-      TrainingCompletion.hasReachedVideoThresholdDuration(position, duration);
+  bool _hasReachedVideoEnd(Duration position, Duration duration) {
+    if (duration.inMilliseconds <= 0) return false;
+    return position.inMilliseconds >= duration.inMilliseconds;
+  }
 
   int _elapsedSeconds({int minimum = 1}) {
     final elapsed = DateTime.now().difference(_openedAt).inSeconds;

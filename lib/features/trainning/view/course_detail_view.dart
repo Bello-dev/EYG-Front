@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mentor_her/core/config/env_config.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
 
 import '../../../core/router/app_router.dart';
@@ -24,6 +25,8 @@ class CourseDetailView extends ConsumerStatefulWidget {
 }
 
 class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
+  bool _isResettingProgress = false;
+
   bool _hasCompletedSectionModules(TrainingState state, SectionModel section) =>
       section.modules.every(
         (module) => state.completedModuleIds.contains(module.id),
@@ -88,6 +91,48 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
     );
   }
 
+  Future<void> _confirmResetCourseProgress(CourseModel course) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Réinitialiser la progression ?'),
+        content: Text(
+          'Remet à zéro modules, quizzes et certificat pour « ${course.title} ». '
+          'Action réservée au dev.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(tr('common.cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Réinitialiser'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isResettingProgress = true);
+    final success = await ref
+        .read(trainingProvider.notifier)
+        .resetCourseProgress(course.id);
+    if (!mounted) return;
+    setState(() => _isResettingProgress = false);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Progression réinitialisée.'
+              : ref.read(trainingProvider).errorMessage ??
+                    'Échec de la réinitialisation.',
+        ),
+      ),
+    );
+  }
+
   String _getModuleTypeLabel(String type) {
     switch (type) {
       case 'VIDEO_MP4':
@@ -112,9 +157,22 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
   }
 
   @override
+  void didUpdateWidget(covariant CourseDetailView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.courseId != widget.courseId) {
+      Future.microtask(() {
+        ref.read(trainingProvider.notifier).loadCourseDetail(widget.courseId);
+      });
+    }
+  }
+
+  bool _courseMatchesSelection(TrainingState state) =>
+      state.selectedCourse?.id == widget.courseId;
+
+  @override
   Widget build(BuildContext context) {
     final state = ref.watch(trainingProvider);
-    final course = state.selectedCourse;
+    final course = _courseMatchesSelection(state) ? state.selectedCourse : null;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -131,6 +189,22 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
             context.go(RoutePaths.courses);
           },
         ),
+        actions: [
+          if (EnvConfig.isDev && course != null)
+            IconButton(
+              tooltip: 'Réinitialiser progression (dev)',
+              onPressed: _isResettingProgress
+                  ? null
+                  : () => _confirmResetCourseProgress(course),
+              icon: _isResettingProgress
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.restart_alt_rounded),
+            ),
+        ],
       ),
       body: DecoratedBox(
         decoration: const BoxDecoration(
@@ -150,7 +224,10 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
   }
 
   Widget _buildBody(TrainingState state) {
-    if (state.errorMessage != null && state.selectedCourse == null) {
+    final courseMatches = _courseMatchesSelection(state);
+
+    if (state.errorMessage != null &&
+        (state.selectedCourse == null || !courseMatches)) {
       return ErrorStateWidget(
         message: state.errorMessage!,
         onRetry: () => ref
@@ -159,11 +236,11 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
       );
     }
 
-    if (state.isLoading && state.selectedCourse == null) {
+    if (state.isLoading && !courseMatches) {
       return const CourseDetailSkeleton();
     }
 
-    final course = state.selectedCourse;
+    final course = courseMatches ? state.selectedCourse : null;
     if (course == null) {
       return EmptyStateWidget(
         title: tr('training.course_not_found'),

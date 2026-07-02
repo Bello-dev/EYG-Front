@@ -127,6 +127,11 @@ abstract class ApiEndpoints {
   static String courseProgress(String courseId) =>
       '/training/courses/$courseId/progress/';
 
+  /// Reset all course progress for the current user (dev only).
+  /// POST /training/courses/{courseId}/progress/reset/
+  static String resetCourseProgress(String courseId) =>
+      '/training/courses/$courseId/progress/reset/';
+
   /// Get progress for a specific module.
   /// GET /training/courses/{courseId}/modules/{moduleId}/progress/
   static String moduleProgress(String courseId, String moduleId) =>

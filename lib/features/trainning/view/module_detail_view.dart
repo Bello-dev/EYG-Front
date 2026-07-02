@@ -57,7 +57,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   DateTime? _moduleOpenedAt;
   int _lastPlaybackPositionSaveSecond = 0;
   bool _isPreparingInlineContent = false;
-  bool _localCompleted = false;
   bool _completionSubmissionInFlight = false;
 
   @override
@@ -76,10 +75,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         courseId: widget.courseId,
         moduleId: widget.moduleId,
         timeSpentSeconds: 1,
-      );
-      await notifier.syncModuleProgress(
-        courseId: widget.courseId,
-        moduleId: widget.moduleId,
       );
     });
 
@@ -159,7 +154,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     final savedProgress = _moduleProgress;
     final canContinue =
         state.completedModuleIds.contains(module.id) ||
-        _localCompleted ||
         (savedProgress?.isCompleted ?? false);
 
     return Scaffold(
@@ -556,7 +550,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     return SecureVideoPlayer(
       title: module.title,
       controller: controller,
-      estimatedDurationSeconds: _estimatedDurationSeconds(module),
       onCompleted: ({durationSeconds, positionSeconds, timeSpentSeconds}) =>
           _onContentCompleted(
             module,
@@ -585,7 +578,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         SecureVideoPlayer(
           title: module.title,
           embedUrl: resourceUrl,
-          estimatedDurationSeconds: _estimatedDurationSeconds(module),
           onCompleted: ({durationSeconds, positionSeconds, timeSpentSeconds}) =>
               _onContentCompleted(
                 module,
@@ -890,20 +882,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             _audioPosition = position;
           });
           _savePlaybackPositionPeriodically(playableModule, position: position);
-          if (_hasReachedCompletionThreshold(position, _audioDuration)) {
-            final durationSeconds = _audioDuration.inSeconds > 0
-                ? _audioDuration.inSeconds
-                : _estimatedDurationSeconds(playableModule);
-            _onContentCompleted(
-              playableModule,
-              positionSeconds: position.inSeconds,
-              durationSeconds: durationSeconds,
-              timeSpentSeconds: TrainingCompletion.effectiveTimeSpentSeconds(
-                durationSeconds: durationSeconds,
-                elapsedSeconds: _elapsedModuleSeconds(),
-              ),
-            );
-          }
         });
         _audioDurationSub = player.durationStream.listen((duration) {
           if (!mounted) return;
@@ -916,9 +894,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           try {
             final processing = playerState.processingState;
             if (processing == ProcessingState.completed) {
-              final durationSeconds = _audioDuration.inSeconds > 0
-                  ? _audioDuration.inSeconds
-                  : _estimatedDurationSeconds(playableModule);
+              final durationSeconds = _audioDuration.inSeconds;
+              if (durationSeconds <= 0) return;
               _onContentCompleted(
                 playableModule,
                 positionSeconds: durationSeconds,
@@ -952,20 +929,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         if (!mounted) return;
         if (!controller.value.isInitialized) return;
         final pos = controller.value.position;
-        final dur = controller.value.duration;
         _savePlaybackPositionPeriodically(module, position: pos);
-        if (_hasReachedCompletionThreshold(pos, dur)) {
-          final durationSeconds = dur.inSeconds;
-          _onContentCompleted(
-            module,
-            positionSeconds: pos.inSeconds,
-            durationSeconds: durationSeconds,
-            timeSpentSeconds: TrainingCompletion.effectiveTimeSpentSeconds(
-              durationSeconds: durationSeconds,
-              elapsedSeconds: _elapsedModuleSeconds(),
-            ),
-          );
-        }
       } catch (_) {}
     };
     controller.addListener(_videoListener!);
@@ -981,8 +945,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     int? scrollPercent,
     int? timeSpentSeconds,
   }) async {
-    if (_completionSubmissionInFlight) return _localCompleted;
-    if (_localCompleted) return true;
+    if (_completionSubmissionInFlight) {
+      final progress = ref.read(trainingProvider).progressByModuleId[module.id];
+      return progress?.isCompleted ?? false;
+    }
 
     final isTimedMedia =
         module.type == 'VIDEO_MP4' || module.type == 'AUDIO_MP3';
@@ -1002,8 +968,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         : timeSpentSeconds;
 
     if (isTimedMedia &&
-        resolvedDuration == null &&
-        (resolvedPosition == null || resolvedPosition <= 0)) {
+        (resolvedDuration == null ||
+            resolvedDuration <= 0 ||
+            resolvedPosition == null ||
+            resolvedPosition <= 0)) {
       return false;
     }
 
@@ -1022,18 +990,25 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             timeSpentSeconds: resolvedTimeSpent,
           );
     } finally {
-      if (mounted) {
-        _completionSubmissionInFlight = false;
-        _localCompleted = completedNow;
-        setState(() {});
-      } else {
-        _completionSubmissionInFlight = false;
-      }
+      _completionSubmissionInFlight = false;
+      if (mounted) setState(() {});
     }
-    if (!mounted || !completedNow) return completedNow;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(tr('training.module_completed'))));
+
+    if (!mounted) return completedNow;
+    if (completedNow) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('training.module_completed'))),
+      );
+    } else if (isTimedMedia) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ref.read(trainingProvider).errorMessage ??
+                tr('training.module_video_completion_pending'),
+          ),
+        ),
+      );
+    }
     return completedNow;
   }
 
@@ -1057,17 +1032,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             timeSpentSeconds: _elapsedModuleSeconds(),
           ),
     );
-  }
-
-  bool _hasReachedCompletionThreshold(Duration position, Duration duration) =>
-      TrainingCompletion.hasReachedVideoThresholdDuration(position, duration);
-
-  int _estimatedDurationSeconds(ModuleModel module) {
-    final minutes = module.durationMinutes;
-    if (minutes != null && minutes > 0) {
-      return minutes * 60;
-    }
-    return 10 * 60;
   }
 
   int _elapsedModuleSeconds({int minimum = 1}) {
