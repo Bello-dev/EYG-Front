@@ -71,15 +71,15 @@ class _MenteesViewState extends State<MenteesView>
                 indicatorSize: TabBarIndicatorSize.label,
                 labelColor: AppColors.white,
                 unselectedLabelColor: AppColors.white.withValues(alpha: 0.68),
-                labelStyle: const TextStyle(
+                labelStyle: AppTextStyles.labelMedium.copyWith(
                   fontWeight: FontWeight.w900,
                   fontSize: 13,
-                  fontFamily: AppTextStyles.fontFamily,
+                  color: AppColors.white,
                 ),
-                unselectedLabelStyle: const TextStyle(
+                unselectedLabelStyle: AppTextStyles.labelMedium.copyWith(
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
-                  fontFamily: AppTextStyles.fontFamily,
+                  color: AppColors.white.withValues(alpha: 0.68),
                 ),
                 dividerColor: Colors.transparent,
                 padding: EdgeInsets.zero,

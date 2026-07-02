@@ -15,7 +15,6 @@ abstract class AppTheme {
   static ThemeData get lightTheme => ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
-    fontFamily: AppTextStyles.fontFamily,
 
     // Color Scheme
     colorScheme: const ColorScheme.light(
@@ -45,19 +44,16 @@ abstract class AppTheme {
     scaffoldBackgroundColor: AppColors.background,
 
     // AppBar
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: AppColors.background,
       foregroundColor: AppColors.textPrimary,
       elevation: 0,
       centerTitle: false,
       surfaceTintColor: AppColors.transparent,
-      titleTextStyle: TextStyle(
-        fontFamily: AppTextStyles.fontFamily,
-        fontSize: 19,
-        fontWeight: FontWeight.w800,
+      titleTextStyle: AppTextStyles.titleLarge.copyWith(
         color: AppColors.textPrimary,
       ),
-      iconTheme: IconThemeData(color: AppColors.textPrimary),
+      iconTheme: const IconThemeData(color: AppColors.textPrimary),
     ),
 
     // Bottom Navigation Bar
@@ -171,7 +167,7 @@ abstract class AppTheme {
     ),
 
     // Text Theme
-    textTheme: const TextTheme(
+    textTheme: TextTheme(
       headlineLarge: AppTextStyles.headlineLarge,
       headlineMedium: AppTextStyles.headlineMedium,
       headlineSmall: AppTextStyles.headlineSmall,
@@ -194,7 +190,6 @@ abstract class AppTheme {
   static ThemeData get darkTheme => ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
-    fontFamily: AppTextStyles.fontFamily,
 
     // Color Scheme
     colorScheme: const ColorScheme.dark(
@@ -226,18 +221,15 @@ abstract class AppTheme {
     scaffoldBackgroundColor: AppColors.backgroundDark,
 
     // AppBar
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: AppColors.surfaceDark,
       foregroundColor: AppColors.textPrimaryDark,
       elevation: 0,
       centerTitle: true,
-      titleTextStyle: TextStyle(
-        fontFamily: AppTextStyles.fontFamily,
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
+      titleTextStyle: AppTextStyles.titleLarge.copyWith(
         color: AppColors.textPrimaryDark,
       ),
-      iconTheme: IconThemeData(color: AppColors.textPrimaryDark),
+      iconTheme: const IconThemeData(color: AppColors.textPrimaryDark),
     ),
 
     // Bottom Navigation Bar

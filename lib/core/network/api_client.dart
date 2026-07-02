@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import '../../services/storage_service.dart';
 import 'api_endpoints.dart';
 import 'api_interceptors.dart';
+import 'tls_pinning_stub.dart'
+    if (dart.library.io) 'tls_pinning_io.dart';
 
 /// API Client
 ///
@@ -28,6 +30,8 @@ class ApiClient {
         },
       ),
     );
+
+    configureTlsPinningForDio(_dio.httpClientAdapter);
 
     // Add interceptors
     _dio.interceptors.addAll([

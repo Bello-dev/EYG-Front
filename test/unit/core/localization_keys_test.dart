@@ -9,14 +9,20 @@ void main() {
     final libDir = Directory('$projectRoot/lib');
     final usedKeys = <String>{};
 
-    final trCall = RegExp(r'''tr\(\s*['"]([A-Za-z0-9_.-]+)['"]''');
+    final trCall = RegExp(
+      r'''(?:^|[^\w])tr\(\s*['"]([A-Za-z0-9_.-]+)['"]|context\.tr\(\s*['"]([A-Za-z0-9_.-]+)['"]''',
+    );
     final trExtension = RegExp(r'''['"]([A-Za-z0-9_.-]+)['"]\.tr\(''');
 
     for (final entity in libDir.listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final source = entity.readAsStringSync();
       usedKeys
-        ..addAll(trCall.allMatches(source).map((m) => m.group(1)!))
+        ..addAll(
+          trCall.allMatches(source).map(
+            (m) => m.group(1) ?? m.group(2)!,
+          ),
+        )
         ..addAll(trExtension.allMatches(source).map((m) => m.group(1)!));
     }
 

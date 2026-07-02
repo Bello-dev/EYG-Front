@@ -8,15 +8,40 @@ import 'package:flutter/services.dart';
 import 'package:mentor_her/core/platform/secure_embed_stub.dart'
     if (dart.library.html) 'package:mentor_her/core/platform/secure_embed_web.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
+import 'package:mentor_her/features/trainning/training_completion.dart';
+import 'package:mentor_her/features/trainning/widgets/bunny_player_embed_html.dart';
 import 'package:video_player/video_player.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 typedef VideoCompletedCallback =
-    Future<void> Function({
+    Future<bool> Function({
       int? positionSeconds,
       int? durationSeconds,
       int? timeSpentSeconds,
     });
+
+/// Returns true when [requestUrl] is allowed for an embedded Bunny player.
+bool isAllowedEmbedNavigation({
+  required String? embedUrl,
+  required String requestUrl,
+}) {
+  final source = Uri.tryParse(embedUrl ?? '');
+  final requested = Uri.tryParse(requestUrl);
+  if (requested == null) return false;
+
+  final scheme = requested.scheme.toLowerCase();
+  if (scheme == 'javascript' || scheme == 'data' || scheme == 'file') {
+    return false;
+  }
+
+  final host = requested.host.toLowerCase();
+  final sourceHost = source?.host.toLowerCase();
+  return host.isEmpty ||
+      host == sourceHost ||
+      host.endsWith('mediadelivery.net') ||
+      host.endsWith('b-cdn.net') ||
+      host.endsWith('bunnycdn.com');
+}
 
 class SecureVideoPlayer extends StatefulWidget {
   const SecureVideoPlayer({
@@ -25,7 +50,6 @@ class SecureVideoPlayer extends StatefulWidget {
     this.controller,
     this.embedUrl,
     this.estimatedDurationSeconds = 600,
-    this.isFullscreen = false,
     super.key,
   }) : assert(
          controller != null || embedUrl != null,
@@ -37,7 +61,6 @@ class SecureVideoPlayer extends StatefulWidget {
   final String? embedUrl;
   final int estimatedDurationSeconds;
   final VideoCompletedCallback onCompleted;
-  final bool isFullscreen;
 
   bool get isEmbed => embedUrl != null;
 
@@ -46,6 +69,17 @@ class SecureVideoPlayer extends StatefulWidget {
 }
 
 class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
+  static const _appOrientations = <DeviceOrientation>[
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ];
+
+  static const _videoOrientations = <DeviceOrientation>[
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ];
+
   WebViewController? _webViewController;
   String? _webIframeViewType;
   DateTime _openedAt = DateTime.now();
@@ -58,6 +92,9 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   void initState() {
     super.initState();
     _attachVideoListener();
+    if (!kIsWeb) {
+      unawaited(_allowVideoRotation());
+    }
     if (widget.isEmbed) {
       _initWebView();
     }
@@ -79,7 +116,18 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   void dispose() {
     _embedCompletionFallbackTimer?.cancel();
     widget.controller?.removeListener(_onVideoChanged);
+    if (!kIsWeb) {
+      unawaited(_restoreAppOrientations());
+    }
     super.dispose();
+  }
+
+  Future<void> _allowVideoRotation() async {
+    await SystemChrome.setPreferredOrientations(_videoOrientations);
+  }
+
+  Future<void> _restoreAppOrientations() async {
+    await SystemChrome.setPreferredOrientations(_appOrientations);
   }
 
   void _attachVideoListener() {
@@ -109,15 +157,6 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     _openedAt = DateTime.now();
     _completed = false;
     _embedCompletionFallbackTimer?.cancel();
-    _embedCompletionFallbackTimer = Timer(_embedFallbackCompletionDelay(), () {
-      if (!mounted || _completed) return;
-      unawaited(
-        _complete(
-          positionSeconds: widget.estimatedDurationSeconds,
-          durationSeconds: widget.estimatedDurationSeconds,
-        ),
-      );
-    });
     if (kIsWeb) {
       _webIframeViewType = registerSecureIframe(
         url: _uniqueUrl(embedUrl),
@@ -136,69 +175,74 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
       ..setNavigationDelegate(
         NavigationDelegate(onNavigationRequest: _allowEmbedNavigation),
       );
-    unawaited(controller.loadHtmlString(_playerHtml(embedUrl)));
+    unawaited(controller.loadHtmlString(BunnyPlayerEmbedHtml.build(embedUrl)));
     _webViewController = controller;
   }
 
   NavigationDecision _allowEmbedNavigation(NavigationRequest request) {
-    final source = Uri.tryParse(widget.embedUrl ?? '');
-    final requested = Uri.tryParse(request.url);
-    if (requested == null) return NavigationDecision.prevent;
-    final host = requested.host.toLowerCase();
-    final sourceHost = source?.host.toLowerCase();
-    final allowed =
-        host.isEmpty ||
-        host == sourceHost ||
-        host.endsWith('mediadelivery.net') ||
-        host.endsWith('b-cdn.net') ||
-        host.endsWith('bunnycdn.com');
+    final allowed = isAllowedEmbedNavigation(
+      embedUrl: widget.embedUrl,
+      requestUrl: request.url,
+    );
     return allowed ? NavigationDecision.navigate : NavigationDecision.prevent;
   }
 
   void _handlePlayerMessage(JavaScriptMessage message) {
     try {
       final payload = jsonDecode(message.message) as Map<String, dynamic>;
-      final event = payload['event'] as String? ?? '';
-      if (event == 'ready') {
-        setState(() => _embedReady = true);
-        return;
+      _processEmbedPlayerPayload(payload);
+    } catch (_) {
+      // Ignore malformed messages from the embedded player.
+    }
+  }
+
+  void _processEmbedPlayerPayload(Map<String, dynamic> payload) {
+    if (!mounted) return;
+    final event = payload['event'] as String? ?? '';
+    if (event == 'ready') {
+      setState(() => _embedReady = true);
+      return;
+    }
+    if (event == 'play' || event == 'pause') {
+      return;
+    }
+    if (event == 'fullscreenchange') {
+      if (!kIsWeb && payload['active'] == true) {
+        unawaited(_allowVideoRotation());
       }
-      if (event == 'play') {
-        return;
+      return;
+    }
+    if (event == 'timeupdate') {
+      final seconds = (payload['seconds'] as num?)?.toDouble() ?? 0;
+      final duration = (payload['duration'] as num?)?.toDouble() ?? 0;
+      if (duration > 0) {
+        _embedDuration = Duration(milliseconds: (duration * 1000).round());
       }
-      if (event == 'pause') {
-        return;
-      }
-      if (event == 'timeupdate') {
-        final seconds = (payload['seconds'] as num?)?.toDouble() ?? 0;
-        final duration = (payload['duration'] as num?)?.toDouble() ?? 0;
-        setState(() {
-          _embedDuration = Duration(milliseconds: (duration * 1000).round());
-        });
-        if (duration > 0 && seconds >= duration * 0.9) {
-          unawaited(
-            _complete(
-              positionSeconds: seconds.round(),
-              durationSeconds: duration.round(),
-            ),
-          );
-        }
-        return;
-      }
-      if (event == 'ended') {
+      if (duration > 0 &&
+          TrainingCompletion.hasReachedVideoThreshold(
+            seconds.round(),
+            duration.round(),
+          )) {
         unawaited(
           _complete(
-            positionSeconds: _embedDuration.inSeconds > 0
-                ? _embedDuration.inSeconds
-                : widget.estimatedDurationSeconds,
-            durationSeconds: _embedDuration.inSeconds > 0
-                ? _embedDuration.inSeconds
-                : widget.estimatedDurationSeconds,
+            positionSeconds: seconds.round(),
+            durationSeconds: duration.round(),
           ),
         );
       }
-    } catch (_) {
-      // Ignore malformed messages from the embedded player.
+      return;
+    }
+    if (event == 'ended') {
+      final endPosition = _embedDuration.inSeconds;
+      unawaited(
+        _complete(
+          positionSeconds: endPosition > 0 ? endPosition : null,
+          durationSeconds: TrainingCompletion.resolveMediaDurationSeconds(
+            durationSeconds: _embedDuration.inSeconds,
+            positionSeconds: endPosition,
+          ),
+        ),
+      );
     }
   }
 
@@ -206,28 +250,35 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     if (_completed) return;
     _completed = true;
     _embedCompletionFallbackTimer?.cancel();
-    await widget.onCompleted(
-      positionSeconds: positionSeconds,
+    final resolvedDuration = TrainingCompletion.resolveMediaDurationSeconds(
       durationSeconds: durationSeconds,
+      positionSeconds: positionSeconds,
+    );
+    final resolvedPosition = positionSeconds ?? resolvedDuration;
+    final succeeded = await widget.onCompleted(
+      positionSeconds: resolvedPosition,
+      durationSeconds: resolvedDuration,
       timeSpentSeconds: _elapsedSeconds(minimum: 10),
     );
+    if (!succeeded) {
+      _completed = false;
+    }
   }
 
-  bool _hasReachedCompletionThreshold(Duration position, Duration duration) {
-    if (duration.inMilliseconds <= 0) return false;
-    return position.inMilliseconds >= duration.inMilliseconds * 0.9;
-  }
+  bool _hasReachedCompletionThreshold(Duration position, Duration duration) =>
+      TrainingCompletion.hasReachedVideoThresholdDuration(position, duration);
 
   int _elapsedSeconds({int minimum = 1}) {
     final elapsed = DateTime.now().difference(_openedAt).inSeconds;
     return elapsed < minimum ? minimum : elapsed;
   }
 
-  Duration _embedFallbackCompletionDelay() {
-    final estimated = widget.estimatedDurationSeconds;
-    final thresholdSeconds = (estimated * 0.9).round();
-    final boundedSeconds = thresholdSeconds.clamp(45, 180);
-    return Duration(seconds: boundedSeconds);
+  String _uniqueUrl(String rawUrl) {
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null) return rawUrl;
+    final updated = Map<String, String>.from(uri.queryParameters)
+      ..['_mh'] = DateTime.now().millisecondsSinceEpoch.toString();
+    return uri.replace(queryParameters: updated).toString();
   }
 
   @override
@@ -237,9 +288,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.zero,
-        border: widget.isFullscreen
-            ? null
-            : Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
       ),
       child: ClipRRect(child: body),
     );
@@ -251,30 +300,15 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
       return _PlayerMessage(message: tr('training.module_video_init_error'));
     }
 
+    final aspectRatio = controller.value.aspectRatio == 0
+        ? 16 / 9
+        : controller.value.aspectRatio;
+
     return AspectRatio(
-      aspectRatio: widget.isFullscreen
-          ? MediaQuery.of(context).size.aspectRatio
-          : controller.value.aspectRatio == 0
-          ? 16 / 9
-          : controller.value.aspectRatio,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ColoredBox(
-            color: Colors.black,
-            child: Center(child: VideoPlayer(controller)),
-          ),
-          Positioned(
-            top: 10,
-            right: 10,
-            child: _FullscreenButton(
-              isFullscreen: widget.isFullscreen,
-              onPressed: widget.isFullscreen
-                  ? _closeFullscreen
-                  : _openFullscreen,
-            ),
-          ),
-        ],
+      aspectRatio: aspectRatio,
+      child: ColoredBox(
+        color: Colors.black,
+        child: Center(child: VideoPlayer(controller)),
       ),
     );
   }
@@ -286,27 +320,10 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
         return _PlayerMessage(message: tr('training.module_video_init_error'));
       }
       return AspectRatio(
-        aspectRatio: widget.isFullscreen
-            ? MediaQuery.of(context).size.aspectRatio
-            : 16 / 9,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(
-              color: Colors.black,
-              child: buildSecureIframeView(viewType),
-            ),
-            Positioned(
-              top: 10,
-              right: 10,
-              child: _FullscreenButton(
-                isFullscreen: widget.isFullscreen,
-                onPressed: widget.isFullscreen
-                    ? _closeFullscreen
-                    : _openFullscreen,
-              ),
-            ),
-          ],
+        aspectRatio: 16 / 9,
+        child: ColoredBox(
+          color: Colors.black,
+          child: buildSecureIframeView(viewType),
         ),
       );
     }
@@ -315,9 +332,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
       return _PlayerMessage(message: tr('training.module_video_init_error'));
     }
     return AspectRatio(
-      aspectRatio: widget.isFullscreen
-          ? MediaQuery.of(context).size.aspectRatio
-          : 16 / 9,
+      aspectRatio: 16 / 9,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -330,148 +345,10 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
               color: Colors.black54,
               child: Center(child: CircularProgressIndicator()),
             ),
-          Positioned(
-            top: 10,
-            right: 10,
-            child: _FullscreenButton(
-              isFullscreen: widget.isFullscreen,
-              onPressed: widget.isFullscreen
-                  ? _closeFullscreen
-                  : _openFullscreen,
-            ),
-          ),
         ],
       ),
     );
   }
-
-  Future<void> _openFullscreen() async {
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    await SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
-    if (!mounted) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
-          body: SafeArea(
-            child: SecureVideoPlayer(
-              title: widget.title,
-              controller: widget.controller,
-              embedUrl: widget.embedUrl,
-              estimatedDurationSeconds: widget.estimatedDurationSeconds,
-              onCompleted: widget.onCompleted,
-              isFullscreen: true,
-            ),
-          ),
-        ),
-      ),
-    );
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    await SystemChrome.setPreferredOrientations(DeviceOrientation.values);
-  }
-
-  void _closeFullscreen() {
-    Navigator.of(context).maybePop();
-  }
-
-  String _playerHtml(String rawUrl) {
-    final source = const HtmlEscape().convert(_uniqueUrl(rawUrl));
-    return '''
-<!doctype html>
-<html>
-  <head>
-    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-    <style>
-      html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #050505; overflow: hidden; }
-      iframe { border: 0; width: 100%; height: 100%; display: block; background: #050505; }
-    </style>
-    <script src="https://assets.mediadelivery.net/playerjs/playerjs-latest.min.js"></script>
-  </head>
-  <body>
-    <iframe id="mentorher-player" src="$source" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
-    <script>
-      const iframe = document.getElementById('mentorher-player');
-      const player = new playerjs.Player(iframe);
-      let lastTime = 0;
-      let lastDuration = 0;
-      let poller = null;
-      function post(event, data) {
-        MentorHerPlayer.postMessage(JSON.stringify(Object.assign({event: event}, data || {})));
-      }
-      function postProgress() {
-        try {
-          player.getCurrentTime(function(seconds) {
-            lastTime = Number(seconds || lastTime || 0);
-            player.getDuration(function(duration) {
-              lastDuration = Number(duration || lastDuration || 0);
-              post('timeupdate', {seconds: lastTime, duration: lastDuration});
-            });
-          });
-        } catch (error) {
-          post('error', {message: String(error || '')});
-        }
-      }
-      function ensurePolling() {
-        if (poller) return;
-        poller = setInterval(postProgress, 2000);
-      }
-      player.on('ready', function() {
-        post('ready');
-        postProgress();
-        ensurePolling();
-      });
-      player.on('play', function() { post('play'); ensurePolling(); });
-      player.on('pause', function() { post('pause'); postProgress(); });
-      player.on('timeupdate', function(data) {
-        lastTime = data && data.seconds ? data.seconds : 0;
-        lastDuration = data && data.duration ? data.duration : lastDuration;
-        post('timeupdate', {seconds: lastTime, duration: lastDuration});
-      });
-      player.on('ended', function() { postProgress(); post('ended'); });
-      player.on('error', function(error) { post('error', {message: String(error || '')}); });
-    </script>
-  </body>
-</html>
-''';
-  }
-
-  String _uniqueUrl(String rawUrl) {
-    final uri = Uri.tryParse(rawUrl);
-    if (uri == null) return rawUrl;
-    final updated = Map<String, String>.from(uri.queryParameters)
-      ..['_mh'] = DateTime.now().millisecondsSinceEpoch.toString();
-    return uri.replace(queryParameters: updated).toString();
-  }
-}
-
-class _FullscreenButton extends StatelessWidget {
-  const _FullscreenButton({
-    required this.isFullscreen,
-    required this.onPressed,
-  });
-
-  final bool isFullscreen;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: 0.42),
-      borderRadius: BorderRadius.zero,
-    ),
-    child: IconButton(
-      tooltip: tr('training.video_fullscreen'),
-      onPressed: onPressed,
-      color: Colors.white,
-      icon: Icon(
-        isFullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
-      ),
-    ),
-  );
 }
 
 class _PlayerMessage extends StatelessWidget {
@@ -481,19 +358,19 @@ class _PlayerMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AspectRatio(
-    aspectRatio: 16 / 9,
-    child: ColoredBox(
-      color: Colors.black,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            message,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white),
+        aspectRatio: 16 / 9,
+        child: ColoredBox(
+          color: Colors.black,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 }

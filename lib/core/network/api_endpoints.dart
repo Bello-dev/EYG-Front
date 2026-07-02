@@ -137,6 +137,16 @@ abstract class ApiEndpoints {
   static String updateModuleProgress(String courseId, String moduleId) =>
       '/training/courses/$courseId/modules/$moduleId/progress/update/';
 
+  /// Recalculate module completion (fixes stuck in-progress media).
+  /// POST /training/courses/{courseId}/modules/{moduleId}/progress/recalculate/
+  static String recalculateModuleProgress(String courseId, String moduleId) =>
+      '/training/courses/$courseId/modules/$moduleId/progress/recalculate/';
+
+  /// Manually mark a module complete for the current user.
+  /// POST /training/courses/{courseId}/modules/{moduleId}/progress/mark-complete/
+  static String markModuleComplete(String courseId, String moduleId) =>
+      '/training/courses/$courseId/modules/$moduleId/progress/mark-complete/';
+
   /// List all module progress for a course.
   /// GET /training/courses/{courseId}/modules-progress/
   static String listModuleProgress(String courseId) =>

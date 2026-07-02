@@ -145,22 +145,26 @@ class CoursesListSkeleton extends StatelessWidget {
         physics: const NeverScrollableScrollPhysics(),
         child: Column(
           children: [
+            const ShimmerBox(height: 190, borderRadius: 0),
+            const SizedBox(height: 14),
             // Filter chips
             const Padding(
-              padding: EdgeInsets.all(16),
+              padding: EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  ShimmerChip(width: 64),
+                  ShimmerChip(width: 86),
                   SizedBox(width: 8),
-                  ShimmerChip(width: 88),
+                  ShimmerChip(width: 118),
                   SizedBox(width: 8),
-                  ShimmerChip(),
+                  ShimmerChip(width: 76),
                 ],
               ),
             ),
-            // Course cards
-            for (int i = 0; i < 4; i++)
-              const ShimmerCard(hasImage: true, bodyLines: 2),
+            const SizedBox(height: 14),
+            // Featured + course cards
+            const ShimmerCard(),
+            for (int i = 0; i < 3; i++)
+              const ShimmerCard(bodyLines: 2, height: 150),
           ],
         ),
       ),
@@ -175,26 +179,28 @@ class CourseDetailSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => ShimmerLoading(
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Hero image
-            const ShimmerBox(height: 200, borderRadius: 16),
-            const SizedBox(height: 20),
-            // Title
-            const ShimmerBox(height: 24, width: 260),
+            // Hero
+            const ShimmerBox(height: 220, borderRadius: 0),
+            const SizedBox(height: 18),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: ShimmerBox(height: 18, width: 220, borderRadius: 10),
+            ),
             const SizedBox(height: 12),
-            // Subtitle
-            const ShimmerBox(height: 14, width: 180),
-            const SizedBox(height: 24),
-            // Progress bar
-            const ShimmerBox(height: 8, borderRadius: 4),
-            const SizedBox(height: 24),
-            // Module list
-            for (int i = 0; i < 5; i++) ...[
-              const ShimmerListTile(avatarSize: 40),
-              Divider(color: Colors.grey.shade100),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: ShimmerBox(height: 12, width: 180),
+            ),
+            const SizedBox(height: 18),
+            for (int i = 0; i < 3; i++) ...[
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: ShimmerBox(height: 120, borderRadius: 26),
+              ),
             ],
           ],
         ),

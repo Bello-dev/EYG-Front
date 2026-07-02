@@ -17,7 +17,6 @@ class SettingsModel {
     this.certificateUrl,
     this.darkMode = false,
     this.pushNotifications = true,
-    this.offlineDownloads = true,
     this.language = 'English',
     this.appVersion = '1.0.2',
   });
@@ -43,7 +42,6 @@ class SettingsModel {
       certificateUrl: json['certificateUrl'] as String?,
       darkMode: json['darkMode'] as bool? ?? false,
       pushNotifications: json['pushNotifications'] as bool? ?? true,
-      offlineDownloads: json['offlineDownloads'] as bool? ?? true,
       language: json['language'] as String? ?? 'English',
       appVersion: json['appVersion'] as String? ?? '1.0.2',
     );
@@ -62,7 +60,6 @@ class SettingsModel {
   /// App preferences
   final bool darkMode;
   final bool pushNotifications;
-  final bool offlineDownloads;
   final String language;
 
   /// App info
@@ -80,7 +77,6 @@ class SettingsModel {
       'certificateUrl': certificateUrl,
       'darkMode': darkMode,
       'pushNotifications': pushNotifications,
-      'offlineDownloads': offlineDownloads,
       'language': language,
       'appVersion': appVersion,
     };
@@ -97,7 +93,6 @@ class SettingsModel {
     String? certificateUrl,
     bool? darkMode,
     bool? pushNotifications,
-    bool? offlineDownloads,
     String? language,
     String? appVersion,
   }) => SettingsModel(
@@ -111,7 +106,6 @@ class SettingsModel {
       certificateUrl: certificateUrl ?? this.certificateUrl,
       darkMode: darkMode ?? this.darkMode,
       pushNotifications: pushNotifications ?? this.pushNotifications,
-      offlineDownloads: offlineDownloads ?? this.offlineDownloads,
       language: language ?? this.language,
       appVersion: appVersion ?? this.appVersion,
     );
@@ -160,7 +154,6 @@ class SettingsModel {
         other.userPhone == userPhone &&
         other.darkMode == darkMode &&
         other.pushNotifications == pushNotifications &&
-        other.offlineDownloads == offlineDownloads &&
         other.language == language;
   }
 

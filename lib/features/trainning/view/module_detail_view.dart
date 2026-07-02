@@ -1,22 +1,22 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:mentor_her/core/di/service_locator.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
-import '../../../services/media_cache_service.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
-import '../widgets/media_player_source.dart';
+import '../training_completion.dart';
+import '../ui/primary_cta_bar.dart';
+import '../ui/progress_pill.dart';
+import '../ui/video_lesson_tip.dart';
 import '../widgets/secure_pdf_reader.dart';
 import '../widgets/secure_video_player.dart';
 
@@ -53,8 +53,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   StreamSubscription<Duration?>? _audioDurationSub;
   Duration _audioPosition = Duration.zero;
   Duration _audioDuration = Duration.zero;
-  String? _pdfFilePath;
-  bool _videoUsesLocalFile = false;
   final Set<int> _pdfPagesViewed = <int>{};
   DateTime? _moduleOpenedAt;
   int _lastPlaybackPositionSaveSecond = 0;
@@ -78,6 +76,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         courseId: widget.courseId,
         moduleId: widget.moduleId,
         timeSpentSeconds: 1,
+      );
+      await notifier.syncModuleProgress(
+        courseId: widget.courseId,
+        moduleId: widget.moduleId,
       );
     });
 
@@ -155,16 +157,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         : module;
     _moduleProgress = state.progressByModuleId[activeModule.id];
     final savedProgress = _moduleProgress;
-    final locallyCompleteFromProgress =
-        savedProgress != null &&
-        _hasReachedCompletionThreshold(
-          Duration(seconds: savedProgress.lastPositionSeconds),
-          Duration(seconds: savedProgress.durationSeconds),
-        );
     final canContinue =
         state.completedModuleIds.contains(module.id) ||
         _localCompleted ||
-        locallyCompleteFromProgress;
+        (savedProgress?.isCompleted ?? false);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -208,82 +204,32 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                 ),
               ),
             ),
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.fromLTRB(
-                context.pageHorizontalPadding,
-                8,
-                context.pageHorizontalPadding,
-                10,
-              ),
-              color: AppColors.primaryDeep,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        final prev = ref
-                            .read(trainingProvider.notifier)
-                            .prevModuleRef(activeModule.id);
-                        if (prev == null) return;
-                        context.push(
-                          RoutePaths.moduleDetailPath(
-                            widget.courseId,
-                            prev['moduleId']!,
-                            sectionId: prev['sectionId'],
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      label: Text(
-                        tr('training.module_prev'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.white,
-                        side: BorderSide(
-                          color: AppColors.white.withValues(alpha: 0.32),
-                        ),
-                      ),
+            PrimaryCTABar(
+              label: _nextActionGoesToQuiz(state, activeModule, section)
+                  ? tr('training.module_take_quiz')
+                  : tr('training.module_next'),
+              enabled: canContinue,
+              onPressed: canContinue
+                  ? () => _handleNextAction(
+                        state: state,
+                        activeModule: activeModule,
+                        section: section,
+                      )
+                  : null,
+              leading: _PrevMiniButton(
+                onPressed: () {
+                  final prev = ref
+                      .read(trainingProvider.notifier)
+                      .prevModuleRef(activeModule.id);
+                  if (prev == null) return;
+                  context.push(
+                    RoutePaths.moduleDetailPath(
+                      widget.courseId,
+                      prev['moduleId']!,
+                      sectionId: prev['sectionId'],
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: canContinue
-                          ? () => _handleNextAction(
-                              state: state,
-                              activeModule: activeModule,
-                              section: section,
-                            )
-                          : null,
-                      icon: Icon(
-                        _nextActionGoesToQuiz(state, activeModule, section)
-                            ? Icons.quiz_rounded
-                            : Icons.arrow_forward_rounded,
-                      ),
-                      label: Text(
-                        _nextActionGoesToQuiz(state, activeModule, section)
-                            ? tr('training.module_take_quiz')
-                            : tr('training.module_next'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.white,
-                        foregroundColor: AppColors.primaryDeep,
-                        disabledBackgroundColor: AppColors.white.withValues(
-                          alpha: 0.18,
-                        ),
-                        disabledForegroundColor: AppColors.white.withValues(
-                          alpha: 0.5,
-                        ),
-                        minimumSize: const Size.fromHeight(52),
-                      ),
-                    ),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ],
@@ -397,11 +343,12 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     required String? sectionTitle,
   }) {
     final color = _moduleColor(module.type);
+    final compact = MediaQuery.sizeOf(context).width < 380;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
         horizontal: context.pageHorizontalPadding,
-        vertical: 26,
+        vertical: compact ? 16 : 22,
       ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -413,11 +360,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       child: Stack(
         children: [
           Positioned(
-            right: -30,
-            top: -38,
+            right: compact ? -22 : -30,
+            top: compact ? -28 : -38,
             child: Container(
-              height: 124,
-              width: 124,
+              height: compact ? 98 : 124,
+              width: compact ? 98 : 124,
               decoration: BoxDecoration(
                 color: AppColors.white.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
@@ -427,70 +374,101 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.white.withValues(alpha: 0.13),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              if (!compact)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    Icon(
-                      _moduleIcon(module.type),
-                      color: Colors.white,
-                      size: 16,
+                    ProgressPill(
+                      label: _moduleLabel(module.type),
+                      icon: _moduleIcon(module.type),
                     ),
-                    const SizedBox(width: 7),
-                    Text(
-                      _moduleLabel(module.type),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
+                    if (sectionTitle != null)
+                      ProgressPill(
+                        label: sectionTitle,
+                        icon: Icons.layers_rounded,
+                      ),
+                    if (module.durationMinutes != null)
+                      ProgressPill(
+                        label: tr(
+                          'training.module_estimated_minutes',
+                          namedArgs: {'minutes': '${module.durationMinutes}'},
+                        ),
+                        icon: Icons.schedule_rounded,
+                      ),
+                    if (module.fileSize > 0)
+                      ProgressPill(
+                        label: _readableFileSize(module.fileSize),
+                        icon: Icons.storage_rounded,
+                      ),
+                    if (module.isAssetReady)
+                      ProgressPill(
+                        label: tr('training.module_ready'),
+                        icon: Icons.verified_rounded,
+                        tone: ProgressPillTone.success,
+                      ),
+                  ],
+                )
+              else
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ProgressPill(
+                          label: _moduleLabel(module.type),
+                          icon: _moduleIcon(module.type),
+                        ),
+                        if (module.isAssetReady)
+                          ProgressPill(
+                            label: tr('training.module_ready'),
+                            icon: Icons.verified_rounded,
+                            tone: ProgressPillTone.success,
+                          ),
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (sectionTitle != null && sectionTitle.trim().isNotEmpty)
+                            ProgressPill(
+                              label: sectionTitle,
+                              icon: Icons.layers_rounded,
+                            ),
+                          if (module.durationMinutes != null)
+                            ProgressPill(
+                              label: tr(
+                                'training.module_estimated_minutes',
+                                namedArgs: {
+                                  'minutes': '${module.durationMinutes}',
+                                },
+                              ),
+                              icon: Icons.schedule_rounded,
+                            ),
+                          if (module.fileSize > 0)
+                            ProgressPill(
+                              label: _readableFileSize(module.fileSize),
+                              icon: Icons.storage_rounded,
+                            ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 18),
+              SizedBox(height: compact ? 10 : 14),
               Text(
                 module.title,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: AppColors.white,
                   fontWeight: FontWeight.w900,
-                  height: 1.12,
+                  height: 1.05,
+                  fontSize: compact ? 22 : null,
                 ),
-              ),
-              if (sectionTitle != null) ...[
-                const SizedBox(height: 9),
-                Text(
-                  sectionTitle,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.white.withValues(alpha: 0.8),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (module.durationMinutes != null)
-                    _MetaChip(
-                      label: tr(
-                        'training.module_estimated_minutes',
-                        namedArgs: {'minutes': '${module.durationMinutes}'},
-                      ),
-                    ),
-                  if (module.fileSize > 0)
-                    _MetaChip(label: _readableFileSize(module.fileSize)),
-                  if (module.isAssetReady)
-                    _MetaChip(label: tr('training.module_ready')),
-                ],
               ),
             ],
           ),
@@ -516,21 +494,16 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             ),
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SelectableText.rich(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: SelectableText.rich(
               _buildMarkdownTextSpan(
                 context,
                 text.isNotEmpty ? text : tr('training.module_no_text'),
               ),
-              style: TextStyle(
-                color: Colors.grey.shade800,
-                height: 1.6,
-                fontSize: 15,
-              ),
             ),
-          ],
+          ),
         ),
       );
     }
@@ -571,11 +544,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   }
 
   Widget _buildVideoInline(ModuleModel module) {
-    final controller = _videoController;
-    if (module.usesSignedEmbed && !_videoUsesLocalFile) {
+    if (module.usesSignedEmbed) {
       return _buildSignedVideoInline(module);
     }
 
+    final controller = _videoController;
     if (controller == null || !controller.value.isInitialized) {
       return _buildContentError(module, tr('training.module_video_init_error'));
     }
@@ -622,10 +595,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
               ),
         ),
         const SizedBox(height: 12),
-        _SecureContentNotice(
-          title: tr('training.module_secure_video_title'),
-          message: tr('training.module_secure_video_ready'),
-          icon: Icons.lock_outline_rounded,
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: context.pageHorizontalPadding,
+          ),
+          child: const VideoLessonTip(),
         ),
       ],
     );
@@ -633,10 +607,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
   Widget _buildPdfInline(ModuleModel module) {
     final sourceUrl = module.resourceUrl;
-    if (!kIsWeb && _pdfFilePath == null) {
-      return _buildContentError(module, tr('training.module_pdf_not_ready'));
-    }
-    if (kIsWeb && (sourceUrl == null || sourceUrl.isEmpty)) {
+    if (sourceUrl == null || sourceUrl.isEmpty) {
       return _buildContentError(module, tr('training.module_pdf_not_ready'));
     }
 
@@ -650,8 +621,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         ),
         const SizedBox(height: 12),
         SecurePdfReader(
-          filePath: kIsWeb ? null : _pdfFilePath!,
-          sourceUrl: kIsWeb ? sourceUrl : null,
+          sourceUrl: sourceUrl,
           title: module.title,
           onPageChanged:
               ({
@@ -847,14 +817,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     _audioDurationSub = null;
     await _audioPlayer?.dispose();
     _audioPlayer = null;
-    _pdfFilePath = null;
-    _videoUsesLocalFile = false;
 
     setState(() {
       _contentError = null;
       _preparedModule = module;
-      _pdfFilePath = null;
-      _videoUsesLocalFile = false;
       _pdfPagesViewed.clear();
       _audioPosition = Duration.zero;
       _audioDuration = Duration.zero;
@@ -879,17 +845,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       // Keep the module payload from course detail as a fallback.
     }
 
-    final mediaCacheService = kIsWeb
-        ? null
-        : ref.read(mediaCacheServiceProvider);
-    final cachedPath = !kIsWeb
-        ? await mediaCacheService!.getCachedModuleAssetPath(playableModule)
-        : null;
-    final downloadableUrl = _downloadableResourceUrl(playableModule);
-
-    if (!playableModule.hasFile &&
-        cachedPath == null &&
-        (downloadableUrl == null || downloadableUrl.isEmpty)) {
+    final resourceUrl = playableModule.resourceUrl?.trim();
+    if (!playableModule.hasFile) {
       setState(() {
         _contentError = tr('training.module_no_file_url');
         _isPreparingInlineContent = false;
@@ -898,26 +855,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
 
     if (playableModule.type == 'VIDEO_MP4' && playableModule.usesSignedEmbed) {
-      if (!kIsWeb && cachedPath != null) {
-        try {
-          final controller = fileVideoController(cachedPath);
-          await controller.initialize();
-          await controller.setLooping(false);
-          _videoController = controller;
-          _videoUsesLocalFile = true;
-          _attachVideoProgressListener(playableModule, controller);
-        } catch (_) {
-          _contentError = tr('training.module_load_error');
-        }
-      } else if (!kIsWeb &&
-          downloadableUrl != null &&
-          downloadableUrl.isNotEmpty) {
-        _cacheModuleAssetInBackground(
-          mediaCacheService!,
-          module: playableModule,
-          remoteUrl: downloadableUrl,
-        );
-      }
       setState(() {
         _isPreparingInlineContent = false;
       });
@@ -925,21 +862,12 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
 
     try {
-      final resourceUrl = playableModule.resourceUrl;
       final savedProgress = _moduleProgress;
 
       if (playableModule.type == 'VIDEO_MP4') {
-        final mediaUrl = downloadableUrl ?? resourceUrl;
-        final controller = kIsWeb
-            ? VideoPlayerController.networkUrl(Uri.parse(mediaUrl!))
-            : fileVideoController(
-                cachedPath ??
-                    await mediaCacheService!.getOrDownloadModuleAsset(
-                      courseId: widget.courseId,
-                      module: playableModule,
-                      remoteUrl: mediaUrl!,
-                    ),
-              );
+        final controller = VideoPlayerController.networkUrl(
+          Uri.parse(resourceUrl!),
+        );
         await controller.initialize();
         await controller.setLooping(false);
         final savedPosition = savedProgress?.lastPositionSeconds ?? 0;
@@ -948,23 +876,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           await controller.seekTo(Duration(seconds: savedPosition));
         }
         _videoController = controller;
-        _videoUsesLocalFile = !kIsWeb;
         _attachVideoProgressListener(playableModule, controller);
       } else if (playableModule.type == 'AUDIO_MP3') {
-        final mediaUrl = downloadableUrl ?? resourceUrl;
         final player = AudioPlayer();
-        if (kIsWeb) {
-          await player.setUrl(mediaUrl!);
-        } else {
-          await player.setFilePath(
-            cachedPath ??
-                await mediaCacheService!.getOrDownloadModuleAsset(
-                  courseId: widget.courseId,
-                  module: playableModule,
-                  remoteUrl: mediaUrl!,
-                ),
-          );
-        }
+        await player.setUrl(resourceUrl!);
         final savedPosition = savedProgress?.lastPositionSeconds ?? 0;
         if (savedPosition > 0) {
           await player.seek(Duration(seconds: savedPosition));
@@ -983,7 +898,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
               playableModule,
               positionSeconds: position.inSeconds,
               durationSeconds: durationSeconds,
-              timeSpentSeconds: _elapsedModuleSeconds(),
+              timeSpentSeconds: TrainingCompletion.effectiveTimeSpentSeconds(
+                durationSeconds: durationSeconds,
+                elapsedSeconds: _elapsedModuleSeconds(),
+              ),
             );
           }
         });
@@ -994,7 +912,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           });
         });
         _audioPlayer = player;
-        // listen for completion events
         _audioStateSub = player.playerStateStream.listen((playerState) {
           try {
             final processing = playerState.processingState;
@@ -1006,22 +923,14 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                 playableModule,
                 positionSeconds: durationSeconds,
                 durationSeconds: durationSeconds,
-                timeSpentSeconds: _elapsedModuleSeconds(),
+                timeSpentSeconds: TrainingCompletion.effectiveTimeSpentSeconds(
+                  durationSeconds: durationSeconds,
+                  elapsedSeconds: _elapsedModuleSeconds(),
+                ),
               );
             }
           } catch (_) {}
         });
-      } else if (playableModule.type == 'PDF_DOC') {
-        if (!kIsWeb) {
-          final mediaUrl = downloadableUrl ?? resourceUrl;
-          _pdfFilePath =
-              cachedPath ??
-              await mediaCacheService!.getOrDownloadModuleAsset(
-                courseId: widget.courseId,
-                module: playableModule,
-                remoteUrl: mediaUrl!,
-              );
-        }
       }
     } catch (_) {
       _contentError = tr('training.module_load_error');
@@ -1032,20 +941,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         _isPreparingInlineContent = false;
       });
     }
-  }
-
-  String? _downloadableResourceUrl(ModuleModel module) {
-    final offlineUrl = module.offlineResourceUrl?.trim();
-    if (offlineUrl != null && offlineUrl.isNotEmpty) {
-      return offlineUrl;
-    }
-    if (!module.usesSignedEmbed) {
-      final resourceUrl = module.resourceUrl?.trim();
-      if (resourceUrl != null && resourceUrl.isNotEmpty) {
-        return resourceUrl;
-      }
-    }
-    return null;
   }
 
   void _attachVideoProgressListener(
@@ -1060,11 +955,15 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         final dur = controller.value.duration;
         _savePlaybackPositionPeriodically(module, position: pos);
         if (_hasReachedCompletionThreshold(pos, dur)) {
+          final durationSeconds = dur.inSeconds;
           _onContentCompleted(
             module,
             positionSeconds: pos.inSeconds,
-            durationSeconds: dur.inSeconds,
-            timeSpentSeconds: _elapsedModuleSeconds(),
+            durationSeconds: durationSeconds,
+            timeSpentSeconds: TrainingCompletion.effectiveTimeSpentSeconds(
+              durationSeconds: durationSeconds,
+              elapsedSeconds: _elapsedModuleSeconds(),
+            ),
           );
         }
       } catch (_) {}
@@ -1072,27 +971,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     controller.addListener(_videoListener!);
   }
 
-  void _cacheModuleAssetInBackground(
-    MediaCacheService mediaCacheService, {
-    required ModuleModel module,
-    required String remoteUrl,
-  }) {
-    unawaited(
-      (() async {
-        try {
-          await mediaCacheService.getOrDownloadModuleAsset(
-            courseId: widget.courseId,
-            module: module,
-            remoteUrl: remoteUrl,
-          );
-        } catch (_) {
-          // The online player remains available; cache will retry next access.
-        }
-      })(),
-    );
-  }
-
-  Future<void> _onContentCompleted(
+  Future<bool> _onContentCompleted(
     ModuleModel module, {
     int? positionSeconds,
     int? durationSeconds,
@@ -1102,42 +981,60 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     int? scrollPercent,
     int? timeSpentSeconds,
   }) async {
-    if (_localCompleted || _completionSubmissionInFlight) return;
+    if (_completionSubmissionInFlight) return _localCompleted;
+    if (_localCompleted) return true;
+
     final isTimedMedia =
         module.type == 'VIDEO_MP4' || module.type == 'AUDIO_MP3';
-    if (isTimedMedia) {
-      _localCompleted = true;
-      if (mounted) setState(() {});
+    final resolvedDuration = TrainingCompletion.resolveMediaDurationSeconds(
+      durationSeconds: durationSeconds,
+      positionSeconds: positionSeconds,
+    );
+    final resolvedPosition = isTimedMedia
+        ? (positionSeconds ?? resolvedDuration)
+        : positionSeconds;
+    final resolvedTimeSpent = resolvedDuration != null
+        ? TrainingCompletion.effectiveTimeSpentSeconds(
+            durationSeconds: resolvedDuration,
+            elapsedSeconds: timeSpentSeconds ?? _elapsedModuleSeconds(),
+            minimum: isTimedMedia ? 10 : 1,
+          )
+        : timeSpentSeconds;
+
+    if (isTimedMedia &&
+        resolvedDuration == null &&
+        (resolvedPosition == null || resolvedPosition <= 0)) {
+      return false;
     }
+
     _completionSubmissionInFlight = true;
-    var completedNow = _localCompleted;
+    var completedNow = false;
     try {
-      completedNow = await ref
-          .read(trainingProvider.notifier)
-          .saveModuleProgress(
+      completedNow = await ref.read(trainingProvider.notifier).saveModuleProgress(
             courseId: widget.courseId,
             moduleId: module.id,
-            positionSeconds: positionSeconds,
-            durationSeconds: durationSeconds,
+            positionSeconds: resolvedPosition,
+            durationSeconds: resolvedDuration,
             lastPageViewed: lastPageViewed,
             totalPages: totalPages,
             pagesViewed: pagesViewed,
             scrollPercent: scrollPercent,
-            timeSpentSeconds: timeSpentSeconds,
+            timeSpentSeconds: resolvedTimeSpent,
           );
     } finally {
       if (mounted) {
         _completionSubmissionInFlight = false;
-        if (completedNow || isTimedMedia) _localCompleted = true;
+        _localCompleted = completedNow;
         setState(() {});
       } else {
         _completionSubmissionInFlight = false;
       }
     }
-    if (!mounted || (!completedNow && !isTimedMedia)) return;
+    if (!mounted || !completedNow) return completedNow;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(tr('training.module_completed'))));
+    return completedNow;
   }
 
   void _savePlaybackPositionPeriodically(
@@ -1162,10 +1059,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     );
   }
 
-  bool _hasReachedCompletionThreshold(Duration position, Duration duration) {
-    if (duration.inMilliseconds <= 0) return false;
-    return position.inMilliseconds >= duration.inMilliseconds * 0.9;
-  }
+  bool _hasReachedCompletionThreshold(Duration position, Duration duration) =>
+      TrainingCompletion.hasReachedVideoThresholdDuration(position, duration);
 
   int _estimatedDurationSeconds(ModuleModel module) {
     final minutes = module.durationMinutes;
@@ -1250,17 +1145,29 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
   TextSpan _buildMarkdownTextSpan(BuildContext context, String markdown) {
     final theme = Theme.of(context);
-    final baseStyle = TextStyle(
-      color: Colors.grey.shade800,
-      height: 1.6,
-      fontSize: 15,
-    );
-    final headingStyle =
-        theme.textTheme.titleLarge?.copyWith(
-          color: Colors.grey.shade900,
-          fontWeight: FontWeight.w700,
+    final baseStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
+          color: AppColors.textPrimary,
+          height: 1.6,
+          fontWeight: FontWeight.w400,
         ) ??
-        const TextStyle(fontSize: 20, fontWeight: FontWeight.w700);
+        const TextStyle(
+          color: AppColors.textPrimary,
+          height: 1.6,
+          fontSize: 16,
+          fontWeight: FontWeight.w400,
+        );
+    final headingStyle =
+        theme.textTheme.headlineSmall?.copyWith(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w800,
+          height: 1.12,
+        ) ??
+        const TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          height: 1.12,
+          color: AppColors.textPrimary,
+        );
 
     final spans = <InlineSpan>[];
     final lines = markdown.replaceAll('\r\n', '\n').split('\n');
@@ -1335,7 +1242,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           TextSpan(
             style: baseStyle.copyWith(
               fontStyle: FontStyle.italic,
-              color: Colors.grey.shade700,
+              color: AppColors.textSecondary,
             ),
             children: [
               const TextSpan(text: '“'),
@@ -1343,7 +1250,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                 quoteMatch.group(1) ?? '',
                 baseStyle.copyWith(
                   fontStyle: FontStyle.italic,
-                  color: Colors.grey.shade700,
+                  color: AppColors.textSecondary,
                 ),
                 theme,
               ),
@@ -1482,29 +1389,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   }
 }
 
-class _MetaChip extends StatelessWidget {
-  const _MetaChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.2),
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(
-      label,
-      style: const TextStyle(
-        color: Colors.white,
-        fontWeight: FontWeight.w600,
-        fontSize: 12,
-      ),
-    ),
-  );
-}
-
 class _SecureContentNotice extends StatelessWidget {
   const _SecureContentNotice({
     required this.title,
@@ -1553,6 +1437,28 @@ class _SecureContentNotice extends StatelessWidget {
           ),
         ),
       ],
+    ),
+  );
+}
+
+class _PrevMiniButton extends StatelessWidget {
+  const _PrevMiniButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 52,
+    width: 52,
+    child: OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        padding: EdgeInsets.zero,
+        foregroundColor: AppColors.white,
+        side: BorderSide(color: AppColors.white.withValues(alpha: 0.26)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      child: const Icon(Icons.arrow_back_rounded),
     ),
   );
 }

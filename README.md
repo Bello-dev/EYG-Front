@@ -195,6 +195,23 @@ flutter run --dart-define=FLAVOR=staging
 flutter run --release --dart-define=FLAVOR=prod
 ```
 
+### Android release APK (arm64, signed)
+
+1. Ensure `android/key.properties` points to `android/app/mentorher-release.jks` (see `android/key.properties.example`).
+2. Build an optimized release APK:
+
+```bash
+flutter build apk --release \
+  --target-platform android-arm64 \
+  --obfuscate \
+  --split-debug-info=build/debug-info \
+  --dart-define=FLAVOR=prod
+```
+
+The output is `build/app/outputs/flutter-apk/app-release.apk` (~29 MB measured with arm64 + R8 + no PDFium).
+
+Optional TLS pinning: pass `--dart-define=API_TLS_PIN_SHA256=<base64-cert-der>` when a pin is configured.
+
 ---
 
 ## 🧠 State Management

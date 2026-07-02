@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
@@ -9,7 +8,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
-import '../widgets/certificate_pdf_source.dart';
 import '../widgets/secure_pdf_reader.dart';
 
 /// Certificates View — lists user's earned certificates
@@ -240,29 +238,16 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
     }
 
     setState(() => _openingCertificate = true);
-    String? path;
     try {
-      path = await downloadCertificatePdf(
-        certificateId: cert.id,
-        accessUrl: accessUrl,
-      );
       if (!mounted) return;
       setState(() => _openingCertificate = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            tr('training.pdf_opening', namedArgs: {'course': cert.courseTitle}),
-          ),
-        ),
-      );
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (_) => Scaffold(
             appBar: AppBar(title: Text(cert.courseTitle)),
             body: SafeArea(
               child: SecurePdfReader(
-                filePath: kIsWeb ? null : path,
-                sourceUrl: kIsWeb ? accessUrl : null,
+                sourceUrl: accessUrl,
                 title: cert.courseTitle,
                 isFullscreen: true,
                 onPageChanged:
@@ -285,9 +270,6 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
     } finally {
       if (mounted && _openingCertificate) {
         setState(() => _openingCertificate = false);
-      }
-      if (path != null) {
-        await deleteTemporaryCertificatePdf(path);
       }
     }
   }

@@ -1,10 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'package:mentor_her/core/platform/secure_embed_stub.dart'
     if (dart.library.html) 'package:mentor_her/core/platform/secure_embed_web.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 typedef PdfPageChangedCallback =
     void Function({
@@ -23,10 +26,7 @@ class SecurePdfReader extends StatefulWidget {
     this.initialPage = 0,
     this.isFullscreen = false,
     super.key,
-  }) : assert(
-         filePath != null || sourceUrl != null,
-         'A local file path or source URL is required.',
-       );
+  });
 
   final String? filePath;
   final String? sourceUrl;
@@ -41,40 +41,117 @@ class SecurePdfReader extends StatefulWidget {
 }
 
 class _SecurePdfReaderState extends State<SecurePdfReader> {
-  PDFViewController? _controller;
-  final Set<int> _pagesViewed = <int>{};
+  final Set<int> _pagesViewed = <int>{1};
   String? _webViewType;
+  WebViewController? _webViewController;
   int _currentPage = 1;
-  int _totalPages = 0;
-  bool _horizontal = false;
+  final int _totalPages = 1;
   bool _nightMode = false;
-  bool _pageSnap = true;
-  FitPolicy _fitPolicy = FitPolicy.WIDTH;
+  bool _reachedEnd = false;
 
   @override
   void initState() {
     super.initState();
     _currentPage = widget.initialPage + 1;
-    _registerWebPdfView();
+    _initViewer();
   }
 
   @override
   void didUpdateWidget(covariant SecurePdfReader oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.sourceUrl != widget.sourceUrl) {
-      _registerWebPdfView();
+      _reachedEnd = false;
+      _initViewer();
     }
   }
 
-  void _registerWebPdfView() {
+  void _initViewer() {
     final sourceUrl = widget.sourceUrl;
-    if (!kIsWeb || sourceUrl == null || sourceUrl.isEmpty) return;
-    _webViewType = registerSecureIframe(
-      url: _pdfViewerUrl(sourceUrl),
-      title: widget.title,
-      backgroundColor: '#ffffff',
-      sandbox: false,
-    );
+    if (sourceUrl == null || sourceUrl.isEmpty) return;
+
+    if (kIsWeb) {
+      _webViewType = registerSecureIframe(
+        url: _pdfViewerUrl(sourceUrl),
+        title: widget.title,
+        backgroundColor: '#ffffff',
+        sandbox: false,
+      );
+      return;
+    }
+
+    final controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(_nightMode ? Colors.black : AppColors.surface)
+      ..addJavaScriptChannel(
+        'MentorHerPdf',
+        onMessageReceived: _handlePdfMessage,
+      )
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onNavigationRequest: _allowPdfNavigation,
+          onPageFinished: (_) => _injectScrollTracking(),
+        ),
+      );
+    unawaited(controller.loadRequest(Uri.parse(_pdfViewerUrl(sourceUrl))));
+    _webViewController = controller;
+  }
+
+  NavigationDecision _allowPdfNavigation(NavigationRequest request) {
+    final requested = Uri.tryParse(request.url);
+    if (requested == null) return NavigationDecision.prevent;
+
+    final scheme = requested.scheme.toLowerCase();
+    if (scheme == 'javascript' || scheme == 'data' || scheme == 'file') {
+      return NavigationDecision.prevent;
+    }
+
+    final source = Uri.tryParse(widget.sourceUrl ?? '');
+    final host = requested.host.toLowerCase();
+    final sourceHost = source?.host.toLowerCase() ?? '';
+    final allowed =
+        host.isEmpty ||
+        host == sourceHost ||
+        host.endsWith('educateyounggirls.org') ||
+        host.endsWith('cloudflarestorage.com') ||
+        host.endsWith('r2.dev');
+    return allowed ? NavigationDecision.navigate : NavigationDecision.prevent;
+  }
+
+  Future<void> _injectScrollTracking() async {
+    await _webViewController?.runJavaScript('''
+      (function () {
+        if (window.__mentorHerPdfScrollBound) return;
+        window.__mentorHerPdfScrollBound = true;
+        function notifyEnd() {
+          if (window.MentorHerPdf) {
+            window.MentorHerPdf.postMessage(JSON.stringify({ event: 'reachedEnd' }));
+          }
+        }
+        window.addEventListener('scroll', function () {
+          var doc = document.documentElement;
+          if ((window.innerHeight + window.scrollY) >= doc.scrollHeight - 48) {
+            notifyEnd();
+          }
+        }, { passive: true });
+        setTimeout(notifyEnd, 1200);
+      })();
+    ''');
+  }
+
+  void _handlePdfMessage(JavaScriptMessage message) {
+    try {
+      final payload = jsonDecode(message.message) as Map<String, dynamic>;
+      if (payload['event'] != 'reachedEnd' || _reachedEnd) return;
+      _reachedEnd = true;
+      if (!mounted) return;
+      setState(() {
+        _currentPage = _totalPages;
+        _pagesViewed.add(_totalPages);
+      });
+      _emitPageChanged();
+    } catch (_) {
+      // Ignore malformed messages from the embedded viewer.
+    }
   }
 
   String _pdfViewerUrl(String sourceUrl) {
@@ -100,7 +177,7 @@ class _SecurePdfReaderState extends State<SecurePdfReader> {
         child: Column(
           children: [
             _buildToolbar(context),
-            Expanded(child: kIsWeb ? _buildWebPdfView() : _buildPdfView()),
+            Expanded(child: _buildViewer()),
             _buildFooter(context),
           ],
         ),
@@ -118,164 +195,58 @@ class _SecurePdfReaderState extends State<SecurePdfReader> {
     );
   }
 
-  Widget _buildPdfView() {
-    final filePath = widget.filePath;
-    if (filePath == null || filePath.isEmpty) {
-      return Center(child: Text(tr('training.pdf_open_failed')));
+  Widget _buildViewer() {
+    if (kIsWeb) {
+      final viewType = _webViewType;
+      if (viewType == null || viewType.isEmpty) {
+        return Center(child: Text(tr('training.pdf_open_failed')));
+      }
+      return buildSecureIframeView(viewType);
     }
-    return PDFView(
-      key: ValueKey(
-        '$filePath-$_horizontal-$_nightMode-$_pageSnap-$_fitPolicy',
-      ),
-      filePath: filePath,
-      defaultPage: (_currentPage - 1).clamp(0, 100000).toInt(),
-      swipeHorizontal: _horizontal,
-      pageSnap: _pageSnap,
-      fitPolicy: _fitPolicy,
-      nightMode: _nightMode,
-      preventLinkNavigation: true,
-      onViewCreated: (controller) => _controller = controller,
-      onRender: (pages) {
-        if (!mounted) return;
-        setState(() {
-          _totalPages = pages ?? 0;
-          _pagesViewed.add(_currentPage);
-        });
-        _emitPageChanged();
-      },
-      onPageChanged: (page, total) {
-        if (!mounted || page == null) return;
-        setState(() {
-          _currentPage = page + 1;
-          _totalPages = total ?? _totalPages;
-          _pagesViewed.add(_currentPage);
-        });
-        _emitPageChanged();
-      },
-      onError: (_) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(tr('training.pdf_open_failed'))));
-      },
-      onPageError: (page, error) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(tr('training.pdf_page_error'))));
-      },
-    );
-  }
 
-  Widget _buildWebPdfView() {
-    final viewType = _webViewType;
-    if (viewType == null || viewType.isEmpty) {
+    final controller = _webViewController;
+    if (controller == null) {
       return Center(child: Text(tr('training.pdf_open_failed')));
     }
-    return buildSecureIframeView(viewType);
+    return WebViewWidget(controller: controller);
   }
 
   Widget _buildToolbar(BuildContext context) => Container(
     color: _nightMode ? const Color(0xFF121212) : AppColors.surface,
     padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 390;
-        return Row(
-          children: [
-            if (!compact)
-              Expanded(
-                child: Text(
-                  widget.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: _nightMode ? Colors.white : AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              )
-            else
-              const Spacer(),
-            IconButton(
-              tooltip: tr('training.pdf_previous_page'),
-              onPressed: _currentPage > 1
-                  ? () => _goToPage(_currentPage - 2)
-                  : null,
-              icon: const Icon(Icons.chevron_left_rounded),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            widget.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: _nightMode ? Colors.white : AppColors.textPrimary,
+              fontWeight: FontWeight.w800,
             ),
-            Flexible(
-              flex: 0,
-              child: _PageIndicator(
-                currentPage: _currentPage,
-                totalPages: _totalPages,
-                nightMode: _nightMode,
-                onTap: _openPageJumpDialog,
-              ),
-            ),
-            IconButton(
-              tooltip: tr('training.pdf_next_page'),
-              onPressed: _totalPages == 0 || _currentPage < _totalPages
-                  ? () => _goToPage(_currentPage)
-                  : null,
-              icon: const Icon(Icons.chevron_right_rounded),
-            ),
-            PopupMenuButton<_PdfAction>(
-              tooltip: tr('training.pdf_options'),
-              onSelected: _handleAction,
-              itemBuilder: (context) => [
-                PopupMenuItem<_PdfAction>(
-                  value: _PdfAction.toggleDirection,
-                  child: Text(
-                    _horizontal
-                        ? tr('training.pdf_vertical_mode')
-                        : tr('training.pdf_horizontal_mode'),
-                  ),
-                ),
-                PopupMenuItem<_PdfAction>(
-                  value: _PdfAction.toggleNight,
-                  child: Text(
-                    _nightMode
-                        ? tr('training.pdf_light_mode')
-                        : tr('training.pdf_night_mode'),
-                  ),
-                ),
-                PopupMenuItem<_PdfAction>(
-                  value: _PdfAction.toggleSnap,
-                  child: Text(
-                    _pageSnap
-                        ? tr('training.pdf_free_scroll')
-                        : tr('training.pdf_snap_pages'),
-                  ),
-                ),
-                PopupMenuItem<_PdfAction>(
-                  value: _PdfAction.fitWidth,
-                  child: Text(tr('training.pdf_fit_width')),
-                ),
-                PopupMenuItem<_PdfAction>(
-                  value: _PdfAction.fitHeight,
-                  child: Text(tr('training.pdf_fit_height')),
-                ),
-                PopupMenuItem<_PdfAction>(
-                  value: _PdfAction.fitPage,
-                  child: Text(tr('training.pdf_fit_page')),
-                ),
-              ],
-            ),
-            IconButton(
-              tooltip: tr('training.pdf_fullscreen'),
-              onPressed: widget.isFullscreen
-                  ? _closeFullscreen
-                  : _openFullscreen,
-              icon: Icon(
-                widget.isFullscreen
-                    ? Icons.fullscreen_exit_rounded
-                    : Icons.fullscreen_rounded,
-              ),
-            ),
-          ],
-        );
-      },
+          ),
+        ),
+        IconButton(
+          tooltip: _nightMode
+              ? tr('training.pdf_light_mode')
+              : tr('training.pdf_night_mode'),
+          onPressed: () {
+            setState(() => _nightMode = !_nightMode);
+            _initViewer();
+          },
+          icon: Icon(_nightMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+        ),
+        IconButton(
+          tooltip: tr('training.pdf_fullscreen'),
+          onPressed: widget.isFullscreen ? _closeFullscreen : _openFullscreen,
+          icon: Icon(
+            widget.isFullscreen
+                ? Icons.fullscreen_exit_rounded
+                : Icons.fullscreen_rounded,
+          ),
+        ),
+      ],
     ),
   );
 
@@ -303,9 +274,7 @@ class _SecurePdfReaderState extends State<SecurePdfReader> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: _nightMode
-                        ? Colors.white70
-                        : AppColors.textSecondary,
+                    color: _nightMode ? Colors.white70 : AppColors.textSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -318,76 +287,11 @@ class _SecurePdfReaderState extends State<SecurePdfReader> {
   }
 
   void _emitPageChanged() {
-    if (_totalPages <= 0) return;
     widget.onPageChanged(
       pageNumber: _currentPage,
       totalPages: _totalPages,
       pagesViewed: _pagesViewed.toList()..sort(),
     );
-  }
-
-  Future<void> _goToPage(int zeroBasedPage) async {
-    final maxPage = _totalPages <= 0 ? zeroBasedPage : _totalPages - 1;
-    await _controller?.setPage(zeroBasedPage.clamp(0, maxPage).toInt());
-  }
-
-  Future<void> _openPageJumpDialog() async {
-    final textController = TextEditingController(text: '$_currentPage');
-    final page = await showDialog<int>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('training.pdf_jump_to_page')),
-        content: TextField(
-          controller: textController,
-          keyboardType: TextInputType.number,
-          autofocus: true,
-          decoration: InputDecoration(
-            hintText: tr('training.pdf_page_number_hint'),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(tr('common.cancel')),
-          ),
-          FilledButton(
-            onPressed: () {
-              final page = int.tryParse(textController.text.trim());
-              Navigator.of(context).pop(page);
-            },
-            child: Text(tr('training.pdf_go')),
-          ),
-        ],
-      ),
-    );
-    textController.dispose();
-    if (page == null) return;
-    await _goToPage(page - 1);
-  }
-
-  void _handleAction(_PdfAction action) {
-    setState(() {
-      switch (action) {
-        case _PdfAction.toggleDirection:
-          _horizontal = !_horizontal;
-          break;
-        case _PdfAction.toggleNight:
-          _nightMode = !_nightMode;
-          break;
-        case _PdfAction.toggleSnap:
-          _pageSnap = !_pageSnap;
-          break;
-        case _PdfAction.fitWidth:
-          _fitPolicy = FitPolicy.WIDTH;
-          break;
-        case _PdfAction.fitHeight:
-          _fitPolicy = FitPolicy.HEIGHT;
-          break;
-        case _PdfAction.fitPage:
-          _fitPolicy = FitPolicy.BOTH;
-          break;
-      }
-    });
   }
 
   Future<void> _openFullscreen() async {
@@ -398,7 +302,6 @@ class _SecurePdfReaderState extends State<SecurePdfReader> {
           backgroundColor: Colors.black,
           body: SafeArea(
             child: SecurePdfReader(
-              filePath: widget.filePath,
               sourceUrl: widget.sourceUrl,
               title: widget.title,
               initialPage: _currentPage - 1,
@@ -414,51 +317,4 @@ class _SecurePdfReaderState extends State<SecurePdfReader> {
   void _closeFullscreen() {
     Navigator.of(context).maybePop();
   }
-}
-
-enum _PdfAction {
-  toggleDirection,
-  toggleNight,
-  toggleSnap,
-  fitWidth,
-  fitHeight,
-  fitPage,
-}
-
-class _PageIndicator extends StatelessWidget {
-  const _PageIndicator({
-    required this.currentPage,
-    required this.totalPages,
-    required this.nightMode,
-    required this.onTap,
-  });
-
-  final int currentPage;
-  final int totalPages;
-  final bool nightMode;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(999),
-    onTap: onTap,
-    child: Container(
-      constraints: const BoxConstraints(minWidth: 72),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: nightMode ? Colors.white10 : AppColors.surfaceTint,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
-      ),
-      child: Text(
-        totalPages <= 0 ? '$currentPage / ...' : '$currentPage / $totalPages',
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: nightMode ? Colors.white : AppColors.textPrimary,
-          fontWeight: FontWeight.w800,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-      ),
-    ),
-  );
 }

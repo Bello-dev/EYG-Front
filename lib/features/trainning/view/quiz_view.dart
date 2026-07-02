@@ -9,6 +9,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
+import '../ui/final_exam_copy.dart';
+import '../ui/primary_cta_bar.dart';
 
 /// Quiz View — section quiz submission and final quiz status.
 class QuizView extends ConsumerStatefulWidget {
@@ -186,8 +188,11 @@ class _QuizViewState extends ConsumerState<QuizView> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            unlock.unlockReason ??
-                                tr('training.quiz_unlock_reason_default'),
+                            finalExamUnlockHint(
+                              context,
+                              unlock: unlock,
+                              courseCompleted: false,
+                            ),
                             style: const TextStyle(
                               color: AppColors.textSecondary,
                             ),
@@ -466,17 +471,24 @@ class _QuizViewState extends ConsumerState<QuizView> {
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.all(16),
-          color: Colors.white,
-          child: Row(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [AppColors.primaryDeep, AppColors.primaryDark],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.quiz_rounded, color: AppColors.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+              Row(
+                children: [
+                  const Icon(Icons.quiz_rounded, color: AppColors.white),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
                       tr(
                         'training.quiz_answered_progress',
                         namedArgs: {
@@ -484,28 +496,41 @@ class _QuizViewState extends ConsumerState<QuizView> {
                           'total': '${questions.length}',
                         },
                       ),
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: AppColors.white,
+                            fontWeight: FontWeight.w800,
+                          ),
                     ),
-                    const SizedBox(height: 4),
-                    LinearProgressIndicator(
-                      value: questions.isEmpty
-                          ? 0
-                          : _answers.length / questions.length,
-                      borderRadius: BorderRadius.circular(4),
-                      backgroundColor: Colors.grey.shade200,
-                      color: AppColors.primary,
-                    ),
-                  ],
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '${((_answers.length / questions.length) * 100).toStringAsFixed(0)}%',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: AppColors.white.withValues(alpha: 0.9),
+                          fontWeight: FontWeight.w900,
+                        ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: questions.isEmpty ? 0 : _answers.length / questions.length,
+                  minHeight: 10,
+                  backgroundColor: AppColors.white.withValues(alpha: 0.12),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    AppColors.equality.withValues(alpha: 0.95),
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        const Divider(height: 1),
 
         Expanded(
           child: ListView.builder(
-            padding: EdgeInsets.zero,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
             itemCount: questions.length,
             itemBuilder: (context, index) => _QuestionCard(
               index: index + 1,
@@ -520,43 +545,20 @@ class _QuizViewState extends ConsumerState<QuizView> {
           ),
         ),
 
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: FilledButton.icon(
-              onPressed: _answers.length == questions.length && !state.isLoading
-                  ? () => _submitSectionQuiz(section)
-                  : null,
-              icon: state.isLoading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.send_rounded),
-              label: Text(
-                state.isLoading
-                    ? tr('training.quiz_submitting_ellipsis')
-                    : tr(
-                        'training.quiz_submit_section',
-                        namedArgs: {
-                          'answered': '${_answers.length}',
-                          'total': '${questions.length}',
-                        },
-                      ),
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                minimumSize: const Size.fromHeight(52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+        PrimaryCTABar(
+          label: state.isLoading
+              ? tr('training.quiz_submitting_ellipsis')
+              : tr(
+                  'training.quiz_submit_section',
+                  namedArgs: {
+                    'answered': '${_answers.length}',
+                    'total': '${questions.length}',
+                  },
                 ),
-              ),
-            ),
-          ),
+          enabled: _answers.length == questions.length && !state.isLoading,
+          onPressed: _answers.length == questions.length && !state.isLoading
+              ? () => _submitSectionQuiz(section)
+              : null,
         ),
       ],
     );
@@ -831,129 +833,135 @@ class _QuestionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    margin: const EdgeInsets.only(bottom: 1),
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      border: Border.symmetric(
-        horizontal: BorderSide(
-          color: selectedAnswer != null
-              ? AppColors.primary.withValues(alpha: 0.3)
-              : Colors.grey.shade200,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(
+        color: selectedAnswer != null
+            ? AppColors.primary.withValues(alpha: 0.28)
+            : AppColors.primary.withValues(alpha: 0.10),
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.black.withValues(alpha: 0.04),
+          blurRadius: 18,
+          offset: const Offset(0, 10),
         ),
-      ),
+      ],
     ),
-    child: Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: context.pageHorizontalPadding,
-        vertical: 16,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Question header
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '$index',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
-                  ),
-                ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.primary.withValues(alpha: 0.18)),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  question.questionText,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    height: 1.4,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Options
-          ...question.options.map((entry) {
-            final isSelected = selectedAnswer == entry.key;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: InkWell(
-                onTap: () => onSelected(entry.key),
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColors.primary.withValues(alpha: 0.08)
-                        : Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: isSelected
-                          ? AppColors.primary
-                          : Colors.grey.shade300,
+              alignment: Alignment.center,
+              child: Text(
+                '$index',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.primary,
                     ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                question.questionText,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      height: 1.15,
+                      color: AppColors.textPrimary,
+                    ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ...question.options.map((entry) {
+          final isSelected = selectedAnswer == entry.key;
+          final tone = isSelected ? AppColors.primary : AppColors.textSecondary;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: InkWell(
+              onTap: () => onSelected(entry.key),
+              borderRadius: BorderRadius.circular(18),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? AppColors.primary.withValues(alpha: 0.08)
+                      : AppColors.surfaceVariant.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: isSelected
+                        ? AppColors.primary.withValues(alpha: 0.55)
+                        : AppColors.primary.withValues(alpha: 0.10),
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: isSelected ? AppColors.primary : AppColors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
                           color: isSelected
                               ? AppColors.primary
-                              : Colors.grey.shade200,
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          entry.key,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: isSelected
-                                ? Colors.white
-                                : Colors.grey.shade600,
-                          ),
+                              : AppColors.primary.withValues(alpha: 0.16),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          entry.value,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: isSelected
-                                ? AppColors.primary
-                                : Colors.grey.shade800,
-                          ),
-                        ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        entry.key,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w900,
+                              color:
+                                  isSelected ? AppColors.white : AppColors.primary,
+                            ),
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        entry.value,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: isSelected
+                                  ? AppColors.textPrimary
+                                  : AppColors.textSecondary,
+                              height: 1.25,
+                              fontWeight:
+                                  isSelected ? FontWeight.w700 : FontWeight.w500,
+                            ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Icon(
+                      isSelected
+                          ? Icons.radio_button_checked_rounded
+                          : Icons.radio_button_off_rounded,
+                      color: tone.withValues(alpha: isSelected ? 1 : 0.65),
+                    ),
+                  ],
                 ),
               ),
-            );
-          }),
-        ],
-      ),
+            ),
+          );
+        }),
+      ],
     ),
   );
 }

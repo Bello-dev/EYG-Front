@@ -283,10 +283,69 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
     }
   }
 
+  Future<bool> markModuleComplete({
+    required String courseId,
+    required String moduleId,
+  }) async {
+    try {
+      final progress = await _repository.markModuleComplete(
+        courseId: courseId,
+        moduleId: moduleId,
+      );
+      final updatedProgresses = [
+        for (final item in state.moduleProgresses)
+          if (item.moduleId != moduleId) item,
+        progress,
+      ];
+      state = state.copyWith(
+        moduleProgresses: updatedProgresses,
+        viewedModuleIds: {...state.viewedModuleIds, moduleId},
+        errorMessage: null,
+      );
+      try {
+        await refreshCourseState(courseId);
+      } catch (_) {
+        // Keep the successful mark even if course refresh fails.
+      }
+      return progress.isCompleted;
+    } on ApiException catch (e) {
+      state = state.copyWith(errorMessage: e.message);
+      return false;
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+      return false;
+    }
+  }
+
   Future<bool> completeModule({
     required String courseId,
     required String moduleId,
-  }) => saveModuleProgress(courseId: courseId, moduleId: moduleId);
+  }) => markModuleComplete(courseId: courseId, moduleId: moduleId);
+
+  Future<void> syncModuleProgress({
+    required String courseId,
+    required String moduleId,
+  }) async {
+    try {
+      final progress = await _repository.recalculateModuleProgress(
+        courseId: courseId,
+        moduleId: moduleId,
+      );
+      final updatedProgresses = [
+        for (final item in state.moduleProgresses)
+          if (item.moduleId != moduleId) item,
+        progress,
+      ];
+      state = state.copyWith(moduleProgresses: updatedProgresses);
+      if (progress.isCompleted) {
+        await refreshCourseState(courseId);
+      }
+    } on ApiException catch (e) {
+      state = state.copyWith(errorMessage: e.message);
+    } catch (_) {
+      // Best-effort sync; ignore when offline.
+    }
+  }
 
   void setActiveSection(String sectionId) {
     state = state.copyWith(activeSectionId: sectionId, errorMessage: null);

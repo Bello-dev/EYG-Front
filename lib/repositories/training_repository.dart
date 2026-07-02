@@ -9,6 +9,7 @@ import '../core/network/api_client.dart';
 import '../core/network/api_endpoints.dart';
 import '../core/network/api_exceptions.dart';
 import '../features/trainning/model/training_models.dart';
+import '../features/trainning/training_completion.dart';
 
 /// Training repository with local-first reads and offline write queueing.
 class TrainingRepository {
@@ -193,6 +194,47 @@ class TrainingRepository {
       pagesViewed: pagesViewed,
       timeSpentSeconds: timeSpentSeconds,
     );
+  }
+
+  Future<ModuleProgressModel> recalculateModuleProgress({
+    required String courseId,
+    required String moduleId,
+  }) async {
+    try {
+      if (!await _hasNetwork()) throw const NetworkException();
+      final response = await _apiClient.post(
+        ApiEndpoints.recalculateModuleProgress(courseId, moduleId),
+      );
+      final progress = ModuleProgressModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+      final mergedProgress = await _mergeWithCachedCompletedProgress(progress);
+      await _cacheModuleProgress(courseId, mergedProgress, dirty: false);
+      return mergedProgress;
+    } on Object catch (error) {
+      throw _toApiException(error, fallbackMessage: 'Network error');
+    }
+  }
+
+  Future<ModuleProgressModel> markModuleComplete({
+    required String courseId,
+    required String moduleId,
+  }) async {
+    try {
+      if (!await _hasNetwork()) throw const NetworkException();
+      final response = await _apiClient.post(
+        ApiEndpoints.markModuleComplete(courseId, moduleId),
+        data: const <String, dynamic>{},
+      );
+      final progress = ModuleProgressModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+      await _cacheModuleProgress(courseId, progress, dirty: false);
+      await _deriveCourseProgress(courseId, persist: true);
+      return progress;
+    } on Object catch (error) {
+      throw _toApiException(error, fallbackMessage: 'Network error');
+    }
   }
 
   Future<ModuleProgressModel> updateModuleProgress({
@@ -494,7 +536,10 @@ class TrainingRepository {
           (lastPageViewed >= totalPages || pagesViewed.length >= totalPages);
     }
     if (moduleType == 'VIDEO_MP4' || moduleType == 'AUDIO_MP3') {
-      return durationSeconds > 0 && positionSeconds >= durationSeconds * 0.9;
+      return TrainingCompletion.hasReachedVideoThreshold(
+        positionSeconds,
+        durationSeconds,
+      );
     }
     return false;
   }

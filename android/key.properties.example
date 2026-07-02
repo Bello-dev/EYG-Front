@@ -1,0 +1,6 @@
+# Copy to android/key.properties (gitignored) before release builds.
+# The project ships mentorher-release.jks under android/app/ for local signing.
+storePassword=your-store-password
+keyPassword=your-key-password
+keyAlias=mentorher
+storeFile=mentorher-release.jks
