@@ -127,9 +127,7 @@ class SectionModel {
             )
             .toList() ??
         const [],
-    quiz: json['quiz'] is Map<String, dynamic>
-        ? QuizModel.fromJson(json['quiz'] as Map<String, dynamic>)
-        : null,
+    quiz: _parseOptionalQuiz(json['quiz']),
   );
   final String id;
   final String title;
@@ -272,6 +270,23 @@ class ModuleModel {
         status == 'COMPLETED';
   }
 
+  bool get isAssetProcessing {
+    final status = assetStatus?.toUpperCase();
+    return status == 'PENDING_UPLOAD' ||
+        status == 'UPLOADED' ||
+        status == 'PROCESSING';
+  }
+
+  String get unavailableContentMessageKey {
+    if (type == 'VIDEO_MP4' && isAssetProcessing) {
+      return 'training.module_secure_video_processing';
+    }
+    if (type == 'PDF_DOC' && !isAssetReady) {
+      return 'training.module_pdf_not_ready';
+    }
+    return 'training.module_no_file_url';
+  }
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
@@ -308,6 +323,17 @@ DateTime? _parseEpochOrIsoDate(dynamic value) {
     return DateTime.fromMillisecondsSinceEpoch(value.toInt() * 1000);
   }
   return DateTime.tryParse(value.toString());
+}
+
+QuizModel? _parseOptionalQuiz(dynamic value) {
+  if (value is! Map<String, dynamic>) {
+    return null;
+  }
+  final id = value['id'];
+  if (id == null || id.toString().isEmpty) {
+    return null;
+  }
+  return QuizModel.fromJson(value);
 }
 
 class QuizModel {
@@ -375,6 +401,7 @@ class QuizQuestionModel {
     required this.optionC,
     required this.optionD,
     this.orderIndex = 0,
+    this.durationSeconds = 40,
   });
 
   factory QuizQuestionModel.fromJson(
@@ -391,6 +418,10 @@ class QuizQuestionModel {
         (json['order_index'] as num?)?.toInt() ??
         (json['orderIndex'] as num?)?.toInt() ??
         0,
+    durationSeconds:
+        (json['duration_seconds'] as num?)?.toInt() ??
+        (json['durationSeconds'] as num?)?.toInt() ??
+        40,
   );
   final String id;
   final String questionText;
@@ -399,6 +430,7 @@ class QuizQuestionModel {
   final String optionC;
   final String optionD;
   final int orderIndex;
+  final int durationSeconds;
 
   String get question => questionText;
 
@@ -417,6 +449,7 @@ class QuizQuestionModel {
     'option_c': optionC,
     'option_d': optionD,
     'order_index': orderIndex,
+    'duration_seconds': durationSeconds,
   };
 }
 

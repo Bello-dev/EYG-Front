@@ -1,13 +1,14 @@
 /// Repository for admin dashboard API calls
 library;
 
-import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
 import '../core/network/api_endpoints.dart';
 import '../features/admin/model/admin_models.dart';
 import '../features/auth/model/user_model.dart';
+import '../features/trainning/model/training_models.dart';
 
 class AdminRepository {
   AdminRepository(this._dio);
@@ -465,14 +466,39 @@ class AdminRepository {
     );
   }
 
+  Future<AdminModuleModel> deleteAdminModuleAsset({
+    required String courseId,
+    required String sectionId,
+    required String moduleId,
+  }) async {
+    final response = await _dio.delete(
+      ApiEndpoints.adminCourseModuleAsset(courseId, sectionId, moduleId),
+    );
+    return AdminModuleModel.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<ModuleModel> refreshModuleAccess({
+    required String courseId,
+    required ModuleModel module,
+  }) async {
+    final response = await _dio.get(
+      ApiEndpoints.moduleAccess(courseId, module.id),
+    );
+    final access = _asJsonMap(response.data);
+    return ModuleModel.fromJson({...module.toJson(), ...access});
+  }
+
   Future<AdminModuleModel> uploadAdminModuleAsset({
     required String courseId,
     required String moduleId,
     required String filename,
     required String mimeType,
     required int fileSize,
-    required Stream<List<int>> fileStream,
+    required List<int> fileBytes,
     void Function(int sent, int total)? onSendProgress,
+    void Function()? onFinalizing,
+    void Function(double fraction)? onProcessing,
+    bool waitForVideoReady = false,
   }) async {
     final initResponse = await _dio.post(
       ApiEndpoints.moduleUploadInit(courseId, moduleId),
@@ -482,57 +508,149 @@ class AdminRepository {
         'file_size': fileSize,
       },
     );
-    final initData = initResponse.data as Map<String, dynamic>;
-    final uploadMethod = (initData['upload_method'] ?? '').toString();
-    final uploadUrl = (initData['upload_url'] ?? '').toString();
-    final headers = _stringHeaders(initData['headers']);
+    final initData = _asJsonMap(initResponse.data);
+    final uploadMethod = _jsonString(initData, 'uploadMethod', 'upload_method');
+    final uploadUrl = _jsonString(initData, 'uploadUrl', 'upload_url');
+    final headers = _uploadHeaders(initData['headers']);
+    final payload = Uint8List.fromList(fileBytes);
 
-    if (uploadUrl.isEmpty) {
-      throw DioException(
-        requestOptions: initResponse.requestOptions,
-        message: 'Invalid upload session.',
-      );
+    switch (uploadMethod) {
+      case 'PUT':
+        if (uploadUrl.isEmpty) {
+          throw DioException(
+            requestOptions: initResponse.requestOptions,
+            message: 'Invalid upload session.',
+          );
+        }
+        await _uploadR2Asset(
+          uploadUrl: uploadUrl,
+          headers: headers,
+          mimeType: mimeType,
+          fileSize: fileSize,
+          fileBytes: payload,
+          onSendProgress: onSendProgress,
+        );
+      case 'SERVER':
+        await _uploadServerVideo(
+          courseId: courseId,
+          moduleId: moduleId,
+          uploadUrl: uploadUrl,
+          mimeType: mimeType,
+          fileBytes: payload,
+          onSendProgress: onSendProgress,
+          requestOptions: initResponse.requestOptions,
+        );
+      default:
+        throw DioException(
+          requestOptions: initResponse.requestOptions,
+          message: 'Unsupported upload method: $uploadMethod',
+        );
     }
 
-    if (uploadMethod == 'PUT') {
-      await _uploadR2Asset(
-        uploadUrl: uploadUrl,
-        headers: headers,
-        mimeType: mimeType,
-        fileSize: fileSize,
-        fileStream: fileStream,
-        onSendProgress: onSendProgress,
-      );
-    } else if (uploadMethod == 'TUS') {
-      await _uploadTusAsset(
-        uploadUrl: uploadUrl,
-        headers: headers,
-        filename: filename,
-        mimeType: mimeType,
-        fileSize: fileSize,
-        fileStream: fileStream,
-        onSendProgress: onSendProgress,
-      );
-    } else {
-      throw DioException(
-        requestOptions: initResponse.requestOptions,
-        message: 'Unsupported upload method.',
-      );
-    }
+    onFinalizing?.call();
 
     final completeResponse = await _dio.post(
       ApiEndpoints.moduleUploadComplete(courseId, moduleId),
       data: uploadMethod == 'PUT'
           ? {
-              'object_key': initData['object_key']?.toString() ?? '',
+              'object_key': _jsonString(initData, 'objectKey', 'object_key'),
               'mime_type': mimeType,
               'original_filename': filename,
             }
           : const <String, dynamic>{},
     );
 
-    return AdminModuleModel.fromJson(
-      completeResponse.data as Map<String, dynamic>,
+    final completeData = completeResponse.data;
+    if (completeData is! Map<String, dynamic>) {
+      throw DioException(
+        requestOptions: completeResponse.requestOptions,
+        message: 'Invalid finalize response.',
+      );
+    }
+
+    if (waitForVideoReady || uploadMethod == 'SERVER') {
+      await waitForModuleAssetReady(
+        courseId: courseId,
+        moduleId: moduleId,
+        onProcessing: onProcessing,
+      );
+      final accessResponse = await _dio.get(
+        ApiEndpoints.moduleAccess(courseId, moduleId),
+      );
+      final access = _asJsonMap(accessResponse.data);
+      return AdminModuleModel.fromJson({...completeData, ...access});
+    }
+
+    return AdminModuleModel.fromJson(completeData);
+  }
+
+  Future<void> waitForModuleAssetReady({
+    required String courseId,
+    required String moduleId,
+    void Function(double fraction)? onProcessing,
+    Duration timeout = const Duration(minutes: 20),
+    Duration interval = const Duration(seconds: 3),
+  }) async {
+    final deadline = DateTime.now().add(timeout);
+    var attempt = 0;
+    const maxAttempts = 400;
+
+    while (DateTime.now().isBefore(deadline)) {
+      attempt++;
+      onProcessing?.call((attempt / maxAttempts).clamp(0.0, 0.98));
+
+      final response = await _dio.get(
+        ApiEndpoints.moduleAccess(courseId, moduleId),
+      );
+      final access = _asJsonMap(response.data);
+      final status =
+          _jsonString(access, 'assetStatus', 'asset_status').toUpperCase();
+
+      if (status == 'READY') {
+        onProcessing?.call(1.0);
+        return;
+      }
+      if (status == 'FAILED') {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          message: 'Video processing failed on Bunny Stream.',
+        );
+      }
+
+      await Future<void>.delayed(interval);
+    }
+
+    throw DioException(
+      requestOptions: RequestOptions(
+        path: ApiEndpoints.moduleAccess(courseId, moduleId),
+      ),
+      message: 'Video processing timed out before becoming ready.',
+    );
+  }
+
+  Future<void> _uploadServerVideo({
+    required String courseId,
+    required String moduleId,
+    required String uploadUrl,
+    required String mimeType,
+    required Uint8List fileBytes,
+    void Function(int sent, int total)? onSendProgress,
+    required RequestOptions requestOptions,
+  }) async {
+    final path = uploadUrl.startsWith('/')
+        ? uploadUrl
+        : ApiEndpoints.moduleUploadBinary(courseId, moduleId);
+
+    await _dio.put<void>(
+      path,
+      data: fileBytes,
+      options: Options(
+        headers: {'Content-Type': mimeType},
+        contentType: mimeType,
+        sendTimeout: const Duration(minutes: 20),
+        receiveTimeout: const Duration(minutes: 5),
+      ),
+      onSendProgress: onSendProgress,
     );
   }
 
@@ -541,12 +659,12 @@ class AdminRepository {
     required Map<String, String> headers,
     required String mimeType,
     required int fileSize,
-    required Stream<List<int>> fileStream,
+    required Uint8List fileBytes,
     void Function(int sent, int total)? onSendProgress,
   }) async {
     await _externalUploadDio.put<void>(
       uploadUrl,
-      data: fileStream,
+      data: fileBytes,
       options: Options(
         headers: {
           ...headers,
@@ -554,59 +672,6 @@ class AdminRepository {
           'Content-Length': fileSize,
         },
         contentType: mimeType,
-      ),
-      onSendProgress: onSendProgress,
-    );
-  }
-
-  Future<void> _uploadTusAsset({
-    required String uploadUrl,
-    required Map<String, String> headers,
-    required String filename,
-    required String mimeType,
-    required int fileSize,
-    required Stream<List<int>> fileStream,
-    void Function(int sent, int total)? onSendProgress,
-  }) async {
-    final createResponse = await _externalUploadDio.post<void>(
-      uploadUrl,
-      options: Options(
-        headers: {
-          ...headers,
-          'Tus-Resumable': '1.0.0',
-          'Upload-Length': fileSize,
-          'Upload-Metadata': _tusMetadata({
-            'filename': filename,
-            'filetype': mimeType,
-          }),
-        },
-        validateStatus: (status) =>
-            status != null && status >= 200 && status < 400,
-      ),
-    );
-    final location = createResponse.headers.value('location');
-    if (location == null || location.isEmpty) {
-      throw DioException(
-        requestOptions: createResponse.requestOptions,
-        message: 'Missing TUS upload location.',
-      );
-    }
-
-    final resolvedUploadUrl = Uri.parse(uploadUrl).resolve(location).toString();
-    await _externalUploadDio.patch<void>(
-      resolvedUploadUrl,
-      data: fileStream,
-      options: Options(
-        headers: {
-          ...headers,
-          'Tus-Resumable': '1.0.0',
-          'Upload-Offset': 0,
-          'Content-Type': 'application/offset+octet-stream',
-          'Content-Length': fileSize,
-        },
-        contentType: 'application/offset+octet-stream',
-        validateStatus: (status) =>
-            status != null && status >= 200 && status < 400,
       ),
       onSendProgress: onSendProgress,
     );
@@ -620,9 +685,55 @@ class AdminRepository {
     };
   }
 
-  String _tusMetadata(Map<String, String> values) => values.entries
-      .map((entry) => '${entry.key} ${base64Encode(utf8.encode(entry.value))}')
-      .join(',');
+  Map<String, dynamic> _asJsonMap(Object? data) {
+    if (data is Map<String, dynamic>) return data;
+    if (data is Map) return Map<String, dynamic>.from(data);
+    return const {};
+  }
+
+  String _jsonString(
+    Map<String, dynamic> json,
+    String camelKey,
+    String snakeKey,
+  ) {
+    for (final key in [camelKey, snakeKey]) {
+      final value = json[key];
+      if (value != null && value.toString().trim().isNotEmpty) {
+        return value.toString();
+      }
+    }
+    return '';
+  }
+
+  /// Presigned upload headers from the backend (R2 PUT).
+  Map<String, String> _uploadHeaders(Object? rawHeaders) {
+    final parsed = _stringHeaders(rawHeaders);
+    if (parsed.isEmpty) return const {};
+
+    String? pick(List<String> keys) {
+      for (final key in keys) {
+        final value = parsed[key];
+        if (value != null && value.isNotEmpty) return value;
+      }
+      return null;
+    }
+
+    final normalized = <String, String>{};
+    final signature = pick(['AuthorizationSignature', 'authorizationSignature']);
+    final expire = pick(['AuthorizationExpire', 'authorizationExpire']);
+    final libraryId = pick(['LibraryId', 'libraryId']);
+    final videoId = pick(['VideoId', 'videoId']);
+    final contentType = pick(['Content-Type', 'contentType', 'ContentType']);
+
+    if (signature != null) normalized['AuthorizationSignature'] = signature;
+    if (expire != null) normalized['AuthorizationExpire'] = expire;
+    if (libraryId != null) normalized['LibraryId'] = libraryId;
+    if (videoId != null) normalized['VideoId'] = videoId;
+    if (contentType != null) normalized['Content-Type'] = contentType;
+
+    if (normalized.isNotEmpty) return normalized;
+    return parsed;
+  }
 
   Future<AdminQuizModel> saveAdminSectionQuiz({
     required String courseId,

@@ -23,6 +23,12 @@ class SectionCardV2 extends StatefulWidget {
     required this.onModuleTap,
     required this.onQuizTap,
     required this.quizPassed,
+    this.onAddModuleTap,
+    this.adminMode = false,
+    this.forceExpanded = false,
+    this.onHeaderTap,
+    this.bodyEditor,
+    this.headerTrailing,
   });
 
   final SectionModel section;
@@ -36,22 +42,42 @@ class SectionCardV2 extends StatefulWidget {
   final String Function(String type) moduleTypeLabel;
   final ValueChanged<ModuleModel> onModuleTap;
   final VoidCallback onQuizTap;
+  final VoidCallback? onAddModuleTap;
   final bool quizPassed;
+  final bool adminMode;
+  final bool forceExpanded;
+  final VoidCallback? onHeaderTap;
+  final Widget? bodyEditor;
+  final Widget? headerTrailing;
 
   @override
   State<SectionCardV2> createState() => _SectionCardV2State();
 }
 
 class _SectionCardV2State extends State<SectionCardV2> {
-  bool _expanded = false;
+  late bool _expanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _expanded = widget.forceExpanded;
+  }
+
+  @override
+  void didUpdateWidget(covariant SectionCardV2 oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.forceExpanded && !_expanded) {
+      _expanded = true;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final section = widget.section;
     final compact = MediaQuery.sizeOf(context).width < 380;
 
-    final isLocked = widget.sectionLocked;
-    final showQuizCTA = section.quiz != null;
+    final isLocked = widget.adminMode ? false : widget.sectionLocked;
+    final showQuizCTA = widget.adminMode || section.quiz != null;
 
     final headerTone = widget.completed
         ? AppColors.impact
@@ -72,20 +98,25 @@ class _SectionCardV2State extends State<SectionCardV2> {
       if (showQuizCTA)
         _MetaChip(
           icon: Icons.quiz_rounded,
-          label: widget.quizPassed
+          label: widget.adminMode
+              ? tr('admin.courses_section_quiz')
+              : widget.quizPassed
               ? tr('training.section_quiz_passed_label')
               : tr('training.section_quiz_label'),
-          tone: widget.quizPassed ? AppColors.impact : AppColors.equality,
+          tone: widget.quizPassed && !widget.adminMode
+              ? AppColors.impact
+              : AppColors.equality,
           compact: compact,
         ),
-      _MetaChip(
-        icon: widget.completed ? Icons.verified_rounded : Icons.timelapse_rounded,
-        label: widget.completed
-            ? tr('training.section_complete_label')
-            : '${widget.progressPercent}%',
-        tone: widget.completed ? AppColors.impact : AppColors.primary,
-        compact: compact,
-      ),
+      if (!widget.adminMode)
+        _MetaChip(
+          icon: widget.completed ? Icons.verified_rounded : Icons.timelapse_rounded,
+          label: widget.completed
+              ? tr('training.section_complete_label')
+              : '${widget.progressPercent}%',
+          tone: widget.completed ? AppColors.impact : AppColors.primary,
+          compact: compact,
+        ),
     ];
 
     return Padding(
@@ -101,7 +132,13 @@ class _SectionCardV2State extends State<SectionCardV2> {
             child: Column(
               children: [
                 InkWell(
-                  onTap: () => setState(() => _expanded = !_expanded),
+                  onTap: () {
+                    if (widget.onHeaderTap != null) {
+                      widget.onHeaderTap!();
+                      return;
+                    }
+                    setState(() => _expanded = !_expanded);
+                  },
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
                     child: Column(
@@ -157,7 +194,6 @@ class _SectionCardV2State extends State<SectionCardV2> {
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 8),
                             Icon(
                               _expanded
                                   ? Icons.expand_less_rounded
@@ -179,15 +215,30 @@ class _SectionCardV2State extends State<SectionCardV2> {
                           )
                         else
                           Wrap(spacing: 8, runSpacing: 8, children: meta),
-                        const SizedBox(height: 12),
-                        _SectionProgressBar(
-                          progress: widget.progressPercent / 100,
-                          tone: headerTone,
-                        ),
+                        if (!widget.adminMode) ...[
+                          const SizedBox(height: 12),
+                          _SectionProgressBar(
+                            progress: widget.progressPercent / 100,
+                            tone: headerTone,
+                          ),
+                        ],
                       ],
                     ),
                   ),
                 ),
+                if (widget.adminMode && widget.headerTrailing != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+                    child: Center(child: widget.headerTrailing),
+                  ),
+                if (widget.bodyEditor != null) ...[
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                    child: widget.bodyEditor!,
+                  ),
+                  const Divider(height: 1),
+                ],
                 AnimatedCrossFade(
                   duration: const Duration(milliseconds: 240),
                   crossFadeState: _expanded
@@ -213,39 +264,81 @@ class _SectionCardV2State extends State<SectionCardV2> {
                             color: AppColors.primary.withValues(alpha: 0.08),
                           ),
                       ],
+                      if (widget.adminMode && widget.onAddModuleTap != null) ...[
+                        const Divider(height: 1),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            14,
+                            12,
+                            14,
+                            showQuizCTA ? 0 : 14,
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: OutlinedButton.icon(
+                              onPressed: widget.onAddModuleTap,
+                              icon: Icon(
+                                Icons.add_rounded,
+                                size: compact ? 18 : 20,
+                              ),
+                              label: Text(
+                                tr('admin.courses_add_module'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.primary,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: compact ? 10 : 14,
+                                ),
+                                minimumSize: Size(0, compact ? 40 : 44),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    TrainingTokens.radiusCard,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                       if (showQuizCTA) ...[
                         const Divider(height: 1),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: FilledButton.icon(
-                                  onPressed: widget.quizUnlocked
-                                      ? widget.onQuizTap
-                                      : null,
-                                  icon: const Icon(Icons.quiz_rounded),
-                                  label: Text(
-                                    widget.quizPassed
-                                        ? tr('training.retake_quiz')
-                                        : tr('training.take_section_quiz'),
-                                  ),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: AppColors.primary,
-                                    foregroundColor: AppColors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 14,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        TrainingTokens.radiusCard,
-                                      ),
-                                    ),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: widget.quizUnlocked
+                                  ? widget.onQuizTap
+                                  : null,
+                              icon: const Icon(Icons.quiz_rounded, size: 20),
+                              label: Text(
+                                widget.adminMode
+                                    ? tr('admin.courses_view_section_quiz')
+                                    : widget.quizPassed
+                                    ? tr('training.retake_quiz')
+                                    : tr('training.take_section_quiz'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: AppColors.white,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: compact ? 12 : 16,
+                                  vertical: compact ? 12 : 14,
+                                ),
+                                visualDensity: compact
+                                    ? VisualDensity.compact
+                                    : VisualDensity.standard,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    TrainingTokens.radiusCard,
                                   ),
                                 ),
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ],

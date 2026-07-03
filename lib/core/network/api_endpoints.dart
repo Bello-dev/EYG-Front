@@ -210,6 +210,10 @@ abstract class ApiEndpoints {
   static String moduleUploadInit(String courseId, String moduleId) =>
       '/training/courses/$courseId/modules/$moduleId/uploads/init/';
 
+  /// PUT /training/courses/{courseId}/modules/{moduleId}/uploads/binary/
+  static String moduleUploadBinary(String courseId, String moduleId) =>
+      '/training/courses/$courseId/modules/$moduleId/uploads/binary/';
+
   /// Direct module asset upload completion.
   /// POST /training/courses/{courseId}/modules/{moduleId}/uploads/complete/
   static String moduleUploadComplete(String courseId, String moduleId) =>
@@ -247,6 +251,15 @@ abstract class ApiEndpoints {
     String moduleId,
   ) =>
       '/training/admin/courses/$courseId/sections/$sectionId/modules/$moduleId/';
+
+  /// Admin LMS module asset deletion
+  /// DELETE /training/admin/courses/{courseId}/sections/{sectionId}/modules/{moduleId}/asset/
+  static String adminCourseModuleAsset(
+    String courseId,
+    String sectionId,
+    String moduleId,
+  ) =>
+      '/training/admin/courses/$courseId/sections/$sectionId/modules/$moduleId/asset/';
 
   /// Admin LMS section quiz
   /// POST/PATCH/DELETE /training/admin/courses/{courseId}/sections/{sectionId}/quiz/

@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/course_authoring/admin_course_create_screen.dart';
+import '../../features/admin/course_authoring/admin_course_preview_screen.dart';
+import '../../features/admin/course_authoring/admin_module_preview_screen.dart';
+import '../../features/admin/course_authoring/admin_quiz_preview_screen.dart';
+import '../../features/admin/course_authoring/admin_section_preview_screen.dart';
 import '../../features/admin/view/admin_analytics_view.dart';
 import '../../features/admin/view/admin_courses_view.dart';
 import '../../features/admin/view/admin_dashboard_view.dart';
@@ -97,6 +102,17 @@ abstract class RoutePaths {
   static const String adminProxyReport = '/admin/proxy-report';
   static const String adminUsers = '/admin/users';
   static const String adminCourses = '/admin/courses';
+  static const String adminCourseCreate = '/admin/courses/create';
+  static const String adminCourseDetail = '/admin/courses/:courseId';
+  static const String adminCourseSection =
+      '/admin/courses/:courseId/sections/:sectionId';
+  static const String adminCourseModule =
+      '/admin/courses/:courseId/modules/:moduleId';
+  static const String adminCourseQuiz = '/admin/courses/:courseId/quiz';
+  static const String adminCourseFinalQuiz =
+      '/admin/courses/:courseId/final-quiz';
+
+  @Deprecated('Use adminCourseCreate or adminCourseDetailPath')
   static const String adminCourseEditor = '/admin/courses/editor';
 
   // Banned
@@ -129,6 +145,26 @@ abstract class RoutePaths {
       '/courses/$courseId/final-quiz';
 
   static String eventDetailPath(String id) => '/events/$id';
+
+  static String adminCourseDetailPath(String courseId) =>
+      '/admin/courses/$courseId';
+
+  static String adminCourseSectionPath(String courseId, String sectionId) =>
+      '/admin/courses/$courseId/sections/$sectionId';
+
+  static String adminCourseModulePath(
+    String courseId,
+    String moduleId, {
+    required String sectionId,
+  }) => '/admin/courses/$courseId/modules/$moduleId?section=$sectionId';
+
+  static String adminCourseQuizPath(
+    String courseId, {
+    required String sectionId,
+  }) => '/admin/courses/$courseId/quiz?section=$sectionId';
+
+  static String adminCourseFinalQuizPath(String courseId) =>
+      '/admin/courses/$courseId/final-quiz';
 }
 
 /// GoRouter provider
@@ -333,7 +369,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.courseDetail,
         builder: (context, state) {
           final id = state.pathParameters['id']!;
-          return CourseDetailView(courseId: id);
+          return CourseDetailView(key: ValueKey(id), courseId: id);
         },
       ),
       GoRoute(
@@ -459,13 +495,70 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.adminCourses,
         builder: (context, state) => const AdminCoursesView(),
+        routes: [
+          GoRoute(
+            path: 'create',
+            builder: (context, state) => const AdminCourseCreateScreen(),
+          ),
+          GoRoute(
+            path: ':courseId',
+            builder: (context, state) => AdminCoursePreviewScreen(
+              courseId: state.pathParameters['courseId']!,
+            ),
+            routes: [
+              GoRoute(
+                path: 'sections/:sectionId',
+                redirect: (context, state) {
+                  final sectionId = state.pathParameters['sectionId'];
+                  final courseId = state.pathParameters['courseId']!;
+                  if (sectionId != null && sectionId != 'new') {
+                    return RoutePaths.adminCourseDetailPath(courseId);
+                  }
+                  return null;
+                },
+                builder: (context, state) => AdminSectionPreviewScreen(
+                  courseId: state.pathParameters['courseId']!,
+                  sectionId: state.pathParameters['sectionId']!,
+                ),
+              ),
+              GoRoute(
+                path: 'modules/:moduleId',
+                builder: (context, state) => AdminModulePreviewScreen(
+                  courseId: state.pathParameters['courseId']!,
+                  moduleId: state.pathParameters['moduleId']!,
+                  sectionId: state.uri.queryParameters['section'] ?? '',
+                ),
+              ),
+              GoRoute(
+                path: 'quiz',
+                builder: (context, state) => AdminQuizPreviewScreen(
+                  courseId: state.pathParameters['courseId']!,
+                  sectionId: state.uri.queryParameters['section'],
+                ),
+              ),
+              GoRoute(
+                path: 'final-quiz',
+                builder: (context, state) => AdminQuizPreviewScreen(
+                  courseId: state.pathParameters['courseId']!,
+                  isFinal: true,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: RoutePaths.adminCourseEditor,
-        builder: (context, state) => AdminCoursesView(
-          initialCourseId: state.uri.queryParameters['courseId'],
-          startCreate: state.uri.queryParameters['new'] == '1',
-        ),
+        redirect: (context, state) {
+          final courseId = state.uri.queryParameters['courseId'];
+          if (state.uri.queryParameters['new'] == '1') {
+            return RoutePaths.adminCourseCreate;
+          }
+          if (courseId != null && courseId.isNotEmpty) {
+            return RoutePaths.adminCourseDetailPath(courseId);
+          }
+          return RoutePaths.adminCourses;
+        },
       ),
 
       // ============================================

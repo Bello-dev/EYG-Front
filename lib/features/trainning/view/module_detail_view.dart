@@ -14,8 +14,12 @@ import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
 import '../training_completion.dart';
+import '../ui/audio_module/audio_lesson_player.dart';
+import '../ui/audio_module/audio_lesson_tip.dart';
 import '../ui/primary_cta_bar.dart';
 import '../ui/progress_pill.dart';
+import '../ui/text_module/text_article_reader.dart';
+import '../ui/text_module/text_module_completion.dart';
 import '../ui/video_lesson_tip.dart';
 import '../widgets/secure_pdf_reader.dart';
 import '../widgets/secure_video_player.dart';
@@ -58,6 +62,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   int _lastPlaybackPositionSaveSecond = 0;
   bool _isPreparingInlineContent = false;
   bool _completionSubmissionInFlight = false;
+  Timer? _accessPollTimer;
+  TextModuleCompletionTracker? _textCompletionTracker;
+  double _textReadingProgress = 0;
 
   @override
   void initState() {
@@ -78,21 +85,26 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       );
     });
 
-    _scrollController.addListener(() {
-      final course = ref.read(trainingProvider).selectedCourse;
-      final module = _findModule(course, widget.moduleId, widget.sectionId);
-      if (module == null) return;
-      if (module.type == 'TEXT_ARTICLE' && _scrollController.hasClients) {
-        final pos = _scrollController.position;
-        if (pos.maxScrollExtent > 0 && pos.pixels >= pos.maxScrollExtent) {
+    _textCompletionTracker = TextModuleCompletionTracker(
+      scrollController: _scrollController,
+      minimumDwellSeconds: 20,
+      elapsedSeconds: _rawElapsedModuleSeconds,
+      onComplete: ({required scrollPercent, required timeSpentSeconds}) {
+        final course = ref.read(trainingProvider).selectedCourse;
+        final module = _findModule(course, widget.moduleId, widget.sectionId);
+        if (module == null || module.type != 'TEXT_ARTICLE') {
+          return;
+        }
+        unawaited(
           _onContentCompleted(
             module,
-            scrollPercent: 100,
-            timeSpentSeconds: _elapsedModuleSeconds(minimum: 20),
-          );
-        }
-      }
-    });
+            scrollPercent: scrollPercent,
+            timeSpentSeconds: timeSpentSeconds,
+          ),
+        );
+      },
+    )..attach();
+    _scrollController.addListener(_updateTextReadingProgress);
   }
 
   @override
@@ -105,8 +117,23 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     _audioPositionSub?.cancel();
     _audioDurationSub?.cancel();
     _audioPlayer?.dispose();
+    _textCompletionTracker?.detach();
+    _scrollController.removeListener(_updateTextReadingProgress);
     _scrollController.dispose();
+    _accessPollTimer?.cancel();
     super.dispose();
+  }
+
+  void _updateTextReadingProgress() {
+    final course = ref.read(trainingProvider).selectedCourse;
+    final module = _findModule(course, widget.moduleId, widget.sectionId);
+    if (module?.type != 'TEXT_ARTICLE') {
+      return;
+    }
+    final progress = _textCompletionTracker?.readingProgress() ?? 0;
+    if ((progress - _textReadingProgress).abs() > 0.001) {
+      setState(() => _textReadingProgress = progress);
+    }
   }
 
   @override
@@ -118,6 +145,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
     if (module != null && _preparedModuleId != module.id) {
       _preparedModuleId = module.id;
+      _textReadingProgress = 0;
+      _textCompletionTracker?.reset();
       Future.microtask(() => _prepareInlineContent(module));
     }
 
@@ -181,6 +210,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         ),
         child: Column(
           children: [
+            if (activeModule.type == 'TEXT_ARTICLE')
+              TextReadingProgressBar(progress: _textReadingProgress),
             Expanded(
               child: SingleChildScrollView(
                 controller: _scrollController,
@@ -192,7 +223,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                       module: activeModule,
                       sectionTitle: section?.title,
                     ),
-                    const SizedBox(height: 16),
                     _buildModuleContent(context, activeModule),
                   ],
                 ),
@@ -397,7 +427,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                       ),
                     if (module.isAssetReady)
                       ProgressPill(
-                        label: tr('training.module_ready'),
+                        label: _moduleReadyLabel(module.type),
                         icon: Icons.verified_rounded,
                         tone: ProgressPillTone.success,
                       ),
@@ -417,7 +447,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                         ),
                         if (module.isAssetReady)
                           ProgressPill(
-                            label: tr('training.module_ready'),
+                            label: _moduleReadyLabel(module.type),
                             icon: Icons.verified_rounded,
                             tone: ProgressPillTone.success,
                           ),
@@ -474,31 +504,13 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   Widget _buildModuleContent(BuildContext context, ModuleModel module) {
     final text = module.textContent?.trim() ?? '';
     if (module.type == 'TEXT_ARTICLE') {
-      return Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(
-          horizontal: context.pageHorizontalPadding,
-          vertical: 18,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border.symmetric(
-            horizontal: BorderSide(
-              color: AppColors.primary.withValues(alpha: 0.08),
-            ),
-          ),
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: SelectableText.rich(
-              _buildMarkdownTextSpan(
-                context,
-                text.isNotEmpty ? text : tr('training.module_no_text'),
-              ),
-            ),
-          ),
-        ),
+      return TextArticleReader(
+        markdown: text,
+        onLinkLaunchFailed: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(tr('training.module_link_open_failed'))),
+          );
+        },
       );
     }
 
@@ -708,91 +720,38 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     );
   }
 
-  Widget _buildAudioInline(ModuleModel module) {
-    final hasDuration = _audioDuration.inMilliseconds > 0;
-    final maxMs = hasDuration ? _audioDuration.inMilliseconds.toDouble() : 1.0;
-    final currentMs = _audioPosition.inMilliseconds
-        .clamp(0, maxMs.toInt())
-        .toDouble();
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: context.pageHorizontalPadding,
-        vertical: 16,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.symmetric(
-          horizontal: BorderSide(
-            color: AppColors.primary.withValues(alpha: 0.08),
-          ),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildAudioInline(ModuleModel module) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            tr('training.module_audio_lesson'),
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
+            child: AudioLessonPlayer(
+              position: _audioPosition,
+              duration: _audioDuration,
+              isPlaying: _audioPlayer?.playing ?? false,
+              onSeek: (value) {
+                _audioPlayer?.seek(Duration(milliseconds: value.toInt()));
+              },
+              onPlayPause: () async {
+                final player = _audioPlayer;
+                if (player == null) return;
+                if (player.playing) {
+                  await player.pause();
+                } else {
+                  await player.play();
+                }
+                if (mounted) setState(() {});
+              },
+              onRestart: () => _audioPlayer?.seek(Duration.zero),
+            ),
           ),
-          const SizedBox(height: 8),
-          Slider(
-            value: currentMs,
-            max: maxMs,
-            onChanged: hasDuration
-                ? (value) {
-                    _audioPlayer?.seek(Duration(milliseconds: value.toInt()));
-                  }
-                : null,
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(_formatDuration(_audioPosition)),
-              Text(_formatDuration(_audioDuration)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton.icon(
-                onPressed: () async {
-                  final player = _audioPlayer;
-                  if (player == null) return;
-                  if (player.playing) {
-                    await player.pause();
-                  } else {
-                    await player.play();
-                  }
-                  if (mounted) {
-                    setState(() {});
-                  }
-                },
-                icon: Icon(
-                  _audioPlayer?.playing == true
-                      ? Icons.pause_rounded
-                      : Icons.play_arrow_rounded,
-                ),
-                label: Text(
-                  _audioPlayer?.playing == true
-                      ? tr('training.module_pause')
-                      : tr('training.module_play'),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => _audioPlayer?.seek(Duration.zero),
-                icon: const Icon(Icons.restart_alt_rounded),
-                label: Text(tr('training.module_restart')),
-              ),
-            ],
+          const SizedBox(height: 12),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
+            child: const AudioLessonTip(),
           ),
         ],
-      ),
-    );
-  }
+      );
 
   Future<void> _prepareInlineContent(ModuleModel module) async {
     if (_videoListener != null) {
@@ -840,7 +799,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     final resourceUrl = playableModule.resourceUrl?.trim();
     if (!playableModule.hasFile) {
       setState(() {
-        _contentError = tr('training.module_no_file_url');
+        _contentError = tr(playableModule.unavailableContentMessageKey);
         _isPreparingInlineContent = false;
       });
       return;
@@ -918,6 +877,32 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         _isPreparingInlineContent = false;
       });
     }
+
+    _scheduleAccessPoll(playableModule);
+  }
+
+  void _scheduleAccessPoll(ModuleModel module) {
+    _accessPollTimer?.cancel();
+    if (module.type != 'VIDEO_MP4' || module.isAssetReady || module.hasFile) {
+      return;
+    }
+    _accessPollTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
+      if (!mounted || _preparedModuleId != module.id) return;
+      try {
+        final refreshed = await ref
+            .read(trainingProvider.notifier)
+            .refreshModuleAccess(
+              courseId: widget.courseId,
+              module: _preparedModule ?? module,
+            );
+        if (!mounted || _preparedModuleId != module.id) return;
+        setState(() => _preparedModule = refreshed);
+        if (refreshed.isAssetReady && refreshed.hasFile) {
+          _accessPollTimer?.cancel();
+          await _prepareInlineContent(refreshed);
+        }
+      } catch (_) {}
+    });
   }
 
   void _attachVideoProgressListener(
@@ -1043,6 +1028,14 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     return elapsed < minimum ? minimum : elapsed;
   }
 
+  int _rawElapsedModuleSeconds() {
+    final openedAt = _moduleOpenedAt;
+    if (openedAt == null) {
+      return 0;
+    }
+    return DateTime.now().difference(openedAt).inSeconds;
+  }
+
   String _formatDuration(Duration duration) {
     final totalSeconds = duration.inSeconds;
     final minutes = (totalSeconds ~/ 60).toString().padLeft(2, '0');
@@ -1095,6 +1088,13 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
   }
 
+  String _moduleReadyLabel(String type) {
+    if (type == 'TEXT_ARTICLE') {
+      return tr('training.module_ready_to_read');
+    }
+    return tr('training.module_ready');
+  }
+
   String _readableFileSize(int bytes) {
     if (bytes < 1024) {
       return '$bytes B';
@@ -1105,251 +1105,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
     final mb = kb / 1024;
     return '${mb.toStringAsFixed(1)} MB';
-  }
-
-  TextSpan _buildMarkdownTextSpan(BuildContext context, String markdown) {
-    final theme = Theme.of(context);
-    final baseStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
-          color: AppColors.textPrimary,
-          height: 1.6,
-          fontWeight: FontWeight.w400,
-        ) ??
-        const TextStyle(
-          color: AppColors.textPrimary,
-          height: 1.6,
-          fontSize: 16,
-          fontWeight: FontWeight.w400,
-        );
-    final headingStyle =
-        theme.textTheme.headlineSmall?.copyWith(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.w800,
-          height: 1.12,
-        ) ??
-        const TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-          height: 1.12,
-          color: AppColors.textPrimary,
-        );
-
-    final spans = <InlineSpan>[];
-    final lines = markdown.replaceAll('\r\n', '\n').split('\n');
-
-    for (var index = 0; index < lines.length; index++) {
-      final line = lines[index];
-      if (line.trim().isEmpty) {
-        spans.add(const TextSpan(text: '\n'));
-        continue;
-      }
-
-      final headingMatch = RegExp(r'^(#{1,6})\s+(.*)$').firstMatch(line);
-      if (headingMatch != null) {
-        final level = headingMatch.group(1)!.length;
-        final content = headingMatch.group(2) ?? '';
-        spans.add(
-          TextSpan(
-            text: '',
-            style: headingStyle.copyWith(
-              fontSize: [22.0, 20.0, 18.0, 17.0, 16.0, 15.0][level - 1],
-            ),
-            children: [
-              TextSpan(text: content, style: headingStyle),
-              const TextSpan(text: '\n'),
-            ],
-          ),
-        );
-        continue;
-      }
-
-      final bulletMatch = RegExp(r'^([-*+])\s+(.*)$').firstMatch(line);
-      if (bulletMatch != null) {
-        spans.add(
-          TextSpan(
-            children: [
-              const TextSpan(text: '• '),
-              ..._parseInlineMarkdown(
-                bulletMatch.group(2) ?? '',
-                baseStyle,
-                theme,
-              ),
-              const TextSpan(text: '\n'),
-            ],
-            style: baseStyle,
-          ),
-        );
-        continue;
-      }
-
-      final orderedMatch = RegExp(r'^(\d+)\.\s+(.*)$').firstMatch(line);
-      if (orderedMatch != null) {
-        spans.add(
-          TextSpan(
-            children: [
-              TextSpan(text: '${orderedMatch.group(1)}. '),
-              ..._parseInlineMarkdown(
-                orderedMatch.group(2) ?? '',
-                baseStyle,
-                theme,
-              ),
-              const TextSpan(text: '\n'),
-            ],
-            style: baseStyle,
-          ),
-        );
-        continue;
-      }
-
-      final quoteMatch = RegExp(r'^>\s+(.*)$').firstMatch(line);
-      if (quoteMatch != null) {
-        spans.add(
-          TextSpan(
-            style: baseStyle.copyWith(
-              fontStyle: FontStyle.italic,
-              color: AppColors.textSecondary,
-            ),
-            children: [
-              const TextSpan(text: '“'),
-              ..._parseInlineMarkdown(
-                quoteMatch.group(1) ?? '',
-                baseStyle.copyWith(
-                  fontStyle: FontStyle.italic,
-                  color: AppColors.textSecondary,
-                ),
-                theme,
-              ),
-              const TextSpan(text: '”\n'),
-            ],
-          ),
-        );
-        continue;
-      }
-
-      spans.addAll([
-        ..._parseInlineMarkdown(line, baseStyle, theme),
-        const TextSpan(text: '\n'),
-      ]);
-
-      if (index != lines.length - 1) {
-        spans.add(const TextSpan(text: '\n'));
-      }
-    }
-
-    return TextSpan(style: baseStyle, children: spans);
-  }
-
-  List<InlineSpan> _parseInlineMarkdown(
-    String text,
-    TextStyle baseStyle,
-    ThemeData theme,
-  ) {
-    final spans = <InlineSpan>[];
-    var remaining = text;
-
-    while (remaining.isNotEmpty) {
-      final codeIndex = remaining.indexOf('`');
-      final strongIndex = remaining.indexOf('**');
-      final linkIndex = remaining.indexOf('[');
-      final italicIndex = remaining.indexOf('*');
-
-      final candidates = <int>[
-        if (codeIndex >= 0) codeIndex,
-        if (strongIndex >= 0) strongIndex,
-        if (linkIndex >= 0) linkIndex,
-        if (italicIndex >= 0) italicIndex,
-      ];
-
-      if (candidates.isEmpty) {
-        spans.add(TextSpan(text: remaining));
-        break;
-      }
-
-      final nextIndex = candidates.reduce((a, b) => a < b ? a : b);
-      if (nextIndex > 0) {
-        spans.add(TextSpan(text: remaining.substring(0, nextIndex)));
-        remaining = remaining.substring(nextIndex);
-        continue;
-      }
-
-      if (remaining.startsWith('**')) {
-        final endIndex = remaining.indexOf('**', 2);
-        if (endIndex > 2) {
-          spans.add(
-            TextSpan(
-              text: remaining.substring(2, endIndex),
-              style: baseStyle.copyWith(fontWeight: FontWeight.w700),
-            ),
-          );
-          remaining = remaining.substring(endIndex + 2);
-          continue;
-        }
-      }
-
-      if (remaining.startsWith('`')) {
-        final endIndex = remaining.indexOf('`', 1);
-        if (endIndex > 1) {
-          spans.add(
-            TextSpan(
-              text: remaining.substring(1, endIndex),
-              style: baseStyle.copyWith(
-                fontFamily: 'monospace',
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-              ),
-            ),
-          );
-          remaining = remaining.substring(endIndex + 1);
-          continue;
-        }
-      }
-
-      if (remaining.startsWith('[')) {
-        final closeBracket = remaining.indexOf(']');
-        final openParen = closeBracket >= 0
-            ? remaining.indexOf('(', closeBracket)
-            : -1;
-        final closeParen = openParen >= 0
-            ? remaining.indexOf(')', openParen)
-            : -1;
-        if (closeBracket > 0 &&
-            openParen == closeBracket + 1 &&
-            closeParen > openParen) {
-          final label = remaining.substring(1, closeBracket);
-          final url = remaining.substring(openParen + 1, closeParen);
-          spans
-            ..add(
-              TextSpan(
-                text: label,
-                style: baseStyle.copyWith(
-                  color: AppColors.primary,
-                  decoration: TextDecoration.underline,
-                ),
-              ),
-            )
-            ..add(TextSpan(text: ' ($url)'));
-          remaining = remaining.substring(closeParen + 1);
-          continue;
-        }
-      }
-
-      if (remaining.startsWith('*')) {
-        final endIndex = remaining.indexOf('*', 1);
-        if (endIndex > 1) {
-          spans.add(
-            TextSpan(
-              text: remaining.substring(1, endIndex),
-              style: baseStyle.copyWith(fontStyle: FontStyle.italic),
-            ),
-          );
-          remaining = remaining.substring(endIndex + 1);
-          continue;
-        }
-      }
-
-      spans.add(TextSpan(text: remaining[0]));
-      remaining = remaining.substring(1);
-    }
-
-    return spans;
   }
 }
 

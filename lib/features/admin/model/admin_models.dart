@@ -248,6 +248,7 @@ class AdminQuizQuestionModel {
     required this.optionD,
     required this.correctOption,
     required this.orderIndex,
+    required this.durationSeconds,
   });
 
   factory AdminQuizQuestionModel.fromJson(Map<String, dynamic> json) =>
@@ -263,6 +264,10 @@ class AdminQuizQuestionModel {
           fallback: 'A',
         ),
         orderIndex: _asInt(_get(json, ['order_index', 'orderIndex'])),
+        durationSeconds: _asInt(
+          _get(json, ['duration_seconds', 'durationSeconds']),
+          fallback: 40,
+        ),
       );
 
   final String id;
@@ -273,6 +278,7 @@ class AdminQuizQuestionModel {
   final String optionD;
   final String correctOption;
   final int orderIndex;
+  final int durationSeconds;
 }
 
 class AdminQuizModel {
@@ -324,6 +330,11 @@ class AdminModuleModel {
     required this.externalAssetId,
     required this.orderIndex,
     required this.durationMinutes,
+    this.accessUrl,
+    this.accessType,
+    this.streamVideoId,
+    this.streamLibraryId,
+    this.expiresAt,
   });
 
   factory AdminModuleModel.fromJson(Map<String, dynamic> json) =>
@@ -348,6 +359,15 @@ class AdminModuleModel {
         durationMinutes: _asInt(
           _get(json, ['duration_minutes', 'durationMinutes']),
         ),
+        accessUrl: _asString(_get(json, ['access_url', 'accessUrl'])),
+        accessType: _asString(_get(json, ['access_type', 'accessType'])),
+        streamVideoId: _asString(
+          _get(json, ['stream_video_id', 'streamVideoId']),
+        ),
+        streamLibraryId: _asString(
+          _get(json, ['stream_library_id', 'streamLibraryId']),
+        ),
+        expiresAt: _asDateTime(_get(json, ['expires_at', 'expiresAt'])),
       );
 
   final String id;
@@ -362,6 +382,11 @@ class AdminModuleModel {
   final String externalAssetId;
   final int orderIndex;
   final int durationMinutes;
+  final String? accessUrl;
+  final String? accessType;
+  final String? streamVideoId;
+  final String? streamLibraryId;
+  final DateTime? expiresAt;
 
   bool get needsAsset => type != 'TEXT_ARTICLE';
   bool get assetReady => !needsAsset || assetStatus == 'READY';
