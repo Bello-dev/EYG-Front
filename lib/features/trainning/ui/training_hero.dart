@@ -15,6 +15,8 @@ class TrainingHero extends StatelessWidget {
     required this.sectionQuizzesPassedCount,
     required this.sectionQuizzesTotal,
     required this.finalUnlocked,
+    this.adminMode = false,
+    this.trailing,
   });
 
   final CourseModel course;
@@ -22,6 +24,8 @@ class TrainingHero extends StatelessWidget {
   final int sectionQuizzesPassedCount;
   final int sectionQuizzesTotal;
   final bool finalUnlocked;
+  final bool adminMode;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -47,41 +51,44 @@ class TrainingHero extends StatelessWidget {
                     ? Icons.workspace_premium_rounded
                     : Icons.school_rounded,
               ),
-              ProgressPill(
-                label: tr(
-                  'training.course_complete_percent',
-                  namedArgs: {
-                    'percent': globalProgressPercent.toStringAsFixed(0),
-                  },
+              if (!adminMode) ...[
+                ProgressPill(
+                  label: tr(
+                    'training.course_complete_percent',
+                    namedArgs: {
+                      'percent': globalProgressPercent.toStringAsFixed(0),
+                    },
+                  ),
+                  icon: Icons.bolt_rounded,
+                  tone: progress >= 1
+                      ? ProgressPillTone.success
+                      : ProgressPillTone.neutral,
                 ),
-                icon: Icons.bolt_rounded,
-                tone: progress >= 1
-                    ? ProgressPillTone.success
-                    : ProgressPillTone.neutral,
-              ),
-              ProgressPill(
-                label: tr(
-                  'training.quizzes_progress',
-                  namedArgs: {
-                    'passed': '$sectionQuizzesPassedCount',
-                    'total': '$sectionQuizzesTotal',
-                  },
+                ProgressPill(
+                  label: tr(
+                    'training.quizzes_progress',
+                    namedArgs: {
+                      'passed': '$sectionQuizzesPassedCount',
+                      'total': '$sectionQuizzesTotal',
+                    },
+                  ),
+                  icon: Icons.quiz_rounded,
+                  tone: sectionQuizzesTotal > 0 &&
+                          sectionQuizzesPassedCount == sectionQuizzesTotal
+                      ? ProgressPillTone.success
+                      : ProgressPillTone.neutral,
                 ),
-                icon: Icons.quiz_rounded,
-                tone: sectionQuizzesTotal > 0 &&
-                        sectionQuizzesPassedCount == sectionQuizzesTotal
-                    ? ProgressPillTone.success
-                    : ProgressPillTone.neutral,
-              ),
-              ProgressPill(
-                label: context.tr('training.final_exam.pill_label'),
-                icon: finalUnlocked
-                    ? Icons.lock_open_rounded
-                    : Icons.lock_rounded,
-                tone: finalUnlocked
-                    ? ProgressPillTone.success
-                    : ProgressPillTone.warning,
-              ),
+                ProgressPill(
+                  label: context.tr('training.final_exam.pill_label'),
+                  icon: finalUnlocked
+                      ? Icons.lock_open_rounded
+                      : Icons.lock_rounded,
+                  tone: finalUnlocked
+                      ? ProgressPillTone.success
+                      : ProgressPillTone.warning,
+                ),
+              ],
+              if (trailing != null) trailing!,
             ],
           ),
           const SizedBox(height: 16),
@@ -103,8 +110,10 @@ class TrainingHero extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 16),
-          _ProgressMeter(progress: progress),
+          if (!adminMode) ...[
+            const SizedBox(height: 16),
+            _ProgressMeter(progress: progress),
+          ],
         ],
       ),
     );

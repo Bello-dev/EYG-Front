@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:mentor_her/core/di/service_locator.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:video_player/video_player.dart';
 
@@ -57,6 +59,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   StreamSubscription<Duration?>? _audioDurationSub;
   Duration _audioPosition = Duration.zero;
   Duration _audioDuration = Duration.zero;
+  String? _pdfFilePath;
   final Set<int> _pdfPagesViewed = <int>{};
   DateTime? _moduleOpenedAt;
   int _lastPlaybackPositionSaveSecond = 0;
@@ -611,8 +614,22 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
   Widget _buildPdfInline(ModuleModel module) {
     final sourceUrl = module.resourceUrl;
-    if (sourceUrl == null || sourceUrl.isEmpty) {
+    if (kIsWeb && (sourceUrl == null || sourceUrl.isEmpty)) {
       return _buildContentError(module, tr('training.module_pdf_not_ready'));
+    }
+    if (!kIsWeb) {
+      if (_isPreparingInlineContent) {
+        return const Center(child: Padding(
+          padding: EdgeInsets.all(32),
+          child: CircularProgressIndicator(),
+        ));
+      }
+      if (_pdfFilePath == null) {
+        return _buildContentError(
+          module,
+          _contentError ?? tr('training.module_pdf_not_ready'),
+        );
+      }
     }
 
     return Column(
@@ -625,7 +642,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         ),
         const SizedBox(height: 12),
         SecurePdfReader(
-          sourceUrl: sourceUrl,
+          filePath: kIsWeb ? null : _pdfFilePath!,
+          sourceUrl: kIsWeb ? sourceUrl : null,
           title: module.title,
           onPageChanged:
               ({
@@ -772,6 +790,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     setState(() {
       _contentError = null;
       _preparedModule = module;
+      _pdfFilePath = null;
       _pdfPagesViewed.clear();
       _audioPosition = Duration.zero;
       _audioDuration = Duration.zero;
@@ -809,6 +828,42 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       setState(() {
         _isPreparingInlineContent = false;
       });
+      return;
+    }
+
+    if (playableModule.type == 'PDF_DOC') {
+      if (!kIsWeb) {
+        try {
+          final url = resourceUrl;
+          if (url == null || url.isEmpty) {
+            setState(() {
+              _contentError = tr(playableModule.unavailableContentMessageKey);
+              _isPreparingInlineContent = false;
+            });
+            _scheduleAccessPoll(playableModule);
+            return;
+          }
+          _pdfFilePath = await ref
+              .read(mediaCacheServiceProvider)
+              .getOrDownloadModuleAsset(
+                courseId: widget.courseId,
+                module: playableModule,
+                remoteUrl: url,
+              );
+        } catch (_) {
+          if (mounted) {
+            setState(() {
+              _contentError = tr('training.module_load_error');
+            });
+          }
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _isPreparingInlineContent = false;
+        });
+      }
+      _scheduleAccessPoll(playableModule);
       return;
     }
 
@@ -883,7 +938,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
   void _scheduleAccessPoll(ModuleModel module) {
     _accessPollTimer?.cancel();
-    if (module.type != 'VIDEO_MP4' || module.isAssetReady || module.hasFile) {
+    final shouldPoll =
+        (module.type == 'VIDEO_MP4' || module.type == 'PDF_DOC') &&
+        !module.isAssetReady &&
+        !module.hasFile;
+    if (!shouldPoll) {
       return;
     }
     _accessPollTimer = Timer.periodic(const Duration(seconds: 5), (_) async {

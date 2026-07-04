@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
+import '../widgets/admin_back_button.dart';
 import '../../auth/model/user_model.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
@@ -46,6 +47,7 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
       appBar: AppBar(
         title: Text(tr('admin.users_title')),
         backgroundColor: AppColors.background,
+        leading: const AdminBackButton(),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _isSaving ? null : _showCreateUserDialog,

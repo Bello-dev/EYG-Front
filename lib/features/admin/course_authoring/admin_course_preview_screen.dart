@@ -21,9 +21,14 @@ import 'editors/section_metadata_editor.dart';
 import 'models/admin_form_results.dart';
 
 class AdminCoursePreviewScreen extends ConsumerStatefulWidget {
-  const AdminCoursePreviewScreen({super.key, required this.courseId});
+  const AdminCoursePreviewScreen({
+    super.key,
+    required this.courseId,
+    this.startInEditMode = false,
+  });
 
   final String courseId;
+  final bool startInEditMode;
 
   @override
   ConsumerState<AdminCoursePreviewScreen> createState() =>
@@ -41,6 +46,18 @@ class _AdminCoursePreviewScreenState
         sectionId,
         GlobalKey<SectionMetadataEditorState>.new,
       );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.startInEditMode) {
+      Future.microtask(() {
+        ref
+            .read(adminCourseEditProvider(widget.courseId).notifier)
+            .startEditing(adminCourseEntityKey);
+      });
+    }
+  }
 
   void _showSnack(String message, Color color) {
     ScaffoldMessenger.of(context)

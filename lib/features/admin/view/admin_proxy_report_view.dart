@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
+import '../widgets/admin_back_button.dart';
 import '../../reporting/model/report_model.dart';
 import '../../reporting/providers/reporting_provider.dart';
 import '../provider/admin_provider.dart';
@@ -78,6 +79,7 @@ class _AdminProxyReportViewState extends ConsumerState<AdminProxyReportView> {
       appBar: AppBar(
         title: Text(tr('admin.proxy_report_title')),
         backgroundColor: AppColors.background,
+        leading: const AdminBackButton(),
       ),
       body: ResponsivePageScroll(
         child: Column(

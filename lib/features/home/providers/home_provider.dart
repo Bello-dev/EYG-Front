@@ -16,7 +16,7 @@ class HomeState {
     this.errorMessage,
     this.quotes = const [],
     this.currentQuoteIndex = 0,
-    this.quoteRotationIntervalSeconds = 15,
+    this.quoteRotationIntervalSeconds = HomeNotifier.quoteRotationSeconds,
     this.mentorStatus,
     this.unreadNotificationsCount = 0,
   });
@@ -58,6 +58,10 @@ class HomeNotifier extends StateNotifier<HomeState> {
   HomeNotifier(this._ref) : super(const HomeState());
   final Ref _ref;
   Timer? _quoteTimer;
+  Timer? _quoteResumeTimer;
+
+  /// Client-controlled interval (API may send 60s; ignored for UX).
+  static const quoteRotationSeconds = 10;
 
   Future<void> loadDashboard() async {
     state = state.copyWith(isLoading: true);
@@ -75,10 +79,11 @@ class HomeNotifier extends StateNotifier<HomeState> {
         isLoading: false,
         quotes: quotesPayload.quotes,
         currentQuoteIndex: 0,
-        quoteRotationIntervalSeconds: quotesPayload.rotationIntervalSeconds,
+        quoteRotationIntervalSeconds: quoteRotationSeconds,
         mentorStatus: mentorStatus,
         unreadNotificationsCount: unreadCount,
       );
+      _quoteResumeTimer?.cancel();
       _startQuoteRotation();
     } on ApiException catch (e) {
       AppLogger.e('Home dashboard load failed', e);
@@ -94,7 +99,41 @@ class HomeNotifier extends StateNotifier<HomeState> {
 
   Future<void> refresh() => loadDashboard();
 
+  void showNextQuote() {
+    if (state.quotes.length <= 1) return;
+    state = state.copyWith(
+      currentQuoteIndex: (state.currentQuoteIndex + 1) % state.quotes.length,
+    );
+    _onManualQuoteNavigation();
+  }
+
+  void showPreviousQuote() {
+    if (state.quotes.length <= 1) return;
+    state = state.copyWith(
+      currentQuoteIndex:
+          (state.currentQuoteIndex - 1 + state.quotes.length) %
+          state.quotes.length,
+    );
+    _onManualQuoteNavigation();
+  }
+
+  void _onManualQuoteNavigation() {
+    _quoteTimer?.cancel();
+    _quoteTimer = null;
+    _scheduleQuoteRotationResume();
+  }
+
+  void _scheduleQuoteRotationResume() {
+    _quoteResumeTimer?.cancel();
+    if (state.quotes.length <= 1) return;
+    _quoteResumeTimer = Timer(
+      Duration(seconds: state.quoteRotationIntervalSeconds),
+      _startQuoteRotation,
+    );
+  }
+
   void _startQuoteRotation() {
+    _quoteResumeTimer?.cancel();
     _quoteTimer?.cancel();
     if (state.quotes.length <= 1) return;
     _quoteTimer = Timer.periodic(
@@ -112,6 +151,7 @@ class HomeNotifier extends StateNotifier<HomeState> {
   @override
   void dispose() {
     _quoteTimer?.cancel();
+    _quoteResumeTimer?.cancel();
     super.dispose();
   }
 }

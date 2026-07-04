@@ -3,6 +3,14 @@ class MediaCacheService {
     database.hashCode;
   }
 
+  Future<String> getOrDownloadModuleAsset({
+    required String courseId,
+    required Object module,
+    required String remoteUrl,
+  }) async => remoteUrl;
+
+  Future<String?> getCachedModuleAssetPath(Object module) async => null;
+
   Future<String> getOrDownloadNetworkAsset({
     required String cacheKey,
     required String remoteUrl,

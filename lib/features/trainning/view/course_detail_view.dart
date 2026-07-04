@@ -12,8 +12,7 @@ import '../../../repositories/training_repository.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
 import '../ui/final_exam_copy.dart';
-import '../ui/section_card_v2.dart';
-import '../ui/training_hero.dart';
+import '../ui/course_structure_body.dart';
 
 /// Course Detail View — shows course modules & quiz info
 class CourseDetailView extends ConsumerStatefulWidget {
@@ -133,21 +132,6 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
     );
   }
 
-  String _getModuleTypeLabel(String type) {
-    switch (type) {
-      case 'VIDEO_MP4':
-        return tr('training.module_type_video');
-      case 'AUDIO_MP3':
-        return tr('training.module_type_audio');
-      case 'PDF_DOC':
-        return tr('training.module_type_pdf');
-      case 'TEXT_ARTICLE':
-        return tr('training.module_type_text');
-      default:
-        return type;
-    }
-  }
-
   @override
   void initState() {
     super.initState();
@@ -251,66 +235,47 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        TrainingHero(
+        CourseStructureBody(
           course: course,
-          globalProgressPercent: state.progress?.progressPercent ?? 0,
+          adminMode: false,
+          globalProgressPercent: (state.progress?.progressPercent ?? 0).toDouble(),
           sectionQuizzesPassedCount: state.progress?.sectionQuizzesPassed.values
                   .where((v) => v)
                   .length ??
               0,
-          sectionQuizzesTotal: course.sections.where((s) => s.quiz != null).length,
           finalUnlocked:
               state.finalUnlockResult?.canUnlock == true ||
               state.progress?.finalQuizUnlocked == true,
-        ),
-        const SizedBox(height: 24),
-        Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: context.pageHorizontalPadding,
-          ),
-          child: const _SectionHeader(),
-        ),
-        const SizedBox(height: 14),
-        ...course.sections.asMap().entries.map((entry) {
-          final sectionIndex = entry.key;
-          final section = entry.value;
-          final requiredCompleted = _hasCompletedSectionModules(state, section);
-          final sectionCompleted = state.completedSectionIds.contains(section.id);
-          final sectionProgress =
-              state.progress?.sectionProgress[section.id] ?? 0;
-          final sectionLocked = _isSectionLocked(state, course, sectionIndex);
-          final quizUnlocked = requiredCompleted;
-
-          return SectionCardV2(
+          completedSectionIds: state.completedSectionIds,
+          completedModuleIds: state.completedModuleIds,
+          inProgressModuleIds: state.inProgressModuleIds,
+          sectionProgress: state.progress?.sectionProgress ?? const {},
+          sectionQuizzesPassed: state.progress?.sectionQuizzesPassed ?? const {},
+          courseCompleted: state.courseCompleted,
+          finalUnlockResult: state.finalUnlockResult,
+          sectionLockedBuilder: (sectionIndex, section) =>
+              _isSectionLocked(state, course, sectionIndex),
+          onModuleTap: (course, section, module) => _openModule(
+            course: course,
             section: section,
-            progressPercent: sectionProgress,
-            completed: sectionCompleted,
-            sectionLocked: sectionLocked,
-            quizUnlocked: quizUnlocked,
-            requiredCompleted: requiredCompleted,
-            quizPassed: state.progress?.sectionQuizzesPassed[section.id] == true,
-            completedModuleIds: state.completedModuleIds,
-            inProgressModuleIds: state.inProgressModuleIds,
-            moduleTypeLabel: _getModuleTypeLabel,
-            onModuleTap: (module) => _openModule(
+            module: module,
+            sectionLocked: _isSectionLocked(
+              state,
+              course,
+              course.sections.indexWhere((s) => s.id == section.id),
+            ),
+          ),
+          onQuizTap: (course, section) {
+            final sectionIndex = course.sections.indexWhere(
+              (s) => s.id == section.id,
+            );
+            _openSectionQuiz(
               course: course,
               section: section,
-              module: module,
-              sectionLocked: sectionLocked,
-            ),
-            onQuizTap: () => _openSectionQuiz(
-              course: course,
-              section: section,
-              quizUnlocked: quizUnlocked,
-            ),
-          );
-        }),
-        const SizedBox(height: 8),
-        _FinalQuizPanel(
-          completed: state.courseCompleted,
-          canUnlock: state.finalUnlockResult?.canUnlock == true,
-          unlock: state.finalUnlockResult,
-          onPressed: state.courseCompleted
+              quizUnlocked: _hasCompletedSectionModules(state, section),
+            );
+          },
+          onFinalQuizTap: state.courseCompleted
               ? () => context.push(RoutePaths.certificates)
               : state.finalUnlockResult?.canUnlock == true
               ? () => context.push(RoutePaths.finalQuizPath(course.id))

@@ -9,6 +9,8 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/profile_avatar.dart';
+import '../../auth/model/user_model.dart';
 
 /// Settings View — user profile + app settings
 class SettingsView extends ConsumerWidget {
@@ -56,72 +58,10 @@ class SettingsView extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Profile header
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  border: Border.symmetric(
-                    horizontal: BorderSide(
-                      color: AppColors.primary.withValues(alpha: 0.08),
-                    ),
-                  ),
-                ),
-                child: InkWell(
-                  onTap: () => context.push(RoutePaths.editProfile),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.pageHorizontalPadding,
-                      vertical: 18,
-                    ),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 32,
-                          backgroundColor: AppColors.primary.withValues(
-                            alpha: 0.12,
-                          ),
-                          child: const Icon(
-                            Icons.person_rounded,
-                            size: 32,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                tr('settings.edit_profile'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                tr('settings.edit_profile_subtitle'),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          color: AppColors.textSecondary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              currentUserAsync.when(
+                data: (user) => _ProfileHeader(user: user),
+                loading: () => const _ProfileHeader.loading(),
+                error: (_, __) => const _ProfileHeader(),
               ),
               const SizedBox(height: 24),
 
@@ -343,6 +283,103 @@ class SettingsView extends ConsumerWidget {
   }
 }
 
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({this.user});
+
+  const _ProfileHeader.loading() : user = null;
+
+  final UserModel? user;
+
+  @override
+  Widget build(BuildContext context) {
+    final displayName = ProfileAvatar.displayNameForUser(user);
+    final hasName = displayName != tr('home.header_fallback_name');
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.symmetric(
+          horizontal: BorderSide(
+            color: AppColors.primary.withValues(alpha: 0.08),
+          ),
+        ),
+      ),
+      child: InkWell(
+        onTap: () => context.push(RoutePaths.editProfile),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: context.pageHorizontalPadding,
+            vertical: 18,
+          ),
+          child: Row(
+            children: [
+              user == null
+                  ? const ProfileAvatar.loading(size: 64)
+                  : ProfileAvatar(
+                      size: 64,
+                      photoUrl: user?.photoUrl,
+                      initials: ProfileAvatar.initialsForUser(user),
+                      useGradientBackground: true,
+                    ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (hasName) ...[
+                      Text(
+                        displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                    ],
+                    Text(
+                      tr('settings.edit_profile'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: hasName
+                            ? AppColors.textSecondary
+                            : AppColors.textPrimary,
+                        fontWeight: hasName
+                            ? FontWeight.w600
+                            : FontWeight.w900,
+                        fontSize: hasName ? 13 : 16,
+                      ),
+                    ),
+                    if (!hasName) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        tr('settings.edit_profile_subtitle'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _FullWidthActionSection extends StatelessWidget {
   const _FullWidthActionSection({required this.title, required this.items});
 
@@ -415,7 +452,12 @@ class _SettingsGroup extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: EdgeInsets.fromLTRB(
+          context.pageHorizontalPadding,
+          0,
+          context.pageHorizontalPadding,
+          8,
+        ),
         child: Text(
           title,
           style: const TextStyle(
@@ -470,6 +512,9 @@ class _SettingsTile extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     type: MaterialType.transparency,
     child: ListTile(
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: context.pageHorizontalPadding,
+      ),
       leading: Icon(icon, color: AppColors.primary, size: 22),
       title: Text(
         title,

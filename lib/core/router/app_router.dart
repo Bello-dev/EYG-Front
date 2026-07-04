@@ -146,8 +146,11 @@ abstract class RoutePaths {
 
   static String eventDetailPath(String id) => '/events/$id';
 
-  static String adminCourseDetailPath(String courseId) =>
-      '/admin/courses/$courseId';
+  static String adminCourseDetailPath(String courseId, {bool edit = false}) {
+    final base = '/admin/courses/$courseId';
+    if (edit) return '$base?edit=true';
+    return base;
+  }
 
   static String adminCourseSectionPath(String courseId, String sectionId) =>
       '/admin/courses/$courseId/sections/$sectionId';
@@ -504,6 +507,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: ':courseId',
             builder: (context, state) => AdminCoursePreviewScreen(
               courseId: state.pathParameters['courseId']!,
+              startInEditMode: state.uri.queryParameters['edit'] == 'true',
             ),
             routes: [
               GoRoute(

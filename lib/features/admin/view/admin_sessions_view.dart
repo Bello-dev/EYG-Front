@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
+import '../widgets/admin_back_button.dart';
 import '../provider/admin_provider.dart';
 
 class AdminSessionsView extends ConsumerWidget {
@@ -21,6 +22,7 @@ class AdminSessionsView extends ConsumerWidget {
       appBar: AppBar(
         title: Text(tr('admin.sessions_title')),
         backgroundColor: AppColors.background,
+        leading: const AdminBackButton(),
       ),
       body: DecoratedBox(
         decoration: const BoxDecoration(

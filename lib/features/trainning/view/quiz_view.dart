@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
+import '../ui/final_exam/final_exam_flow.dart';
 import '../ui/final_exam_copy.dart';
 import '../ui/primary_cta_bar.dart';
 
@@ -147,270 +148,183 @@ class _QuizViewState extends ConsumerState<QuizView> {
 
     if (course == null || unlock == null) {
       return EmptyStateWidget(
-        title: tr('training.quiz_final_title'),
+        title: tr('training.final_exam.title'),
         subtitle: tr('training.quiz_final_empty_subtitle'),
         icon: Icons.workspace_premium_outlined,
       );
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(tr('training.quiz_final_title')),
+    if (state.courseCompleted) {
+      return Scaffold(
         backgroundColor: AppColors.background,
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.zero,
-              child: ResponsiveWidthLimiter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _SummaryCard(
-                      title: tr('training.quiz_final_status'),
-                      icon: Icons.workspace_premium_rounded,
-                      color: unlock.canUnlock
-                          ? AppColors.success
-                          : AppColors.warning,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            unlock.canUnlock
-                                ? tr('training.quiz_unlocked_ready')
-                                : tr('training.quiz_still_locked'),
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            finalExamUnlockHint(
-                              context,
-                              unlock: unlock,
-                              courseCompleted: false,
-                            ),
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            tr(
-                              'training.quiz_global_progress',
-                              namedArgs: {
-                                'percent': unlock.globalProgressPercent
-                                    .toStringAsFixed(0),
-                              },
-                            ),
-                          ),
-                          Text(
-                            tr(
-                              'training.quiz_minimum_required',
-                              namedArgs: {
-                                'percent': unlock.minRequired.toStringAsFixed(
-                                  0,
-                                ),
-                              },
-                            ),
-                          ),
-                          Text(
-                            unlock.allSectionQuizzesPassed
-                                ? tr('training.quiz_all_sections_passed')
-                                : tr('training.quiz_sections_pending'),
-                          ),
-                        ],
-                      ),
+        appBar: AppBar(
+          title: Text(tr('training.final_exam.title')),
+          backgroundColor: AppColors.background,
+        ),
+        body: SingleChildScrollView(
+          padding: EdgeInsets.zero,
+          child: ResponsiveWidthLimiter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SummaryCard(
+                  title: tr('training.quiz_course_completed'),
+                  icon: Icons.verified_rounded,
+                  color: AppColors.success,
+                  child: Text(
+                    tr(
+                      'training.quiz_final_score',
+                      namedArgs: {
+                        'score':
+                            '${state.finalCourseScore ?? state.lastQuizAttempt?.scorePercent ?? 0}',
+                      },
                     ),
-                    const SizedBox(height: 16),
-                    if (state.lastQuizWasFinal &&
-                        state.lastQuizAttempt?.pendingSync == true) ...[
-                      _SummaryCard(
-                        title: tr('training.quiz_pending_validation_title'),
-                        icon: Icons.schedule_send_rounded,
-                        color: AppColors.primary,
-                        child: Text(
-                          tr('training.quiz_pending_validation_message'),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    if (state.courseCompleted) ...[
-                      _SummaryCard(
-                        title: tr('training.quiz_course_completed'),
-                        icon: Icons.verified_rounded,
-                        color: AppColors.success,
-                        child: Text(
-                          tr(
-                            'training.quiz_final_score',
-                            namedArgs: {
-                              'score':
-                                  '${state.finalCourseScore ?? state.lastQuizAttempt?.scorePercent ?? 0}',
-                            },
-                          ),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton.icon(
-                        onPressed: () => context.push(RoutePaths.certificates),
-                        icon: const Icon(Icons.download_rounded),
-                        label: Text(tr('training.open_certificate')),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.success,
-                          minimumSize: const Size.fromHeight(52),
-                        ),
-                      ),
-                    ] else ...[
-                      if (_finalQuizLoading)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 24),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      else if (questions.isEmpty)
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: AppColors.primary.withValues(alpha: 0.08),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                tr('training.quiz_questions_unavailable'),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                tr('training.quiz_refresh_hint'),
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else ...[
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.grey.shade200),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.quiz_rounded,
-                                color: AppColors.primary,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      tr('training.quiz_final_title'),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 16,
-                                      ),
-                                    ),
-                                    Text(
-                                      tr(
-                                        'training.quiz_answer_all',
-                                        namedArgs: {
-                                          'count': '${questions.length}',
-                                        },
-                                      ),
-                                      style: TextStyle(
-                                        color: Colors.grey.shade700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        ...questions.asMap().entries.map(
-                          (entry) => _QuestionCard(
-                            index: entry.key + 1,
-                            question: entry.value,
-                            selectedAnswer: _answers[entry.value.id],
-                            onSelected: (answer) {
-                              setState(() {
-                                _answers[entry.value.id] = answer;
-                              });
-                            },
-                          ),
-                        ),
-                      ],
-                    ],
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: () => context.pop(),
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      label: Text(tr('training.quiz_back_to_course')),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        minimumSize: const Size.fromHeight(52),
-                      ),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
                     ),
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.pageHorizontalPadding,
+                  ),
+                  child: FilledButton.icon(
+                    onPressed: () => context.push(RoutePaths.certificates),
+                    icon: const Icon(Icons.download_rounded),
+                    label: Text(tr('training.open_certificate')),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.success,
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          if (!state.courseCompleted && questions.isNotEmpty)
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: FilledButton.icon(
-                  onPressed:
-                      _answers.length == questions.length && !state.isLoading
-                      ? _submitFinalQuiz
-                      : null,
-                  icon: state.isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.send_rounded),
-                  label: Text(
-                    state.isLoading
-                        ? tr('training.quiz_submitting')
-                        : tr('training.quiz_submit_final'),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    disabledBackgroundColor: Colors.grey.shade300,
-                    minimumSize: const Size.fromHeight(52),
+        ),
+      );
+    }
+
+    if (!unlock.canUnlock) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: Text(tr('training.final_exam.title')),
+          backgroundColor: AppColors.background,
+        ),
+        body: SingleChildScrollView(
+          padding: EdgeInsets.zero,
+          child: ResponsiveWidthLimiter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SummaryCard(
+                  title: tr('training.quiz_final_status'),
+                  icon: Icons.workspace_premium_rounded,
+                  color: AppColors.warning,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('training.quiz_still_locked'),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        finalExamUnlockHint(
+                          context,
+                          unlock: unlock,
+                          courseCompleted: false,
+                        ),
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.pageHorizontalPadding,
+                  ),
+                  child: FilledButton.icon(
+                    onPressed: () => context.pop(),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    label: Text(tr('training.quiz_back_to_course')),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_finalQuizLoading) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: Text(tr('training.final_exam.title')),
+          backgroundColor: AppColors.background,
+        ),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (questions.isEmpty) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: Text(tr('training.final_exam.title')),
+          backgroundColor: AppColors.background,
+        ),
+        body: Padding(
+          padding: EdgeInsets.all(context.pageHorizontalPadding),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.08),
               ),
             ),
-        ],
-      ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  tr('training.quiz_questions_unavailable'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  tr('training.quiz_refresh_hint'),
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return FinalExamFlow(
+      courseId: widget.courseId,
+      quiz: quiz!,
     );
   }
 
@@ -745,23 +659,6 @@ class _QuizViewState extends ConsumerState<QuizView> {
           quizId: quiz.id,
           answers: _answers,
         );
-  }
-
-  Future<void> _submitFinalQuiz() async {
-    final quiz = _finalQuiz;
-    if (quiz == null) {
-      return;
-    }
-
-    final result = await ref
-        .read(trainingProvider.notifier)
-        .submitFinalQuiz(courseId: widget.courseId, answers: _answers);
-
-    if (!mounted || result == null) {
-      return;
-    }
-
-    setState(_answers.clear);
   }
 }
 

@@ -47,7 +47,9 @@ class ModuleRowV2 extends StatelessWidget {
         ? tr('training.module_status_completed')
         : isInProgress
         ? tr('training.module_status_in_progress')
-        : tr('training.module_status_not_started');
+        : null;
+
+    final showStatus = statusLabel != null;
 
     return InkWell(
       onTap: onTap,
@@ -97,31 +99,32 @@ class ModuleRowV2 extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: chipBg,
-                          borderRadius:
-                              BorderRadius.circular(TrainingTokens.radiusPill),
-                          border: Border.all(
-                            color: statusColor.withValues(alpha: 0.22),
+                      if (showStatus)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: chipBg,
+                            borderRadius:
+                                BorderRadius.circular(TrainingTokens.radiusPill),
+                            border: Border.all(
+                              color: statusColor.withValues(alpha: 0.22),
+                            ),
+                          ),
+                          child: Text(
+                            statusLabel!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            softWrap: false,
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: statusColor,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.2,
+                            ),
                           ),
                         ),
-                        child: Text(
-                          statusLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          softWrap: false,
-                          style: AppTextStyles.labelSmall.copyWith(
-                            color: statusColor,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ],

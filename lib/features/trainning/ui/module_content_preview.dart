@@ -1,30 +1,39 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../core/di/service_locator.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../model/training_models.dart';
+import '../widgets/secure_pdf_reader.dart';
+import '../widgets/secure_video_player.dart';
 import 'audio_module/audio_lesson_player.dart';
 import 'text_module/text_article_reader.dart';
 import 'video_lesson_tip.dart';
-import '../widgets/secure_pdf_reader.dart';
-import '../widgets/secure_video_player.dart';
 
 /// Read-only module content renderer for admin preview (no completion tracking).
-class ModuleContentPreview extends StatefulWidget {
-  const ModuleContentPreview({super.key, required this.module});
+class ModuleContentPreview extends ConsumerStatefulWidget {
+  const ModuleContentPreview({
+    super.key,
+    required this.module,
+    this.courseId,
+  });
 
   final ModuleModel module;
+  final String? courseId;
 
   @override
-  State<ModuleContentPreview> createState() => _ModuleContentPreviewState();
+  ConsumerState<ModuleContentPreview> createState() =>
+      _ModuleContentPreviewState();
 }
 
-class _ModuleContentPreviewState extends State<ModuleContentPreview> {
+class _ModuleContentPreviewState extends ConsumerState<ModuleContentPreview> {
   VideoPlayerController? _videoController;
   AudioPlayer? _audioPlayer;
   StreamSubscription<PlayerState>? _audioStateSub;
@@ -32,6 +41,7 @@ class _ModuleContentPreviewState extends State<ModuleContentPreview> {
   StreamSubscription<Duration?>? _audioDurationSub;
   Duration _audioPosition = Duration.zero;
   Duration _audioDuration = Duration.zero;
+  String? _pdfFilePath;
   bool _initializing = false;
   String? _error;
 
@@ -72,10 +82,11 @@ class _ModuleContentPreviewState extends State<ModuleContentPreview> {
     setState(() {
       _initializing = true;
       _error = null;
+      _pdfFilePath = null;
     });
 
     try {
-      if (!module.hasFile) {
+      if (!module.hasFile && module.type != 'PDF_DOC') {
         if (mounted) {
           setState(
             () => _error = tr(module.unavailableContentMessageKey),
@@ -113,6 +124,21 @@ class _ModuleContentPreviewState extends State<ModuleContentPreview> {
           return;
         }
         setState(() => _audioPlayer = player);
+      } else if (module.type == 'PDF_DOC' && !kIsWeb) {
+        final courseId = widget.courseId;
+        if (courseId == null || courseId.isEmpty || !module.hasFile) {
+          if (mounted) {
+            setState(() => _error = tr('training.module_pdf_not_ready'));
+          }
+          return;
+        }
+        _pdfFilePath = await ref
+            .read(mediaCacheServiceProvider)
+            .getOrDownloadModuleAsset(
+              courseId: courseId,
+              module: module,
+              remoteUrl: module.resourceUrl!,
+            );
       }
     } catch (error) {
       if (mounted) {
@@ -229,12 +255,16 @@ class _ModuleContentPreviewState extends State<ModuleContentPreview> {
 
   Widget _buildPdf(ModuleModel module) {
     final sourceUrl = module.resourceUrl;
-    if (sourceUrl == null || sourceUrl.isEmpty) {
+    if (!kIsWeb && _pdfFilePath == null) {
+      return _errorBox(tr('training.module_pdf_not_ready'));
+    }
+    if (kIsWeb && (sourceUrl == null || sourceUrl.isEmpty)) {
       return _errorBox(tr('training.module_pdf_not_ready'));
     }
 
     return SecurePdfReader(
-      sourceUrl: sourceUrl,
+      filePath: kIsWeb ? null : _pdfFilePath!,
+      sourceUrl: kIsWeb ? sourceUrl : null,
       title: module.title,
       onPageChanged:
           ({

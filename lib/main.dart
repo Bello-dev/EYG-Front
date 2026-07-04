@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'core/config/env_config.dart';
 import 'core/logging/app_logger.dart';
+import 'core/platform/exam_screen_guard.dart';
 import 'core/services/crashlytics_service.dart';
 import 'core/services/version_check_service.dart';
 import 'services/background_sync_service.dart';
@@ -23,6 +24,7 @@ void main() {
     () async {
       // Ensure Flutter bindings are initialized
       WidgetsFlutterBinding.ensureInitialized();
+      await disableExamScreenGuard();
       await EasyLocalization.ensureInitialized();
 
       if (EnvConfig.enablePerformanceMonitoring) {

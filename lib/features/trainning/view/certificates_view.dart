@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
@@ -8,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
+import '../widgets/certificate_pdf_source.dart';
 import '../widgets/secure_pdf_reader.dart';
 
 /// Certificates View — lists user's earned certificates
@@ -239,6 +241,13 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
 
     setState(() => _openingCertificate = true);
     try {
+      String? filePath;
+      if (!kIsWeb) {
+        filePath = await downloadCertificatePdf(
+          certificateId: cert.id,
+          accessUrl: accessUrl,
+        );
+      }
       if (!mounted) return;
       setState(() => _openingCertificate = false);
       await Navigator.of(context).push<void>(
@@ -247,7 +256,8 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
             appBar: AppBar(title: Text(cert.courseTitle)),
             body: SafeArea(
               child: SecurePdfReader(
-                sourceUrl: accessUrl,
+                filePath: kIsWeb ? null : filePath,
+                sourceUrl: kIsWeb ? accessUrl : null,
                 title: cert.courseTitle,
                 isFullscreen: true,
                 onPageChanged:
@@ -261,6 +271,9 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
           ),
         ),
       );
+      if (!kIsWeb) {
+        await deleteTemporaryCertificatePdf(filePath);
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _openingCertificate = false);

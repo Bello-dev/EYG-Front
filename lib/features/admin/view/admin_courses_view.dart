@@ -118,6 +118,12 @@ class _AdminCoursesViewState extends ConsumerState<AdminCoursesView> {
                                   onOpen: () => context.push(
                                     RoutePaths.adminCourseDetailPath(course.id),
                                   ),
+                                  onEdit: () => context.push(
+                                    RoutePaths.adminCourseDetailPath(
+                                      course.id,
+                                      edit: true,
+                                    ),
+                                  ),
                                   onDelete: () => _deleteCourse(course),
                                 ),
                             ],
@@ -306,11 +312,13 @@ class _CourseSummaryCard extends StatelessWidget {
   const _CourseSummaryCard({
     required this.course,
     required this.onOpen,
+    required this.onEdit,
     required this.onDelete,
   });
 
   final AdminCourseModel course;
   final VoidCallback onOpen;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
@@ -363,21 +371,29 @@ class _CourseSummaryCard extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Row(
-          children: [
-            Expanded(
+                children: [
+                  Expanded(
                     child: FilledButton.icon(
                       onPressed: onOpen,
                       icon: const Icon(Icons.visibility_outlined, size: 18),
                       label: Text(tr('admin.preview_mode')),
                     ),
                   ),
-        const SizedBox(width: 8),
-                IconButton(
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: Text(tr('admin.edit')),
+                  ),
+                  IconButton(
                     onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      color: AppColors.error,
+                    ),
+                  ),
+                ],
               ),
-          ],
-            ),
           ],
         ),
         ),

@@ -13,6 +13,7 @@ import '../../mentees/view/mentees_view.dart';
 import '../../mentorship/model/mentor_status_model.dart';
 import '../../settings/view/settings_view.dart';
 import '../../trainning/providers/training_provider.dart';
+import '../../trainning/ui/course_catalog_cards.dart';
 import '../../trainning/view/trainning_center_view.dart';
 import '../data/static_home_data.dart';
 import '../models/certification_progress.dart';
@@ -21,6 +22,7 @@ import '../providers/home_provider.dart';
 import '../widgets/app_header.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/certification_progress_card.dart';
+import '../widgets/daily_quote_card.dart';
 import '../widgets/greeting_section.dart';
 import '../widgets/info_card.dart';
 import '../widgets/locked_feature_card.dart';
@@ -150,13 +152,23 @@ class _HomeViewState extends ConsumerState<HomeView> {
                   const SizedBox(height: 6),
                   const GreetingSection(),
 
-                  if (homeState.currentQuote != null) ...[
-                    const SizedBox(height: 1),
-                    _QuoteCard(
+                  if (homeState.currentQuote != null)
+                    DailyQuoteCard(
                       quote: homeState.currentQuote!.text,
                       author: homeState.currentQuote!.author,
+                      currentIndex: homeState.currentQuoteIndex,
+                      quoteCount: homeState.quotes.length,
+                      onPrevious: homeState.quotes.length > 1
+                          ? ref
+                              .read(homeDashboardProvider.notifier)
+                              .showPreviousQuote
+                          : null,
+                      onNext: homeState.quotes.length > 1
+                          ? ref
+                              .read(homeDashboardProvider.notifier)
+                              .showNextQuote
+                          : null,
                     ),
-                  ],
 
                   if (certProgress != null) ...[
                     const SizedBox(height: 1),
@@ -414,24 +426,42 @@ class _HomeViewState extends ConsumerState<HomeView> {
       );
     }
 
-    // Course list
+    // Course list — certification featured card matches Formation tab
+    final certIndex =
+        state.courses.indexWhere((course) => course.isCertificationCourse);
+    final featuredCertification =
+        certIndex == -1 ? null : state.courses[certIndex];
+    final listCourses = featuredCertification == null
+        ? state.courses
+        : state.courses
+            .where((course) => course.id != featuredCertification.id)
+            .toList();
+
     return Column(
-      children: state.courses
-          .map(
-            (course) => Padding(
-              padding: const EdgeInsets.only(bottom: 1),
-              child: _CourseCard(
-                title: course.title,
-                description: course.description ?? '',
-                moduleCount: course.moduleCount,
-                sectionCount: course.sectionCount,
-                minGlobalProgress: course.minGlobalProgress,
-                onTap: () =>
-                    context.push(RoutePaths.courseDetailPath(course.id)),
-              ),
+      children: [
+        if (featuredCertification != null)
+          FeaturedCertificationCourseCard(
+            title: featuredCertification.title,
+            description: featuredCertification.description ?? '',
+            moduleCount: featuredCertification.moduleCount,
+            sectionCount: featuredCertification.sectionCount,
+            minGlobalProgress: featuredCertification.minGlobalProgress,
+            onTap: () => context.push(
+              RoutePaths.courseDetailPath(featuredCertification.id),
             ),
-          )
-          .toList(),
+          ),
+        ...listCourses.map(
+          (course) => CourseCatalogListCard(
+            title: course.title,
+            description: course.description ?? '',
+            moduleCount: course.moduleCount,
+            sectionCount: course.sectionCount,
+            minGlobalProgress: course.minGlobalProgress,
+            isCertification: course.isCertificationCourse,
+            onTap: () => context.push(RoutePaths.courseDetailPath(course.id)),
+          ),
+        ),
+      ],
     );
   }
 
@@ -497,254 +527,6 @@ class _HomeViewState extends ConsumerState<HomeView> {
   );
 }
 
-class _QuoteCard extends StatelessWidget {
-  const _QuoteCard({required this.quote, this.author});
-
-  final String quote;
-  final String? author;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      border: Border(
-        top: BorderSide(color: AppColors.primary.withValues(alpha: 0.08)),
-        bottom: BorderSide(color: AppColors.primary.withValues(alpha: 0.08)),
-        left: BorderSide(color: AppColors.primary.withValues(alpha: 0.16)),
-      ),
-    ),
-    child: Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: context.pageHorizontalPadding,
-        vertical: 18,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.09),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.format_quote_rounded,
-              color: AppColors.primary,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tr('home.quote_label'),
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.primaryDark,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '"$quote"',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontStyle: FontStyle.italic,
-                    height: 1.5,
-                  ),
-                ),
-                if (author != null && author!.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    author!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _CourseCard extends StatelessWidget {
-  const _CourseCard({
-    required this.title,
-    required this.description,
-    required this.moduleCount,
-    required this.sectionCount,
-    required this.minGlobalProgress,
-    required this.onTap,
-  });
-  final String title;
-  final String description;
-  final int moduleCount;
-  final int sectionCount;
-  final int minGlobalProgress;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final compact = context.screenWidth < 380;
-    final iconSize = compact ? 46.0 : 54.0;
-    final arrowSize = compact ? 34.0 : 38.0;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.symmetric(
-          horizontal: BorderSide(
-            color: AppColors.primary.withValues(alpha: 0.07),
-          ),
-        ),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: context.pageHorizontalPadding,
-            vertical: compact ? 16 : 20,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: iconSize,
-                    height: iconSize,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.primary.withValues(alpha: 0.18),
-                          AppColors.equality.withValues(alpha: 0.18),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(compact ? 15 : 18),
-                    ),
-                    child: Icon(
-                      Icons.menu_book_rounded,
-                      color: AppColors.primary,
-                      size: compact ? 22 : 26,
-                    ),
-                  ),
-                  SizedBox(width: compact ? 10 : 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.impact.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            tr('home.open_course'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.impactDark,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          title,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w900,
-                                height: 1.25,
-                                fontSize: compact ? 15 : null,
-                              ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    width: arrowSize,
-                    height: arrowSize,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      color: AppColors.primary,
-                      size: compact ? 17 : 19,
-                    ),
-                  ),
-                ],
-              ),
-              if (description.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Text(
-                  description,
-                  maxLines: compact ? 3 : 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-                    height: 1.45,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _CourseMetaPill(
-                    icon: Icons.view_module_outlined,
-                    label: tr(
-                      'home.modules_count',
-                      namedArgs: {'count': '$moduleCount'},
-                    ),
-                  ),
-                  _CourseMetaPill(
-                    icon: Icons.layers_outlined,
-                    label: tr(
-                      'home.sections_count',
-                      namedArgs: {'count': '$sectionCount'},
-                    ),
-                  ),
-                  _CourseMetaPill(
-                    icon: Icons.lock_open_rounded,
-                    label: tr(
-                      'home.unlock_at',
-                      namedArgs: {'percent': '$minGlobalProgress'},
-                    ),
-                    emphasized: true,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle({required this.eyebrow, required this.title});
 
@@ -772,53 +554,5 @@ class _SectionTitle extends StatelessWidget {
         ),
       ),
     ],
-  );
-}
-
-class _CourseMetaPill extends StatelessWidget {
-  const _CourseMetaPill({
-    required this.icon,
-    required this.label,
-    this.emphasized = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool emphasized;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-    decoration: BoxDecoration(
-      color: emphasized
-          ? AppColors.equality.withValues(alpha: 0.16)
-          : AppColors.surfaceVariant,
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          icon,
-          size: 14,
-          color: emphasized ? AppColors.equalityDark : AppColors.textSecondary,
-        ),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: emphasized
-                  ? AppColors.equalityDark
-                  : AppColors.textSecondary,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ],
-    ),
   );
 }
