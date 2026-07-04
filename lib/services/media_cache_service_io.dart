@@ -20,6 +20,7 @@ class MediaCacheService {
     required String courseId,
     required ModuleModel module,
     required String remoteUrl,
+    void Function(double progress)? onProgress,
   }) async {
     final cached = await _database.getCachedMediaAsset(module.id);
     if (cached != null) {
@@ -44,7 +45,11 @@ class MediaCacheService {
     final filePath = p.join(cacheDir.path, '$token.bin');
     final file = File(filePath);
     if (!file.existsSync() || file.lengthSync() == 0) {
-      await _downloadAtomically(remoteUrl, filePath);
+      await _downloadAtomically(
+        remoteUrl,
+        filePath,
+        onProgress: onProgress,
+      );
     }
 
     await _database.upsertCachedMediaAsset(
@@ -83,24 +88,10 @@ class MediaCacheService {
   }) async {
     final assetId = _assetCacheId(cacheKey);
     final cached = await _database.getCachedMediaAsset(assetId);
-    if (cached != null && cached.remoteUrl == remoteUrl) {
+    if (cached != null) {
       final cachedFile = File(cached.localPath);
       if (cachedFile.existsSync() && cachedFile.lengthSync() > 0) {
-        await _database.upsertCachedMediaAsset(
-          CachedMediaAssetsCompanion.insert(
-            moduleId: cached.moduleId,
-            courseId: Value(cached.courseId),
-            contentType: cached.contentType,
-            remoteUrl: cached.remoteUrl,
-            localPath: cached.localPath,
-            fileHash: Value(cached.fileHash),
-            mimeType: Value(cached.mimeType),
-            byteSize: Value(cached.byteSize),
-            status: Value(cached.status),
-            cachedAt: Value(cached.cachedAt),
-            lastAccessedAt: Value(DateTime.now()),
-          ),
-        );
+        await _touchCachedAsset(cached, remoteUrl: remoteUrl);
         return cached.localPath;
       }
     }
@@ -152,13 +143,45 @@ class MediaCacheService {
     return cacheDir;
   }
 
-  Future<void> _downloadAtomically(String remoteUrl, String filePath) async {
+  Future<void> syncCoursePdfModules(CourseModel course) async {
+    for (final section in course.sections) {
+      for (final module in section.modules) {
+        if (module.type != 'PDF_DOC') continue;
+        if (!module.isAssetReady || !module.hasFile) continue;
+        final remoteUrl = module.resourceUrl?.trim();
+        if (remoteUrl == null || remoteUrl.isEmpty) continue;
+
+        try {
+          await getOrDownloadModuleAsset(
+            courseId: course.id,
+            module: module,
+            remoteUrl: remoteUrl,
+          );
+        } catch (_) {
+          // Best-effort prefetch during course sync.
+        }
+      }
+    }
+  }
+
+  Future<void> _downloadAtomically(
+    String remoteUrl,
+    String filePath, {
+    void Function(double progress)? onProgress,
+  }) async {
     final tempPath = '$filePath.download';
     final tempFile = File(tempPath);
     if (tempFile.existsSync()) {
       tempFile.deleteSync();
     }
-    await _dio.download(remoteUrl, tempPath);
+    await _dio.download(
+      remoteUrl,
+      tempPath,
+      onReceiveProgress: (received, total) {
+        if (total <= 0 || onProgress == null) return;
+        onProgress(received / total);
+      },
+    );
     if (!tempFile.existsSync() || tempFile.lengthSync() == 0) {
       throw StateError('Downloaded media file is empty.');
     }

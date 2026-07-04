@@ -1,12 +1,10 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:mentor_her/core/di/service_locator.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:video_player/video_player.dart';
 
@@ -23,7 +21,7 @@ import '../ui/progress_pill.dart';
 import '../ui/text_module/text_article_reader.dart';
 import '../ui/text_module/text_module_completion.dart';
 import '../ui/video_lesson_tip.dart';
-import '../widgets/secure_pdf_reader.dart';
+import '../widgets/pdf_download_tile.dart';
 import '../widgets/secure_video_player.dart';
 
 class ModuleDetailView extends ConsumerStatefulWidget {
@@ -59,8 +57,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   StreamSubscription<Duration?>? _audioDurationSub;
   Duration _audioPosition = Duration.zero;
   Duration _audioDuration = Duration.zero;
-  String? _pdfFilePath;
-  final Set<int> _pdfPagesViewed = <int>{};
   DateTime? _moduleOpenedAt;
   int _lastPlaybackPositionSaveSecond = 0;
   bool _isPreparingInlineContent = false;
@@ -614,22 +610,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
   Widget _buildPdfInline(ModuleModel module) {
     final sourceUrl = module.resourceUrl;
-    if (kIsWeb && (sourceUrl == null || sourceUrl.isEmpty)) {
+    if (sourceUrl == null || sourceUrl.isEmpty) {
       return _buildContentError(module, tr('training.module_pdf_not_ready'));
-    }
-    if (!kIsWeb) {
-      if (_isPreparingInlineContent) {
-        return const Center(child: Padding(
-          padding: EdgeInsets.all(32),
-          child: CircularProgressIndicator(),
-        ));
-      }
-      if (_pdfFilePath == null) {
-        return _buildContentError(
-          module,
-          _contentError ?? tr('training.module_pdf_not_ready'),
-        );
-      }
     }
 
     return Column(
@@ -641,33 +623,39 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           icon: Icons.picture_as_pdf_rounded,
         ),
         const SizedBox(height: 12),
-        SecurePdfReader(
-          filePath: kIsWeb ? null : _pdfFilePath!,
-          sourceUrl: kIsWeb ? sourceUrl : null,
-          title: module.title,
-          onPageChanged:
-              ({
-                required pageNumber,
-                required pagesViewed,
-                required totalPages,
-              }) {
-                _pdfPagesViewed.addAll(pagesViewed);
-                if (totalPages > 0 && pageNumber == totalPages) {
-                  unawaited(
-                    _onContentCompleted(
-                      module,
-                      lastPageViewed: pageNumber,
-                      totalPages: totalPages,
-                      pagesViewed: _pdfPagesViewed.toList()..sort(),
-                      timeSpentSeconds: _elapsedModuleSeconds(
-                        minimum: totalPages * 2,
-                      ),
-                    ),
-                  );
-                }
-              },
+        PdfDownloadTile(
+          courseId: widget.courseId,
+          module: module,
+          onOpened: () {
+            unawaited(_completePdfModule(module));
+          },
         ),
       ],
+    );
+  }
+
+  Future<void> _completePdfModule(ModuleModel module) async {
+    if (_completionSubmissionInFlight) return;
+
+    final existing =
+        ref.read(trainingProvider).progressByModuleId[module.id];
+    if (existing?.isCompleted ?? false) return;
+
+    _completionSubmissionInFlight = true;
+    var completedNow = false;
+    try {
+      completedNow = await ref.read(trainingProvider.notifier).markModuleComplete(
+            courseId: widget.courseId,
+            moduleId: module.id,
+          );
+    } finally {
+      _completionSubmissionInFlight = false;
+      if (mounted) setState(() {});
+    }
+
+    if (!mounted || !completedNow) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(tr('training.module_completed'))),
     );
   }
 
@@ -790,8 +778,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     setState(() {
       _contentError = null;
       _preparedModule = module;
-      _pdfFilePath = null;
-      _pdfPagesViewed.clear();
       _audioPosition = Duration.zero;
       _audioDuration = Duration.zero;
       _moduleOpenedAt = DateTime.now();
@@ -832,32 +818,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     }
 
     if (playableModule.type == 'PDF_DOC') {
-      if (!kIsWeb) {
-        try {
-          final url = resourceUrl;
-          if (url == null || url.isEmpty) {
-            setState(() {
-              _contentError = tr(playableModule.unavailableContentMessageKey);
-              _isPreparingInlineContent = false;
-            });
-            _scheduleAccessPoll(playableModule);
-            return;
-          }
-          _pdfFilePath = await ref
-              .read(mediaCacheServiceProvider)
-              .getOrDownloadModuleAsset(
-                courseId: widget.courseId,
-                module: playableModule,
-                remoteUrl: url,
-              );
-        } catch (_) {
-          if (mounted) {
-            setState(() {
-              _contentError = tr('training.module_load_error');
-            });
-          }
-        }
-      }
       if (mounted) {
         setState(() {
           _isPreparingInlineContent = false;

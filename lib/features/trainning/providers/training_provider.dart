@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/current_user_provider.dart';
@@ -230,6 +232,9 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
         activeSectionId: _activeSectionForCourse(course),
         courses: state.courses,
         isLoading: false,
+      );
+      unawaited(
+        _ref.read(mediaCacheServiceProvider).syncCoursePdfModules(course),
       );
       await loadCertificates();
     } on ApiException catch (e) {

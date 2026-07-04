@@ -1,24 +1,22 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:video_player/video_player.dart';
 
-import '../../../core/di/service_locator.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../model/training_models.dart';
-import '../widgets/secure_pdf_reader.dart';
+import '../widgets/pdf_download_tile.dart';
 import '../widgets/secure_video_player.dart';
 import 'audio_module/audio_lesson_player.dart';
 import 'text_module/text_article_reader.dart';
 import 'video_lesson_tip.dart';
 
 /// Read-only module content renderer for admin preview (no completion tracking).
-class ModuleContentPreview extends ConsumerStatefulWidget {
+class ModuleContentPreview extends StatefulWidget {
   const ModuleContentPreview({
     super.key,
     required this.module,
@@ -29,11 +27,10 @@ class ModuleContentPreview extends ConsumerStatefulWidget {
   final String? courseId;
 
   @override
-  ConsumerState<ModuleContentPreview> createState() =>
-      _ModuleContentPreviewState();
+  State<ModuleContentPreview> createState() => _ModuleContentPreviewState();
 }
 
-class _ModuleContentPreviewState extends ConsumerState<ModuleContentPreview> {
+class _ModuleContentPreviewState extends State<ModuleContentPreview> {
   VideoPlayerController? _videoController;
   AudioPlayer? _audioPlayer;
   StreamSubscription<PlayerState>? _audioStateSub;
@@ -41,7 +38,6 @@ class _ModuleContentPreviewState extends ConsumerState<ModuleContentPreview> {
   StreamSubscription<Duration?>? _audioDurationSub;
   Duration _audioPosition = Duration.zero;
   Duration _audioDuration = Duration.zero;
-  String? _pdfFilePath;
   bool _initializing = false;
   String? _error;
 
@@ -77,16 +73,15 @@ class _ModuleContentPreviewState extends ConsumerState<ModuleContentPreview> {
 
   Future<void> _preparePlayers() async {
     final module = widget.module;
-    if (module.type == 'TEXT_ARTICLE') return;
+    if (module.type == 'TEXT_ARTICLE' || module.type == 'PDF_DOC') return;
 
     setState(() {
       _initializing = true;
       _error = null;
-      _pdfFilePath = null;
     });
 
     try {
-      if (!module.hasFile && module.type != 'PDF_DOC') {
+      if (!module.hasFile) {
         if (mounted) {
           setState(
             () => _error = tr(module.unavailableContentMessageKey),
@@ -124,21 +119,6 @@ class _ModuleContentPreviewState extends ConsumerState<ModuleContentPreview> {
           return;
         }
         setState(() => _audioPlayer = player);
-      } else if (module.type == 'PDF_DOC' && !kIsWeb) {
-        final courseId = widget.courseId;
-        if (courseId == null || courseId.isEmpty || !module.hasFile) {
-          if (mounted) {
-            setState(() => _error = tr('training.module_pdf_not_ready'));
-          }
-          return;
-        }
-        _pdfFilePath = await ref
-            .read(mediaCacheServiceProvider)
-            .getOrDownloadModuleAsset(
-              courseId: courseId,
-              module: module,
-              remoteUrl: module.resourceUrl!,
-            );
       }
     } catch (error) {
       if (mounted) {
@@ -255,23 +235,13 @@ class _ModuleContentPreviewState extends ConsumerState<ModuleContentPreview> {
 
   Widget _buildPdf(ModuleModel module) {
     final sourceUrl = module.resourceUrl;
-    if (!kIsWeb && _pdfFilePath == null) {
-      return _errorBox(tr('training.module_pdf_not_ready'));
-    }
-    if (kIsWeb && (sourceUrl == null || sourceUrl.isEmpty)) {
+    if (sourceUrl == null || sourceUrl.isEmpty) {
       return _errorBox(tr('training.module_pdf_not_ready'));
     }
 
-    return SecurePdfReader(
-      filePath: kIsWeb ? null : _pdfFilePath!,
-      sourceUrl: kIsWeb ? sourceUrl : null,
-      title: module.title,
-      onPageChanged:
-          ({
-            required pageNumber,
-            required pagesViewed,
-            required totalPages,
-          }) {},
+    return PdfDownloadTile(
+      courseId: widget.courseId ?? module.id,
+      module: module,
     );
   }
 

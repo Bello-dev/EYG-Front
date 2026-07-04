@@ -1,12 +1,16 @@
 package org.educateyounggirls.mentorher
 
+import android.content.Intent
 import android.view.WindowManager
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 class MainActivity : FlutterActivity() {
     private val examGuardChannel = "org.educateyounggirls.mentorher/exam_screen_guard"
+    private val pdfChannel = "org.educateyounggirls.mentorher/pdf"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -30,5 +34,49 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, pdfChannel)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "openFile" -> {
+                        val path = call.argument<String>("path")
+                        if (path.isNullOrBlank()) {
+                            result.error("invalid_path", "Missing file path", null)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            result.success(openPdfFile(path))
+                        } catch (error: Exception) {
+                            result.error("open_failed", error.message, null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun openPdfFile(path: String): Boolean {
+        val file = File(path)
+        if (!file.exists() || file.length() <= 0L) {
+            return false
+        }
+
+        val uri = FileProvider.getUriForFile(
+            this,
+            "${applicationContext.packageName}.fileprovider",
+            file,
+        )
+
+        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/pdf")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        val chooser = Intent.createChooser(viewIntent, "Open PDF").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startActivity(chooser)
+        return true
     }
 }
