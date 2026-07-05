@@ -61,9 +61,11 @@ dependencies:
   drift: ^2.22.1
   sqlite3_flutter_libs: ^0.5.42
 
-  # Firebase (Crashlytics & Analytics)
+  # Firebase (Crashlytics & Push notifications)
   firebase_core: ^4.10.0
   firebase_crashlytics: ^5.2.3
+  firebase_messaging: ^16.0.4
+  flutter_local_notifications: ^19.4.0
   # Network image caching
   cached_network_image: ^3.4.1
 

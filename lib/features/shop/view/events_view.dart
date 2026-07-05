@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/main_shell_scaffold.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../providers/shop_provider.dart';
 
@@ -28,8 +29,7 @@ class _EventsViewState extends ConsumerState<EventsView> {
   Widget build(BuildContext context) {
     final state = ref.watch(shopProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return MainShellScaffold(
       appBar: AppBar(
         title: Text(tr('shop.events_title')),
         backgroundColor: AppColors.background,

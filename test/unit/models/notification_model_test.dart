@@ -145,7 +145,7 @@ void main() {
 
   group('NotificationType', () {
     test('has correct number of values', () {
-      expect(NotificationType.values.length, 6);
+      expect(NotificationType.values.length, 10);
     });
 
     test('each type has a string value', () {
@@ -155,6 +155,10 @@ void main() {
       expect(NotificationType.goal.value, 'goal');
       expect(NotificationType.reminder.value, 'reminder');
       expect(NotificationType.system.value, 'system');
+      expect(NotificationType.progress.value, 'progress');
+      expect(NotificationType.quote.value, 'quote');
+      expect(NotificationType.alert.value, 'alert');
+      expect(NotificationType.community.value, 'community');
     });
 
     test('fromString parses known types', () {
@@ -164,6 +168,60 @@ void main() {
       expect(NotificationType.fromString('goal'), NotificationType.goal);
       expect(NotificationType.fromString('reminder'), NotificationType.reminder);
       expect(NotificationType.fromString('system'), NotificationType.system);
+    });
+
+    test('fromString maps backend event types', () {
+      expect(
+        NotificationType.fromString('COURSE_STARTED'),
+        NotificationType.progress,
+      );
+      expect(
+        NotificationType.fromString('MODULE_COMPLETED'),
+        NotificationType.progress,
+      );
+      expect(
+        NotificationType.fromString('QUIZ_PASSED'),
+        NotificationType.progress,
+      );
+      expect(
+        NotificationType.fromString('QUIZ_FAILED'),
+        NotificationType.progress,
+      );
+      expect(
+        NotificationType.fromString('COURSE_COMPLETED'),
+        NotificationType.progress,
+      );
+      expect(NotificationType.fromString('NEW_QUOTE'), NotificationType.quote);
+      expect(NotificationType.fromString('RISK_ALERT'), NotificationType.alert);
+      expect(
+        NotificationType.fromString('RISK_RESOLVED'),
+        NotificationType.alert,
+      );
+      expect(NotificationType.fromString('NEW_USER'), NotificationType.message);
+      expect(
+        NotificationType.fromString('CLAIM_ACCOUNT'),
+        NotificationType.message,
+      );
+      expect(
+        NotificationType.fromString('MENTEE_ADDED'),
+        NotificationType.message,
+      );
+      expect(
+        NotificationType.fromString('SHOP_PURCHASE'),
+        NotificationType.community,
+      );
+      expect(
+        NotificationType.fromString('EVENT_REGISTRATION'),
+        NotificationType.reminder,
+      );
+      expect(
+        NotificationType.fromString('CERTIFICATION'),
+        NotificationType.goal,
+      );
+      expect(
+        NotificationType.fromString('REPORT_APPROVED'),
+        NotificationType.session,
+      );
     });
 
     test('fromString returns general for unknown values', () {

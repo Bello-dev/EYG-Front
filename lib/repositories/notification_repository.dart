@@ -63,7 +63,10 @@ class NotificationRepository {
       final data = response.data;
 
       if (data is Map<String, dynamic>) {
-        return data['count'] as int? ?? data['unreadCount'] as int? ?? 0;
+        return data['count'] as int? ??
+            data['unreadCount'] as int? ??
+            data['unread_count'] as int? ??
+            0;
       }
       if (data is int) return data;
       return 0;
@@ -103,6 +106,51 @@ class NotificationRepository {
   Future<void> markAllAsRead() async {
     try {
       await _apiClient.post(ApiEndpoints.markAllRead);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Register an FCM device token (POST /notifications/devices/register/)
+  Future<void> registerDevice({
+    required String token,
+    String platform = 'ANDROID',
+  }) async {
+    try {
+      await _apiClient.post(
+        ApiEndpoints.registerDevice,
+        data: {'token': token, 'platform': platform},
+      );
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
+  /// Unregister an FCM device token (POST /notifications/devices/unregister/)
+  Future<void> unregisterDevice({required String token}) async {
+    try {
+      await _apiClient.post(
+        ApiEndpoints.unregisterDevice,
+        data: {'token': token},
+      );
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;

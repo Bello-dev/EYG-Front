@@ -9,7 +9,10 @@ import '../../../core/models/core_models.dart';
 import '../../../core/network/api_exceptions.dart';
 import '../../mentorship/model/mentor_status_model.dart';
 
-/// Home dashboard state (quote, mentor status, notifications).
+/// Home dashboard state (quote, mentor status).
+///
+/// The unread notifications badge is read from the notification provider
+/// (single source of truth) rather than duplicated here.
 class HomeState {
   const HomeState({
     this.isLoading = false,
@@ -18,7 +21,6 @@ class HomeState {
     this.currentQuoteIndex = 0,
     this.quoteRotationIntervalSeconds = HomeNotifier.quoteRotationSeconds,
     this.mentorStatus,
-    this.unreadNotificationsCount = 0,
   });
 
   final bool isLoading;
@@ -27,7 +29,6 @@ class HomeState {
   final int currentQuoteIndex;
   final int quoteRotationIntervalSeconds;
   final MentorStatusModel? mentorStatus;
-  final int unreadNotificationsCount;
 
   HomeState copyWith({
     bool? isLoading,
@@ -36,7 +37,6 @@ class HomeState {
     int? currentQuoteIndex,
     int? quoteRotationIntervalSeconds,
     MentorStatusModel? mentorStatus,
-    int? unreadNotificationsCount,
   }) => HomeState(
     isLoading: isLoading ?? this.isLoading,
     errorMessage: errorMessage,
@@ -45,8 +45,6 @@ class HomeState {
     quoteRotationIntervalSeconds:
         quoteRotationIntervalSeconds ?? this.quoteRotationIntervalSeconds,
     mentorStatus: mentorStatus ?? this.mentorStatus,
-    unreadNotificationsCount:
-        unreadNotificationsCount ?? this.unreadNotificationsCount,
   );
 
   QuoteModel? get currentQuote => quotes.isEmpty
@@ -69,11 +67,9 @@ class HomeNotifier extends StateNotifier<HomeState> {
     try {
       final coreRepo = _ref.read(coreRepositoryProvider);
       final mentorRepo = _ref.read(mentorRepositoryProvider);
-      final notificationRepo = _ref.read(notificationRepositoryProvider);
 
       final quotesPayload = await coreRepo.getDailyQuotes();
       final mentorStatus = await mentorRepo.getMentorStatus();
-      final unreadCount = await notificationRepo.getUnreadCount();
 
       state = state.copyWith(
         isLoading: false,
@@ -81,7 +77,6 @@ class HomeNotifier extends StateNotifier<HomeState> {
         currentQuoteIndex: 0,
         quoteRotationIntervalSeconds: quoteRotationSeconds,
         mentorStatus: mentorStatus,
-        unreadNotificationsCount: unreadCount,
       );
       _quoteResumeTimer?.cancel();
       _startQuoteRotation();

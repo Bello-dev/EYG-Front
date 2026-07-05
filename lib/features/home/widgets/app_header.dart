@@ -10,14 +10,15 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/local_cached_image.dart';
 import '../../auth/model/user_model.dart';
+import '../../notifications/providers/notification_provider.dart';
 
 /// App Header Widget
 ///
 /// Displays the MentorHer logo, quick links, and profile avatar.
+/// The unread notifications badge reads [notificationProvider] directly,
+/// so it stays in sync across all tabs and after reading notifications.
 class AppHeader extends ConsumerWidget {
-  const AppHeader({super.key, this.unreadNotificationsCount = 0});
-
-  final int unreadNotificationsCount;
+  const AppHeader({super.key});
 
   String _joinName(String? firstName, String? lastName) {
     final parts = <String>[
@@ -75,6 +76,9 @@ class AppHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userAsyncValue = ref.watch(currentUserProvider);
+    final unreadNotificationsCount = ref
+        .watch(notificationProvider)
+        .unreadCount;
     final width = MediaQuery.sizeOf(context).width;
     final veryCompact = width < 360;
     final compact = width < 430;

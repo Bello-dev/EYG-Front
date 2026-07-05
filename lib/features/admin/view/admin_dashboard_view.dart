@@ -16,9 +16,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../widgets/admin_back_button.dart';
+import '../../notifications/providers/notification_provider.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
+import '../widgets/admin_back_button.dart';
 
 class AdminDashboardView extends ConsumerWidget {
   const AdminDashboardView({super.key});
@@ -28,6 +29,7 @@ class AdminDashboardView extends ConsumerWidget {
     final weekOverviewAsync = ref.watch(weekOverviewProvider);
     final pendingRisksAsync = ref.watch(adminPendingRisksProvider);
     final dailyQuotesAsync = ref.watch(adminDailyQuotesProvider);
+    final unreadNotifications = ref.watch(notificationProvider).unreadCount;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -35,6 +37,47 @@ class AdminDashboardView extends ConsumerWidget {
         title: Text(tr('admin.dashboard_title')),
         backgroundColor: AppColors.background,
         leading: const AdminBackButton(fallbackRoute: RoutePaths.settings),
+        actions: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              IconButton(
+                tooltip: tr('home.header_notifications'),
+                icon: const Icon(
+                  Icons.notifications_outlined,
+                  color: AppColors.primary,
+                ),
+                onPressed: () => context.push(RoutePaths.notifications),
+              ),
+              if (unreadNotifications > 0)
+                Positioned(
+                  right: 6,
+                  top: 6,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      color: AppColors.error,
+                      shape: BoxShape.circle,
+                    ),
+                    constraints: const BoxConstraints(
+                      minWidth: 16,
+                      minHeight: 16,
+                    ),
+                    child: Text(
+                      unreadNotifications > 9 ? '9+' : '$unreadNotifications',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: DecoratedBox(
         decoration: const BoxDecoration(

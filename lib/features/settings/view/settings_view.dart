@@ -9,12 +9,16 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/main_shell_scaffold.dart';
 import '../../../core/widgets/profile_avatar.dart';
 import '../../auth/model/user_model.dart';
 
 /// Settings View — user profile + app settings
 class SettingsView extends ConsumerWidget {
-  const SettingsView({super.key});
+  const SettingsView({super.key, this.showMainNav = false});
+
+  /// When true, wraps content with the main bottom navigation (standalone route).
+  final bool showMainNav;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -36,34 +40,32 @@ class SettingsView extends ConsumerWidget {
       orElse: () => false,
     );
 
-    return Scaffold(
+    final appBar = AppBar(
+      title: Text(tr('settings.title')),
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(tr('settings.title')),
-        backgroundColor: AppColors.background,
-      ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.background,
-              AppColors.surfaceTint,
-              AppColors.backgroundWarm,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+    );
+    final body = DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.background,
+            AppColors.surfaceTint,
+            AppColors.backgroundWarm,
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              currentUserAsync.when(
-                data: (user) => _ProfileHeader(user: user),
-                loading: () => const _ProfileHeader.loading(),
-                error: (_, __) => const _ProfileHeader(),
-              ),
-              const SizedBox(height: 24),
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            currentUserAsync.when(
+              data: (user) => _ProfileHeader(user: user),
+              loading: () => const _ProfileHeader.loading(),
+              error: (_, __) => const _ProfileHeader(),
+            ),
+            const SizedBox(height: 24),
 
               if (canAccessAdmin || canAccessSupervisor) ...[
                 _FullWidthActionSection(
@@ -215,7 +217,20 @@ class SettingsView extends ConsumerWidget {
             ],
           ),
         ),
-      ),
+    );
+
+    if (showMainNav) {
+      return MainShellScaffold(
+        appBar: appBar,
+        body: body,
+        bottomNavIndex: 3,
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: appBar,
+      body: body,
     );
   }
 

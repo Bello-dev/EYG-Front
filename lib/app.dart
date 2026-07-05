@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,8 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/constants/app_constants.dart';
 import 'core/di/service_locator.dart';
 import 'core/router/app_router.dart';
+import 'core/services/push_notification_service.dart';
 import 'core/services/version_check_service.dart';
 import 'core/theme/app_theme.dart';
+import 'features/notifications/providers/notification_provider.dart';
 
 /// MentorHer Application Widget
 ///
@@ -18,7 +22,21 @@ class MentorHerApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
-    ref.watch(syncServiceProvider);
+
+    // Push notifications follow the auth lifecycle: register the device
+    // after login, unregister it on logout.
+    ref
+      ..watch(syncServiceProvider)
+      ..listen<AppAuthState>(authStateProvider, (previous, next) {
+        final pushService = ref.read(pushNotificationServiceProvider);
+        if (next == AppAuthState.authenticated) {
+          unawaited(pushService.initialize());
+          unawaited(ref.read(notificationProvider.notifier).loadUnreadCount());
+        } else if (previous == AppAuthState.authenticated &&
+            next == AppAuthState.unauthenticated) {
+          unawaited(pushService.unregister());
+        }
+      });
 
     return MaterialApp.router(
       // App Info

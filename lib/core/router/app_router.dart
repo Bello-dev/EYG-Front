@@ -25,6 +25,7 @@ import '../../features/home/view/home_view.dart';
 import '../../features/mentees/view/add_mentee_view.dart';
 import '../../features/mentees/view/mentee_detail_view.dart';
 import '../../features/mentees/view/mentees_screen.dart';
+import '../../features/notifications/view/notification_detail_view.dart';
 import '../../features/notifications/view/notifications_view.dart';
 import '../../features/onboarding/view/onboarding_view.dart';
 import '../../features/profile/view/edit_profile_view.dart';
@@ -88,6 +89,7 @@ abstract class RoutePaths {
 
   // Notifications
   static const String notifications = '/notifications';
+  static const String notificationDetail = '/notifications/:id';
 
   // Settings
   static const String settings = '/settings';
@@ -145,6 +147,8 @@ abstract class RoutePaths {
       '/courses/$courseId/final-quiz';
 
   static String eventDetailPath(String id) => '/events/$id';
+
+  static String notificationDetailPath(String id) => '/notifications/$id';
 
   static String adminCourseDetailPath(String courseId, {bool edit = false}) {
     final base = '/admin/courses/$courseId';
@@ -366,7 +370,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ============================================
       GoRoute(
         path: RoutePaths.courses,
-        builder: (context, state) => const CoursesView(),
+        builder: (context, state) => const CoursesView(showMainNav: true),
       ),
       GoRoute(
         path: RoutePaths.courseDetail,
@@ -450,6 +454,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.notifications,
         builder: (context, state) => const NotificationsView(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (context, state) {
+              final id = state.pathParameters['id']!;
+              return NotificationDetailView(notificationId: id);
+            },
+          ),
+        ],
       ),
 
       // ============================================
@@ -457,7 +470,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ============================================
       GoRoute(
         path: RoutePaths.settings,
-        builder: (context, state) => const SettingsView(),
+        builder: (context, state) => const SettingsView(showMainNav: true),
       ),
 
       // ============================================

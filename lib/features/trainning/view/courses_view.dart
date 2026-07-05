@@ -6,6 +6,7 @@ import 'package:mentor_her/core/layout/responsive.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/main_shell_scaffold.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
@@ -13,7 +14,9 @@ import '../ui/course_catalog_cards.dart';
 
 /// Courses View — lists all published courses from GET /training/courses/
 class CoursesView extends ConsumerStatefulWidget {
-  const CoursesView({super.key});
+  const CoursesView({super.key, this.showMainNav = false});
+
+  final bool showMainNav;
 
   @override
   ConsumerState<CoursesView> createState() => _CoursesViewState();
@@ -34,26 +37,37 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
   Widget build(BuildContext context) {
     final state = ref.watch(trainingProvider);
 
+    final appBar = AppBar(
+      title: Text(tr('courses.title')),
+      backgroundColor: AppColors.background,
+    );
+    final body = DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.background,
+            AppColors.surfaceTint,
+            AppColors.backgroundWarm,
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: _buildBody(state),
+    );
+
+    if (widget.showMainNav) {
+      return MainShellScaffold(
+        appBar: appBar,
+        body: body,
+        bottomNavIndex: 1,
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(tr('courses.title')),
-        backgroundColor: AppColors.background,
-      ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.background,
-              AppColors.surfaceTint,
-              AppColors.backgroundWarm,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: _buildBody(state),
-      ),
+      appBar: appBar,
+      body: body,
     );
   }
 

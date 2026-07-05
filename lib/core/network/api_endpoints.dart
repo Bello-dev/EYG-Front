@@ -362,6 +362,14 @@ abstract class ApiEndpoints {
   /// POST
   static const String markAllRead = '/notifications/read-all/';
 
+  /// Register a device token for push notifications
+  /// POST (auth)
+  static const String registerDevice = '/notifications/devices/register/';
+
+  /// Unregister a device token
+  /// POST (auth)
+  static const String unregisterDevice = '/notifications/devices/unregister/';
+
   // ============================================
   // AUDIT ENDPOINTS (/api/audit/) — ADMIN_HQ+
   // ============================================

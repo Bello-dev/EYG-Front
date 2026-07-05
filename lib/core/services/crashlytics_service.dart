@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:isolate';
 
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
 import '../config/env_config.dart';
+import '../firebase/firebase_app_init.dart';
 import '../logging/app_logger.dart';
 
 /// Crashlytics Service
@@ -24,7 +24,10 @@ class CrashlyticsService {
     if (_initialized) return;
 
     try {
-      await Firebase.initializeApp();
+      if (!await initializeFirebaseApp()) {
+        AppLogger.d('Crashlytics: Firebase not configured');
+        return;
+      }
 
       // Disable Crashlytics in dev mode and on web
       if (EnvConfig.isDev || kIsWeb) {

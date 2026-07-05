@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/main_shell_scaffold.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/report_model.dart';
 import '../providers/reporting_provider.dart';
@@ -29,8 +30,7 @@ class _RisksViewState extends ConsumerState<RisksView> {
   Widget build(BuildContext context) {
     final state = ref.watch(reportingProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return MainShellScaffold(
       appBar: AppBar(
         title: Text(tr('reporting.risks_title')),
         backgroundColor: AppColors.background,

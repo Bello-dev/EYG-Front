@@ -86,7 +86,6 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
       final repo = _ref.read(notificationRepositoryProvider);
       await repo.markAsRead(notificationId);
 
-      // Update local state
       final updated = state.notifications.map((n) {
         if (n.id == notificationId) {
           return n.copyWith(isRead: true);
@@ -105,6 +104,43 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
     } catch (e) {
       AppLogger.e('Failed to mark notification as read', e);
     }
+  }
+
+  NotificationModel? findById(String id) {
+    for (final n in state.notifications) {
+      if (n.id == id) return n;
+    }
+    return null;
+  }
+
+  /// Resolve a notification from FCM data after refreshing the list if needed.
+  Future<NotificationModel?> resolveFromPushData(
+    Map<String, dynamic> data,
+  ) async {
+    final notificationId = data['notification_id']?.toString();
+    if (notificationId != null) {
+      var match = findById(notificationId);
+      if (match != null) return match;
+    }
+
+    await loadNotifications();
+
+    if (notificationId != null) {
+      final match = findById(notificationId);
+      if (match != null) return match;
+    }
+
+    final type = data['type']?.toString().toUpperCase();
+    final referenceId = data['reference_id']?.toString();
+    if (type == null && referenceId == null) return null;
+
+    for (final n in state.notifications) {
+      final typeMatches = type == null || n.backendType.toUpperCase() == type;
+      final refMatches =
+          referenceId == null || n.referenceId == referenceId;
+      if (typeMatches && refMatches) return n;
+    }
+    return null;
   }
 
   /// Mark all notifications as read

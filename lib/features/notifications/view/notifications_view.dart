@@ -1,9 +1,12 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/layout/responsive.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/main_shell_scaffold.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/notification_model.dart';
 import '../providers/notification_provider.dart';
@@ -30,8 +33,7 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
   Widget build(BuildContext context) {
     final state = ref.watch(notificationProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return MainShellScaffold(
       appBar: AppBar(
         title: Text(tr('notifications.title')),
         backgroundColor: AppColors.background,
@@ -142,21 +144,28 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
                       ),
                     )
                   : null,
-              trailing: !isRead
-                  ? Container(
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!isRead)
+                    Container(
                       width: 10,
                       height: 10,
+                      margin: const EdgeInsets.only(right: 8),
                       decoration: const BoxDecoration(
                         color: AppColors.primary,
                         shape: BoxShape.circle,
                       ),
-                    )
-                  : null,
-              onTap: () {
-                if (!isRead) {
-                  ref.read(notificationProvider.notifier).markAsRead(notif.id);
-                }
-              },
+                    ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textSecondary.withValues(alpha: 0.5),
+                  ),
+                ],
+              ),
+              onTap: () => context.push(
+                RoutePaths.notificationDetailPath(notif.id),
+              ),
             ),
           );
         },
@@ -176,6 +185,14 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
         return Icons.event_outlined;
       case NotificationType.system:
         return Icons.settings_outlined;
+      case NotificationType.progress:
+        return Icons.trending_up_rounded;
+      case NotificationType.quote:
+        return Icons.format_quote_rounded;
+      case NotificationType.alert:
+        return Icons.warning_amber_rounded;
+      case NotificationType.community:
+        return Icons.storefront_outlined;
       case NotificationType.general:
         return Icons.notifications_outlined;
     }

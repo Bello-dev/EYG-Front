@@ -5,30 +5,38 @@ class NotificationModel {
     required this.title,
     required this.body,
     this.type = NotificationType.general,
+    this.backendType = 'SYSTEM',
+    this.referenceId,
     this.actionUrl,
     this.data,
     this.isRead = false,
     required this.createdAt,
   });
 
-  factory NotificationModel.fromJson(Map<String, dynamic> json) =>
-      NotificationModel(
-        id: json['id'].toString(),
-        title: (json['title'] ?? '').toString(),
-        body: (json['body'] ?? '').toString(),
-        type: NotificationType.fromString(json['type'] as String? ?? 'general'),
-        actionUrl:
-            json['actionUrl'] as String? ??
-            json['action_url'] as String? ??
-            json['reference_id']?.toString(),
-        data: json['data'] as Map<String, dynamic>?,
-        isRead: json['isRead'] as bool? ?? json['is_read'] as bool? ?? false,
-        createdAt: _readDate(json['createdAt'] ?? json['created_at']),
-      );
+  factory NotificationModel.fromJson(Map<String, dynamic> json) {
+    final rawType = (json['type'] ?? 'SYSTEM').toString();
+    return NotificationModel(
+      id: json['id'].toString(),
+      title: (json['title'] ?? '').toString(),
+      body: (json['body'] ?? '').toString(),
+      type: NotificationType.fromString(rawType),
+      backendType: rawType,
+      referenceId: json['reference_id']?.toString(),
+      actionUrl:
+          json['actionUrl'] as String? ??
+          json['action_url'] as String? ??
+          json['reference_id']?.toString(),
+      data: json['data'] as Map<String, dynamic>?,
+      isRead: json['isRead'] as bool? ?? json['is_read'] as bool? ?? false,
+      createdAt: _readDate(json['createdAt'] ?? json['created_at']),
+    );
+  }
   final String id;
   final String title;
   final String body;
   final NotificationType type;
+  final String backendType;
+  final String? referenceId;
   final String? actionUrl;
   final Map<String, dynamic>? data;
   final bool isRead;
@@ -38,7 +46,8 @@ class NotificationModel {
     'id': id,
     'title': title,
     'body': body,
-    'type': type.value,
+    'type': backendType,
+    'referenceId': referenceId,
     'actionUrl': actionUrl,
     'data': data,
     'isRead': isRead,
@@ -50,6 +59,8 @@ class NotificationModel {
     title: title,
     body: body,
     type: type,
+    backendType: backendType,
+    referenceId: referenceId,
     actionUrl: actionUrl,
     data: data,
     isRead: isRead ?? this.isRead,
@@ -63,7 +74,11 @@ enum NotificationType {
   message('message'),
   goal('goal'),
   reminder('reminder'),
-  system('system');
+  system('system'),
+  progress('progress'),
+  quote('quote'),
+  alert('alert'),
+  community('community');
 
   const NotificationType(this.value);
 
@@ -76,6 +91,27 @@ enum NotificationType {
     }
     if (normalized.startsWith('report_')) {
       return NotificationType.session;
+    }
+    switch (normalized) {
+      case 'course_started':
+      case 'module_completed':
+      case 'quiz_passed':
+      case 'quiz_failed':
+      case 'course_completed':
+        return NotificationType.progress;
+      case 'new_quote':
+        return NotificationType.quote;
+      case 'risk_alert':
+      case 'risk_resolved':
+        return NotificationType.alert;
+      case 'new_user':
+      case 'claim_account':
+      case 'mentee_added':
+        return NotificationType.message;
+      case 'shop_purchase':
+        return NotificationType.community;
+      case 'event_registration':
+        return NotificationType.reminder;
     }
     return NotificationType.values.firstWhere(
       (type) => type.value == normalized,

@@ -1,16 +1,20 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/config/env_config.dart';
+import 'core/firebase/firebase_app_init.dart';
 import 'core/logging/app_logger.dart';
 import 'core/platform/exam_screen_guard.dart';
 import 'core/services/crashlytics_service.dart';
+import 'core/services/local_notification_service.dart';
 import 'core/services/version_check_service.dart';
+import 'firebase_messaging_background.dart';
 import 'services/background_sync_service.dart';
 
 /// MentorHer App Entry Point
@@ -29,6 +33,13 @@ void main() {
 
       if (EnvConfig.enablePerformanceMonitoring) {
         await CrashlyticsService.initialize();
+      }
+
+      if (await initializeFirebaseApp()) {
+        await LocalNotificationService.ensureInitialized();
+        FirebaseMessaging.onBackgroundMessage(
+          firebaseMessagingBackgroundHandler,
+        );
       }
 
       // Non-blocking version check (mandatory updates handled in-app)

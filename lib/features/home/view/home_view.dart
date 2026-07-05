@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/access_restricted_card.dart';
 import '../../mentees/view/mentees_view.dart';
 import '../../mentorship/model/mentor_status_model.dart';
+import '../../notifications/providers/notification_provider.dart';
 import '../../settings/view/settings_view.dart';
 import '../../trainning/providers/training_provider.dart';
 import '../../trainning/ui/course_catalog_cards.dart';
@@ -61,6 +62,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
     await Future.wait([
       homeNotifier.loadDashboard(),
       trainingNotifier.loadCourses(),
+      ref.read(notificationProvider.notifier).loadUnreadCount(),
     ]);
     if (!mounted) return;
 
@@ -137,7 +139,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
     return Column(
       children: [
-        AppHeader(unreadNotificationsCount: homeState.unreadNotificationsCount),
+        const AppHeader(),
 
         Expanded(
           child: RefreshIndicator(
