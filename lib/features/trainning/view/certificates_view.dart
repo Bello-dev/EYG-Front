@@ -245,12 +245,12 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
       var localPath = await mediaCache.getCachedNetworkAssetPath(
         cacheKey: cacheKey,
       );
-      localPath ??= (await mediaCache.getOrDownloadNetworkAsset(
+      localPath ??= await mediaCache.getOrDownloadNetworkAsset(
         cacheKey: cacheKey,
         remoteUrl: accessUrl,
         contentType: 'PDF_DOC',
         mimeType: 'application/pdf',
-      ));
+      );
       if (!mounted) return;
       final opened = await openLocalPdf(localPath);
       if (!mounted) return;

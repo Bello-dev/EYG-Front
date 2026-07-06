@@ -91,11 +91,17 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     DeviceOrientation.landscapeRight,
   ];
 
+  static const _fullscreenOrientations = <DeviceOrientation>[
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ];
+
   WebViewController? _webViewController;
   String? _webIframeViewType;
   DateTime _openedAt = DateTime.now();
   bool _completed = false;
   bool _embedReady = false;
+  bool _isFullscreen = false;
   Duration _embedDuration = Duration.zero;
 
   @override
@@ -139,6 +145,60 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     await SystemChrome.setPreferredOrientations(_appOrientations);
   }
 
+  /// Whether the fullscreen-rotation button can be shown for the current mode.
+  bool get _canGoFullscreen {
+    if (kIsWeb || _isFullscreen) return false;
+    if (widget.isEmbed) {
+      return _webViewController != null && _embedReady;
+    }
+    final controller = widget.controller;
+    return controller != null && controller.value.isInitialized;
+  }
+
+  /// Opens the video in a fullscreen landscape route reusing the same
+  /// controller, then restores the on-page orientations when it closes.
+  Future<void> _enterFullscreen() async {
+    if (!_canGoFullscreen) return;
+
+    // Hide the inline platform view before the fullscreen route builds so a
+    // single WebView surface exists at any time.
+    setState(() => _isFullscreen = true);
+
+    unawaited(
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
+    );
+    unawaited(SystemChrome.setPreferredOrientations(_fullscreenOrientations));
+
+    try {
+      await Navigator.of(context, rootNavigator: true).push(
+        PageRouteBuilder<void>(
+          fullscreenDialog: true,
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (_, _, _) => _FullscreenVideoPage(
+            videoController: widget.isEmbed ? null : widget.controller,
+            webViewController: widget.isEmbed ? _webViewController : null,
+          ),
+        ),
+      );
+    } finally {
+      unawaited(
+        SystemChrome.setEnabledSystemUIMode(
+          SystemUiMode.manual,
+          overlays: SystemUiOverlay.values,
+        ),
+      );
+      if (mounted) {
+        setState(() => _isFullscreen = false);
+        // Back on the module page: keep the existing "rotation allowed"
+        // behavior instead of forcing landscape.
+        unawaited(_allowVideoRotation());
+      } else {
+        unawaited(_restoreAppOrientations());
+      }
+    }
+  }
+
   void _attachVideoListener() {
     widget.controller?.addListener(_onVideoChanged);
   }
@@ -167,13 +227,14 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     _embedDuration = Duration.zero;
     if (kIsWeb) {
       _webIframeViewType = registerSecureIframe(
-        url: _uniqueUrl(embedUrl),
+        url: BunnyPlayerEmbedHtml.ensurePlayerJsUrl(embedUrl),
         title: widget.title,
       );
       _embedReady = true;
       return;
     }
-    final controller = WebViewController()
+    late final WebViewController controller;
+    controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.black)
       ..addJavaScriptChannel(
@@ -181,15 +242,23 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
         onMessageReceived: _handlePlayerMessage,
       )
       ..setNavigationDelegate(
-        NavigationDelegate(onNavigationRequest: _allowEmbedNavigation),
+        NavigationDelegate(
+          onNavigationRequest: _allowEmbedNavigation,
+          onPageFinished: (_) => _injectNativePlayerControls(controller),
+        ),
       );
+    _webViewController = controller;
     unawaited(
-      controller.loadHtmlString(
-        BunnyPlayerEmbedHtml.build(embedUrl),
-        baseUrl: 'https://iframe.mediadelivery.net',
+      controller.loadRequest(
+        Uri.parse(BunnyPlayerEmbedHtml.ensurePlayerJsUrl(embedUrl)),
       ),
     );
-    _webViewController = controller;
+  }
+
+  void _injectNativePlayerControls(WebViewController controller) {
+    unawaited(
+      controller.runJavaScript(BunnyPlayerEmbedHtml.injectScript),
+    );
   }
 
   NavigationDecision _allowEmbedNavigation(NavigationRequest request) {
@@ -302,31 +371,59 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     return elapsed < minimum ? minimum : elapsed;
   }
 
-  String _uniqueUrl(String rawUrl) {
-    final uri = Uri.tryParse(rawUrl);
-    if (uri == null) return rawUrl;
-    final updated = Map<String, String>.from(uri.queryParameters)
-      ..['_mh'] = DateTime.now().millisecondsSinceEpoch.toString();
-    return uri.replace(queryParameters: updated).toString();
-  }
-
   @override
   Widget build(BuildContext context) {
     final body = widget.isEmbed ? _buildEmbedPlayer() : _buildDirectPlayer();
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.zero,
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+    return SizedBox(
+      width: double.infinity,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.zero,
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
+        ),
+        child: ClipRRect(
+          child: Stack(
+            children: [
+              body,
+              if (_canGoFullscreen)
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: _FullscreenButton(
+                    tooltip: tr('training.module_video_fullscreen'),
+                    onPressed: () => unawaited(_enterFullscreen()),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
-      child: ClipRRect(child: body),
     );
   }
+
+  /// Shown in place of the inline player while the fullscreen route is open.
+  Widget _buildFullscreenPlaceholder() => const AspectRatio(
+        aspectRatio: 16 / 9,
+        child: ColoredBox(
+          color: Colors.black,
+          child: Center(
+            child: Icon(
+              Icons.screen_rotation_rounded,
+              color: Colors.white38,
+              size: 40,
+            ),
+          ),
+        ),
+      );
 
   Widget _buildDirectPlayer() {
     final controller = widget.controller;
     if (controller == null || !controller.value.isInitialized) {
       return _PlayerMessage(message: tr('training.module_video_init_error'));
+    }
+    if (_isFullscreen) {
+      return _buildFullscreenPlaceholder();
     }
 
     final aspectRatio = controller.value.aspectRatio == 0
@@ -360,14 +457,19 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     if (controller == null) {
       return _PlayerMessage(message: tr('training.module_video_init_error'));
     }
+    if (_isFullscreen) {
+      return _buildFullscreenPlaceholder();
+    }
     return AspectRatio(
       aspectRatio: 16 / 9,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(
-            color: Colors.black,
-            child: WebViewWidget(controller: controller),
+          Positioned.fill(
+            child: ColoredBox(
+              color: Colors.black,
+              child: WebViewWidget(controller: controller),
+            ),
           ),
           if (!_embedReady)
             const ColoredBox(
@@ -378,6 +480,123 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
       ),
     );
   }
+}
+
+/// Small circular overlay button that opens the fullscreen landscape player.
+class _FullscreenButton extends StatelessWidget {
+  const _FullscreenButton({required this.tooltip, required this.onPressed});
+
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.black.withValues(alpha: 0.38),
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Icon(
+                Icons.screen_rotation_rounded,
+                color: Colors.white.withValues(alpha: 0.95),
+                size: 16,
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Fullscreen landscape page reusing the already-initialized controllers.
+///
+/// Exactly one of [videoController] / [webViewController] is provided. The
+/// inline player hides its own platform view while this page is open, so the
+/// shared WebView surface is only attached here.
+class _FullscreenVideoPage extends StatelessWidget {
+  const _FullscreenVideoPage({
+    this.videoController,
+    this.webViewController,
+  });
+
+  final VideoPlayerController? videoController;
+  final WebViewController? webViewController;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            _buildPlayer(),
+            Positioned(
+              top: 8,
+              left: 8,
+              child: SafeArea(
+                child: _FullscreenExitButton(
+                  tooltip: tr('training.module_video_exit_fullscreen'),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _buildPlayer() {
+    final webController = webViewController;
+    if (webController != null) {
+      return SizedBox.expand(
+        child: ColoredBox(
+          color: Colors.black,
+          child: WebViewWidget(controller: webController),
+        ),
+      );
+    }
+
+    final controller = videoController;
+    if (controller == null || !controller.value.isInitialized) {
+      return _PlayerMessage(message: tr('training.module_video_init_error'));
+    }
+    final aspectRatio = controller.value.aspectRatio == 0
+        ? 16 / 9
+        : controller.value.aspectRatio;
+    return AspectRatio(
+      aspectRatio: aspectRatio,
+      child: VideoPlayer(controller),
+    );
+  }
+}
+
+class _FullscreenExitButton extends StatelessWidget {
+  const _FullscreenExitButton({required this.tooltip, required this.onPressed});
+
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.black.withValues(alpha: 0.38),
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.all(7),
+              child: Icon(
+                Icons.fullscreen_exit_rounded,
+                color: Colors.white.withValues(alpha: 0.95),
+                size: 18,
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class _PlayerMessage extends StatelessWidget {

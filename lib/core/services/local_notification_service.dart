@@ -31,7 +31,7 @@ class LocalNotificationService {
     }
     if (_initialized || kIsWeb) return;
 
-    final androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     final initSettings = InitializationSettings(android: androidInit);
     await mentorHerLocalNotifications.initialize(
       initSettings,
@@ -46,9 +46,6 @@ class LocalNotificationService {
         kMentorHerNotificationChannelName,
         description: 'Notifications mentorat, formations et alertes',
         importance: Importance.high,
-        playSound: true,
-        enableVibration: true,
-        showBadge: true,
       );
 
       final androidPlugin = mentorHerLocalNotifications
@@ -70,15 +67,13 @@ class LocalNotificationService {
 
     final payload = message.data.isNotEmpty ? jsonEncode(message.data) : null;
 
-    final details = NotificationDetails(
+    const details = NotificationDetails(
       android: AndroidNotificationDetails(
         kMentorHerNotificationChannelId,
         kMentorHerNotificationChannelName,
         channelDescription: 'Notifications mentorat, formations et alertes',
         importance: Importance.high,
         priority: Priority.high,
-        playSound: true,
-        enableVibration: true,
         icon: '@mipmap/ic_launcher',
       ),
     );

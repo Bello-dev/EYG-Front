@@ -52,9 +52,7 @@ class _FinalExamResultScreenState extends State<FinalExamResultScreen> {
         gradient: LinearGradient(
           colors: [
             AppColors.background,
-            passed
-                ? AppColors.impact.withValues(alpha: 0.06)
-                : AppColors.equality.withValues(alpha: 0.08),
+            if (passed) AppColors.impact.withValues(alpha: 0.06) else AppColors.equality.withValues(alpha: 0.08),
             AppColors.backgroundWarm,
           ],
           begin: Alignment.topCenter,

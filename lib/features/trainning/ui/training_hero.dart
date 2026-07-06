@@ -88,7 +88,7 @@ class TrainingHero extends StatelessWidget {
                       : ProgressPillTone.warning,
                 ),
               ],
-              if (trailing != null) trailing!,
+              ?trailing,
             ],
           ),
           const SizedBox(height: 16),

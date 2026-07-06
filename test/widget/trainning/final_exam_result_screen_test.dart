@@ -15,7 +15,7 @@ void main() {
       scorePercent: 85,
       passed: true,
       answers: const {},
-      createdAt: DateTime(2026, 1, 1),
+      createdAt: DateTime(2026, 1),
     );
 
     await tester.pumpWidget(
@@ -45,7 +45,7 @@ void main() {
       scorePercent: 40,
       passed: false,
       answers: const {},
-      createdAt: DateTime(2026, 1, 1),
+      createdAt: DateTime(2026, 1),
     );
 
     await tester.pumpWidget(

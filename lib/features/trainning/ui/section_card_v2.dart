@@ -235,7 +235,7 @@ class _SectionCardV2State extends State<SectionCardV2> {
                   const SizedBox(height: 10),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                    child: widget.bodyEditor!,
+                    child: widget.bodyEditor,
                   ),
                   const Divider(height: 1),
                 ],

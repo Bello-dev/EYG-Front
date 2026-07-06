@@ -368,7 +368,7 @@ class _AdminCoursePreviewScreenState
       ),
       body: courseAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(child: Text(tr('admin.courses_detail_failed'))),
+        error: (_, _) => Center(child: Text(tr('admin.courses_detail_failed'))),
         data: (adminCourse) {
           final baseCourse = AdminCourseMapper.toCourse(adminCourse);
           const courseKey = adminCourseEntityKey;

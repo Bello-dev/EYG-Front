@@ -8,10 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
-import '../widgets/admin_back_button.dart';
 import '../../auth/model/user_model.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
+import '../widgets/admin_back_button.dart';
 
 class AdminUsersView extends ConsumerStatefulWidget {
   const AdminUsersView({super.key});

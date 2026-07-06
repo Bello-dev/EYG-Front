@@ -114,7 +114,7 @@ class ModuleRowV2 extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            statusLabel!,
+                            statusLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             softWrap: false,

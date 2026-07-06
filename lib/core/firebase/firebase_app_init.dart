@@ -1,8 +1,8 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
-import '../logging/app_logger.dart';
 import '../../firebase_options.dart';
+import '../logging/app_logger.dart';
 
 /// Initializes Firebase once per process using FlutterFire-generated options.
 ///

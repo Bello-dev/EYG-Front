@@ -27,9 +27,7 @@ class PushNotificationService {
   StreamSubscription<RemoteMessage>? _foregroundSub;
   StreamSubscription<RemoteMessage>? _openedAppSub;
 
-  Future<bool> _ensureFirebase() async {
-    return initializeFirebaseApp();
-  }
+  Future<bool> _ensureFirebase() async => initializeFirebaseApp();
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -43,9 +41,7 @@ class PushNotificationService {
       );
 
       final settings = await messaging.requestPermission(
-        alert: true,
         badge: true,
-        sound: true,
       );
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
         AppLogger.i('Push permission denied by user');

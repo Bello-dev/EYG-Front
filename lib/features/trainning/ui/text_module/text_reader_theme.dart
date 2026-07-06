@@ -100,7 +100,6 @@ abstract class TextReaderTheme {
         border: Border(
           top: BorderSide(
             color: AppColors.primary.withValues(alpha: 0.12),
-            width: 1,
           ),
         ),
       ),

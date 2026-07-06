@@ -8,7 +8,7 @@ void main() {
     tester,
   ) async {
     const entityKey = 'module:1';
-    final state = AdminCourseEditState(
+    const state = AdminCourseEditState(
       entities: {
         entityKey: const AdminEditEntityState(phase: AdminEditPhase.dirty),
       },
@@ -38,7 +38,7 @@ void main() {
     tester,
   ) async {
     const entityKey = 'module:1';
-    final state = AdminCourseEditState(
+    const state = AdminCourseEditState(
       entities: {
         entityKey: const AdminEditEntityState(phase: AdminEditPhase.dirty),
       },

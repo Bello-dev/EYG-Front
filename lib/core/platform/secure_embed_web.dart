@@ -15,8 +15,7 @@ String registerSecureIframe({
     final iframe = web.document.createElement('iframe') as web.HTMLIFrameElement
       ..src = url
       ..title = title
-      ..allow = 'autoplay; fullscreen; picture-in-picture'
-      ..allowFullscreen = true
+      ..allow = 'autoplay; picture-in-picture'
       ..referrerPolicy = 'strict-origin-when-cross-origin';
     iframe.style
       ..border = '0'

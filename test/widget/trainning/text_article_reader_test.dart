@@ -31,7 +31,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
+      const MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
             child: TextArticleReader(
@@ -60,7 +60,7 @@ void main() {
       decoratedBoxes.any(
         (box) =>
             box.decoration is BoxDecoration &&
-            (box.decoration! as BoxDecoration).borderRadius ==
+            (box.decoration as BoxDecoration).borderRadius ==
                 BorderRadius.circular(TrainingTokens.radiusCard),
       ),
       isTrue,

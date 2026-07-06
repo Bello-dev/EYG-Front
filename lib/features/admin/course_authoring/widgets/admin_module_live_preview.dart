@@ -78,10 +78,8 @@ class _AdminModuleLivePreviewState extends ConsumerState<AdminModuleLivePreview>
   }
 
   @override
-  Widget build(BuildContext context) {
-    return ModuleContentPreview(
+  Widget build(BuildContext context) => ModuleContentPreview(
       module: _module ?? widget.module,
       courseId: widget.courseId,
     );
-  }
 }

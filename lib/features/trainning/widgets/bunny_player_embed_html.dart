@@ -1,4 +1,4 @@
-/// Shared Bunny Stream embed HTML + URL helpers for WebView and Flutter Web.
+/// Shared Bunny Stream embed URL + in-page script helpers for WebView.
 class BunnyPlayerEmbedHtml {
   static String ensurePlayerJsUrl(String rawUrl) {
     final uri = Uri.tryParse(rawUrl);
@@ -9,156 +9,144 @@ class BunnyPlayerEmbedHtml {
     return uri.replace(queryParameters: updated).toString();
   }
 
-  static String build(String rawUrl) {
-    final source = const HtmlEscape().convert(ensurePlayerJsUrl(rawUrl));
-    return '''
-<!doctype html>
-<html>
-  <head>
-    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-    <style>
-      html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #050505; overflow: hidden; }
-      iframe { border: 0; width: 100%; height: 100%; display: block; background: #050505; }
-    </style>
-    <script src="https://assets.mediadelivery.net/playerjs/playerjs-latest.min.js"></script>
-  </head>
-  <body>
-    <iframe id="mentorher-player" src="$source" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
-    <script>
-      const iframe = document.getElementById('mentorher-player');
-      let player = null;
-      let lastTime = 0;
-      let lastDuration = 0;
-      let poller = null;
-      let endedPosted = false;
-      let hasStartedPlayback = false;
+  /// Injected on the Bunny player page after load (same origin as the embed).
+  ///
+  /// Hides only the native Bunny fullscreen control (double arrow).
+  /// Volume, progress bar, and all other controls are untouched.
+  static const String injectScript = r'''
+(function() {
+  if (window.__mentorherPlayerInjected) return;
+  window.__mentorherPlayerInjected = true;
 
-      function post(event, data) {
-        const payload = JSON.stringify(Object.assign({event: event}, data || {}));
-        if (window.MentorHerPlayer && window.MentorHerPlayer.postMessage) {
-          window.MentorHerPlayer.postMessage(payload);
-        }
-      }
-
-      function readTimeupdateData(data) {
-        if (typeof data === 'number') {
-          lastTime = Number(data || 0);
-          return;
-        }
-        if (!data || typeof data !== 'object') {
-          return;
-        }
-        const seconds = data.seconds ?? data.currentTime ?? data.time;
-        const duration = data.duration ?? data.totalTime;
-        if (seconds != null) {
-          lastTime = Number(seconds || 0);
-        }
-        if (duration != null && Number(duration) > 0) {
-          lastDuration = Number(duration);
-        }
-      }
-
-      function isAtStreamEnd(seconds, duration) {
-        return duration > 0 && seconds > 0 && seconds + 1.5 >= duration;
-      }
-
-      function postEndedFromPlayer(reason) {
-        if (endedPosted || !player) return;
-        try {
-          player.getCurrentTime(function(seconds) {
-            const current = Number(seconds || lastTime || 0);
-            player.getDuration(function(duration) {
-              const total = Number(duration || lastDuration || 0);
-              if (current > 0) lastTime = current;
-              if (total > 0) lastDuration = total;
-              if (!isAtStreamEnd(lastTime, lastDuration)) return;
-              endedPosted = true;
-              const endPosition = Math.max(lastTime, lastDuration);
-              post('ended', {
-                seconds: endPosition,
-                duration: lastDuration,
-                reason: reason || 'ended',
-              });
-            });
-          });
-        } catch (error) {
-          post('error', {message: String(error || '')});
-        }
-      }
-
-      function postProgress() {
-        try {
-          player.getCurrentTime(function(seconds) {
-            lastTime = Number(seconds || lastTime || 0);
-            player.getDuration(function(duration) {
-              lastDuration = Number(duration || lastDuration || 0);
-              post('timeupdate', {seconds: lastTime, duration: lastDuration});
-              if (hasStartedPlayback && isAtStreamEnd(lastTime, lastDuration)) {
-                postEndedFromPlayer('progress_at_end');
-              }
-            });
-          });
-        } catch (error) {
-          post('error', {message: String(error || '')});
-        }
-      }
-
-      function ensurePolling() {
-        if (poller) return;
-        poller = setInterval(postProgress, 1000);
-      }
-
-      player = new playerjs.Player(iframe);
-      player.on('ready', function() {
-        post('ready');
-        postProgress();
-        ensurePolling();
-      });
-      player.on('play', function() {
-        hasStartedPlayback = true;
-        post('play');
-        ensurePolling();
-      });
-      player.on('pause', function() {
-        post('pause');
-        postProgress();
-        if (hasStartedPlayback) {
-          postEndedFromPlayer('pause_at_end');
-        }
-      });
-      player.on('timeupdate', function(data) {
-        readTimeupdateData(data);
-        post('timeupdate', {seconds: lastTime, duration: lastDuration});
-        if (hasStartedPlayback && isAtStreamEnd(lastTime, lastDuration)) {
-          postEndedFromPlayer('timeupdate_at_end');
-        }
-      });
-      player.on('ended', function() {
-        postEndedFromPlayer('ended');
-      });
-      player.on('error', function(error) {
-        post('error', {message: String(error || '')});
-      });
-
-      setTimeout(function() {
-        ensurePolling();
-        postProgress();
-      }, 2500);
-    </script>
-  </body>
-</html>
-''';
+  function hideNativeFullscreenButton() {
+    if (!document.getElementById('mentorher-player-styles')) {
+      var style = document.createElement('style');
+      style.id = 'mentorher-player-styles';
+      style.textContent = [
+        '[data-plyr="fullscreen"],',
+        'media-fullscreen-button,',
+        '.plyr__controls button[data-plyr="fullscreen"] {',
+        '  display: none !important;',
+        '}'
+      ].join('\n');
+      document.head.appendChild(style);
+    }
+    document.querySelectorAll(
+      '[data-plyr="fullscreen"], media-fullscreen-button'
+    ).forEach(function(el) {
+      el.style.setProperty('display', 'none', 'important');
+    });
   }
-}
 
-/// Minimal escape helper without importing flutter foundation.
-class HtmlEscape {
-  const HtmlEscape();
+  function post(event, data) {
+    var payload = JSON.stringify(Object.assign({ event: event }, data || {}));
+    if (window.MentorHerPlayer && window.MentorHerPlayer.postMessage) {
+      window.MentorHerPlayer.postMessage(payload);
+    }
+  }
 
-  String convert(String text) => text
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;')
-      .replaceAll("'", '&#39;');
+  hideNativeFullscreenButton();
+
+  var lastTime = 0;
+  var lastDuration = 0;
+  var poller = null;
+  var endedPosted = false;
+  var hasStartedPlayback = false;
+
+  function isAtStreamEnd(seconds, duration) {
+    return duration > 0 && seconds > 0 && seconds + 1.5 >= duration;
+  }
+
+  function postEndedFromPlayer(reason) {
+    if (endedPosted) return;
+    var current = lastTime;
+    var total = lastDuration;
+    if (!isAtStreamEnd(current, total)) return;
+    endedPosted = true;
+    post('ended', {
+      seconds: Math.max(current, total),
+      duration: total,
+      reason: reason || 'ended'
+    });
+  }
+
+  function postProgress() {
+    var video = document.querySelector('video');
+    if (!video) return;
+    lastTime = Number(video.currentTime || lastTime || 0);
+    lastDuration = Number(video.duration || lastDuration || 0);
+    post('timeupdate', { seconds: lastTime, duration: lastDuration });
+    if (hasStartedPlayback && isAtStreamEnd(lastTime, lastDuration)) {
+      postEndedFromPlayer('progress_at_end');
+    }
+  }
+
+  function ensurePolling() {
+    if (poller) return;
+    poller = setInterval(postProgress, 1000);
+  }
+
+  function attachToVideo(video) {
+    if (!video || video.__mentorherAttached) return;
+    video.__mentorherAttached = true;
+
+    video.addEventListener('loadedmetadata', function() {
+      post('ready');
+      postProgress();
+      ensurePolling();
+    });
+    video.addEventListener('play', function() {
+      hasStartedPlayback = true;
+      post('play');
+      ensurePolling();
+    });
+    video.addEventListener('pause', function() {
+      post('pause');
+      postProgress();
+      if (hasStartedPlayback) {
+        postEndedFromPlayer('pause_at_end');
+      }
+    });
+    video.addEventListener('timeupdate', function() {
+      lastTime = Number(video.currentTime || 0);
+      lastDuration = Number(video.duration || lastDuration || 0);
+      post('timeupdate', { seconds: lastTime, duration: lastDuration });
+      if (hasStartedPlayback && isAtStreamEnd(lastTime, lastDuration)) {
+        postEndedFromPlayer('timeupdate_at_end');
+      }
+    });
+    video.addEventListener('ended', function() {
+      postEndedFromPlayer('ended');
+    });
+    video.addEventListener('error', function() {
+      post('error', { message: 'video_error' });
+    });
+
+    if (video.readyState >= 1) {
+      post('ready');
+      postProgress();
+      ensurePolling();
+    }
+  }
+
+  function findVideo() {
+    return document.querySelector('video');
+  }
+
+  attachToVideo(findVideo());
+  if (!findVideo() && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function() {
+      hideNativeFullscreenButton();
+      attachToVideo(findVideo());
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  setTimeout(function() {
+    hideNativeFullscreenButton();
+    attachToVideo(findVideo());
+    ensurePolling();
+    postProgress();
+  }, 2500);
+})();
+''';
 }

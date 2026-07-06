@@ -150,7 +150,7 @@ class _AdminModulePreviewScreenState
         children: [
           courseAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(child: Text(tr('admin.courses_detail_failed'))),
+        error: (_, _) => Center(child: Text(tr('admin.courses_detail_failed'))),
         data: (adminCourse) {
           final adminSection = adminCourse.sections
               .where((s) => s.id == widget.sectionId)

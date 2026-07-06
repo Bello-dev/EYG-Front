@@ -129,8 +129,7 @@ class AdminCourseActions {
     required AdminModuleModel module,
     required void Function(bool saving) onSavingChanged,
     required void Function(String message, Color color) showSnack,
-  }) async {
-    return _run(
+  }) async => _run(
       onSavingChanged: onSavingChanged,
       showSnack: showSnack,
       action: () async {
@@ -143,7 +142,6 @@ class AdminCourseActions {
       },
       successMessage: tr('admin.courses_module_deleted'),
     );
-  }
 
   Future<bool> saveModule({
     required AdminCourseModel course,
@@ -528,5 +526,5 @@ class AdminCourseActions {
 }
 
 final adminCourseActionsProvider = Provider<AdminCourseActions>(
-  (ref) => AdminCourseActions(ref),
+  AdminCourseActions.new,
 );

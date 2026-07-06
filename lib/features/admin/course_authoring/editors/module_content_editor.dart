@@ -95,11 +95,9 @@ class ModuleContentEditorState extends State<ModuleContentEditor> {
     );
   }
 
-  bool _hasAsset(AdminModuleModel module) {
-    return module.assetStatus == 'READY' ||
+  bool _hasAsset(AdminModuleModel module) => module.assetStatus == 'READY' ||
         module.originalFilename.isNotEmpty ||
         (module.accessUrl?.isNotEmpty ?? false);
-  }
 
   @override
   Widget build(BuildContext context) {

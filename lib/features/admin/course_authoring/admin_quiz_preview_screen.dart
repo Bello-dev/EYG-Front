@@ -103,7 +103,7 @@ class _AdminQuizPreviewScreenState extends ConsumerState<AdminQuizPreviewScreen>
       ),
       body: courseAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(child: Text(tr('admin.courses_detail_failed'))),
+        error: (_, _) => Center(child: Text(tr('admin.courses_detail_failed'))),
         data: (adminCourse) {
           final quiz = _previewQuiz(_quizFor(adminCourse), editState);
           final section = widget.isFinal

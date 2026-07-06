@@ -137,8 +137,7 @@ class TextReadingProgressBar extends StatelessWidget {
   final double progress;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
+  Widget build(BuildContext context) => SizedBox(
       height: 2,
       child: LinearProgressIndicator(
         value: progress.clamp(0, 1),
@@ -147,5 +146,4 @@ class TextReadingProgressBar extends StatelessWidget {
         minHeight: 2,
       ),
     );
-  }
 }

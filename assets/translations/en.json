@@ -669,6 +669,8 @@
     "module_link_open_failed": "This link could not be opened.",
     "module_no_text": "No text content available for this module.",
     "module_video_init_error": "Video could not be initialized.",
+    "module_video_fullscreen": "Fullscreen (rotate)",
+    "module_video_exit_fullscreen": "Exit fullscreen",
     "module_play": "Play",
     "module_pause": "Pause",
     "module_secure_video_processing": "This video will be available in a few minutes.",

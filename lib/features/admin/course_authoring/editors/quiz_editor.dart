@@ -1,9 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../trainning/ui/final_exam/final_exam_constants.dart';
 import '../../model/admin_models.dart';
 import '../models/admin_form_results.dart';
-import '../../../trainning/ui/final_exam/final_exam_constants.dart';
 
 class QuizQuestionDraft {
   QuizQuestionDraft({

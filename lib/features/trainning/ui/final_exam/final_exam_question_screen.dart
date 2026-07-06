@@ -283,8 +283,8 @@ class _FinalExamQuestionScreenState extends State<FinalExamQuestionScreen>
           ],
         ),
         if (_showTimeout)
-          _TimeoutOverlay(
-            onDismiss: null,
+          const _TimeoutOverlay(
+            
           ),
       ],
     );
@@ -313,8 +313,7 @@ class _ExamQuestionHeader extends StatelessWidget {
   final Animation<double> urgencyPulse;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget build(BuildContext context) => Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
@@ -380,7 +379,6 @@ class _ExamQuestionHeader extends StatelessWidget {
         ],
       ),
     );
-  }
 }
 
 class _SegmentProgressBar extends StatelessWidget {
@@ -395,8 +393,7 @@ class _SegmentProgressBar extends StatelessWidget {
   final double progress;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
+  Widget build(BuildContext context) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ClipRRect(
@@ -449,7 +446,6 @@ class _SegmentProgressBar extends StatelessWidget {
         ),
       ],
     );
-  }
 }
 
 class _QuestionPromptCard extends StatelessWidget {
@@ -462,8 +458,7 @@ class _QuestionPromptCard extends StatelessWidget {
   final int index;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget build(BuildContext context) => Container(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
       decoration: TrainingTokens.editorialCardDecoration(
         backgroundColor: AppColors.surface,
@@ -523,7 +518,6 @@ class _QuestionPromptCard extends StatelessWidget {
         ],
       ),
     );
-  }
 }
 
 class _TimerRing extends StatelessWidget {
@@ -542,8 +536,7 @@ class _TimerRing extends StatelessWidget {
   final Animation<double> urgencyPulse;
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
+  Widget build(BuildContext context) => AnimatedBuilder(
       animation: urgencyPulse,
       builder: (context, child) {
         final glow = urgent ? 0.35 + urgencyPulse.value * 0.35 : 0.0;
@@ -589,7 +582,6 @@ class _TimerRing extends StatelessWidget {
         ],
       ),
     );
-  }
 }
 
 class _OptionTile extends StatefulWidget {
@@ -755,8 +747,7 @@ class _TimeoutOverlay extends StatelessWidget {
   final VoidCallback? onDismiss;
 
   @override
-  Widget build(BuildContext context) {
-    return Positioned.fill(
+  Widget build(BuildContext context) => Positioned.fill(
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
         duration: const Duration(milliseconds: 320),
@@ -820,5 +811,4 @@ class _TimeoutOverlay extends StatelessWidget {
         ),
       ),
     );
-  }
 }

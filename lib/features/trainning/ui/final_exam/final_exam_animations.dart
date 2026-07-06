@@ -17,8 +17,7 @@ class FinalExamFadeSlide extends StatelessWidget {
   final Curve curve;
 
   @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: duration,
       curve: curve,
@@ -34,7 +33,6 @@ class FinalExamFadeSlide extends StatelessWidget {
       ),
       child: child,
     );
-  }
 }
 
 class FinalExamScaleIn extends StatelessWidget {
@@ -48,8 +46,7 @@ class FinalExamScaleIn extends StatelessWidget {
   final Duration duration;
 
   @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.82, end: 1),
       duration: duration,
       curve: Curves.elasticOut,
@@ -62,7 +59,6 @@ class FinalExamScaleIn extends StatelessWidget {
       ),
       child: child,
     );
-  }
 }
 
 /// Staggered fade + slide reveal for onboarding card content.
@@ -191,8 +187,7 @@ Widget finalExamSwitcher({
   required Object switchKey,
   Duration duration = const Duration(milliseconds: 380),
   bool questionMode = false,
-}) {
-  return AnimatedSwitcher(
+}) => AnimatedSwitcher(
     duration: duration,
     switchInCurve: Curves.easeOutCubic,
     switchOutCurve: Curves.easeInCubic,
@@ -220,7 +215,6 @@ Widget finalExamSwitcher({
     ),
     child: KeyedSubtree(key: ValueKey(switchKey), child: child),
   );
-}
 
 /// Vertical slide + scale for question changes.
 Widget finalExamQuestionTransition(Widget child, Animation<double> animation) {

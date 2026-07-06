@@ -11,8 +11,8 @@ import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../../../repositories/training_repository.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
-import '../ui/final_exam_copy.dart';
 import '../ui/course_structure_body.dart';
+import '../ui/final_exam_copy.dart';
 
 /// Course Detail View — shows course modules & quiz info
 class CourseDetailView extends ConsumerStatefulWidget {

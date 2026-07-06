@@ -91,7 +91,7 @@ class _AdminCoursesViewState extends ConsumerState<AdminCoursesView> {
                 coursesAsync.when(
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (_, __) => _InlineError(
+                  error: (_, _) => _InlineError(
                     message: tr('admin.courses_load_failed'),
                     onRetry: () => ref.invalidate(adminCoursesProvider(_query)),
                   ),

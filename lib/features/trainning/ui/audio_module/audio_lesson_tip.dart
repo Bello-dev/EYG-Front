@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import 'audio_lesson_player.dart';
 import '../training_tokens.dart';
+import 'audio_lesson_player.dart';
 
 /// Guidance shown below audio lesson players.
 class AudioLessonTip extends StatelessWidget {

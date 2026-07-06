@@ -17,8 +17,8 @@ void main() {
 
     test('showNextQuote cycles through quotes', () {
       final notifier = container.read(homeDashboardProvider.notifier);
-      notifier.state = HomeState(
-        quotes: const [
+      notifier.state = const HomeState(
+        quotes: [
           QuoteModel(text: 'One'),
           QuoteModel(text: 'Two'),
           QuoteModel(text: 'Three'),
@@ -42,7 +42,6 @@ void main() {
           QuoteModel(text: 'One'),
           QuoteModel(text: 'Two'),
         ],
-        currentQuoteIndex: 0,
       );
 
       notifier.showPreviousQuote();

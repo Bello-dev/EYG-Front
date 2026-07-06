@@ -58,8 +58,7 @@ class AdminEntityEditControls extends StatelessWidget {
     required IconData icon,
     required String label,
     required Color foregroundColor,
-  }) {
-    return TextButton.icon(
+  }) => TextButton.icon(
       onPressed: onPressed,
       icon: Icon(icon, size: compact ? 16 : 18),
       label: Text(label),
@@ -71,7 +70,6 @@ class AdminEntityEditControls extends StatelessWidget {
         visualDensity: compact ? VisualDensity.compact : null,
       ),
     );
-  }
 
   Widget _dirtyActions(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < _narrowBreakpoint;

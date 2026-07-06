@@ -95,7 +95,7 @@ class _AdminSectionPreviewScreenState
       ),
       body: courseAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(child: Text(tr('admin.courses_detail_failed'))),
+        error: (_, _) => Center(child: Text(tr('admin.courses_detail_failed'))),
         data: (adminCourse) => Padding(
           padding: const EdgeInsets.all(16),
           child: Column(

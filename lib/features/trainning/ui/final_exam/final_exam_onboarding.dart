@@ -124,7 +124,7 @@ class _FinalExamOnboardingState extends State<FinalExamOnboarding>
                       clipBehavior: Clip.none,
                       children: [
                         ...previousChildren,
-                        if (currentChild != null) currentChild,
+                        ?currentChild,
                       ],
                     ),
                     child: _OnboardingStepCard(
@@ -205,8 +205,7 @@ class _OnboardingAmbientBackground extends StatelessWidget {
   final Color accent;
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
+  Widget build(BuildContext context) => AnimatedBuilder(
       animation: animation,
       builder: (context, _) {
         final drift = animation.value;
@@ -233,7 +232,6 @@ class _OnboardingAmbientBackground extends StatelessWidget {
         );
       },
     );
-  }
 }
 
 class _GlowOrb extends StatelessWidget {
@@ -243,8 +241,7 @@ class _GlowOrb extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget build(BuildContext context) => Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
@@ -254,7 +251,6 @@ class _GlowOrb extends StatelessWidget {
         ),
       ),
     );
-  }
 }
 
 class _StepDot extends StatelessWidget {

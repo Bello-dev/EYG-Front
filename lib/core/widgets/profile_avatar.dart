@@ -1,9 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../features/auth/model/user_model.dart';
 import '../theme/app_colors.dart';
 import 'local_cached_image.dart';
-import '../../features/auth/model/user_model.dart';
 
 /// Circular profile avatar with photo, initials, or loading state.
 class ProfileAvatar extends StatelessWidget {

@@ -119,7 +119,7 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
   ) async {
     final notificationId = data['notification_id']?.toString();
     if (notificationId != null) {
-      var match = findById(notificationId);
+      final match = findById(notificationId);
       if (match != null) return match;
     }
 

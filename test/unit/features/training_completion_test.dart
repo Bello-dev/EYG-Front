@@ -41,7 +41,6 @@ void main() {
       );
       expect(
         TrainingCompletion.resolveMediaDurationSeconds(
-          durationSeconds: null,
           positionSeconds: null,
         ),
         isNull,

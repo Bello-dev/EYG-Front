@@ -4,12 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
-import '../widgets/admin_back_button.dart';
 import '../../../core/theme/app_colors.dart';
-import '../provider/admin_provider.dart';
+import '../widgets/admin_back_button.dart';
 import 'admin_course_actions.dart';
 import 'editors/course_metadata_editor.dart';
-import 'models/admin_form_results.dart';
 
 class AdminCourseCreateScreen extends ConsumerStatefulWidget {
   const AdminCourseCreateScreen({super.key});

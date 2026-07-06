@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-import 'pdf_download_open_stub.dart';
 
 const _pdfChannel = MethodChannel('org.educateyounggirls.mentorher/pdf');
 

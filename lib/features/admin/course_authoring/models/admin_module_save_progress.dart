@@ -61,8 +61,7 @@ class AdminModuleSaveProgressOverlay extends StatelessWidget {
   final AdminModuleSaveProgress progress;
 
   @override
-  Widget build(BuildContext context) {
-    return AbsorbPointer(
+  Widget build(BuildContext context) => AbsorbPointer(
       child: ColoredBox(
         color: Colors.black.withValues(alpha: 0.45),
         child: Center(
@@ -107,5 +106,4 @@ class AdminModuleSaveProgressOverlay extends StatelessWidget {
         ),
       ),
     );
-  }
 }

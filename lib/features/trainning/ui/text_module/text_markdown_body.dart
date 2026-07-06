@@ -16,8 +16,7 @@ class TextMarkdownBody extends StatelessWidget {
   final VoidCallback? onLinkLaunchFailed;
 
   @override
-  Widget build(BuildContext context) {
-    return MarkdownBody(
+  Widget build(BuildContext context) => MarkdownBody(
       data: data,
       selectable: true,
       styleSheet: TextReaderTheme.styleSheet(context),
@@ -45,7 +44,6 @@ class TextMarkdownBody extends StatelessWidget {
         );
       },
     );
-  }
 
   Future<void> _handleLinkTap(BuildContext context, String? href) async {
     if (href == null || href.trim().isEmpty) {

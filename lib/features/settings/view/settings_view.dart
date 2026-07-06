@@ -63,7 +63,7 @@ class SettingsView extends ConsumerWidget {
             currentUserAsync.when(
               data: (user) => _ProfileHeader(user: user),
               loading: () => const _ProfileHeader.loading(),
-              error: (_, __) => const _ProfileHeader(),
+              error: (_, _) => const _ProfileHeader(),
             ),
             const SizedBox(height: 24),
 
@@ -328,9 +328,7 @@ class _ProfileHeader extends StatelessWidget {
           ),
           child: Row(
             children: [
-              user == null
-                  ? const ProfileAvatar.loading(size: 64)
-                  : ProfileAvatar(
+              if (user == null) const ProfileAvatar.loading(size: 64) else ProfileAvatar(
                       size: 64,
                       photoUrl: user?.photoUrl,
                       initials: ProfileAvatar.initialsForUser(user),

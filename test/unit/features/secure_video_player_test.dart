@@ -4,15 +4,25 @@ import 'package:mentor_her/features/trainning/widgets/secure_video_player.dart';
 
 void main() {
   group('BunnyPlayerEmbedHtml', () {
-    test('posts ended only after player-reported end position', () {
-      final html = BunnyPlayerEmbedHtml.build(
+    test('ensurePlayerJsUrl adds playerjs and cache buster', () {
+      final url = BunnyPlayerEmbedHtml.ensurePlayerJsUrl(
         'https://iframe.mediadelivery.net/embed/123/video',
       );
 
-      expect(html.contains('postEndedFromPlayer'), isTrue);
-      expect(html.contains("post('ended', {"), isTrue);
-      expect(html.contains('isAtStreamEnd'), isTrue);
-      expect(html.contains('playerjs=true'), isTrue);
+      expect(url, contains('playerjs=true'));
+      expect(url, contains('_mh='));
+    });
+
+    test('injectScript hides native fullscreen only and bridges events', () {
+      const script = BunnyPlayerEmbedHtml.injectScript;
+
+      expect(script, contains('display: none'));
+      expect(script, contains('[data-plyr="fullscreen"]'));
+      expect(script, contains('media-fullscreen-button'));
+      expect(script, isNot(contains('media-volume-range')));
+      expect(script, isNot(contains('plyr__volume')));
+      expect(script, contains("post('ended'"));
+      expect(script, contains('isAtStreamEnd'));
     });
   });
 
@@ -23,11 +33,11 @@ void main() {
         isTrue,
       );
       expect(
-        shouldCompleteEmbedVideo(event: 'ended', seconds: 0, duration: 90),
+        shouldCompleteEmbedVideo(event: 'ended', duration: 90),
         isTrue,
       );
       expect(
-        shouldCompleteEmbedVideo(event: 'ended', seconds: 60, duration: 0),
+        shouldCompleteEmbedVideo(event: 'ended', seconds: 60),
         isTrue,
       );
     });
@@ -42,7 +52,7 @@ void main() {
         isFalse,
       );
       expect(
-        shouldCompleteEmbedVideo(event: 'ended', seconds: 0, duration: 0),
+        shouldCompleteEmbedVideo(event: 'ended'),
         isFalse,
       );
     });
