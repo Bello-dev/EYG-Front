@@ -13,7 +13,8 @@ abstract class AudioModuleTheme {
   static const Color accentDeep = Color(0xFF4527A0);
   static const Color accentLight = Color(0xFFEDE7F6);
 
-  static LinearGradient studioGradient({double intensity = 1}) => LinearGradient(
+  static LinearGradient studioGradient({double intensity = 1}) =>
+      LinearGradient(
         colors: [
           accentDeep.withValues(alpha: 0.94 * intensity),
           accent.withValues(alpha: 0.88 * intensity),
@@ -177,7 +178,10 @@ class _AudioLessonPlayerState extends State<AudioLessonPlayer>
                           onPlayPause: widget.onPlayPause,
                         ),
                         const SizedBox(height: 24),
-                        _WaveformBars(isPlaying: widget.isPlaying, progress: _progress),
+                        _WaveformBars(
+                          isPlaying: widget.isPlaying,
+                          progress: _progress,
+                        ),
                       ],
                     ),
                   ],
@@ -196,19 +200,25 @@ class _AudioLessonPlayerState extends State<AudioLessonPlayer>
                     SliderTheme(
                       data: SliderTheme.of(context).copyWith(
                         trackHeight: 5,
-                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-                        overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 8,
+                        ),
+                        overlayShape: const RoundSliderOverlayShape(
+                          overlayRadius: 18,
+                        ),
                         activeTrackColor: AudioModuleTheme.accent,
-                        inactiveTrackColor:
-                            AudioModuleTheme.accentLight.withValues(alpha: 0.85),
+                        inactiveTrackColor: AudioModuleTheme.accentLight
+                            .withValues(alpha: 0.85),
                         thumbColor: AudioModuleTheme.accentDeep,
-                        overlayColor: AudioModuleTheme.accent.withValues(alpha: 0.14),
+                        overlayColor: AudioModuleTheme.accent.withValues(
+                          alpha: 0.14,
+                        ),
                       ),
                       child: Slider(
                         value: _hasDuration
                             ? widget.position.inMilliseconds
-                                .clamp(0, widget.duration.inMilliseconds)
-                                .toDouble()
+                                  .clamp(0, widget.duration.inMilliseconds)
+                                  .toDouble()
                             : 0,
                         max: _hasDuration
                             ? widget.duration.inMilliseconds.toDouble()
@@ -270,7 +280,9 @@ class _AudioLessonPlayerState extends State<AudioLessonPlayer>
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AudioModuleTheme.accentDeep,
                             side: BorderSide(
-                              color: AudioModuleTheme.accent.withValues(alpha: 0.35),
+                              color: AudioModuleTheme.accent.withValues(
+                                alpha: 0.35,
+                              ),
                             ),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
@@ -310,57 +322,54 @@ class _PlayOrb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: pulse,
-        builder: (context, child) {
-          final scale = isPlaying ? 1 + (pulse.value * 0.04) : 1.0;
-          return Transform.scale(scale: scale, child: child);
-        },
-        child: SizedBox(
-          width: 136,
-          height: 136,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                width: 136,
-                height: 136,
-                child: CircularProgressIndicator(
-                  value: progress > 0 ? progress : null,
-                  strokeWidth: 4,
-                  color: AppColors.white,
-                  backgroundColor: AppColors.white.withValues(alpha: 0.18),
-                ),
-              ),
-              Material(
-                color: AppColors.white,
-                shape: const CircleBorder(),
-                elevation: 8,
-                shadowColor: AppColors.black.withValues(alpha: 0.22),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onPlayPause,
-                  child: SizedBox(
-                    width: 96,
-                    height: 96,
-                    child: Icon(
-                      isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      size: 44,
-                      color: AudioModuleTheme.accentDeep,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+    animation: pulse,
+    builder: (context, child) {
+      final scale = isPlaying ? 1 + (pulse.value * 0.04) : 1.0;
+      return Transform.scale(scale: scale, child: child);
+    },
+    child: SizedBox(
+      width: 136,
+      height: 136,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox(
+            width: 136,
+            height: 136,
+            child: CircularProgressIndicator(
+              value: progress > 0 ? progress : null,
+              strokeWidth: 4,
+              color: AppColors.white,
+              backgroundColor: AppColors.white.withValues(alpha: 0.18),
+            ),
           ),
-        ),
-      );
+          Material(
+            color: AppColors.white,
+            shape: const CircleBorder(),
+            elevation: 8,
+            shadowColor: AppColors.black.withValues(alpha: 0.22),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onPlayPause,
+              child: SizedBox(
+                width: 96,
+                height: 96,
+                child: Icon(
+                  isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  size: 44,
+                  color: AudioModuleTheme.accentDeep,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _WaveformBars extends StatelessWidget {
-  const _WaveformBars({
-    required this.isPlaying,
-    required this.progress,
-  });
+  const _WaveformBars({required this.isPlaying, required this.progress});
 
   final bool isPlaying;
   final double progress;
@@ -387,9 +396,7 @@ class _WaveformBars extends StatelessWidget {
               width: 4,
               height: height,
               decoration: BoxDecoration(
-                color: AppColors.white.withValues(
-                  alpha: active ? 0.92 : 0.38,
-                ),
+                color: AppColors.white.withValues(alpha: active ? 0.92 : 0.38),
                 borderRadius: BorderRadius.circular(999),
               ),
             ),

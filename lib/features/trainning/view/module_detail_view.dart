@@ -234,10 +234,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
               enabled: canContinue,
               onPressed: canContinue
                   ? () => _handleNextAction(
-                        state: state,
-                        activeModule: activeModule,
-                        section: section,
-                      )
+                      state: state,
+                      activeModule: activeModule,
+                      section: section,
+                    )
                   : null,
               leading: _PrevMiniButton(
                 onPressed: () {
@@ -458,7 +458,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          if (sectionTitle != null && sectionTitle.trim().isNotEmpty)
+                          if (sectionTitle != null &&
+                              sectionTitle.trim().isNotEmpty)
                             ProgressPill(
                               label: sectionTitle,
                               icon: Icons.layers_rounded,
@@ -637,26 +638,24 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   Future<void> _completePdfModule(ModuleModel module) async {
     if (_completionSubmissionInFlight) return;
 
-    final existing =
-        ref.read(trainingProvider).progressByModuleId[module.id];
+    final existing = ref.read(trainingProvider).progressByModuleId[module.id];
     if (existing?.isCompleted ?? false) return;
 
     _completionSubmissionInFlight = true;
     var completedNow = false;
     try {
-      completedNow = await ref.read(trainingProvider.notifier).markModuleComplete(
-            courseId: widget.courseId,
-            moduleId: module.id,
-          );
+      completedNow = await ref
+          .read(trainingProvider.notifier)
+          .markModuleComplete(courseId: widget.courseId, moduleId: module.id);
     } finally {
       _completionSubmissionInFlight = false;
       if (mounted) setState(() {});
     }
 
     if (!mounted || !completedNow) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(tr('training.module_completed'))),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(tr('training.module_completed'))));
   }
 
   Widget _buildContentError(ModuleModel module, String message) => Container(
@@ -727,37 +726,41 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   }
 
   Widget _buildAudioInline(ModuleModel module) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
-            child: AudioLessonPlayer(
-              position: _audioPosition,
-              duration: _audioDuration,
-              isPlaying: _audioPlayer?.playing ?? false,
-              onSeek: (value) {
-                _audioPlayer?.seek(Duration(milliseconds: value.toInt()));
-              },
-              onPlayPause: () async {
-                final player = _audioPlayer;
-                if (player == null) return;
-                if (player.playing) {
-                  await player.pause();
-                } else {
-                  await player.play();
-                }
-                if (mounted) setState(() {});
-              },
-              onRestart: () => _audioPlayer?.seek(Duration.zero),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
-            child: const AudioLessonTip(),
-          ),
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: context.pageHorizontalPadding,
+        ),
+        child: AudioLessonPlayer(
+          position: _audioPosition,
+          duration: _audioDuration,
+          isPlaying: _audioPlayer?.playing ?? false,
+          onSeek: (value) {
+            _audioPlayer?.seek(Duration(milliseconds: value.toInt()));
+          },
+          onPlayPause: () async {
+            final player = _audioPlayer;
+            if (player == null) return;
+            if (player.playing) {
+              await player.pause();
+            } else {
+              await player.play();
+            }
+            if (mounted) setState(() {});
+          },
+          onRestart: () => _audioPlayer?.seek(Duration.zero),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: context.pageHorizontalPadding,
+        ),
+        child: const AudioLessonTip(),
+      ),
+    ],
+  );
 
   Future<void> _prepareInlineContent(ModuleModel module) async {
     if (_videoListener != null) {
@@ -982,7 +985,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     _completionSubmissionInFlight = true;
     var completedNow = false;
     try {
-      completedNow = await ref.read(trainingProvider.notifier).saveModuleProgress(
+      completedNow = await ref
+          .read(trainingProvider.notifier)
+          .saveModuleProgress(
             courseId: widget.courseId,
             moduleId: module.id,
             positionSeconds: resolvedPosition,
@@ -1000,9 +1005,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
     if (!mounted) return completedNow;
     if (completedNow) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('training.module_completed'))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(tr('training.module_completed'))));
     } else if (isTimedMedia) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -1053,13 +1058,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       return 0;
     }
     return DateTime.now().difference(openedAt).inSeconds;
-  }
-
-  String _formatDuration(Duration duration) {
-    final totalSeconds = duration.inSeconds;
-    final minutes = (totalSeconds ~/ 60).toString().padLeft(2, '0');
-    final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
-    return '$minutes:$seconds';
   }
 
   String _moduleLabel(String type) {

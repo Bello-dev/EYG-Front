@@ -19,6 +19,7 @@ import 'admin_finish_helper.dart';
 import 'editors/course_metadata_editor.dart';
 import 'editors/section_metadata_editor.dart';
 import 'models/admin_form_results.dart';
+import 'widgets/admin_publish_bar.dart';
 
 class AdminCoursePreviewScreen extends ConsumerStatefulWidget {
   const AdminCoursePreviewScreen({
@@ -83,8 +84,9 @@ class _AdminCoursePreviewScreenState
       course = CourseModel(
         id: base.id,
         title: courseDraft.title,
-        description:
-            courseDraft.description.isEmpty ? null : courseDraft.description,
+        description: courseDraft.description.isEmpty
+            ? null
+            : courseDraft.description,
         minGlobalProgress: courseDraft.minGlobalProgress,
         minPassScore: courseDraft.minPassScore,
         rewardGerms: courseDraft.rewardGerms,
@@ -104,8 +106,7 @@ class _AdminCoursePreviewScreenState
       return SectionModel(
         id: section.id,
         title: draft.title,
-        description:
-            draft.description.isEmpty ? null : draft.description,
+        description: draft.description.isEmpty ? null : draft.description,
         orderIndex: section.orderIndex,
         modules: section.modules,
         quiz: section.quiz,
@@ -128,10 +129,8 @@ class _AdminCoursePreviewScreenState
     );
   }
 
-  AdminSectionModel? _adminSection(
-    AdminCourseModel course,
-    String sectionId,
-  ) => course.sections.where((s) => s.id == sectionId).firstOrNull;
+  AdminSectionModel? _adminSection(AdminCourseModel course, String sectionId) =>
+      course.sections.where((s) => s.id == sectionId).firstOrNull;
 
   Widget _courseHeroSlot({
     required AdminCourseModel adminCourse,
@@ -144,7 +143,7 @@ class _AdminCoursePreviewScreenState
     final isEditing = editState.isEditing(entityKey);
     final draft = editState.draftFor(entityKey) as CourseFormResult?;
 
-  final controls = AdminEntityEditControls(
+    final controls = AdminEntityEditControls(
       entityKey: entityKey,
       editState: editState,
       isSaving: _isSaving,
@@ -203,8 +202,9 @@ class _AdminCoursePreviewScreenState
           adminMode: true,
           globalProgressPercent: 0,
           sectionQuizzesPassedCount: 0,
-          sectionQuizzesTotal:
-              previewCourse.sections.where((s) => s.quiz != null).length,
+          sectionQuizzesTotal: previewCourse.sections
+              .where((s) => s.quiz != null)
+              .length,
           finalUnlocked: true,
         ),
       ],
@@ -249,8 +249,7 @@ class _AdminCoursePreviewScreenState
         finishEditor<SectionFormResult>(
           buildResult: () =>
               _sectionEditorKey(section.id).currentState?.buildResult(),
-          onSuccess: (result) =>
-              editNotifier.finishEditing(entityKey, result),
+          onSuccess: (result) => editNotifier.finishEditing(entityKey, result),
           showError: (message) => _showSnack(message, AppColors.error),
         );
       },
@@ -282,11 +281,11 @@ class _AdminCoursePreviewScreenState
             onPressed: _isSaving
                 ? null
                 : () => _confirmDeleteSection(
-                      adminCourse: adminCourse,
-                      section: section,
-                      editNotifier: editNotifier,
-                      actions: actions,
-                    ),
+                    adminCourse: adminCourse,
+                    section: section,
+                    editNotifier: editNotifier,
+                    actions: actions,
+                  ),
             icon: Icon(
               Icons.delete_outline,
               size: 18,
@@ -372,7 +371,8 @@ class _AdminCoursePreviewScreenState
         data: (adminCourse) {
           final baseCourse = AdminCourseMapper.toCourse(adminCourse);
           const courseKey = adminCourseEntityKey;
-          final courseDraft = editState.draftFor(courseKey) as CourseFormResult?;
+          final courseDraft =
+              editState.draftFor(courseKey) as CourseFormResult?;
           final previewCourse = _previewCourse(
             baseCourse,
             courseDraft,
@@ -409,17 +409,17 @@ class _AdminCoursePreviewScreenState
                       actions: actions,
                     ),
                     sectionHeaderBuilder: (section) => _sectionHeader(
-                          adminCourse: adminCourse,
-                          section: section,
-                          editState: editState,
-                          editNotifier: editNotifier,
-                          actions: actions,
-                        ),
+                      adminCourse: adminCourse,
+                      section: section,
+                      editState: editState,
+                      editNotifier: editNotifier,
+                      actions: actions,
+                    ),
                     sectionBodyEditorBuilder: (section) => _sectionBodyEditor(
-                          adminCourse: adminCourse,
-                          section: section,
-                          editState: editState,
-                        ),
+                      adminCourse: adminCourse,
+                      section: section,
+                      editState: editState,
+                    ),
                     onModuleTap: (_, section, module) {
                       context.push(
                         RoutePaths.adminCourseModulePath(
@@ -465,6 +465,30 @@ class _AdminCoursePreviewScreenState
             ),
           );
         },
+      ),
+      bottomNavigationBar: courseAsync.maybeWhen(
+        data: (adminCourse) => AdminPublishBar(
+          course: adminCourse,
+          isSaving: _isSaving,
+          onValidate: () => actions.validateCourse(
+            course: adminCourse,
+            onSavingChanged: (v) => setState(() => _isSaving = v),
+            showSnack: _showSnack,
+          ),
+          onPublish: () => actions.publishCourse(
+            context: context,
+            course: adminCourse,
+            onSavingChanged: (v) => setState(() => _isSaving = v),
+            showSnack: _showSnack,
+          ),
+          onUnpublish: () => actions.unpublishCourse(
+            context: context,
+            course: adminCourse,
+            onSavingChanged: (v) => setState(() => _isSaving = v),
+            showSnack: _showSnack,
+          ),
+        ),
+        orElse: () => null,
       ),
     );
   }

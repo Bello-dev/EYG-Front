@@ -40,9 +40,7 @@ class PushNotificationService {
         onTap: _handleLocalNotificationTap,
       );
 
-      final settings = await messaging.requestPermission(
-        badge: true,
-      );
+      final settings = await messaging.requestPermission(badge: true);
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
         AppLogger.i('Push permission denied by user');
         return;
@@ -58,9 +56,7 @@ class PushNotificationService {
       _foregroundSub = FirebaseMessaging.onMessage.listen((message) {
         AppLogger.d('Push received (foreground): ${message.messageId}');
         unawaited(LocalNotificationService.showForegroundMessage(message));
-        unawaited(
-          _ref.read(notificationProvider.notifier).loadUnreadCount(),
-        );
+        unawaited(_ref.read(notificationProvider.notifier).loadUnreadCount());
       });
 
       _openedAppSub = FirebaseMessaging.onMessageOpenedApp.listen(

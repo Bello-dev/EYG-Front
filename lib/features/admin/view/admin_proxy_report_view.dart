@@ -39,26 +39,28 @@ class _AdminProxyReportViewState extends ConsumerState<AdminProxyReportView> {
       return;
     }
 
-    final success = await ref.read(reportingProvider.notifier).submitProxySessionReport(
-      authorMentorId: _selectedMentorId!,
-      weekStartDate: _weekStart,
-      sessions: [
-        ReportSessionInputModel(
-          menteeId: _selectedMenteeId!,
-          status: _sessionStatus,
-        ),
-      ],
-      notes: _notesController.text.trim().isEmpty
-          ? null
-          : _notesController.text.trim(),
-    );
+    final success = await ref
+        .read(reportingProvider.notifier)
+        .submitProxySessionReport(
+          authorMentorId: _selectedMentorId!,
+          weekStartDate: _weekStart,
+          sessions: [
+            ReportSessionInputModel(
+              menteeId: _selectedMenteeId!,
+              status: _sessionStatus,
+            ),
+          ],
+          notes: _notesController.text.trim().isEmpty
+              ? null
+              : _notesController.text.trim(),
+        );
 
     if (!mounted) return;
 
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('admin.proxy_submit_success'))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(tr('admin.proxy_submit_success'))));
       Navigator.pop(context);
     } else {
       final error = ref.read(reportingProvider).errorMessage;
@@ -97,7 +99,9 @@ class _AdminProxyReportViewState extends ConsumerState<AdminProxyReportView> {
                 initialValue: _selectedMentorId,
                 decoration: InputDecoration(
                   labelText: tr('admin.proxy_select_mentor'),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 items: mentors
                     .map(
@@ -118,7 +122,9 @@ class _AdminProxyReportViewState extends ConsumerState<AdminProxyReportView> {
                 initialValue: _selectedMenteeId,
                 decoration: InputDecoration(
                   labelText: tr('admin.proxy_select_mentee'),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 items: mentees
                     .map(
@@ -136,7 +142,9 @@ class _AdminProxyReportViewState extends ConsumerState<AdminProxyReportView> {
               initialValue: _sessionStatus,
               decoration: InputDecoration(
                 labelText: tr('admin.proxy_session_status'),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               items: const [
                 DropdownMenuItem(value: 'PRESENT', child: Text('PRESENT')),
@@ -153,7 +161,9 @@ class _AdminProxyReportViewState extends ConsumerState<AdminProxyReportView> {
               maxLines: 3,
               decoration: InputDecoration(
                 labelText: tr('admin.proxy_notes'),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
             const SizedBox(height: 24),

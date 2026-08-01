@@ -13,15 +13,13 @@ class _TextArticleReaderTestApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        localizationsDelegates: context.localizationDelegates,
-        supportedLocales: context.supportedLocales,
-        locale: context.locale,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: TextArticleReader(markdown: markdown),
-          ),
-        ),
-      );
+    localizationsDelegates: context.localizationDelegates,
+    supportedLocales: context.supportedLocales,
+    locale: context.locale,
+    home: Scaffold(
+      body: SingleChildScrollView(child: TextArticleReader(markdown: markdown)),
+    ),
+  );
 }
 
 void main() {
@@ -55,7 +53,9 @@ void main() {
     );
     expect(fullWidthBox.width, double.infinity);
 
-    final decoratedBoxes = tester.widgetList<DecoratedBox>(find.byType(DecoratedBox));
+    final decoratedBoxes = tester.widgetList<DecoratedBox>(
+      find.byType(DecoratedBox),
+    );
     expect(
       decoratedBoxes.any(
         (box) =>
@@ -67,25 +67,29 @@ void main() {
     );
   });
 
-  testWidgets('TextArticleReader shows empty-state copy when markdown is blank', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    await EasyLocalization.ensureInitialized();
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets(
+    'TextArticleReader shows empty-state copy when markdown is blank',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await EasyLocalization.ensureInitialized();
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      EasyLocalization(
-        supportedLocales: const [Locale('en'), Locale('fr')],
-        path: 'assets/translations',
-        fallbackLocale: const Locale('en'),
-        startLocale: const Locale('en'),
-        child: const _TextArticleReaderTestApp(markdown: '   '),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        EasyLocalization(
+          supportedLocales: const [Locale('en'), Locale('fr')],
+          path: 'assets/translations',
+          fallbackLocale: const Locale('en'),
+          startLocale: const Locale('en'),
+          child: const _TextArticleReaderTestApp(markdown: '   '),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('No text content available for this module.'), findsOneWidget);
-  });
+      expect(
+        find.text('No text content available for this module.'),
+        findsOneWidget,
+      );
+    },
+  );
 }

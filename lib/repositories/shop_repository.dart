@@ -10,7 +10,6 @@ import '../features/shop/model/shop_models.dart';
 /// Handles wallet, item purchase, and event registration
 /// against `/shop/` endpoints.
 class ShopRepository {
-
   ShopRepository({required ApiClient apiClient}) : _apiClient = apiClient;
   final ApiClient _apiClient;
 
@@ -26,7 +25,10 @@ class ShopRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -60,7 +62,10 @@ class ShopRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -79,7 +84,10 @@ class ShopRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -113,7 +121,10 @@ class ShopRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -128,7 +139,10 @@ class ShopRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -143,7 +157,10 @@ class ShopRepository {
     } on DioException catch (e) {
       final apiError = e.error;
       if (apiError is ApiException) throw apiError;
-      throw ApiException(message: e.message ?? 'Network error', statusCode: e.response?.statusCode);
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {

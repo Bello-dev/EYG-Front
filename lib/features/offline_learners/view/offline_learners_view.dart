@@ -196,7 +196,10 @@ class OfflineLearnersView extends ConsumerWidget {
                         .map(
                           (c) => DropdownMenuItem(
                             value: c.id,
-                            child: Text(c.title, overflow: TextOverflow.ellipsis),
+                            child: Text(
+                              c.title,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         )
                         .toList(),
@@ -268,9 +271,7 @@ class _OfflineLearnerDetailViewState
 
   @override
   Widget build(BuildContext context) {
-    final asyncLearner = ref.watch(
-      offlineLearnerDetailProvider(widget.userId),
-    );
+    final asyncLearner = ref.watch(offlineLearnerDetailProvider(widget.userId));
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -342,9 +343,8 @@ class _OfflineLearnerDetailViewState
               ),
             const SizedBox(height: 8),
             FilledButton(
-              onPressed: _busy ||
-                      _selectedModules.isEmpty ||
-                      learner.courseId == null
+              onPressed:
+                  _busy || _selectedModules.isEmpty || learner.courseId == null
                   ? null
                   : () => _saveProgress(learner),
               child: Text(tr('offline_learners.save_progress')),
@@ -366,9 +366,8 @@ class _OfflineLearnerDetailViewState
             ),
             const SizedBox(height: 8),
             FilledButton(
-              onPressed: _busy ||
-                      learner.finalQuizPassed ||
-                      learner.courseId == null
+              onPressed:
+                  _busy || learner.finalQuizPassed || learner.courseId == null
                   ? null
                   : () => _saveExam(learner),
               child: Text(tr('offline_learners.submit_exam')),

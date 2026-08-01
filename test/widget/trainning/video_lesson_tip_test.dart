@@ -31,11 +31,11 @@ class _VideoLessonTipTestApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        localizationsDelegates: context.localizationDelegates,
-        supportedLocales: context.supportedLocales,
-        locale: context.locale,
-        home: const Scaffold(body: VideoLessonTip()),
-      );
+    localizationsDelegates: context.localizationDelegates,
+    supportedLocales: context.supportedLocales,
+    locale: context.locale,
+    home: const Scaffold(body: VideoLessonTip()),
+  );
 }
 
 void main() {
@@ -53,7 +53,9 @@ void main() {
     );
   });
 
-  testWidgets('VideoLessonTip shows English copy, not raw keys', (tester) async {
+  testWidgets('VideoLessonTip shows English copy, not raw keys', (
+    tester,
+  ) async {
     await pumpVideoLessonTip(tester, locale: const Locale('en'));
 
     expect(find.text('training.video_lesson_tip.label'), findsNothing);

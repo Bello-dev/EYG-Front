@@ -2,7 +2,6 @@
 ///
 /// Plain data class representing an onboarding slide.
 class OnboardingItem {
-
   /// Creates an onboarding item
   const OnboardingItem({
     required this.id,
@@ -11,6 +10,7 @@ class OnboardingItem {
     required this.imagePath,
     this.animationPath,
   });
+
   /// Unique identifier
   final String id;
 
@@ -34,12 +34,12 @@ class OnboardingItem {
     String? imagePath,
     String? animationPath,
   }) => OnboardingItem(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      description: description ?? this.description,
-      imagePath: imagePath ?? this.imagePath,
-      animationPath: animationPath ?? this.animationPath,
-    );
+    id: id ?? this.id,
+    title: title ?? this.title,
+    description: description ?? this.description,
+    imagePath: imagePath ?? this.imagePath,
+    animationPath: animationPath ?? this.animationPath,
+  );
 
   @override
   String toString() => 'OnboardingItem(id: $id, title: $title)';

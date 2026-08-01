@@ -45,11 +45,7 @@ class MediaCacheService {
     final filePath = p.join(cacheDir.path, '$token.bin');
     final file = File(filePath);
     if (!file.existsSync() || file.lengthSync() == 0) {
-      await _downloadAtomically(
-        remoteUrl,
-        filePath,
-        onProgress: onProgress,
-      );
+      await _downloadAtomically(remoteUrl, filePath, onProgress: onProgress);
     }
 
     await _database.upsertCachedMediaAsset(

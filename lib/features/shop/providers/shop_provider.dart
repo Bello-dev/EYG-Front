@@ -9,7 +9,6 @@ import '../model/shop_models.dart';
 
 /// Shop state
 class ShopState {
-
   const ShopState({
     this.isLoading = false,
     this.errorMessage,
@@ -33,18 +32,17 @@ class ShopState {
     List<EventModel>? events,
     String? successMessage,
   }) => ShopState(
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: errorMessage,
-      wallet: wallet ?? this.wallet,
-      items: items ?? this.items,
-      events: events ?? this.events,
-      successMessage: successMessage,
-    );
+    isLoading: isLoading ?? this.isLoading,
+    errorMessage: errorMessage,
+    wallet: wallet ?? this.wallet,
+    items: items ?? this.items,
+    events: events ?? this.events,
+    successMessage: successMessage,
+  );
 }
 
 /// Shop Notifier
 class ShopNotifier extends StateNotifier<ShopState> {
-
   ShopNotifier(this._ref) : super(const ShopState());
   final Ref _ref;
 
@@ -73,7 +71,9 @@ class ShopNotifier extends StateNotifier<ShopState> {
       state = state.copyWith(items: items, isLoading: false);
     } on DioException catch (e) {
       final apiError = e.error;
-      final msg = apiError is ApiException ? apiError.message : (e.message ?? tr('shop.network_error'));
+      final msg = apiError is ApiException
+          ? apiError.message
+          : (e.message ?? tr('shop.network_error'));
       AppLogger.e('Failed to load shop items', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
     } on ApiException catch (e) {
@@ -109,7 +109,9 @@ class ShopNotifier extends StateNotifier<ShopState> {
       }
     } on DioException catch (e) {
       final apiError = e.error;
-      final msg = apiError is ApiException ? apiError.message : (e.message ?? tr('shop.network_error'));
+      final msg = apiError is ApiException
+          ? apiError.message
+          : (e.message ?? tr('shop.network_error'));
       AppLogger.e('Failed to purchase item', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;
@@ -151,7 +153,9 @@ class ShopNotifier extends StateNotifier<ShopState> {
       return true;
     } on DioException catch (e) {
       final apiError = e.error;
-      final msg = apiError is ApiException ? apiError.message : (e.message ?? tr('shop.network_error'));
+      final msg = apiError is ApiException
+          ? apiError.message
+          : (e.message ?? tr('shop.network_error'));
       AppLogger.e('Failed to register for event', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;
@@ -178,7 +182,9 @@ class ShopNotifier extends StateNotifier<ShopState> {
       return true;
     } on DioException catch (e) {
       final apiError = e.error;
-      final msg = apiError is ApiException ? apiError.message : (e.message ?? tr('shop.network_error'));
+      final msg = apiError is ApiException
+          ? apiError.message
+          : (e.message ?? tr('shop.network_error'));
       AppLogger.e('Failed to unregister from event', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
       return false;
@@ -203,5 +209,6 @@ class ShopNotifier extends StateNotifier<ShopState> {
 }
 
 /// Shop provider
-final shopProvider =
-    StateNotifierProvider<ShopNotifier, ShopState>(ShopNotifier.new);
+final shopProvider = StateNotifierProvider<ShopNotifier, ShopState>(
+  ShopNotifier.new,
+);

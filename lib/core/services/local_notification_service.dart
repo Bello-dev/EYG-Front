@@ -50,7 +50,8 @@ class LocalNotificationService {
 
       final androidPlugin = mentorHerLocalNotifications
           .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>();
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       await androidPlugin?.createNotificationChannel(channel);
       await androidPlugin?.requestNotificationsPermission();
     }

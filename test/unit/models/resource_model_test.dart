@@ -46,10 +46,7 @@ void main() {
 
     test('copyWith creates updated copy', () {
       final resource = ResourceModel.fromJson(testJson);
-      final updated = resource.copyWith(
-        viewCount: 200,
-        isFeatured: false,
-      );
+      final updated = resource.copyWith(viewCount: 200, isFeatured: false);
 
       expect(updated.viewCount, 200);
       expect(updated.isFeatured, isFalse);
@@ -93,10 +90,19 @@ void main() {
   group('ResourceCategory', () {
     test('fromString returns correct category', () {
       expect(ResourceCategory.fromString('general'), ResourceCategory.general);
-      expect(ResourceCategory.fromString('academic'), ResourceCategory.academic);
-      expect(ResourceCategory.fromString('leadership'), ResourceCategory.leadership);
+      expect(
+        ResourceCategory.fromString('academic'),
+        ResourceCategory.academic,
+      );
+      expect(
+        ResourceCategory.fromString('leadership'),
+        ResourceCategory.leadership,
+      );
       expect(ResourceCategory.fromString('career'), ResourceCategory.career);
-      expect(ResourceCategory.fromString('wellness'), ResourceCategory.wellness);
+      expect(
+        ResourceCategory.fromString('wellness'),
+        ResourceCategory.wellness,
+      );
       expect(ResourceCategory.fromString('skills'), ResourceCategory.skills);
     });
 

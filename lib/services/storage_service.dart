@@ -22,6 +22,7 @@ class StorageService {
   static const String _phoneNumberKey = 'phone_number';
   static const String _onboardingCompleteKey = 'onboarding_complete';
   static const String _sessionCreatedAtKey = 'session_created_at';
+  static const String _adminUnlockedAtKey = 'admin_unlocked_at';
   static const int _sessionDurationDays = 14;
 
   // ============================================
@@ -177,6 +178,31 @@ class StorageService {
   /// Clear session timestamp
   Future<void> clearSession() async {
     await _storage.delete(key: _sessionCreatedAtKey);
+  }
+
+  // ============================================
+  // ADMIN BIOMETRIC UNLOCK
+  // ============================================
+
+  /// Persist when the admin workspace was last unlocked on this device.
+  Future<void> saveAdminUnlockedAt(DateTime at) async {
+    await _storage.write(key: _adminUnlockedAtKey, value: at.toIso8601String());
+  }
+
+  /// Last admin unlock timestamp, if any.
+  Future<DateTime?> getAdminUnlockedAt() async {
+    final raw = await _storage.read(key: _adminUnlockedAtKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return DateTime.parse(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Clear admin unlock timestamp (logout / lock).
+  Future<void> clearAdminUnlockedAt() async {
+    await _storage.delete(key: _adminUnlockedAtKey);
   }
 
   /// Clear all stored data (for logout)

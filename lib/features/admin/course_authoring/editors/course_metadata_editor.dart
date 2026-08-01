@@ -5,11 +5,7 @@ import '../../model/admin_models.dart';
 import '../models/admin_form_results.dart';
 
 class CourseMetadataEditor extends StatefulWidget {
-  const CourseMetadataEditor({
-    super.key,
-    this.course,
-    this.initialDraft,
-  });
+  const CourseMetadataEditor({super.key, this.course, this.initialDraft});
 
   final AdminCourseModel? course;
   final CourseFormResult? initialDraft;
@@ -53,7 +49,8 @@ class CourseMetadataEditorState extends State<CourseMetadataEditor> {
         '${draft?.rewardGerms ?? course?.rewardGerms ?? 500}';
     _certification =
         draft?.isCertificationCourse ?? course?.isCertificationCourse ?? true;
-    _requiredForMentor = draft?.requiredForMentorCertification ??
+    _requiredForMentor =
+        draft?.requiredForMentorCertification ??
         course?.requiredForMentorCertification ??
         false;
   }
@@ -89,7 +86,9 @@ class CourseMetadataEditorState extends State<CourseMetadataEditor> {
       children: [
         TextFormField(
           controller: _titleController,
-          decoration: InputDecoration(labelText: tr('admin.courses_course_title')),
+          decoration: InputDecoration(
+            labelText: tr('admin.courses_course_title'),
+          ),
           validator: (v) =>
               (v ?? '').trim().isEmpty ? tr('admin.courses_required') : null,
         ),

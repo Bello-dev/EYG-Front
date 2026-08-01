@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 ///
 /// Plain data class representing user settings/preferences.
 class SettingsModel {
-
   /// Creates a settings model
   const SettingsModel({
     required this.userName,
@@ -23,28 +22,29 @@ class SettingsModel {
 
   /// Creates default/empty settings
   factory SettingsModel.defaults() => const SettingsModel(
-      userName: '',
-      userLocation: '',
-      userPhone: '',
-      userEmail: '',
-      userRegion: '',
-    );
+    userName: '',
+    userLocation: '',
+    userPhone: '',
+    userEmail: '',
+    userRegion: '',
+  );
 
   /// Creates settings from JSON map
   factory SettingsModel.fromJson(Map<String, dynamic> json) => SettingsModel(
-      userName: json['userName'] as String? ?? '',
-      userLocation: json['userLocation'] as String? ?? '',
-      userPhone: json['userPhone'] as String? ?? '',
-      userEmail: json['userEmail'] as String? ?? '',
-      userRegion: json['userRegion'] as String? ?? '',
-      userPhotoUrl: json['userPhotoUrl'] as String?,
-      isCertified: json['isCertified'] as bool? ?? false,
-      certificateUrl: json['certificateUrl'] as String?,
-      darkMode: json['darkMode'] as bool? ?? false,
-      pushNotifications: json['pushNotifications'] as bool? ?? true,
-      language: json['language'] as String? ?? 'English',
-      appVersion: json['appVersion'] as String? ?? '1.0.2',
-    );
+    userName: json['userName'] as String? ?? '',
+    userLocation: json['userLocation'] as String? ?? '',
+    userPhone: json['userPhone'] as String? ?? '',
+    userEmail: json['userEmail'] as String? ?? '',
+    userRegion: json['userRegion'] as String? ?? '',
+    userPhotoUrl: json['userPhotoUrl'] as String?,
+    isCertified: json['isCertified'] as bool? ?? false,
+    certificateUrl: json['certificateUrl'] as String?,
+    darkMode: json['darkMode'] as bool? ?? false,
+    pushNotifications: json['pushNotifications'] as bool? ?? true,
+    language: json['language'] as String? ?? 'English',
+    appVersion: json['appVersion'] as String? ?? '1.0.2',
+  );
+
   /// User profile info
   final String userName;
   final String userLocation;
@@ -67,19 +67,19 @@ class SettingsModel {
 
   /// Converts settings to JSON map
   Map<String, dynamic> toJson() => {
-      'userName': userName,
-      'userLocation': userLocation,
-      'userPhone': userPhone,
-      'userEmail': userEmail,
-      'userRegion': userRegion,
-      'userPhotoUrl': userPhotoUrl,
-      'isCertified': isCertified,
-      'certificateUrl': certificateUrl,
-      'darkMode': darkMode,
-      'pushNotifications': pushNotifications,
-      'language': language,
-      'appVersion': appVersion,
-    };
+    'userName': userName,
+    'userLocation': userLocation,
+    'userPhone': userPhone,
+    'userEmail': userEmail,
+    'userRegion': userRegion,
+    'userPhotoUrl': userPhotoUrl,
+    'isCertified': isCertified,
+    'certificateUrl': certificateUrl,
+    'darkMode': darkMode,
+    'pushNotifications': pushNotifications,
+    'language': language,
+    'appVersion': appVersion,
+  };
 
   /// Creates a copy with optional overrides
   SettingsModel copyWith({
@@ -96,19 +96,19 @@ class SettingsModel {
     String? language,
     String? appVersion,
   }) => SettingsModel(
-      userName: userName ?? this.userName,
-      userLocation: userLocation ?? this.userLocation,
-      userPhone: userPhone ?? this.userPhone,
-      userEmail: userEmail ?? this.userEmail,
-      userRegion: userRegion ?? this.userRegion,
-      userPhotoUrl: userPhotoUrl ?? this.userPhotoUrl,
-      isCertified: isCertified ?? this.isCertified,
-      certificateUrl: certificateUrl ?? this.certificateUrl,
-      darkMode: darkMode ?? this.darkMode,
-      pushNotifications: pushNotifications ?? this.pushNotifications,
-      language: language ?? this.language,
-      appVersion: appVersion ?? this.appVersion,
-    );
+    userName: userName ?? this.userName,
+    userLocation: userLocation ?? this.userLocation,
+    userPhone: userPhone ?? this.userPhone,
+    userEmail: userEmail ?? this.userEmail,
+    userRegion: userRegion ?? this.userRegion,
+    userPhotoUrl: userPhotoUrl ?? this.userPhotoUrl,
+    isCertified: isCertified ?? this.isCertified,
+    certificateUrl: certificateUrl ?? this.certificateUrl,
+    darkMode: darkMode ?? this.darkMode,
+    pushNotifications: pushNotifications ?? this.pushNotifications,
+    language: language ?? this.language,
+    appVersion: appVersion ?? this.appVersion,
+  );
 
   /// Get the user's initial (first letter of name)
   String get userInitial {

@@ -51,7 +51,8 @@ class _FinalExamQuestionScreenState extends State<FinalExamQuestionScreen>
 
   QuizQuestionModel get _question => widget.questions[widget.questionIndex];
 
-  bool get _urgent => _secondsLeft <= 8 && !_showTimeout && _lockedChoice == null;
+  bool get _urgent =>
+      _secondsLeft <= 8 && !_showTimeout && _lockedChoice == null;
 
   void _ensureUrgencyController() {
     if (_urgencyController != null) return;
@@ -143,9 +144,10 @@ class _FinalExamQuestionScreenState extends State<FinalExamQuestionScreen>
     }
 
     final remainingRatio = (1.0 - controller.value).clamp(0.0, 1.0);
-    final nextSeconds = (remainingRatio * widget.questionSeconds)
-        .ceil()
-        .clamp(0, widget.questionSeconds);
+    final nextSeconds = (remainingRatio * widget.questionSeconds).ceil().clamp(
+      0,
+      widget.questionSeconds,
+    );
 
     if (nextSeconds == _secondsLeft) return;
 
@@ -195,10 +197,9 @@ class _FinalExamQuestionScreenState extends State<FinalExamQuestionScreen>
     final timerRatio = countdown != null
         ? (1.0 - countdown.value).clamp(0.0, 1.0)
         : widget.questionSeconds <= 0
-            ? 0.0
-            : (_secondsLeft / widget.questionSeconds).clamp(0.0, 1.0);
-    final timerColor =
-        _urgent ? AppColors.empowerment : AppColors.equality;
+        ? 0.0
+        : (_secondsLeft / widget.questionSeconds).clamp(0.0, 1.0);
+    final timerColor = _urgent ? AppColors.empowerment : AppColors.equality;
 
     return Stack(
       fit: StackFit.expand,
@@ -250,13 +251,14 @@ class _FinalExamQuestionScreenState extends State<FinalExamQuestionScreen>
                             final optionIndex = entry.key;
                             final option = entry.value;
                             final isSelected = _lockedChoice == option.key;
-                            final isDisabled = _lockedChoice != null &&
-                                    !isSelected ||
+                            final isDisabled =
+                                _lockedChoice != null && !isSelected ||
                                 _showTimeout;
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: FinalExamStaggerReveal(
-                                delay: FinalExamConstants.optionStaggerStep *
+                                delay:
+                                    FinalExamConstants.optionStaggerStep *
                                     (optionIndex + 1),
                                 offset: const Offset(0, 0.08),
                                 child: _OptionTile(
@@ -267,8 +269,9 @@ class _FinalExamQuestionScreenState extends State<FinalExamQuestionScreen>
                                   isDisabled: isDisabled,
                                   onTap: isDisabled
                                       ? null
-                                      : () =>
-                                          unawaited(_selectOption(option.key)),
+                                      : () => unawaited(
+                                          _selectOption(option.key),
+                                        ),
                                 ),
                               ),
                             );
@@ -282,10 +285,7 @@ class _FinalExamQuestionScreenState extends State<FinalExamQuestionScreen>
             ),
           ],
         ),
-        if (_showTimeout)
-          const _TimeoutOverlay(
-            
-          ),
+        if (_showTimeout) const _TimeoutOverlay(),
       ],
     );
   }
@@ -314,71 +314,64 @@ class _ExamQuestionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-      decoration: BoxDecoration(
-        gradient: TrainingTokens.inkGradient(intensity: 0.98),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryDeep.withValues(alpha: 0.28),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tr(
-                        'training.final_exam.flow.question_progress',
-                        namedArgs: {
-                          'current': '$current',
-                          'total': '$total',
-                        },
-                      ),
-                      style: AppTextStyles.titleMedium.copyWith(
-                        color: AppColors.white,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
-                      ),
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+    decoration: BoxDecoration(
+      gradient: TrainingTokens.inkGradient(intensity: 0.98),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.primaryDeep.withValues(alpha: 0.28),
+          blurRadius: 22,
+          offset: const Offset(0, 10),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr(
+                      'training.final_exam.flow.question_progress',
+                      namedArgs: {'current': '$current', 'total': '$total'},
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      tr('training.final_exam.flow.exam_live_label'),
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.equality.withValues(alpha: 0.92),
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                      ),
+                    style: AppTextStyles.titleMedium.copyWith(
+                      color: AppColors.white,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    tr('training.final_exam.flow.exam_live_label'),
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.equality.withValues(alpha: 0.92),
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ],
               ),
-              _TimerRing(
-                ratio: timerRatio,
-                secondsLeft: secondsLeft,
-                color: timerColor,
-                urgent: urgent,
-                urgencyPulse: urgencyPulse,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _SegmentProgressBar(
-            current: current,
-            total: total,
-            progress: progress,
-          ),
-        ],
-      ),
-    );
+            ),
+            _TimerRing(
+              ratio: timerRatio,
+              secondsLeft: secondsLeft,
+              color: timerColor,
+              urgent: urgent,
+              urgencyPulse: urgencyPulse,
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        _SegmentProgressBar(current: current, total: total, progress: progress),
+      ],
+    ),
+  );
 }
 
 class _SegmentProgressBar extends StatelessWidget {
@@ -394,130 +387,127 @@ class _SegmentProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(TrainingTokens.radiusPill),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: progress),
-            duration: const Duration(milliseconds: 520),
-            curve: Curves.easeOutCubic,
-            builder: (context, value, _) => LinearProgressIndicator(
-              value: value,
-              minHeight: 9,
-              backgroundColor: AppColors.white.withValues(alpha: 0.12),
-              valueColor: AlwaysStoppedAnimation<Color>(
-                AppColors.equality.withValues(alpha: 0.95),
-              ),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(TrainingTokens.radiusPill),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: progress),
+          duration: const Duration(milliseconds: 520),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, _) => LinearProgressIndicator(
+            value: value,
+            minHeight: 9,
+            backgroundColor: AppColors.white.withValues(alpha: 0.12),
+            valueColor: AlwaysStoppedAnimation<Color>(
+              AppColors.equality.withValues(alpha: 0.95),
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: List.generate(total, (index) {
-            final step = index + 1;
-            final done = step < current;
-            final active = step == current;
-            return Expanded(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 340),
-                curve: Curves.easeOutCubic,
-                margin: EdgeInsets.only(right: index < total - 1 ? 5 : 0),
-                height: 4,
-                decoration: BoxDecoration(
-                  color: done
-                      ? AppColors.impact.withValues(alpha: 0.85)
-                      : active
-                          ? AppColors.equality
-                          : AppColors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(TrainingTokens.radiusPill),
-                  boxShadow: active
-                      ? [
-                          BoxShadow(
-                            color: AppColors.equality.withValues(alpha: 0.45),
-                            blurRadius: 8,
-                          ),
-                        ]
-                      : null,
-                ),
+      ),
+      const SizedBox(height: 10),
+      Row(
+        children: List.generate(total, (index) {
+          final step = index + 1;
+          final done = step < current;
+          final active = step == current;
+          return Expanded(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 340),
+              curve: Curves.easeOutCubic,
+              margin: EdgeInsets.only(right: index < total - 1 ? 5 : 0),
+              height: 4,
+              decoration: BoxDecoration(
+                color: done
+                    ? AppColors.impact.withValues(alpha: 0.85)
+                    : active
+                    ? AppColors.equality
+                    : AppColors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(TrainingTokens.radiusPill),
+                boxShadow: active
+                    ? [
+                        BoxShadow(
+                          color: AppColors.equality.withValues(alpha: 0.45),
+                          blurRadius: 8,
+                        ),
+                      ]
+                    : null,
               ),
-            );
-          }),
-        ),
-      ],
-    );
+            ),
+          );
+        }),
+      ),
+    ],
+  );
 }
 
 class _QuestionPromptCard extends StatelessWidget {
-  const _QuestionPromptCard({
-    required this.questionText,
-    required this.index,
-  });
+  const _QuestionPromptCard({required this.questionText, required this.index});
 
   final String questionText;
   final int index;
 
   @override
   Widget build(BuildContext context) => Container(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
-      decoration: TrainingTokens.editorialCardDecoration(
-        backgroundColor: AppColors.surface,
-      ).copyWith(
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.equality.withValues(alpha: 0.22),
-                      AppColors.primary.withValues(alpha: 0.12),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(TrainingTokens.radiusPill),
-                ),
-                child: Text(
-                  'Q$index',
-                  style: AppTextStyles.labelLarge.copyWith(
-                    color: AppColors.primaryDeep,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              Icon(
-                Icons.auto_awesome_rounded,
-                size: 18,
-                color: AppColors.equality.withValues(alpha: 0.85),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            questionText,
-            style: AppTextStyles.headlineSmall.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w800,
-              height: 1.18,
-              letterSpacing: -0.3,
+    padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+    decoration:
+        TrainingTokens.editorialCardDecoration(
+          backgroundColor: AppColors.surface,
+        ).copyWith(
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.08),
+              blurRadius: 24,
+              offset: const Offset(0, 12),
             ),
+          ],
+        ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.equality.withValues(alpha: 0.22),
+                    AppColors.primary.withValues(alpha: 0.12),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(TrainingTokens.radiusPill),
+              ),
+              child: Text(
+                'Q$index',
+                style: AppTextStyles.labelLarge.copyWith(
+                  color: AppColors.primaryDeep,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.4,
+                ),
+              ),
+            ),
+            const Spacer(),
+            Icon(
+              Icons.auto_awesome_rounded,
+              size: 18,
+              color: AppColors.equality.withValues(alpha: 0.85),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          questionText,
+          style: AppTextStyles.headlineSmall.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w800,
+            height: 1.18,
+            letterSpacing: -0.3,
           ),
-        ],
-      ),
-    );
+        ),
+      ],
+    ),
+  );
 }
 
 class _TimerRing extends StatelessWidget {
@@ -537,51 +527,51 @@ class _TimerRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-      animation: urgencyPulse,
-      builder: (context, child) {
-        final glow = urgent ? 0.35 + urgencyPulse.value * 0.35 : 0.0;
-        return Container(
+    animation: urgencyPulse,
+    builder: (context, child) {
+      final glow = urgent ? 0.35 + urgencyPulse.value * 0.35 : 0.0;
+      return Container(
+        width: 58,
+        height: 58,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: glow > 0
+              ? [
+                  BoxShadow(
+                    color: AppColors.empowerment.withValues(alpha: glow),
+                    blurRadius: 16 + urgencyPulse.value * 8,
+                    spreadRadius: 1,
+                  ),
+                ]
+              : null,
+        ),
+        child: child,
+      );
+    },
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        SizedBox(
           width: 58,
           height: 58,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            boxShadow: glow > 0
-                ? [
-                    BoxShadow(
-                      color: AppColors.empowerment.withValues(alpha: glow),
-                      blurRadius: 16 + urgencyPulse.value * 8,
-                      spreadRadius: 1,
-                    ),
-                  ]
-                : null,
+          child: CircularProgressIndicator(
+            value: ratio,
+            strokeWidth: 4.5,
+            strokeCap: StrokeCap.round,
+            backgroundColor: AppColors.white.withValues(alpha: 0.14),
+            valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
-          child: child,
-        );
-      },
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          SizedBox(
-            width: 58,
-            height: 58,
-            child: CircularProgressIndicator(
-              value: ratio,
-              strokeWidth: 4.5,
-              strokeCap: StrokeCap.round,
-              backgroundColor: AppColors.white.withValues(alpha: 0.14),
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-            ),
+        ),
+        Text(
+          '$secondsLeft',
+          style: AppTextStyles.titleSmall.copyWith(
+            color: AppColors.white,
+            fontWeight: FontWeight.w900,
           ),
-          Text(
-            '$secondsLeft',
-            style: AppTextStyles.titleSmall.copyWith(
-              color: AppColors.white,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ],
-      ),
-    );
+        ),
+      ],
+    ),
+  );
 }
 
 class _OptionTile extends StatefulWidget {
@@ -646,7 +636,10 @@ class _OptionTileState extends State<_OptionTile> {
               decoration: BoxDecoration(
                 color: bg,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: borderColor, width: widget.isSelected ? 1.6 : 1),
+                border: Border.all(
+                  color: borderColor,
+                  width: widget.isSelected ? 1.6 : 1,
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: widget.isSelected
@@ -685,8 +678,9 @@ class _OptionTileState extends State<_OptionTile> {
                       widget.letter,
                       style: AppTextStyles.labelLarge.copyWith(
                         fontWeight: FontWeight.w900,
-                        color:
-                            widget.isSelected ? AppColors.white : AppColors.primary,
+                        color: widget.isSelected
+                            ? AppColors.white
+                            : AppColors.primary,
                       ),
                     ),
                   ),
@@ -700,8 +694,9 @@ class _OptionTileState extends State<_OptionTile> {
                           color: widget.isSelected
                               ? AppColors.textPrimary
                               : AppColors.textSecondary,
-                          fontWeight:
-                              widget.isSelected ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: widget.isSelected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                           height: 1.35,
                         ),
                       ),
@@ -742,73 +737,68 @@ class _OptionTileState extends State<_OptionTile> {
 }
 
 class _TimeoutOverlay extends StatelessWidget {
-  const _TimeoutOverlay({this.onDismiss});
-
-  final VoidCallback? onDismiss;
+  const _TimeoutOverlay();
 
   @override
   Widget build(BuildContext context) => Positioned.fill(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
-        builder: (context, value, child) => Opacity(
-          opacity: value,
-          child: child,
-        ),
-        child: ColoredBox(
-          color: AppColors.primaryDeep.withValues(alpha: 0.78),
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: FinalExamScaleIn(
-                child: Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(maxWidth: 400),
-                  padding: const EdgeInsets.all(24),
-                  decoration: TrainingTokens.editorialCardDecoration(
-                    backgroundColor: AppColors.surface,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.empowerment.withValues(alpha: 0.12),
-                        ),
-                        child: const Icon(
-                          Icons.timer_off_rounded,
-                          size: 34,
-                          color: AppColors.empowerment,
-                        ),
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) => Opacity(opacity: value, child: child),
+      child: ColoredBox(
+        color: AppColors.primaryDeep.withValues(alpha: 0.78),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: FinalExamScaleIn(
+              child: Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(maxWidth: 400),
+                padding: const EdgeInsets.all(24),
+                decoration: TrainingTokens.editorialCardDecoration(
+                  backgroundColor: AppColors.surface,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.empowerment.withValues(alpha: 0.12),
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        tr('training.final_exam.flow.timeout_title'),
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.headlineSmall.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                      child: const Icon(
+                        Icons.timer_off_rounded,
+                        size: 34,
+                        color: AppColors.empowerment,
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        tr('training.final_exam.flow.timeout_body'),
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
-                          height: 1.45,
-                        ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      tr('training.final_exam.flow.timeout_title'),
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.headlineSmall.copyWith(
+                        fontWeight: FontWeight.w800,
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      tr('training.final_exam.flow.timeout_body'),
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.textSecondary,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
         ),
       ),
-    );
+    ),
+  );
 }

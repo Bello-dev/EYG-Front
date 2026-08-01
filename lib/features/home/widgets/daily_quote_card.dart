@@ -111,12 +111,14 @@ class DailyQuoteCard extends StatelessWidget {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color:
-                                  AppColors.integrity.withValues(alpha: 0.12),
+                              color: AppColors.integrity.withValues(
+                                alpha: 0.12,
+                              ),
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(
-                                color: AppColors.integrity
-                                    .withValues(alpha: 0.22),
+                                color: AppColors.integrity.withValues(
+                                  alpha: 0.22,
+                                ),
                               ),
                             ),
                             child: Row(
@@ -186,7 +188,8 @@ class DailyQuoteCard extends StatelessWidget {
                                 letterSpacing: -0.2,
                               ),
                             ),
-                            if (author != null && author!.trim().isNotEmpty) ...[
+                            if (author != null &&
+                                author!.trim().isNotEmpty) ...[
                               const SizedBox(height: 14),
                               Row(
                                 children: [
@@ -241,8 +244,9 @@ class DailyQuoteCard extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       color: active
                                           ? AppColors.integrity
-                                          : AppColors.integrity
-                                              .withValues(alpha: 0.22),
+                                          : AppColors.integrity.withValues(
+                                              alpha: 0.22,
+                                            ),
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                   );
@@ -283,24 +287,20 @@ class _QuoteNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        child: Material(
-          color: AppColors.integrity.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: BorderRadius.circular(10),
-            child: SizedBox(
-              width: 30,
-              height: 30,
-              child: Icon(
-                icon,
-                color: AppColors.integrityDark,
-                size: 18,
-              ),
-            ),
-          ),
+    button: true,
+    label: label,
+    child: Material(
+      color: AppColors.integrity.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox(
+          width: 30,
+          height: 30,
+          child: Icon(icon, color: AppColors.integrityDark, size: 18),
         ),
-      );
+      ),
+    ),
+  );
 }

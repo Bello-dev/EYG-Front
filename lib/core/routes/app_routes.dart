@@ -126,7 +126,8 @@ abstract class AppRoutes {
   static String viewProfilePath(String userId) => '/profile/$userId';
 
   /// Generate resource detail route with ID
-  static String resourceDetailPath(String resourceId) => '/resource/$resourceId';
+  static String resourceDetailPath(String resourceId) =>
+      '/resource/$resourceId';
 
   /// Generate resource category route with ID
   static String resourceCategoryPath(String categoryId) =>

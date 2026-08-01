@@ -4,6 +4,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/auth/admin_pin_pad.dart';
+import '../../../core/auth/admin_pin_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
@@ -43,7 +45,8 @@ class AdminCourseActions {
             minPassScore: result.minPassScore,
             rewardGerms: result.rewardGerms,
             isCertificationCourse: result.isCertificationCourse,
-            requiredForMentorCertification: result.requiredForMentorCertification,
+            requiredForMentorCertification:
+                result.requiredForMentorCertification,
           );
         } else {
           saved = await repository.updateAdminCourse(
@@ -54,7 +57,8 @@ class AdminCourseActions {
             minPassScore: result.minPassScore,
             rewardGerms: result.rewardGerms,
             isCertificationCourse: result.isCertificationCourse,
-            requiredForMentorCertification: result.requiredForMentorCertification,
+            requiredForMentorCertification:
+                result.requiredForMentorCertification,
           );
           await refreshCourse(existing.id);
         }
@@ -113,10 +117,9 @@ class AdminCourseActions {
       onSavingChanged: onSavingChanged,
       showSnack: showSnack,
       action: () async {
-        await ref.read(adminRepositoryProvider).deleteAdminSection(
-          courseId: course.id,
-          sectionId: section.id,
-        );
+        await ref
+            .read(adminRepositoryProvider)
+            .deleteAdminSection(courseId: course.id, sectionId: section.id);
         await refreshCourse(course.id);
       },
       successMessage: tr('admin.courses_section_deleted'),
@@ -130,18 +133,20 @@ class AdminCourseActions {
     required void Function(bool saving) onSavingChanged,
     required void Function(String message, Color color) showSnack,
   }) async => _run(
-      onSavingChanged: onSavingChanged,
-      showSnack: showSnack,
-      action: () async {
-        await ref.read(adminRepositoryProvider).deleteAdminModule(
-          courseId: course.id,
-          sectionId: section.id,
-          moduleId: module.id,
-        );
-        await refreshCourse(course.id);
-      },
-      successMessage: tr('admin.courses_module_deleted'),
-    );
+    onSavingChanged: onSavingChanged,
+    showSnack: showSnack,
+    action: () async {
+      await ref
+          .read(adminRepositoryProvider)
+          .deleteAdminModule(
+            courseId: course.id,
+            sectionId: section.id,
+            moduleId: module.id,
+          );
+      await refreshCourse(course.id);
+    },
+    successMessage: tr('admin.courses_module_deleted'),
+  );
 
   Future<bool> saveModule({
     required AdminCourseModel course,
@@ -297,23 +302,26 @@ class AdminCourseActions {
     onSavingChanged(true);
     onSaveProgress(AdminModuleSaveProgress.upload(0));
     try {
-      await ref.read(adminRepositoryProvider).uploadAdminModuleAsset(
-        courseId: course.id,
-        moduleId: module.id,
-        filename: pending.filename,
-        mimeType: pending.mimeType,
-        fileSize: pending.fileSize,
-        fileBytes: pending.bytes,
-        waitForVideoReady: module.type == 'VIDEO_MP4',
-        onSendProgress: (sent, total) {
-          if (total > 0) {
-            onSaveProgress(AdminModuleSaveProgress.upload(sent / total));
-          }
-        },
-        onFinalizing: () => onSaveProgress(AdminModuleSaveProgress.finalizing),
-        onProcessing: (fraction) =>
-            onSaveProgress(AdminModuleSaveProgress.processing(fraction)),
-      );
+      await ref
+          .read(adminRepositoryProvider)
+          .uploadAdminModuleAsset(
+            courseId: course.id,
+            moduleId: module.id,
+            filename: pending.filename,
+            mimeType: pending.mimeType,
+            fileSize: pending.fileSize,
+            fileBytes: pending.bytes,
+            waitForVideoReady: module.type == 'VIDEO_MP4',
+            onSendProgress: (sent, total) {
+              if (total > 0) {
+                onSaveProgress(AdminModuleSaveProgress.upload(sent / total));
+              }
+            },
+            onFinalizing: () =>
+                onSaveProgress(AdminModuleSaveProgress.finalizing),
+            onProcessing: (fraction) =>
+                onSaveProgress(AdminModuleSaveProgress.processing(fraction)),
+          );
       showSnack(tr('admin.courses_asset_uploaded'), AppColors.success);
       await refreshCourse(course.id);
     } on DioException catch (error) {
@@ -337,7 +345,9 @@ class AdminCourseActions {
       onSavingChanged: onSavingChanged,
       showSnack: showSnack,
       action: () async {
-        await ref.read(adminRepositoryProvider).deleteAdminModuleAsset(
+        await ref
+            .read(adminRepositoryProvider)
+            .deleteAdminModuleAsset(
               courseId: course.id,
               sectionId: section.id,
               moduleId: module.id,
@@ -359,12 +369,14 @@ class AdminCourseActions {
       onSavingChanged: onSavingChanged,
       showSnack: showSnack,
       action: () async {
-        await ref.read(adminRepositoryProvider).saveAdminSectionQuiz(
-          courseId: course.id,
-          sectionId: section.id,
-          minPassScore: result.minPassScore,
-          questions: result.questions,
-        );
+        await ref
+            .read(adminRepositoryProvider)
+            .saveAdminSectionQuiz(
+              courseId: course.id,
+              sectionId: section.id,
+              minPassScore: result.minPassScore,
+              questions: result.questions,
+            );
         await refreshCourse(course.id);
       },
       successMessage: tr('admin.courses_quiz_saved'),
@@ -381,11 +393,13 @@ class AdminCourseActions {
       onSavingChanged: onSavingChanged,
       showSnack: showSnack,
       action: () async {
-        await ref.read(adminRepositoryProvider).saveAdminFinalQuiz(
-          courseId: course.id,
-          minPassScore: result.minPassScore,
-          questions: result.questions,
-        );
+        await ref
+            .read(adminRepositoryProvider)
+            .saveAdminFinalQuiz(
+              courseId: course.id,
+              minPassScore: result.minPassScore,
+              questions: result.questions,
+            );
         await refreshCourse(course.id);
       },
       successMessage: tr('admin.courses_quiz_saved'),
@@ -421,6 +435,7 @@ class AdminCourseActions {
   }
 
   Future<void> publishCourse({
+    required BuildContext context,
     required AdminCourseModel course,
     required void Function(bool saving) onSavingChanged,
     required void Function(String message, Color color) showSnack,
@@ -429,6 +444,11 @@ class AdminCourseActions {
       showSnack(tr('admin.courses_publish_blocked'), AppColors.warning);
       return;
     }
+    final stepUp = await ensureAdminStepUp(
+      context,
+      ref.read(adminPinServiceProvider),
+    );
+    if (stepUp == null) return;
     onSavingChanged(true);
     try {
       final validation = await ref
@@ -443,7 +463,9 @@ class AdminCourseActions {
         await refreshCourse(course.id);
         return;
       }
-      await ref.read(adminRepositoryProvider).publishAdminCourse(course.id);
+      await ref
+          .read(adminRepositoryProvider)
+          .publishAdminCourse(course.id, stepUpToken: stepUp);
       showSnack(tr('admin.courses_course_published'), AppColors.success);
       await refreshCourse(course.id);
     } on DioException catch (error) {
@@ -456,15 +478,23 @@ class AdminCourseActions {
   }
 
   Future<void> unpublishCourse({
+    required BuildContext context,
     required AdminCourseModel course,
     required void Function(bool saving) onSavingChanged,
     required void Function(String message, Color color) showSnack,
   }) async {
+    final stepUp = await ensureAdminStepUp(
+      context,
+      ref.read(adminPinServiceProvider),
+    );
+    if (stepUp == null) return;
     await _run(
       onSavingChanged: onSavingChanged,
       showSnack: showSnack,
       action: () async {
-        await ref.read(adminRepositoryProvider).unpublishAdminCourse(course.id);
+        await ref
+            .read(adminRepositoryProvider)
+            .unpublishAdminCourse(course.id, stepUpToken: stepUp);
         await refreshCourse(course.id);
       },
       successMessage: tr('admin.courses_course_unpublished'),

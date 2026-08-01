@@ -162,13 +162,13 @@ class _HomeViewState extends ConsumerState<HomeView> {
                       quoteCount: homeState.quotes.length,
                       onPrevious: homeState.quotes.length > 1
                           ? ref
-                              .read(homeDashboardProvider.notifier)
-                              .showPreviousQuote
+                                .read(homeDashboardProvider.notifier)
+                                .showPreviousQuote
                           : null,
                       onNext: homeState.quotes.length > 1
                           ? ref
-                              .read(homeDashboardProvider.notifier)
-                              .showNextQuote
+                                .read(homeDashboardProvider.notifier)
+                                .showNextQuote
                           : null,
                     ),
 
@@ -429,15 +429,17 @@ class _HomeViewState extends ConsumerState<HomeView> {
     }
 
     // Course list — certification featured card matches Formation tab
-    final certIndex =
-        state.courses.indexWhere((course) => course.isCertificationCourse);
-    final featuredCertification =
-        certIndex == -1 ? null : state.courses[certIndex];
+    final certIndex = state.courses.indexWhere(
+      (course) => course.isCertificationCourse,
+    );
+    final featuredCertification = certIndex == -1
+        ? null
+        : state.courses[certIndex];
     final listCourses = featuredCertification == null
         ? state.courses
         : state.courses
-            .where((course) => course.id != featuredCertification.id)
-            .toList();
+              .where((course) => course.id != featuredCertification.id)
+              .toList();
 
     return Column(
       children: [

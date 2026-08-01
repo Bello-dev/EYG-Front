@@ -147,10 +147,7 @@ void main() {
 
   group('Computed properties', () {
     test('canAcceptMentees true when available and under max', () {
-      final mentor = MentorModel(
-        user: sampleUser,
-        currentMentees: 3,
-      );
+      final mentor = MentorModel(user: sampleUser, currentMentees: 3);
       expect(mentor.canAcceptMentees, isTrue);
     });
 
@@ -164,36 +161,24 @@ void main() {
     });
 
     test('canAcceptMentees false when at capacity', () {
-      final mentor = MentorModel(
-        user: sampleUser,
-        currentMentees: 5,
-      );
+      final mentor = MentorModel(user: sampleUser, currentMentees: 5);
       expect(mentor.canAcceptMentees, isFalse);
     });
 
     test('availableSlots calculates correctly', () {
-      final mentor = MentorModel(
-        user: sampleUser,
-        currentMentees: 3,
-      );
+      final mentor = MentorModel(user: sampleUser, currentMentees: 3);
       expect(mentor.availableSlots, 2);
     });
 
     test('availableSlots is zero at capacity', () {
-      final mentor = MentorModel(
-        user: sampleUser,
-        currentMentees: 5,
-      );
+      final mentor = MentorModel(user: sampleUser, currentMentees: 5);
       expect(mentor.availableSlots, 0);
     });
   });
 
   group('MentorModel.copyWith', () {
     test('copies with overridden fields', () {
-      final original = MentorModel(
-        user: sampleUser,
-        rating: 4.0,
-      );
+      final original = MentorModel(user: sampleUser, rating: 4.0);
       final copy = original.copyWith(rating: 4.5, isAvailable: false);
 
       expect(copy.rating, 4.5);

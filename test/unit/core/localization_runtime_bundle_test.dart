@@ -24,7 +24,9 @@ void main() {
 
   for (final locale in ['fr', 'en']) {
     test('rootBundle $locale.json resolves nested training keys', () async {
-      final raw = await rootBundle.loadString('assets/translations/$locale.json');
+      final raw = await rootBundle.loadString(
+        'assets/translations/$locale.json',
+      );
       final map = jsonDecode(raw) as Map<String, dynamic>;
       final translations = Translations(map);
 

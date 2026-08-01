@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/auth/admin_pin_pad.dart';
+import '../../../core/auth/admin_pin_service.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
-import '../widgets/admin_back_button.dart';
 import '../../../core/theme/app_colors.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
+import '../widgets/admin_back_button.dart';
 
 /// Admin course list — opens preview/edit flow per course.
 class AdminCoursesView extends ConsumerStatefulWidget {
@@ -173,9 +175,9 @@ class _AdminCoursesViewState extends ConsumerState<AdminCoursesView> {
   }
 
   void _showSnack(String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: color),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: color));
   }
 
   Future<void> _deleteCourse(AdminCourseModel course) async {
@@ -184,7 +186,10 @@ class _AdminCoursesViewState extends ConsumerState<AdminCoursesView> {
       builder: (context) => AlertDialog(
         title: Text(tr('admin.courses_delete_title')),
         content: Text(
-          tr('admin.courses_delete_message', namedArgs: {'title': course.title}),
+          tr(
+            'admin.courses_delete_message',
+            namedArgs: {'title': course.title},
+          ),
         ),
         actions: [
           TextButton(
@@ -199,8 +204,15 @@ class _AdminCoursesViewState extends ConsumerState<AdminCoursesView> {
       ),
     );
     if (confirmed != true) return;
+    final stepUp = await ensureAdminStepUp(
+      context,
+      ref.read(adminPinServiceProvider),
+    );
+    if (stepUp == null || !mounted) return;
     await _runAction(
-      () => ref.read(adminRepositoryProvider).deleteAdminCourse(course.id),
+      () => ref
+          .read(adminRepositoryProvider)
+          .deleteAdminCourse(course.id, stepUpToken: stepUp),
     );
   }
 }
@@ -445,7 +457,11 @@ class _StatusPill extends StatelessWidget {
         course.isPublished
             ? tr('admin.courses_published')
             : tr('admin.courses_draft'),
-        style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 11),
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w900,
+          fontSize: 11,
+        ),
       ),
     );
   }
@@ -459,13 +475,13 @@ class _InlineError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: onRetry, child: Text(tr('common.retry'))),
-        ],
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      children: [
+        Text(message, textAlign: TextAlign.center),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: onRetry, child: Text(tr('common.retry'))),
+      ],
     ),
   );
 }

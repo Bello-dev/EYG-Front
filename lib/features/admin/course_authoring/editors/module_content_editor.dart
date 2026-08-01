@@ -95,15 +95,17 @@ class ModuleContentEditorState extends State<ModuleContentEditor> {
     );
   }
 
-  bool _hasAsset(AdminModuleModel module) => module.assetStatus == 'READY' ||
-        module.originalFilename.isNotEmpty ||
-        (module.accessUrl?.isNotEmpty ?? false);
+  bool _hasAsset(AdminModuleModel module) =>
+      module.assetStatus == 'READY' ||
+      module.originalFilename.isNotEmpty ||
+      (module.accessUrl?.isNotEmpty ?? false);
 
   @override
   Widget build(BuildContext context) {
     final module = widget.module;
     final pendingFilename = widget.pendingAssetFilename?.trim();
-    final hasPendingAsset = pendingFilename != null && pendingFilename.isNotEmpty;
+    final hasPendingAsset =
+        pendingFilename != null && pendingFilename.isNotEmpty;
 
     return Form(
       key: _formKey,

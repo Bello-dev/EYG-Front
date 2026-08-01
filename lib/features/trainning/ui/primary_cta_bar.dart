@@ -44,21 +44,21 @@ class PrimaryCTABar extends StatelessWidget {
         top: false,
         child: Row(
           children: [
-            if (leading != null) ...[
-              leading!,
-              const SizedBox(width: 10),
-            ],
+            if (leading != null) ...[leading!, const SizedBox(width: 10)],
             Expanded(
               child: FilledButton(
                 onPressed: enabled ? onPressed : null,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
                   shape: RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(TrainingTokens.radiusCard),
+                    borderRadius: BorderRadius.circular(
+                      TrainingTokens.radiusCard,
+                    ),
                   ),
                 ),
                 child: Row(
@@ -87,4 +87,3 @@ class PrimaryCTABar extends StatelessWidget {
     );
   }
 }
-

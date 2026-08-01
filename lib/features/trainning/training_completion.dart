@@ -3,7 +3,10 @@ abstract class TrainingCompletion {
   static const double videoThresholdRatio = 0.98;
   static const double minActiveTimeRatio = 0.7;
 
-  static bool hasReachedVideoThreshold(int positionSeconds, int durationSeconds) {
+  static bool hasReachedVideoThreshold(
+    int positionSeconds,
+    int durationSeconds,
+  ) {
     if (durationSeconds <= 0) return false;
     return positionSeconds >= (durationSeconds * videoThresholdRatio).ceil();
   }

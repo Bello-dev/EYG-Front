@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/auth/admin_pin_pad.dart';
+import '../../../core/auth/admin_pin_service.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -151,19 +153,15 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
     );
     if (!confirmed || !mounted) return;
 
-    setState(() => _isSaving = true);
-    try {
-      final repository = ref.read(adminRepositoryProvider);
-      if (user == null) {
-        await repository.createAdminUser(
-          phoneNumber: result.phoneNumber,
-          displayName: result.displayName,
-          role: result.role,
-          email: result.email,
-          firstName: result.firstName,
-          lastName: result.lastName,
-        );
-      } else {
+    if (user != null) {
+      final stepUp = await ensureAdminStepUp(
+        context,
+        ref.read(adminPinServiceProvider),
+      );
+      if (stepUp == null || !mounted) return;
+      setState(() => _isSaving = true);
+      try {
+        final repository = ref.read(adminRepositoryProvider);
         await repository.updateAdminUser(
           user.id,
           phoneNumber: result.phoneNumber,
@@ -175,8 +173,41 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
           isBanned: result.isBanned,
           isActive: result.isActive,
           profileComplete: result.profileComplete,
+          stepUpToken: stepUp,
         );
+        ref.invalidate(adminUsersProvider(_query));
+        if (!mounted) return;
+        _showActionToast(tr('admin.users_saved'), color: AppColors.success);
+      } catch (_) {
+        if (!mounted) return;
+        _showActionToast(
+          tr('admin.users_action_error'),
+          color: AppColors.error,
+        );
+      } finally {
+        if (mounted) setState(() => _isSaving = false);
       }
+      return;
+    }
+
+    final stepUp = await ensureAdminStepUp(
+      context,
+      ref.read(adminPinServiceProvider),
+    );
+    if (stepUp == null || !mounted) return;
+
+    setState(() => _isSaving = true);
+    try {
+      final repository = ref.read(adminRepositoryProvider);
+      await repository.createAdminUser(
+        phoneNumber: result.phoneNumber,
+        displayName: result.displayName,
+        role: result.role,
+        email: result.email,
+        firstName: result.firstName,
+        lastName: result.lastName,
+        stepUpToken: stepUp,
+      );
       ref.invalidate(adminUsersProvider(_query));
       if (!mounted) return;
       _showActionToast(tr('admin.users_saved'), color: AppColors.success);
@@ -204,6 +235,12 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
     );
     if (!confirmed || !mounted) return;
 
+    final stepUp = await ensureAdminStepUp(
+      context,
+      ref.read(adminPinServiceProvider),
+    );
+    if (stepUp == null || !mounted) return;
+
     setState(() => _isSaving = true);
     try {
       await ref
@@ -212,6 +249,7 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
             user.id,
             isBanned: !user.isSuspended,
             isActive: user.isSuspended,
+            stepUpToken: stepUp,
           );
       ref.invalidate(adminUsersProvider(_query));
       if (!mounted) return;
@@ -235,9 +273,17 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
     );
     if (!confirmed || !mounted) return;
 
+    final stepUp = await ensureAdminStepUp(
+      context,
+      ref.read(adminPinServiceProvider),
+    );
+    if (stepUp == null || !mounted) return;
+
     setState(() => _isSaving = true);
     try {
-      await ref.read(adminRepositoryProvider).deleteAdminUser(user.id);
+      await ref
+          .read(adminRepositoryProvider)
+          .deleteAdminUser(user.id, stepUpToken: stepUp);
       ref.invalidate(adminUsersProvider(_query));
       if (!mounted) return;
       _showActionToast(tr('admin.users_deleted'), color: AppColors.success);

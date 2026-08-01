@@ -40,16 +40,18 @@ class AdminQuizPreviewBody extends StatelessWidget {
         if (title != null) ...[
           Text(
             title!,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w900,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 8),
         ],
         Text(
           tr(
             'admin.courses_quiz_min_score',
-            namedArgs: {'score': '${quiz.minPassScore == 0 ? 80 : quiz.minPassScore}'},
+            namedArgs: {
+              'score': '${quiz.minPassScore == 0 ? 80 : quiz.minPassScore}',
+            },
           ),
           style: const TextStyle(color: AppColors.textSecondary),
         ),
@@ -103,10 +105,7 @@ class _QuestionPreviewCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             question.questionText,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           if (showDuration) ...[
             const SizedBox(height: 8),

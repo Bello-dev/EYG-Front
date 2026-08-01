@@ -16,22 +16,22 @@ abstract class OtpValidators {
     if (value == null || value.isEmpty) {
       return 'Phone number is required';
     }
-    
+
     // Remove spaces, dashes, and plus sign for validation
     final cleaned = value.replaceAll(RegExp(r'[\s\-\+]'), '');
-    
+
     if (cleaned.length < 9) {
       return 'Phone number is too short';
     }
-    
+
     if (cleaned.length > 15) {
       return 'Phone number is too long';
     }
-    
+
     if (!RegExp(r'^[\d]+$').hasMatch(cleaned)) {
       return 'Phone number must contain only digits';
     }
-    
+
     return null;
   }
 
@@ -40,15 +40,15 @@ abstract class OtpValidators {
     if (value == null || value.isEmpty) {
       return 'OTP code is required';
     }
-    
+
     if (value.length != length) {
       return 'OTP code must be $length digits';
     }
-    
+
     if (!RegExp(r'^[\d]+$').hasMatch(value)) {
       return 'OTP code must contain only digits';
     }
-    
+
     return null;
   }
 

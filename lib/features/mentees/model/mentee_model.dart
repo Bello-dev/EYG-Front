@@ -38,8 +38,8 @@ class MenteeModel {
     final userId = userIdRaw?.toString().trim();
 
     final offlineRaw = json['is_offline_managed'] ?? json['isOfflineManaged'];
-    final isOfflineManaged = offlineRaw == true ||
-        offlineRaw?.toString().toLowerCase() == 'true';
+    final isOfflineManaged =
+        offlineRaw == true || offlineRaw?.toString().toLowerCase() == 'true';
 
     return MenteeModel(
       id: id,

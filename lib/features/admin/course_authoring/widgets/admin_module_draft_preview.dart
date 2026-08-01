@@ -154,7 +154,8 @@ class AdminModuleDraftPreview extends StatelessWidget {
     );
   }
 
-  bool _hasAsset(AdminModuleModel module) => module.assetStatus == 'READY' ||
-        module.originalFilename.isNotEmpty ||
-        (module.accessUrl?.isNotEmpty ?? false);
+  bool _hasAsset(AdminModuleModel module) =>
+      module.assetStatus == 'READY' ||
+      module.originalFilename.isNotEmpty ||
+      (module.accessUrl?.isNotEmpty ?? false);
 }

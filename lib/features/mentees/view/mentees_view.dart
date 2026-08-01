@@ -120,6 +120,7 @@ class MenteesManagementTab extends ConsumerStatefulWidget {
 class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
   String? _expandedMenteeId;
   final Set<String> _selectedMenteeIds = <String>{};
+
   /// userId → module ids marked complete for this session
   final Map<String, Set<String>> _sessionModuleIdsByUserId = {};
   DateTime? _selectedDate;
@@ -179,14 +180,15 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     }
   }
 
-  List<MenteeModel> _selectedOfflineMentees(List<MenteeModel> mentees) => mentees
-      .where(
-        (m) =>
-            _selectedMenteeIds.contains(m.id) &&
-            m.isOfflineManaged &&
-            (m.userId ?? '').isNotEmpty,
-      )
-      .toList();
+  List<MenteeModel> _selectedOfflineMentees(List<MenteeModel> mentees) =>
+      mentees
+          .where(
+            (m) =>
+                _selectedMenteeIds.contains(m.id) &&
+                m.isOfflineManaged &&
+                (m.userId ?? '').isNotEmpty,
+          )
+          .toList();
 
   OfflineLearnerModel? _offlineForMentee(
     MenteeModel mentee,
@@ -283,10 +285,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
               namedArgs: {'format': sessionLabel},
             ),
             if (timeLabel != null)
-              tr(
-                'mentees.session_time_value',
-                namedArgs: {'time': timeLabel},
-              ),
+              tr('mentees.session_time_value', namedArgs: {'time': timeLabel}),
             if (offlinePresent.isNotEmpty)
               tr(
                 'mentees.offline_progress_note',
@@ -348,7 +347,8 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     final reportingState = ref.watch(reportingProvider);
     final offlineAsync = ref.watch(offlineLearnersProvider);
     final mentees = state.mentees;
-    final offlineLearners = offlineAsync.valueOrNull ?? const <OfflineLearnerModel>[];
+    final offlineLearners =
+        offlineAsync.valueOrNull ?? const <OfflineLearnerModel>[];
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -604,10 +604,10 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                           onChanged: busy
                               ? null
                               : (checked) => _toggleModule(
-                                    userId,
-                                    module.id,
-                                    checked == true,
-                                  ),
+                                  userId,
+                                  module.id,
+                                  checked == true,
+                                ),
                           controlAffinity: ListTileControlAffinity.leading,
                         ),
                       ),

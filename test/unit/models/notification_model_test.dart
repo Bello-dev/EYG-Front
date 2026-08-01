@@ -77,20 +77,14 @@ void main() {
 
     test('parses each notification type', () {
       for (final type in NotificationType.values) {
-        final json = {
-          ...sampleJson,
-          'type': type.value,
-        };
+        final json = {...sampleJson, 'type': type.value};
         final notification = NotificationModel.fromJson(json);
         expect(notification.type, type);
       }
     });
 
     test('unknown type defaults to general', () {
-      final json = {
-        ...sampleJson,
-        'type': 'unknown_type',
-      };
+      final json = {...sampleJson, 'type': 'unknown_type'};
       final notification = NotificationModel.fromJson(json);
       expect(notification.type, NotificationType.general);
     });
@@ -166,7 +160,10 @@ void main() {
       expect(NotificationType.fromString('session'), NotificationType.session);
       expect(NotificationType.fromString('message'), NotificationType.message);
       expect(NotificationType.fromString('goal'), NotificationType.goal);
-      expect(NotificationType.fromString('reminder'), NotificationType.reminder);
+      expect(
+        NotificationType.fromString('reminder'),
+        NotificationType.reminder,
+      );
       expect(NotificationType.fromString('system'), NotificationType.system);
     });
 

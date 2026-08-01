@@ -342,38 +342,35 @@ class AdminModuleModel {
     this.expiresAt,
   });
 
-  factory AdminModuleModel.fromJson(Map<String, dynamic> json) =>
-      AdminModuleModel(
-        id: _asString(json['id']),
-        title: _asString(json['title']),
-        type: _asString(json['type']),
-        assetProvider: _asString(
-          _get(json, ['asset_provider', 'assetProvider']),
-        ),
-        assetStatus: _asString(_get(json, ['asset_status', 'assetStatus'])),
-        originalFilename: _asString(
-          _get(json, ['original_filename', 'originalFilename']),
-        ),
-        mimeType: _asString(_get(json, ['mime_type', 'mimeType'])),
-        textContent: _asString(_get(json, ['text_content', 'textContent'])),
-        fileSize: _asInt(_get(json, ['file_size', 'fileSize'])),
-        externalAssetId: _asString(
-          _get(json, ['external_asset_id', 'externalAssetId']),
-        ),
-        orderIndex: _asInt(_get(json, ['order_index', 'orderIndex'])),
-        durationMinutes: _asInt(
-          _get(json, ['duration_minutes', 'durationMinutes']),
-        ),
-        accessUrl: _asString(_get(json, ['access_url', 'accessUrl'])),
-        accessType: _asString(_get(json, ['access_type', 'accessType'])),
-        streamVideoId: _asString(
-          _get(json, ['stream_video_id', 'streamVideoId']),
-        ),
-        streamLibraryId: _asString(
-          _get(json, ['stream_library_id', 'streamLibraryId']),
-        ),
-        expiresAt: _asDateTime(_get(json, ['expires_at', 'expiresAt'])),
-      );
+  factory AdminModuleModel.fromJson(
+    Map<String, dynamic> json,
+  ) => AdminModuleModel(
+    id: _asString(json['id']),
+    title: _asString(json['title']),
+    type: _asString(json['type']),
+    assetProvider: _asString(_get(json, ['asset_provider', 'assetProvider'])),
+    assetStatus: _asString(_get(json, ['asset_status', 'assetStatus'])),
+    originalFilename: _asString(
+      _get(json, ['original_filename', 'originalFilename']),
+    ),
+    mimeType: _asString(_get(json, ['mime_type', 'mimeType'])),
+    textContent: _asString(_get(json, ['text_content', 'textContent'])),
+    fileSize: _asInt(_get(json, ['file_size', 'fileSize'])),
+    externalAssetId: _asString(
+      _get(json, ['external_asset_id', 'externalAssetId']),
+    ),
+    orderIndex: _asInt(_get(json, ['order_index', 'orderIndex'])),
+    durationMinutes: _asInt(
+      _get(json, ['duration_minutes', 'durationMinutes']),
+    ),
+    accessUrl: _asString(_get(json, ['access_url', 'accessUrl'])),
+    accessType: _asString(_get(json, ['access_type', 'accessType'])),
+    streamVideoId: _asString(_get(json, ['stream_video_id', 'streamVideoId'])),
+    streamLibraryId: _asString(
+      _get(json, ['stream_library_id', 'streamLibraryId']),
+    ),
+    expiresAt: _asDateTime(_get(json, ['expires_at', 'expiresAt'])),
+  );
 
   final String id;
   final String title;

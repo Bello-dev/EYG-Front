@@ -139,9 +139,7 @@ class _WeeklyBreakdown extends StatelessWidget {
       return _MetricRow(
         title: tr(
           'admin.week_of',
-          namedArgs: {
-            'date': DateFormat('MMM d').format(week.weekStart),
-          },
+          namedArgs: {'date': DateFormat('MMM d').format(week.weekStart)},
         ),
         subtitle: tr(
           'admin.hours',

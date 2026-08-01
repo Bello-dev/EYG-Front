@@ -18,21 +18,21 @@ class FinalExamFadeSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: duration,
-      curve: curve,
-      builder: (context, value, child) => Opacity(
-        opacity: value,
-        child: Transform.translate(
-          offset: Offset(
-            offset.dx * (1 - value) * 40,
-            offset.dy * (1 - value) * 40,
-          ),
-          child: child,
+    tween: Tween(begin: 0, end: 1),
+    duration: duration,
+    curve: curve,
+    builder: (context, value, child) => Opacity(
+      opacity: value,
+      child: Transform.translate(
+        offset: Offset(
+          offset.dx * (1 - value) * 40,
+          offset.dy * (1 - value) * 40,
         ),
+        child: child,
       ),
-      child: child,
-    );
+    ),
+    child: child,
+  );
 }
 
 class FinalExamScaleIn extends StatelessWidget {
@@ -47,18 +47,18 @@ class FinalExamScaleIn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.82, end: 1),
-      duration: duration,
-      curve: Curves.elasticOut,
-      builder: (context, value, child) => Transform.scale(
-        scale: value,
-        child: Opacity(
-          opacity: ((value - 0.82) / 0.18).clamp(0, 1),
-          child: child,
-        ),
+    tween: Tween(begin: 0.82, end: 1),
+    duration: duration,
+    curve: Curves.elasticOut,
+    builder: (context, value, child) => Transform.scale(
+      scale: value,
+      child: Opacity(
+        opacity: ((value - 0.82) / 0.18).clamp(0, 1),
+        child: child,
       ),
-      child: child,
-    );
+    ),
+    child: child,
+  );
 }
 
 /// Staggered fade + slide reveal for onboarding card content.
@@ -103,9 +103,10 @@ class _FinalExamStaggerRevealState extends State<FinalExamStaggerReveal>
           : Offset(widget.offset.dx, 0),
       end: Offset.zero,
     ).animate(curve);
-    _scale = Tween<double>(begin: 0.94, end: 1).animate(
-      CurvedAnimation(parent: _controller!, curve: Curves.easeOutBack),
-    );
+    _scale = Tween<double>(
+      begin: 0.94,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _controller!, curve: Curves.easeOutBack));
     Future<void>.delayed(widget.delay, () {
       if (mounted) _controller?.forward();
     });
@@ -140,17 +141,17 @@ class _FinalExamStaggerRevealState extends State<FinalExamStaggerReveal>
       opacity: _opacity!,
       child: SlideTransition(
         position: _slide!,
-        child: ScaleTransition(
-          scale: _scale!,
-          child: widget.child,
-        ),
+        child: ScaleTransition(scale: _scale!, child: widget.child),
       ),
     );
   }
 }
 
 /// Forward page transition for onboarding steps.
-Widget finalExamOnboardingTransition(Widget child, Animation<double> animation) {
+Widget finalExamOnboardingTransition(
+  Widget child,
+  Animation<double> animation,
+) {
   final curved = CurvedAnimation(
     parent: animation,
     curve: Curves.easeOutCubic,
@@ -171,10 +172,8 @@ Widget finalExamOnboardingTransition(Widget child, Animation<double> animation) 
         scale: scale,
         child: AnimatedBuilder(
           animation: rotation,
-          builder: (context, child) => Transform.rotate(
-            angle: rotation.value,
-            child: child,
-          ),
+          builder: (context, child) =>
+              Transform.rotate(angle: rotation.value, child: child),
           child: child,
         ),
       ),
@@ -188,33 +187,31 @@ Widget finalExamSwitcher({
   Duration duration = const Duration(milliseconds: 380),
   bool questionMode = false,
 }) => AnimatedSwitcher(
-    duration: duration,
-    switchInCurve: Curves.easeOutCubic,
-    switchOutCurve: Curves.easeInCubic,
-    transitionBuilder: questionMode
-        ? finalExamQuestionTransition
-        : (child, animation) {
-            final slide = Tween<Offset>(
-              begin: const Offset(0.06, 0),
-              end: Offset.zero,
-            ).animate(
-              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-            );
-            return FadeTransition(
-              opacity: animation,
-              child: SlideTransition(position: slide, child: child),
-            );
-          },
-    layoutBuilder: (currentChild, previousChildren) => Stack(
-      alignment: Alignment.topCenter,
-      clipBehavior: Clip.none,
-      children: [
-        ...previousChildren,
-        if (currentChild != null) currentChild,
-      ],
-    ),
-    child: KeyedSubtree(key: ValueKey(switchKey), child: child),
-  );
+  duration: duration,
+  switchInCurve: Curves.easeOutCubic,
+  switchOutCurve: Curves.easeInCubic,
+  transitionBuilder: questionMode
+      ? finalExamQuestionTransition
+      : (child, animation) {
+          final slide =
+              Tween<Offset>(
+                begin: const Offset(0.06, 0),
+                end: Offset.zero,
+              ).animate(
+                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+              );
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(position: slide, child: child),
+          );
+        },
+  layoutBuilder: (currentChild, previousChildren) => Stack(
+    alignment: Alignment.topCenter,
+    clipBehavior: Clip.none,
+    children: [...previousChildren, if (currentChild != null) currentChild],
+  ),
+  child: KeyedSubtree(key: ValueKey(switchKey), child: child),
+);
 
 /// Vertical slide + scale for question changes.
 Widget finalExamQuestionTransition(Widget child, Animation<double> animation) {

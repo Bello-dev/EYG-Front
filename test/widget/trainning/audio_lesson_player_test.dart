@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mentor_her/features/trainning/ui/audio_module/audio_lesson_player.dart';
 
 void main() {
-  testWidgets('AudioLessonPlayer renders play orb and controls', (tester) async {
+  testWidgets('AudioLessonPlayer renders play orb and controls', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

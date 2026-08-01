@@ -59,17 +59,17 @@ class AdminEntityEditControls extends StatelessWidget {
     required String label,
     required Color foregroundColor,
   }) => TextButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon, size: compact ? 16 : 18),
-      label: Text(label),
-      style: TextButton.styleFrom(
-        foregroundColor: foregroundColor,
-        padding: compact
-            ? const EdgeInsets.symmetric(horizontal: 8, vertical: 4)
-            : null,
-        visualDensity: compact ? VisualDensity.compact : null,
-      ),
-    );
+    onPressed: onPressed,
+    icon: Icon(icon, size: compact ? 16 : 18),
+    label: Text(label),
+    style: TextButton.styleFrom(
+      foregroundColor: foregroundColor,
+      padding: compact
+          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 4)
+          : null,
+      visualDensity: compact ? VisualDensity.compact : null,
+    ),
+  );
 
   Widget _dirtyActions(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < _narrowBreakpoint;
@@ -110,11 +110,7 @@ class AdminEntityEditControls extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        children: [
-          saveButton,
-          const SizedBox(height: 4),
-          cancelButton,
-        ],
+        children: [saveButton, const SizedBox(height: 4), cancelButton],
       );
     }
 

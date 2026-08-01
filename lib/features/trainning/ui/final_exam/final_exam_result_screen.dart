@@ -52,7 +52,10 @@ class _FinalExamResultScreenState extends State<FinalExamResultScreen> {
         gradient: LinearGradient(
           colors: [
             AppColors.background,
-            if (passed) AppColors.impact.withValues(alpha: 0.06) else AppColors.equality.withValues(alpha: 0.08),
+            if (passed)
+              AppColors.impact.withValues(alpha: 0.06)
+            else
+              AppColors.equality.withValues(alpha: 0.08),
             AppColors.backgroundWarm,
           ],
           begin: Alignment.topCenter,
@@ -89,8 +92,12 @@ class _FinalExamResultScreenState extends State<FinalExamResultScreen> {
                         const SizedBox(height: 20),
                         Text(
                           passed
-                              ? tr('training.final_exam.flow.result_passed_title')
-                              : tr('training.final_exam.flow.result_failed_title'),
+                              ? tr(
+                                  'training.final_exam.flow.result_passed_title',
+                                )
+                              : tr(
+                                  'training.final_exam.flow.result_failed_title',
+                                ),
                           textAlign: TextAlign.center,
                           style: AppTextStyles.headlineSmall.copyWith(
                             fontWeight: FontWeight.w900,

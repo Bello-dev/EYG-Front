@@ -24,7 +24,8 @@ class NotificationDetailView extends ConsumerStatefulWidget {
       _NotificationDetailViewState();
 }
 
-class _NotificationDetailViewState extends ConsumerState<NotificationDetailView> {
+class _NotificationDetailViewState
+    extends ConsumerState<NotificationDetailView> {
   @override
   void initState() {
     super.initState();
@@ -38,9 +39,9 @@ class _NotificationDetailViewState extends ConsumerState<NotificationDetailView>
       await notifier.loadNotifications();
     }
     if (!mounted) return;
-    final notif = ref.read(notificationProvider.notifier).findById(
-      widget.notificationId,
-    );
+    final notif = ref
+        .read(notificationProvider.notifier)
+        .findById(widget.notificationId);
     if (notif != null && !notif.isRead) {
       await notifier.markAsRead(notif.id);
     }
@@ -49,10 +50,9 @@ class _NotificationDetailViewState extends ConsumerState<NotificationDetailView>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(notificationProvider);
-    final notification = state.notifications.cast<NotificationModel?>().firstWhere(
-      (n) => n?.id == widget.notificationId,
-      orElse: () => null,
-    );
+    final notification = state.notifications
+        .cast<NotificationModel?>()
+        .firstWhere((n) => n?.id == widget.notificationId, orElse: () => null);
     final user = ref.watch(currentUserProvider).value;
 
     return MainShellScaffold(

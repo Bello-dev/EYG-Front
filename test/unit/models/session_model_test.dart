@@ -41,8 +41,9 @@ void main() {
 
     test('endTime is calculated correctly', () {
       final session = SessionModel.fromJson(testJson);
-      final expected =
-          session.scheduledAt.add(Duration(minutes: session.durationMinutes));
+      final expected = session.scheduledAt.add(
+        Duration(minutes: session.durationMinutes),
+      );
 
       expect(session.endTime, expected);
     });

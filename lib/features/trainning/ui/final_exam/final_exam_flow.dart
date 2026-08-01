@@ -54,13 +54,11 @@ class _FinalExamFlowState extends ConsumerState<FinalExamFlow> {
     }
   }
 
-  List<QuizQuestionModel> get _questions => _examQuestions.isNotEmpty
-      ? _examQuestions
-      : widget.quiz.questions;
+  List<QuizQuestionModel> get _questions =>
+      _examQuestions.isNotEmpty ? _examQuestions : widget.quiz.questions;
 
   bool get _guardEnabled =>
-      _phase == FinalExamPhase.questions ||
-      _phase == FinalExamPhase.submitting;
+      _phase == FinalExamPhase.questions || _phase == FinalExamPhase.submitting;
 
   @override
   void dispose() {
@@ -178,7 +176,8 @@ class _FinalExamFlowState extends ConsumerState<FinalExamFlow> {
 
   @override
   Widget build(BuildContext context) {
-    final inExam = _phase == FinalExamPhase.questions ||
+    final inExam =
+        _phase == FinalExamPhase.questions ||
         _phase == FinalExamPhase.submitting;
 
     return ExamScreenGuardScope(
@@ -194,43 +193,43 @@ class _FinalExamFlowState extends ConsumerState<FinalExamFlow> {
           ),
           body: switch (_phase) {
             FinalExamPhase.onboarding => FinalExamOnboarding(
-                steps: _buildOnboardingSteps(),
-                onStart: _startExam,
-              ),
+              steps: _buildOnboardingSteps(),
+              onStart: _startExam,
+            ),
             FinalExamPhase.questions => FinalExamQuestionScreen(
-                key: ValueKey('q-$_questionIndex'),
-                questions: _questions,
-                questionIndex: _questionIndex,
-                answers: _answers,
-                questionSeconds: questionDurationSeconds(
-                  _questions[_questionIndex],
-                ),
-                soundPlayer: _sounds,
-                onAnswer: _recordAnswer,
-                onTimeoutContinue: _recordTimeout,
+              key: ValueKey('q-$_questionIndex'),
+              questions: _questions,
+              questionIndex: _questionIndex,
+              answers: _answers,
+              questionSeconds: questionDurationSeconds(
+                _questions[_questionIndex],
               ),
+              soundPlayer: _sounds,
+              onAnswer: _recordAnswer,
+              onTimeoutContinue: _recordTimeout,
+            ),
             FinalExamPhase.submitting => Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CircularProgressIndicator(),
-                    const SizedBox(height: 16),
-                    Text(
-                      tr('training.final_exam.flow.submitting'),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
-                      ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(
+                    tr('training.final_exam.flow.submitting'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+            ),
             FinalExamPhase.result => FinalExamResultScreen(
-                attempt: _attempt!,
-                minPassScore: widget.quiz.minPassScore,
-                soundPlayer: _sounds,
-                onRetry: _retry,
-              ),
+              attempt: _attempt!,
+              minPassScore: widget.quiz.minPassScore,
+              soundPlayer: _sounds,
+              onRetry: _retry,
+            ),
           },
         ),
       ),

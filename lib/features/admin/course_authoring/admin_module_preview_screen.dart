@@ -66,13 +66,14 @@ class _AdminModulePreviewScreenState
   }
 
   void _showSnack(String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: color),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: color));
   }
 
   Future<void> _pickPendingAsset(AdminCourseActions actions) async {
-    final type = _editorKey.currentState?.currentType ??
+    final type =
+        _editorKey.currentState?.currentType ??
         (ref.read(adminCourseEditProvider(widget.courseId)).draftFor(_entityKey)
                 as ModuleFormResult?)
             ?.type ??
@@ -149,267 +150,282 @@ class _AdminModulePreviewScreenState
       body: Stack(
         children: [
           courseAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => Center(child: Text(tr('admin.courses_detail_failed'))),
-        data: (adminCourse) {
-          final adminSection = adminCourse.sections
-              .where((s) => s.id == widget.sectionId)
-              .firstOrNull;
-          if (adminSection == null) {
-            return Center(child: Text(tr('admin.courses_section_not_found')));
-          }
-
-          final adminModule = widget.isNew
-              ? adminSection.modules
-                    .where(
-                      (m) =>
-                          _persistedModuleId != null &&
-                          m.id == _persistedModuleId,
-                    )
-                    .firstOrNull
-              : adminSection.modules
-                    .where((m) => m.id == widget.moduleId)
-                    .firstOrNull;
-          if (!widget.isNew && adminModule == null) {
-            return Center(child: Text(tr('admin.courses_module_not_found')));
-          }
-
-          final showPreview = !isEditing &&
-              (adminModule != null || editState.isDirty(_entityKey));
-
-          final previewModule = adminModule == null
-              ? null
-              : _previewModule(adminModule, draft, editState);
-
-          final controls = AdminEntityEditControls(
-            entityKey: _entityKey,
-            editState: editState,
-            isSaving: _isSaving,
-            onEdit: () => editNotifier.startEditing(_entityKey),
-            onFinish: () {
-              finishEditor<ModuleFormResult>(
-                buildResult: () => _editorKey.currentState?.buildResult(),
-                onSuccess: (result) {
-                  editNotifier.finishEditing(_entityKey, result);
-                  setState(() {});
-                },
-                showError: (message) => _showSnack(message, AppColors.error),
-              );
-            },
-            onSave: () async {
-              final pending =
-                  editState.draftFor(_entityKey) as ModuleFormResult?;
-              if (pending == null) {
-                _showSnack(tr('admin.courses_form_invalid'), AppColors.error);
-                return;
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, _) =>
+                Center(child: Text(tr('admin.courses_detail_failed'))),
+            data: (adminCourse) {
+              final adminSection = adminCourse.sections
+                  .where((s) => s.id == widget.sectionId)
+                  .firstOrNull;
+              if (adminSection == null) {
+                return Center(
+                  child: Text(tr('admin.courses_section_not_found')),
+                );
               }
-              final saved = await actions.saveModule(
-                course: adminCourse,
-                section: adminSection,
-                module: adminModule,
-                result: pending,
-                orderIndex: adminModule?.orderIndex ??
-                    adminSection.modules.length + 1,
-                pendingAsset: _pendingAsset,
-                onSavingChanged: (v) => setState(() => _isSaving = v),
-                onSaveProgress: (progress) =>
-                    setState(() => _saveProgress = progress),
-                onModuleCreated: (id) => setState(() => _persistedModuleId = id),
-                showSnack: _showSnack,
+
+              final adminModule = widget.isNew
+                  ? adminSection.modules
+                        .where(
+                          (m) =>
+                              _persistedModuleId != null &&
+                              m.id == _persistedModuleId,
+                        )
+                        .firstOrNull
+                  : adminSection.modules
+                        .where((m) => m.id == widget.moduleId)
+                        .firstOrNull;
+              if (!widget.isNew && adminModule == null) {
+                return Center(
+                  child: Text(tr('admin.courses_module_not_found')),
+                );
+              }
+
+              final showPreview =
+                  !isEditing &&
+                  (adminModule != null || editState.isDirty(_entityKey));
+
+              final previewModule = adminModule == null
+                  ? null
+                  : _previewModule(adminModule, draft, editState);
+
+              final controls = AdminEntityEditControls(
+                entityKey: _entityKey,
+                editState: editState,
+                isSaving: _isSaving,
+                onEdit: () => editNotifier.startEditing(_entityKey),
+                onFinish: () {
+                  finishEditor<ModuleFormResult>(
+                    buildResult: () => _editorKey.currentState?.buildResult(),
+                    onSuccess: (result) {
+                      editNotifier.finishEditing(_entityKey, result);
+                      setState(() {});
+                    },
+                    showError: (message) =>
+                        _showSnack(message, AppColors.error),
+                  );
+                },
+                onSave: () async {
+                  final pending =
+                      editState.draftFor(_entityKey) as ModuleFormResult?;
+                  if (pending == null) {
+                    _showSnack(
+                      tr('admin.courses_form_invalid'),
+                      AppColors.error,
+                    );
+                    return;
+                  }
+                  final saved = await actions.saveModule(
+                    course: adminCourse,
+                    section: adminSection,
+                    module: adminModule,
+                    result: pending,
+                    orderIndex:
+                        adminModule?.orderIndex ??
+                        adminSection.modules.length + 1,
+                    pendingAsset: _pendingAsset,
+                    onSavingChanged: (v) => setState(() => _isSaving = v),
+                    onSaveProgress: (progress) =>
+                        setState(() => _saveProgress = progress),
+                    onModuleCreated: (id) =>
+                        setState(() => _persistedModuleId = id),
+                    showSnack: _showSnack,
+                  );
+                  if (!saved || !mounted) return;
+                  editNotifier.clearEntity(_entityKey);
+                  setState(() {
+                    _pendingAsset = null;
+                    _saveProgress = null;
+                  });
+                  if (widget.isNew) {
+                    context.go(
+                      RoutePaths.adminCourseDetailPath(widget.courseId),
+                    );
+                  }
+                },
+                onCancel: () {
+                  editNotifier.clearEntity(_entityKey);
+                  setState(() => _pendingAsset = null);
+                  if (widget.isNew) {
+                    editNotifier.startEditing(_entityKey);
+                  }
+                },
               );
-              if (!saved || !mounted) return;
-              editNotifier.clearEntity(_entityKey);
-              setState(() {
-                _pendingAsset = null;
-                _saveProgress = null;
-              });
-              if (widget.isNew) {
+
+              Future<void> confirmDeleteModule() async {
+                if (adminModule == null) return;
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text(tr('admin.courses_delete_module_title')),
+                    content: Text(
+                      tr(
+                        'admin.courses_delete_module_message',
+                        namedArgs: {'title': adminModule.title},
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(ctx).pop(false),
+                        child: Text(tr('admin.cancel')),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.of(ctx).pop(true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.error,
+                        ),
+                        child: Text(tr('common.delete')),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed != true || !mounted) return;
+
+                editNotifier.clearEntity(_entityKey);
+                final deleted = await actions.deleteModule(
+                  course: adminCourse,
+                  section: adminSection,
+                  module: adminModule,
+                  onSavingChanged: (v) => setState(() => _isSaving = v),
+                  showSnack: _showSnack,
+                );
+                if (!deleted || !mounted) return;
                 context.go(RoutePaths.adminCourseDetailPath(widget.courseId));
               }
-            },
-            onCancel: () {
-              editNotifier.clearEntity(_entityKey);
-              setState(() => _pendingAsset = null);
-              if (widget.isNew) {
-                editNotifier.startEditing(_entityKey);
-              }
-            },
-          );
 
-          Future<void> confirmDeleteModule() async {
-            if (adminModule == null) return;
-            final confirmed = await showDialog<bool>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: Text(tr('admin.courses_delete_module_title')),
-                content: Text(
-                  tr(
-                    'admin.courses_delete_module_message',
-                    namedArgs: {'title': adminModule.title},
+              Future<void> confirmDeleteAsset() async {
+                if (adminModule == null) return;
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text(tr('admin.courses_delete_asset_title')),
+                    content: Text(tr('admin.courses_delete_asset_message')),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(ctx).pop(false),
+                        child: Text(tr('admin.cancel')),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.of(ctx).pop(true),
+                        child: Text(tr('admin.courses_delete_asset_confirm')),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed != true || !mounted) return;
+                await actions.deleteModuleAsset(
+                  course: adminCourse,
+                  section: adminSection,
+                  module: adminModule,
+                  onSavingChanged: (v) => setState(() => _isSaving = v),
+                  showSnack: _showSnack,
+                );
+              }
+
+              return DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      AppColors.background,
+                      AppColors.surfaceTint,
+                      AppColors.backgroundWarm,
+                    ],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
                   ),
                 ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(false),
-                    child: Text(tr('admin.cancel')),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.error,
-                    ),
-                    child: Text(tr('common.delete')),
-                  ),
-                ],
-              ),
-            );
-            if (confirmed != true || !mounted) return;
-
-            editNotifier.clearEntity(_entityKey);
-            final deleted = await actions.deleteModule(
-              course: adminCourse,
-              section: adminSection,
-              module: adminModule,
-              onSavingChanged: (v) => setState(() => _isSaving = v),
-              showSnack: _showSnack,
-            );
-            if (!deleted || !mounted) return;
-            context.go(RoutePaths.adminCourseDetailPath(widget.courseId));
-          }
-
-          Future<void> confirmDeleteAsset() async {
-            if (adminModule == null) return;
-            final confirmed = await showDialog<bool>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: Text(tr('admin.courses_delete_asset_title')),
-                content: Text(tr('admin.courses_delete_asset_message')),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(false),
-                    child: Text(tr('admin.cancel')),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                    child: Text(tr('admin.courses_delete_asset_confirm')),
-                  ),
-                ],
-              ),
-            );
-            if (confirmed != true || !mounted) return;
-            await actions.deleteModuleAsset(
-              course: adminCourse,
-              section: adminSection,
-              module: adminModule,
-              onSavingChanged: (v) => setState(() => _isSaving = v),
-              showSnack: _showSnack,
-            );
-          }
-
-          return DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.background,
-                  AppColors.surfaceTint,
-                  AppColors.backgroundWarm,
-                ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-            ),
-            child: SingleChildScrollView(
-              padding: EdgeInsets.zero,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      context.pageHorizontalPadding,
-                      8,
-                      context.pageHorizontalPadding,
-                      0,
-                    ),
-                    child: Center(
-                      child: Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 4,
-                        runSpacing: 4,
-                        children: [
-                          if (adminModule != null && !isEditing)
-                            TextButton.icon(
-                              onPressed: _isSaving
-                                  ? null
-                                  : confirmDeleteModule,
-                              icon: Icon(
-                                Icons.delete_outline,
-                                size: 18,
-                                color: _isSaving
-                                    ? AppColors.textSecondary
-                                    : AppColors.error,
-                              ),
-                              label: Text(tr('common.delete')),
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppColors.error,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          context.pageHorizontalPadding,
+                          8,
+                          context.pageHorizontalPadding,
+                          0,
+                        ),
+                        child: Center(
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 4,
+                            runSpacing: 4,
+                            children: [
+                              if (adminModule != null && !isEditing)
+                                TextButton.icon(
+                                  onPressed: _isSaving
+                                      ? null
+                                      : confirmDeleteModule,
+                                  icon: Icon(
+                                    Icons.delete_outline,
+                                    size: 18,
+                                    color: _isSaving
+                                        ? AppColors.textSecondary
+                                        : AppColors.error,
+                                  ),
+                                  label: Text(tr('common.delete')),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.error,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
                                 ),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ),
-                          controls,
-                        ],
+                              controls,
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
+                      if (showPreview) ...[
+                        if (previewModule != null && _pendingAsset == null) ...[
+                          _ModuleHeader(
+                            module: previewModule,
+                            sectionTitle: adminSection.title,
+                          ),
+                          AdminModuleLivePreview(
+                            courseId: widget.courseId,
+                            module: AdminCourseMapper.toModule(previewModule),
+                          ),
+                        ] else if (draft != null)
+                          AdminModuleDraftPreview(
+                            draft: draft,
+                            sectionTitle: adminSection.title,
+                            pendingAssetFilename: _pendingAsset?.filename,
+                            existingModule: previewModule,
+                          ),
+                        const SizedBox(height: 16),
+                      ] else if (isEditing) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: ModuleContentEditor(
+                            key: _editorKey,
+                            module: adminModule,
+                            initialDraft: draft,
+                            pendingAssetFilename: _pendingAsset?.filename,
+                            isUploading: _saveProgress != null,
+                            uploadProgress: _saveProgress?.value,
+                            onTypeChanged: (_) =>
+                                setState(() => _pendingAsset = null),
+                            onUpload: () => _pickPendingAsset(actions),
+                            onClearPendingAsset: _pendingAsset == null
+                                ? null
+                                : () => setState(() => _pendingAsset = null),
+                            onDeleteAsset: adminModule == null
+                                ? null
+                                : confirmDeleteAsset,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                    ],
                   ),
-                  if (showPreview) ...[
-                    if (previewModule != null &&
-                        _pendingAsset == null) ...[
-                      _ModuleHeader(
-                        module: previewModule,
-                        sectionTitle: adminSection.title,
-                      ),
-                      AdminModuleLivePreview(
-                        courseId: widget.courseId,
-                        module: AdminCourseMapper.toModule(previewModule),
-                      ),
-                    ] else if (draft != null)
-                      AdminModuleDraftPreview(
-                        draft: draft,
-                        sectionTitle: adminSection.title,
-                        pendingAssetFilename: _pendingAsset?.filename,
-                        existingModule: previewModule,
-                      ),
-                    const SizedBox(height: 16),
-                  ] else if (isEditing) ...[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: ModuleContentEditor(
-                        key: _editorKey,
-                        module: adminModule,
-                        initialDraft: draft,
-                        pendingAssetFilename: _pendingAsset?.filename,
-                        isUploading: _saveProgress != null,
-                        uploadProgress: _saveProgress?.value,
-                        onTypeChanged: (_) => setState(() => _pendingAsset = null),
-                        onUpload: () => _pickPendingAsset(actions),
-                        onClearPendingAsset: _pendingAsset == null
-                            ? null
-                            : () => setState(() => _pendingAsset = null),
-                        onDeleteAsset:
-                            adminModule == null ? null : confirmDeleteAsset,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+                ),
+              );
+            },
+          ),
           if (_saveProgress != null)
             AdminModuleSaveProgressOverlay(progress: _saveProgress!),
         ],
@@ -419,10 +435,7 @@ class _AdminModulePreviewScreenState
 }
 
 class _ModuleHeader extends StatelessWidget {
-  const _ModuleHeader({
-    required this.module,
-    required this.sectionTitle,
-  });
+  const _ModuleHeader({required this.module, required this.sectionTitle});
 
   final AdminModuleModel module;
   final String sectionTitle;

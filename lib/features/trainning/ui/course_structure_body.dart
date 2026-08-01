@@ -54,13 +54,19 @@ class CourseStructureBody extends StatelessWidget {
   final Map<String, bool> sectionQuizzesPassed;
   final bool courseCompleted;
   final FinalQuizUnlockResult? finalUnlockResult;
-  final bool Function(int sectionIndex, SectionModel section)? sectionLockedBuilder;
-  final void Function(CourseModel course, SectionModel section, ModuleModel module)?
+  final bool Function(int sectionIndex, SectionModel section)?
+  sectionLockedBuilder;
+  final void Function(
+    CourseModel course,
+    SectionModel section,
+    ModuleModel module,
+  )?
   onModuleTap;
   final void Function(CourseModel course, SectionModel section)? onQuizTap;
   final void Function(CourseModel course, SectionModel section)? onAddModuleTap;
   final VoidCallback? onAddSectionTap;
-  final void Function(CourseModel course, SectionModel section)? onSectionNavigate;
+  final void Function(CourseModel course, SectionModel section)?
+  onSectionNavigate;
   final VoidCallback? onFinalQuizTap;
   final Widget? heroTrailing;
   final Widget? courseHeroSlot;
@@ -93,10 +99,12 @@ class CourseStructureBody extends StatelessWidget {
                 course: course,
                 adminMode: adminMode,
                 globalProgressPercent: adminMode ? 0 : globalProgressPercent,
-                sectionQuizzesPassedCount:
-                    adminMode ? 0 : sectionQuizzesPassedCount,
-                sectionQuizzesTotal:
-                    course.sections.where((s) => s.quiz != null).length,
+                sectionQuizzesPassedCount: adminMode
+                    ? 0
+                    : sectionQuizzesPassedCount,
+                sectionQuizzesTotal: course.sections
+                    .where((s) => s.quiz != null)
+                    .length,
                 finalUnlocked: adminMode ? true : finalUnlocked,
                 trailing: heroTrailing,
               ),
@@ -115,15 +123,13 @@ class CourseStructureBody extends StatelessWidget {
             (s) => s.id == entry.value.id,
           );
           final section = entry.value;
-          final requiredCompleted = adminMode ||
+          final requiredCompleted =
+              adminMode ||
               section.modules.every(
                 (module) => completedModuleIds.contains(module.id),
               );
-          final sectionCompleted =
-              completedSectionIds.contains(section.id);
-          final progress = adminMode
-              ? 0
-              : (sectionProgress[section.id] ?? 0);
+          final sectionCompleted = completedSectionIds.contains(section.id);
+          final progress = adminMode ? 0 : (sectionProgress[section.id] ?? 0);
           final sectionLocked = _isSectionLocked(sectionIndex, section);
           final quizUnlocked = adminMode || requiredCompleted;
 
@@ -147,8 +153,7 @@ class CourseStructureBody extends StatelessWidget {
             onHeaderTap: onSectionNavigate == null
                 ? null
                 : () => onSectionNavigate!(course, section),
-            onModuleTap: (module) =>
-                onModuleTap?.call(course, section, module),
+            onModuleTap: (module) => onModuleTap?.call(course, section, module),
             onAddModuleTap: adminMode && onAddModuleTap != null
                 ? () => onAddModuleTap!(course, section)
                 : null,

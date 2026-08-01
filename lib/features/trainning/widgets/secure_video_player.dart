@@ -256,9 +256,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   }
 
   void _injectNativePlayerControls(WebViewController controller) {
-    unawaited(
-      controller.runJavaScript(BunnyPlayerEmbedHtml.injectScript),
-    );
+    unawaited(controller.runJavaScript(BunnyPlayerEmbedHtml.injectScript));
   }
 
   NavigationDecision _allowEmbedNavigation(NavigationRequest request) {
@@ -314,10 +312,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
         reportedDuration,
         _embedDuration.inSeconds,
       );
-      final trackedSeconds = math.max(
-        seconds,
-        trackedDuration,
-      );
+      final trackedSeconds = math.max(seconds, trackedDuration);
       if (!shouldCompleteEmbedVideo(
         event: event,
         seconds: trackedSeconds,
@@ -404,18 +399,18 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
 
   /// Shown in place of the inline player while the fullscreen route is open.
   Widget _buildFullscreenPlaceholder() => const AspectRatio(
-        aspectRatio: 16 / 9,
-        child: ColoredBox(
-          color: Colors.black,
-          child: Center(
-            child: Icon(
-              Icons.screen_rotation_rounded,
-              color: Colors.white38,
-              size: 40,
-            ),
-          ),
+    aspectRatio: 16 / 9,
+    child: ColoredBox(
+      color: Colors.black,
+      child: Center(
+        child: Icon(
+          Icons.screen_rotation_rounded,
+          color: Colors.white38,
+          size: 40,
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _buildDirectPlayer() {
     final controller = widget.controller;
@@ -491,24 +486,24 @@ class _FullscreenButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: tooltip,
-        child: Material(
-          color: Colors.black.withValues(alpha: 0.38),
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onPressed,
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Icon(
-                Icons.screen_rotation_rounded,
-                color: Colors.white.withValues(alpha: 0.95),
-                size: 16,
-              ),
-            ),
+    message: tooltip,
+    child: Material(
+      color: Colors.black.withValues(alpha: 0.38),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(
+            Icons.screen_rotation_rounded,
+            color: Colors.white.withValues(alpha: 0.95),
+            size: 16,
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Fullscreen landscape page reusing the already-initialized controllers.
@@ -517,34 +512,31 @@ class _FullscreenButton extends StatelessWidget {
 /// inline player hides its own platform view while this page is open, so the
 /// shared WebView surface is only attached here.
 class _FullscreenVideoPage extends StatelessWidget {
-  const _FullscreenVideoPage({
-    this.videoController,
-    this.webViewController,
-  });
+  const _FullscreenVideoPage({this.videoController, this.webViewController});
 
   final VideoPlayerController? videoController;
   final WebViewController? webViewController;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.black,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            _buildPlayer(),
-            Positioned(
-              top: 8,
-              left: 8,
-              child: SafeArea(
-                child: _FullscreenExitButton(
-                  tooltip: tr('training.module_video_exit_fullscreen'),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-              ),
+    backgroundColor: Colors.black,
+    body: Stack(
+      fit: StackFit.expand,
+      children: [
+        _buildPlayer(),
+        Positioned(
+          top: 8,
+          left: 8,
+          child: SafeArea(
+            child: _FullscreenExitButton(
+              tooltip: tr('training.module_video_exit_fullscreen'),
+              onPressed: () => Navigator.of(context).maybePop(),
             ),
-          ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   Widget _buildPlayer() {
     final webController = webViewController;
@@ -579,24 +571,24 @@ class _FullscreenExitButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: tooltip,
-        child: Material(
-          color: Colors.black.withValues(alpha: 0.38),
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onPressed,
-            child: Padding(
-              padding: const EdgeInsets.all(7),
-              child: Icon(
-                Icons.fullscreen_exit_rounded,
-                color: Colors.white.withValues(alpha: 0.95),
-                size: 18,
-              ),
-            ),
+    message: tooltip,
+    child: Material(
+      color: Colors.black.withValues(alpha: 0.38),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.all(7),
+          child: Icon(
+            Icons.fullscreen_exit_rounded,
+            color: Colors.white.withValues(alpha: 0.95),
+            size: 18,
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _PlayerMessage extends StatelessWidget {
@@ -606,19 +598,19 @@ class _PlayerMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AspectRatio(
-        aspectRatio: 16 / 9,
-        child: ColoredBox(
-          color: Colors.black,
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white),
-              ),
-            ),
+    aspectRatio: 16 / 9,
+    child: ColoredBox(
+      color: Colors.black,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

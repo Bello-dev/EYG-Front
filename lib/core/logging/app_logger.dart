@@ -40,7 +40,12 @@ class AppLogger {
   }
 
   /// Log network request
-  static void network(String method, String url, {int? statusCode, dynamic body}) {
+  static void network(
+    String method,
+    String url, {
+    int? statusCode,
+    dynamic body,
+  }) {
     if (EnvConfig.enableLogging) {
       final status = statusCode != null ? '[$statusCode]' : '';
       _logger.d('$method $url $status');

@@ -31,12 +31,14 @@ class CrashlyticsService {
 
       // Disable Crashlytics in dev mode and on web
       if (EnvConfig.isDev || kIsWeb) {
-        await FirebaseCrashlytics.instance
-            .setCrashlyticsCollectionEnabled(false);
+        await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+          false,
+        );
         AppLogger.d('Crashlytics: disabled (dev/web)');
       } else {
-        await FirebaseCrashlytics.instance
-            .setCrashlyticsCollectionEnabled(true);
+        await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+          true,
+        );
 
         // Catch Flutter framework errors
         FlutterError.onError =
@@ -46,8 +48,9 @@ class CrashlyticsService {
         Isolate.current.addErrorListener(
           RawReceivePort((List<dynamic> pair) async {
             final error = pair.first;
-            final stack =
-                pair.last is StackTrace ? pair.last as StackTrace : null;
+            final stack = pair.last is StackTrace
+                ? pair.last as StackTrace
+                : null;
             await FirebaseCrashlytics.instance.recordError(error, stack);
           }).sendPort,
         );
@@ -112,6 +115,5 @@ class CrashlyticsService {
   }
 
   /// Whether we should report to Crashlytics.
-  static bool get _shouldReport =>
-      _initialized && !EnvConfig.isDev && !kIsWeb;
+  static bool get _shouldReport => _initialized && !EnvConfig.isDev && !kIsWeb;
 }

@@ -57,10 +57,7 @@ class ProfileAvatar extends StatelessWidget {
               fontSize: size * 0.28,
             ),
           )
-        : _AvatarInitials(
-            initials: initials ?? '',
-            fontSize: size * 0.28,
-          );
+        : _AvatarInitials(initials: initials ?? '', fontSize: size * 0.28);
 
     final avatar = Container(
       width: size,

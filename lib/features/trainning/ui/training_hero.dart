@@ -73,7 +73,8 @@ class TrainingHero extends StatelessWidget {
                     },
                   ),
                   icon: Icons.quiz_rounded,
-                  tone: sectionQuizzesTotal > 0 &&
+                  tone:
+                      sectionQuizzesTotal > 0 &&
                           sectionQuizzesPassedCount == sectionQuizzesTotal
                       ? ProgressPillTone.success
                       : ProgressPillTone.neutral,
@@ -127,31 +128,30 @@ class _ProgressMeter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        height: 14,
-        decoration: BoxDecoration(
-          color: AppColors.white.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppColors.white.withValues(alpha: 0.14)),
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) => Align(
-            alignment: Alignment.centerLeft,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 450),
-              curve: Curves.easeOutCubic,
-              width: constraints.maxWidth * progress,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.equality.withValues(alpha: 0.95),
-                    AppColors.integrity.withValues(alpha: 0.95),
-                  ],
-                ),
-              ),
+    height: 14,
+    decoration: BoxDecoration(
+      color: AppColors.white.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: AppColors.white.withValues(alpha: 0.14)),
+    ),
+    child: LayoutBuilder(
+      builder: (context, constraints) => Align(
+        alignment: Alignment.centerLeft,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeOutCubic,
+          width: constraints.maxWidth * progress,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            gradient: LinearGradient(
+              colors: [
+                AppColors.equality.withValues(alpha: 0.95),
+                AppColors.integrity.withValues(alpha: 0.95),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
-

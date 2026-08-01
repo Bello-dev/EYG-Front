@@ -52,9 +52,9 @@ class _AdminSectionPreviewScreenState
   }
 
   void _showSnack(String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: color),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: color));
   }
 
   @override
@@ -110,8 +110,7 @@ class _AdminSectionPreviewScreenState
                   onEdit: () => editNotifier.startEditing(_entityKey),
                   onFinish: () {
                     finishEditor<SectionFormResult>(
-                      buildResult: () =>
-                          _editorKey.currentState?.buildResult(),
+                      buildResult: () => _editorKey.currentState?.buildResult(),
                       onSuccess: (result) =>
                           editNotifier.finishEditing(_entityKey, result),
                       showError: (message) =>
@@ -132,7 +131,9 @@ class _AdminSectionPreviewScreenState
                     );
                     editNotifier.clearEntity(_entityKey);
                     if (!mounted) return;
-                    context.go(RoutePaths.adminCourseDetailPath(widget.courseId));
+                    context.go(
+                      RoutePaths.adminCourseDetailPath(widget.courseId),
+                    );
                   },
                   onCancel: () {
                     editNotifier.clearEntity(_entityKey);

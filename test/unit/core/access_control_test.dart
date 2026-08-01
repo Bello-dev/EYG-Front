@@ -62,9 +62,33 @@ void main() {
         expect(AccessControl.hasAdminWorkspace(user), isTrue);
         expect(AccessControl.canAccessPath(user, '/admin'), isTrue);
         expect(AccessControl.canAccessPath(user, '/admin/courses'), isTrue);
+        expect(AccessControl.canAccessPath(user, '/admin/courses/abc'), isTrue);
+        expect(AccessControl.canAccessPath(user, '/admin/unlock'), isTrue);
+        expect(AccessControl.canAccessPath(user, '/admin/pin-setup'), isTrue);
         expect(AccessControl.canAccessPath(user, '/admin/analytics'), isTrue);
         expect(AccessControl.canAccessPath(user, '/reports/risks'), isTrue);
+        expect(AccessControl.requiresAdminDeviceUnlock('/admin'), isTrue);
+        expect(
+          AccessControl.requiresAdminDeviceUnlock('/admin/unlock'),
+          isFalse,
+        );
+        expect(
+          AccessControl.requiresAdminDeviceUnlock('/admin/pin-setup'),
+          isTrue,
+        );
+        expect(
+          AccessControl.canAccessPath(user, '/admin/certificates'),
+          isTrue,
+        );
+        expect(AccessControl.canAccessPath(user, '/offline-learners'), isTrue);
       }
+    });
+
+    test('SECTOR_CHIEF can open offline learners but not admin unlock', () {
+      final user = userWithRole(UserRole.sectorChief);
+      expect(AccessControl.canAccessPath(user, '/offline-learners'), isTrue);
+      expect(AccessControl.canAccessPath(user, '/admin/unlock'), isFalse);
+      expect(AccessControl.canAccessPath(user, '/admin/courses/x'), isFalse);
     });
   });
 }

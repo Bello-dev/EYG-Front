@@ -95,9 +95,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(
-          body: TextReadingProgressBar(progress: 0.42),
-        ),
+        home: Scaffold(body: TextReadingProgressBar(progress: 0.42)),
       ),
     );
 

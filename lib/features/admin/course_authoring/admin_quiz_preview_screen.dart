@@ -33,7 +33,8 @@ class AdminQuizPreviewScreen extends ConsumerStatefulWidget {
       _AdminQuizPreviewScreenState();
 }
 
-class _AdminQuizPreviewScreenState extends ConsumerState<AdminQuizPreviewScreen> {
+class _AdminQuizPreviewScreenState
+    extends ConsumerState<AdminQuizPreviewScreen> {
   bool _isSaving = false;
   final _editorKey = GlobalKey<QuizEditorState>();
 
@@ -42,9 +43,9 @@ class _AdminQuizPreviewScreenState extends ConsumerState<AdminQuizPreviewScreen>
       : adminSectionQuizEntityKey(widget.sectionId!);
 
   void _showSnack(String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: color),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: color));
   }
 
   AdminQuizModel _quizFor(AdminCourseModel course) {
@@ -55,7 +56,10 @@ class _AdminQuizPreviewScreenState extends ConsumerState<AdminQuizPreviewScreen>
     return section?.quiz ?? AdminQuizModel.fromJson(null);
   }
 
-  AdminQuizModel _previewQuiz(AdminQuizModel base, AdminCourseEditState editState) {
+  AdminQuizModel _previewQuiz(
+    AdminQuizModel base,
+    AdminCourseEditState editState,
+  ) {
     final draft = editState.draftFor(_entityKey) as QuizFormResult?;
     if (!editState.isDirty(_entityKey) || draft == null) return base;
     final questions = draft.questions
@@ -159,7 +163,8 @@ class _AdminQuizPreviewScreenState extends ConsumerState<AdminQuizPreviewScreen>
                           await actions.saveFinalQuiz(
                             course: adminCourse,
                             result: pending,
-                            onSavingChanged: (v) => setState(() => _isSaving = v),
+                            onSavingChanged: (v) =>
+                                setState(() => _isSaving = v),
                             showSnack: _showSnack,
                           );
                         } else if (section != null) {
@@ -167,7 +172,8 @@ class _AdminQuizPreviewScreenState extends ConsumerState<AdminQuizPreviewScreen>
                             course: adminCourse,
                             section: section,
                             result: pending,
-                            onSavingChanged: (v) => setState(() => _isSaving = v),
+                            onSavingChanged: (v) =>
+                                setState(() => _isSaving = v),
                             showSnack: _showSnack,
                           );
                         }

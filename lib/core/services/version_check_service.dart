@@ -13,8 +13,9 @@ import '../network/api_client.dart';
 class VersionCheckService {
   VersionCheckService._();
 
-  static final ValueNotifier<VersionCheckResult?> pendingUpdate =
-      ValueNotifier(null);
+  static final ValueNotifier<VersionCheckResult?> pendingUpdate = ValueNotifier(
+    null,
+  );
 
   static Future<void> checkForUpdates([
     String currentVersion = AppConstants.appVersion,
@@ -47,40 +48,44 @@ class VersionUpdateGate extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<VersionCheckResult?>(
-      valueListenable: VersionCheckService.pendingUpdate,
-      builder: (context, update, child) {
-        if (update == null) return child ?? const SizedBox.shrink();
-        return Stack(
-          children: [
-            ?child,
-            ModalBarrier(dismissible: false, color: Colors.black.withValues(alpha: 0.55)),
-            Center(
-              child: Card(
-                margin: const EdgeInsets.all(24),
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.system_update_alt, size: 48),
-                      const SizedBox(height: 16),
-                      Text(
-                        update.message ?? 'A new version is available.',
-                        textAlign: TextAlign.center,
-                      ),
-                      if (update.latestVersion != null) ...[
-                        const SizedBox(height: 8),
-                        Text('Version ${update.latestVersion}'),
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<VersionCheckResult?>(
+        valueListenable: VersionCheckService.pendingUpdate,
+        builder: (context, update, child) {
+          if (update == null) return child ?? const SizedBox.shrink();
+          return Stack(
+            children: [
+              ?child,
+              ModalBarrier(
+                dismissible: false,
+                color: Colors.black.withValues(alpha: 0.55),
+              ),
+              Center(
+                child: Card(
+                  margin: const EdgeInsets.all(24),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.system_update_alt, size: 48),
+                        const SizedBox(height: 16),
+                        Text(
+                          update.message ?? 'A new version is available.',
+                          textAlign: TextAlign.center,
+                        ),
+                        if (update.latestVersion != null) ...[
+                          const SizedBox(height: 8),
+                          Text('Version ${update.latestVersion}'),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        );
-      },
-      child: child,
-    );
+            ],
+          );
+        },
+        child: child,
+      );
 }

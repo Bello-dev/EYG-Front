@@ -158,10 +158,7 @@ void main() {
       });
 
       test('respects maxInitials parameter', () {
-        expect(
-          Helpers.getInitials('John Michael Doe', maxInitials: 3),
-          'JMD',
-        );
+        expect(Helpers.getInitials('John Michael Doe', maxInitials: 3), 'JMD');
       });
     });
   });

@@ -19,9 +19,7 @@ void main() {
       final source = entity.readAsStringSync();
       usedKeys
         ..addAll(
-          trCall.allMatches(source).map(
-            (m) => m.group(1) ?? m.group(2)!,
-          ),
+          trCall.allMatches(source).map((m) => m.group(1) ?? m.group(2)!),
         )
         ..addAll(trExtension.allMatches(source).map((m) => m.group(1)!));
     }

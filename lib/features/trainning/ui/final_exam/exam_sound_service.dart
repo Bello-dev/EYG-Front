@@ -18,7 +18,7 @@ abstract class ExamSoundPlayer {
 
 class ExamSoundService implements ExamSoundPlayer {
   ExamSoundService({AudioPlayer Function()? playerFactory})
-      : _playerFactory = playerFactory ?? AudioPlayer.new;
+    : _playerFactory = playerFactory ?? AudioPlayer.new;
 
   final AudioPlayer Function() _playerFactory;
   final Map<ExamSound, AudioPlayer> _players = {};

@@ -17,14 +17,15 @@ class AdminCourseCreateScreen extends ConsumerStatefulWidget {
       _AdminCourseCreateScreenState();
 }
 
-class _AdminCourseCreateScreenState extends ConsumerState<AdminCourseCreateScreen> {
+class _AdminCourseCreateScreenState
+    extends ConsumerState<AdminCourseCreateScreen> {
   bool _isSaving = false;
   final _editorKey = GlobalKey<CourseMetadataEditorState>();
 
   void _showSnack(String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: color),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: color));
   }
 
   @override

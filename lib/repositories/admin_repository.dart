@@ -22,6 +22,11 @@ class AdminRepository {
     ),
   );
 
+  static Options? _stepUpOptions(String? stepUpToken) {
+    if (stepUpToken == null || stepUpToken.isEmpty) return null;
+    return Options(headers: {'X-Admin-Step-Up': stepUpToken});
+  }
+
   /// Get week overview statistics
   Future<WeekOverviewModel> getWeekOverview({DateTime? weekStartDate}) async {
     final response = await _dio.get(ApiEndpoints.dashboardStats);
@@ -222,6 +227,7 @@ class AdminRepository {
     String? email,
     String? firstName,
     String? lastName,
+    String? stepUpToken,
   }) async {
     final response = await _dio.post(
       ApiEndpoints.adminUsers,
@@ -234,6 +240,7 @@ class AdminRepository {
         if (lastName != null) 'last_name': lastName.trim(),
         'profile_complete': displayName.trim().isNotEmpty,
       },
+      options: _stepUpOptions(stepUpToken),
     );
     return AdminUserModel.fromJson(response.data as Map<String, dynamic>);
   }
@@ -249,6 +256,7 @@ class AdminRepository {
     bool? isBanned,
     bool? isActive,
     bool? profileComplete,
+    String? stepUpToken,
   }) async {
     final data = <String, dynamic>{};
     if (phoneNumber != null) data['phone_number'] = phoneNumber.trim();
@@ -264,12 +272,16 @@ class AdminRepository {
     final response = await _dio.patch(
       ApiEndpoints.adminUserDetail(userId),
       data: data,
+      options: _stepUpOptions(stepUpToken),
     );
     return AdminUserModel.fromJson(response.data as Map<String, dynamic>);
   }
 
-  Future<void> deleteAdminUser(String userId) async {
-    await _dio.delete(ApiEndpoints.adminUserDetail(userId));
+  Future<void> deleteAdminUser(String userId, {String? stepUpToken}) async {
+    await _dio.delete(
+      ApiEndpoints.adminUserDetail(userId),
+      options: _stepUpOptions(stepUpToken),
+    );
   }
 
   Future<List<AdminCourseModel>> getAdminCourses({
@@ -357,8 +369,11 @@ class AdminRepository {
     return AdminCourseModel.fromJson(response.data as Map<String, dynamic>);
   }
 
-  Future<void> deleteAdminCourse(String courseId) async {
-    await _dio.delete(ApiEndpoints.adminCourseDetail(courseId));
+  Future<void> deleteAdminCourse(String courseId, {String? stepUpToken}) async {
+    await _dio.delete(
+      ApiEndpoints.adminCourseDetail(courseId),
+      options: _stepUpOptions(stepUpToken),
+    );
   }
 
   Future<AdminSectionModel> createAdminSection({
@@ -607,8 +622,11 @@ class AdminRepository {
         ApiEndpoints.moduleAccess(courseId, moduleId),
       );
       final access = _asJsonMap(response.data);
-      final status =
-          _jsonString(access, 'assetStatus', 'asset_status').toUpperCase();
+      final status = _jsonString(
+        access,
+        'assetStatus',
+        'asset_status',
+      ).toUpperCase();
 
       if (status == 'READY') {
         onProcessing?.call(1.0);
@@ -723,7 +741,10 @@ class AdminRepository {
     }
 
     final normalized = <String, String>{};
-    final signature = pick(['AuthorizationSignature', 'authorizationSignature']);
+    final signature = pick([
+      'AuthorizationSignature',
+      'authorizationSignature',
+    ]);
     final expire = pick(['AuthorizationExpire', 'authorizationExpire']);
     final libraryId = pick(['LibraryId', 'libraryId']);
     final videoId = pick(['VideoId', 'videoId']);
@@ -784,14 +805,24 @@ class AdminRepository {
     );
   }
 
-  Future<AdminCourseModel> publishAdminCourse(String courseId) async {
-    final response = await _dio.post(ApiEndpoints.adminCoursePublish(courseId));
+  Future<AdminCourseModel> publishAdminCourse(
+    String courseId, {
+    String? stepUpToken,
+  }) async {
+    final response = await _dio.post(
+      ApiEndpoints.adminCoursePublish(courseId),
+      options: _stepUpOptions(stepUpToken),
+    );
     return AdminCourseModel.fromJson(response.data as Map<String, dynamic>);
   }
 
-  Future<AdminCourseModel> unpublishAdminCourse(String courseId) async {
+  Future<AdminCourseModel> unpublishAdminCourse(
+    String courseId, {
+    String? stepUpToken,
+  }) async {
     final response = await _dio.post(
       ApiEndpoints.adminCourseUnpublish(courseId),
+      options: _stepUpOptions(stepUpToken),
     );
     return AdminCourseModel.fromJson(response.data as Map<String, dynamic>);
   }
@@ -873,8 +904,11 @@ class AdminRepository {
     return AdminDailyQuoteModel.fromJson(response.data as Map<String, dynamic>);
   }
 
-  Future<void> deleteDailyQuote(String quoteId) async {
-    await _dio.delete(ApiEndpoints.adminQuoteDetail(quoteId));
+  Future<void> deleteDailyQuote(String quoteId, {String? stepUpToken}) async {
+    await _dio.delete(
+      ApiEndpoints.adminQuoteDetail(quoteId),
+      options: _stepUpOptions(stepUpToken),
+    );
   }
 
   Future<List<int>> downloadExport({
@@ -953,6 +987,7 @@ class AdminRepository {
     String? userId,
     DateTime? issuedAt,
     bool activateMentorCertification = false,
+    String? stepUpToken,
   }) async {
     final response = await _dio.post(
       ApiEndpoints.adminCertificatesIssue,
@@ -970,6 +1005,7 @@ class AdminRepository {
               '${issuedAt.day.toString().padLeft(2, '0')}',
         'activate_mentor_certification': activateMentorCertification,
       },
+      options: _stepUpOptions(stepUpToken),
     );
     return AdminIssuedCertificateModel.fromJson(
       Map<String, dynamic>.from(response.data as Map),

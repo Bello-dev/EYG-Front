@@ -17,33 +17,33 @@ class TextMarkdownBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MarkdownBody(
-      data: data,
-      selectable: true,
-      styleSheet: TextReaderTheme.styleSheet(context),
-      onTapLink: (text, href, title) => _handleLinkTap(context, href),
-      bulletBuilder: (parameters) {
-        if (parameters.style == BulletStyle.orderedList) {
-          return Padding(
-            padding: const EdgeInsets.only(right: 8, bottom: 8),
-            child: Text(
-              '${parameters.index + 1}.',
-              style: TextReaderTheme.styleSheet(context).listBullet,
-            ),
-          );
-        }
+    data: data,
+    selectable: true,
+    styleSheet: TextReaderTheme.styleSheet(context),
+    onTapLink: (text, href, title) => _handleLinkTap(context, href),
+    bulletBuilder: (parameters) {
+      if (parameters.style == BulletStyle.orderedList) {
         return Padding(
           padding: const EdgeInsets.only(right: 8, bottom: 8),
           child: Text(
-            '•',
-            style: TextReaderTheme.styleSheet(context).listBullet?.copyWith(
-                  color: AppColors.integrity,
-                  fontSize: 20,
-                  height: 1.2,
-                ),
+            '${parameters.index + 1}.',
+            style: TextReaderTheme.styleSheet(context).listBullet,
           ),
         );
-      },
-    );
+      }
+      return Padding(
+        padding: const EdgeInsets.only(right: 8, bottom: 8),
+        child: Text(
+          '•',
+          style: TextReaderTheme.styleSheet(context).listBullet?.copyWith(
+            color: AppColors.integrity,
+            fontSize: 20,
+            height: 1.2,
+          ),
+        ),
+      );
+    },
+  );
 
   Future<void> _handleLinkTap(BuildContext context, String? href) async {
     if (href == null || href.trim().isEmpty) {

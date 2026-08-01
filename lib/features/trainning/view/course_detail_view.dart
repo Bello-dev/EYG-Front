@@ -59,7 +59,9 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
     if (!quizUnlocked) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.tr('training.course_steps.quiz_locked_snackbar')),
+          content: Text(
+            context.tr('training.course_steps.quiz_locked_snackbar'),
+          ),
         ),
       );
       return;
@@ -77,9 +79,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
   }) {
     if (sectionLocked) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.tr('training.status_locked')),
-        ),
+        SnackBar(content: Text(context.tr('training.status_locked'))),
       );
       return;
     }
@@ -238,8 +238,10 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
         CourseStructureBody(
           course: course,
           adminMode: false,
-          globalProgressPercent: (state.progress?.progressPercent ?? 0).toDouble(),
-          sectionQuizzesPassedCount: state.progress?.sectionQuizzesPassed.values
+          globalProgressPercent: (state.progress?.progressPercent ?? 0)
+              .toDouble(),
+          sectionQuizzesPassedCount:
+              state.progress?.sectionQuizzesPassed.values
                   .where((v) => v)
                   .length ??
               0,
@@ -250,7 +252,8 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
           completedModuleIds: state.completedModuleIds,
           inProgressModuleIds: state.inProgressModuleIds,
           sectionProgress: state.progress?.sectionProgress ?? const {},
-          sectionQuizzesPassed: state.progress?.sectionQuizzesPassed ?? const {},
+          sectionQuizzesPassed:
+              state.progress?.sectionQuizzesPassed ?? const {},
           courseCompleted: state.courseCompleted,
           finalUnlockResult: state.finalUnlockResult,
           sectionLockedBuilder: (sectionIndex, section) =>
@@ -266,9 +269,6 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
             ),
           ),
           onQuizTap: (course, section) {
-            final sectionIndex = course.sections.indexWhere(
-              (s) => s.id == section.id,
-            );
             _openSectionQuiz(
               course: course,
               section: section,
@@ -406,6 +406,8 @@ class _CourseHero extends StatelessWidget {
   }
 }
 
+@Deprecated('Replaced by CourseStructureBody header')
+// ignore: unused_element
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader();
 
@@ -696,6 +698,8 @@ class _ModuleRow extends StatelessWidget {
   );
 }
 
+@Deprecated('Replaced by CourseStructureBody final quiz panel')
+// ignore: unused_element
 class _FinalQuizPanel extends StatelessWidget {
   const _FinalQuizPanel({
     required this.completed,
@@ -817,38 +821,38 @@ class _FinalExamStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.white.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppColors.white.withValues(alpha: 0.22)),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: AppColors.white.withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: AppColors.white.withValues(alpha: 0.22)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          completed
+              ? Icons.verified_rounded
+              : canUnlock
+              ? Icons.lock_open_rounded
+              : Icons.lock_rounded,
+          size: 14,
+          color: AppColors.white,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              completed
-                  ? Icons.verified_rounded
-                  : canUnlock
-                  ? Icons.lock_open_rounded
-                  : Icons.lock_rounded,
-              size: 14,
-              color: AppColors.white,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
+        const SizedBox(width: 6),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: AppColors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 class _StatusBadge extends StatelessWidget {

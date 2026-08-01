@@ -23,7 +23,8 @@ class AdminModuleLivePreview extends ConsumerStatefulWidget {
       _AdminModuleLivePreviewState();
 }
 
-class _AdminModuleLivePreviewState extends ConsumerState<AdminModuleLivePreview> {
+class _AdminModuleLivePreviewState
+    extends ConsumerState<AdminModuleLivePreview> {
   ModuleModel? _module;
   Timer? _pollTimer;
 
@@ -54,7 +55,9 @@ class _AdminModuleLivePreviewState extends ConsumerState<AdminModuleLivePreview>
     if (widget.module.type == 'TEXT_ARTICLE') return;
 
     try {
-      final refreshed = await ref.read(adminRepositoryProvider).refreshModuleAccess(
+      final refreshed = await ref
+          .read(adminRepositoryProvider)
+          .refreshModuleAccess(
             courseId: widget.courseId,
             module: _module ?? widget.module,
           );
@@ -79,7 +82,7 @@ class _AdminModuleLivePreviewState extends ConsumerState<AdminModuleLivePreview>
 
   @override
   Widget build(BuildContext context) => ModuleContentPreview(
-      module: _module ?? widget.module,
-      courseId: widget.courseId,
-    );
+    module: _module ?? widget.module,
+    courseId: widget.courseId,
+  );
 }

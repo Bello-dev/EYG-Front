@@ -29,11 +29,24 @@ abstract final class AccessControl {
     return true;
   }
 
-  static bool _isAdminOnlyRoute(String path) =>
-      path == '/admin' ||
-      path == '/admin/users' ||
-      path == '/admin/certificates' ||
-      path == '/admin/courses';
+  /// Admin-HQ-only paths under `/admin` (not shared supervisor screens).
+  static bool _isAdminOnlyRoute(String path) {
+    if (path == '/admin' || path == '/admin/') return true;
+    if (path.startsWith('/admin/unlock')) return true;
+    if (path.startsWith('/admin/pin-setup')) return true;
+    if (path.startsWith('/admin/users')) return true;
+    if (path.startsWith('/admin/certificates')) return true;
+    if (path.startsWith('/admin/courses')) return true;
+    return false;
+  }
+
+  /// Whether an ADMIN_HQ+ user must pass the device unlock gate for [path].
+  static bool requiresAdminDeviceUnlock(String path) {
+    if (!path.startsWith('/admin')) return false;
+    if (path.startsWith('/admin/unlock')) return false;
+    // PIN setup requires unlock first, then is allowed even when pin_set is false.
+    return true;
+  }
 
   static bool _isSupervisorRoute(String path) {
     if (path == '/reports/risks' || path.startsWith('/reports/risks/')) {

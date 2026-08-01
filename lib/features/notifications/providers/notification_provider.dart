@@ -9,7 +9,6 @@ import '../model/notification_model.dart';
 
 /// Notification state
 class NotificationState {
-
   const NotificationState({
     this.isLoading = false,
     this.errorMessage,
@@ -27,16 +26,15 @@ class NotificationState {
     List<NotificationModel>? notifications,
     int? unreadCount,
   }) => NotificationState(
-      isLoading: isLoading ?? this.isLoading,
-      errorMessage: errorMessage,
-      notifications: notifications ?? this.notifications,
-      unreadCount: unreadCount ?? this.unreadCount,
-    );
+    isLoading: isLoading ?? this.isLoading,
+    errorMessage: errorMessage,
+    notifications: notifications ?? this.notifications,
+    unreadCount: unreadCount ?? this.unreadCount,
+  );
 }
 
 /// Notification Notifier
 class NotificationNotifier extends StateNotifier<NotificationState> {
-
   NotificationNotifier(this._ref) : super(const NotificationState());
   final Ref _ref;
 
@@ -47,13 +45,12 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
     try {
       final repo = _ref.read(notificationRepositoryProvider);
       final result = await repo.getNotifications();
-      state = state.copyWith(
-        notifications: result.items,
-        isLoading: false,
-      );
+      state = state.copyWith(notifications: result.items, isLoading: false);
     } on DioException catch (e) {
       final apiError = e.error;
-      final msg = apiError is ApiException ? apiError.message : (e.message ?? tr('common.network_error'));
+      final msg = apiError is ApiException
+          ? apiError.message
+          : (e.message ?? tr('common.network_error'));
       AppLogger.e('Failed to load notifications', e);
       state = state.copyWith(errorMessage: msg, isLoading: false);
     } on ApiException catch (e) {
@@ -136,8 +133,7 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
 
     for (final n in state.notifications) {
       final typeMatches = type == null || n.backendType.toUpperCase() == type;
-      final refMatches =
-          referenceId == null || n.referenceId == referenceId;
+      final refMatches = referenceId == null || n.referenceId == referenceId;
       if (typeMatches && refMatches) return n;
     }
     return null;
@@ -166,4 +162,6 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
 
 /// Notification provider
 final notificationProvider =
-    StateNotifierProvider<NotificationNotifier, NotificationState>(NotificationNotifier.new);
+    StateNotifierProvider<NotificationNotifier, NotificationState>(
+      NotificationNotifier.new,
+    );

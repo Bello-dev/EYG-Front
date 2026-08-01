@@ -13,9 +13,11 @@ import '../../features/admin/view/admin_courses_view.dart';
 import '../../features/admin/view/admin_dashboard_view.dart';
 import '../../features/admin/view/admin_mentees_view.dart';
 import '../../features/admin/view/admin_mentors_view.dart';
+import '../../features/admin/view/admin_pin_setup_view.dart';
 import '../../features/admin/view/admin_proxy_report_view.dart';
 import '../../features/admin/view/admin_risks_view.dart';
 import '../../features/admin/view/admin_sessions_view.dart';
+import '../../features/admin/view/admin_unlock_view.dart';
 import '../../features/admin/view/admin_users_view.dart';
 import '../../features/auth/view/additional_details_view.dart';
 import '../../features/auth/view/login_view.dart';
@@ -44,6 +46,7 @@ import '../../features/trainning/view/courses_view.dart';
 import '../../features/trainning/view/module_detail_view.dart';
 import '../../features/trainning/view/quiz_view.dart';
 import '../auth/access_control.dart';
+import '../auth/admin_biometric_gate.dart';
 import '../di/current_user_provider.dart';
 import '../di/service_locator.dart';
 
@@ -101,6 +104,8 @@ abstract class RoutePaths {
 
   // Admin Dashboard
   static const String adminDashboard = '/admin';
+  static const String adminUnlock = '/admin/unlock';
+  static const String adminPinSetup = '/admin/pin-setup';
   static const String adminMentors = '/admin/mentors';
   static const String adminMentees = '/admin/mentees';
   static const String adminRisks = '/admin/risks';
@@ -184,6 +189,7 @@ abstract class RoutePaths {
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
   final currentUserAsync = ref.watch(currentUserProvider);
+  final adminGate = ref.watch(adminBiometricGateProvider);
 
   return GoRouter(
     initialLocation: RoutePaths.splash,
@@ -227,6 +233,33 @@ final routerProvider = Provider<GoRouter>((ref) {
 
         if (!AccessControl.canAccessPath(currentUser, state.matchedLocation)) {
           return RoutePaths.home;
+        }
+
+        // Device unlock + PIN setup gate for ADMIN_HQ / SUPER_ADMIN.
+        if (AccessControl.hasAdminWorkspace(currentUser) &&
+            AccessControl.requiresAdminDeviceUnlock(state.matchedLocation)) {
+          if (!adminGate.isHydrated) {
+            return RoutePaths.splash;
+          }
+          final isPinSetup = state.matchedLocation.startsWith(
+            RoutePaths.adminPinSetup,
+          );
+          if (!adminGate.isUnlocked) {
+            final from = Uri.encodeComponent(state.uri.toString());
+            return '${RoutePaths.adminUnlock}?from=$from';
+          }
+          // After unlock, allow PIN setup even when pin_set is false/unknown.
+          if (isPinSetup) {
+            return null;
+          }
+          if (adminGate.pinSet == null) {
+            final from = Uri.encodeComponent(state.uri.toString());
+            return '${RoutePaths.adminUnlock}?from=$from';
+          }
+          if (adminGate.pinSet == false) {
+            final from = Uri.encodeComponent(state.uri.toString());
+            return '${RoutePaths.adminPinSetup}?from=$from';
+          }
         }
       }
 
@@ -494,6 +527,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ============================================
       // ADMIN DASHBOARD
       // ============================================
+      GoRoute(
+        path: RoutePaths.adminUnlock,
+        builder: (context, state) =>
+            AdminUnlockView(redirectTo: state.uri.queryParameters['from']),
+      ),
+      GoRoute(
+        path: RoutePaths.adminPinSetup,
+        builder: (context, state) =>
+            AdminPinSetupView(redirectTo: state.uri.queryParameters['from']),
+      ),
       GoRoute(
         path: RoutePaths.adminDashboard,
         builder: (context, state) => const AdminDashboardView(),

@@ -24,161 +24,156 @@ class FeaturedCertificationCourseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            width: double.infinity,
-            margin: const EdgeInsets.only(bottom: 1),
-            padding: EdgeInsets.symmetric(
-              horizontal: context.pageHorizontalPadding,
-              vertical: 22,
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 1),
+        padding: EdgeInsets.symmetric(
+          horizontal: context.pageHorizontalPadding,
+          vertical: 22,
+        ),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.equality.withValues(alpha: 0.16),
+              AppColors.backgroundWarm,
+              AppColors.surface,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            stops: const [0, 0.42, 1],
+          ),
+          border: Border.symmetric(
+            horizontal: BorderSide(
+              color: AppColors.equality.withValues(alpha: 0.24),
             ),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.equality.withValues(alpha: 0.16),
-                  AppColors.backgroundWarm,
-                  AppColors.surface,
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                stops: const [0, 0.42, 1],
-              ),
-              border: Border.symmetric(
-                horizontal: BorderSide(
-                  color: AppColors.equality.withValues(alpha: 0.24),
-                ),
+          ),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              right: -6,
+              top: -18,
+              child: Icon(
+                Icons.workspace_premium_rounded,
+                size: 104,
+                color: AppColors.equality.withValues(alpha: 0.10),
               ),
             ),
-            child: Stack(
-              clipBehavior: Clip.none,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Positioned(
-                  right: -6,
-                  top: -18,
-                  child: Icon(
-                    Icons.workspace_premium_rounded,
-                    size: 104,
-                    color: AppColors.equality.withValues(alpha: 0.10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 7,
                   ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.equality.withValues(alpha: 0.20),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: AppColors.equality.withValues(alpha: 0.38),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.workspace_premium_rounded,
-                            color: AppColors.equalityDark,
-                            size: 16,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            tr('training.certification_path'),
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelLarge
-                                ?.copyWith(
-                                  color: AppColors.equalityDark,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                          ),
-                        ],
-                      ),
+                  decoration: BoxDecoration(
+                    color: AppColors.equality.withValues(alpha: 0.20),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: AppColors.equality.withValues(alpha: 0.38),
                     ),
-                    const SizedBox(height: 14),
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style:
-                          Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w900,
-                                height: 1.08,
-                              ),
-                    ),
-                    if (description.trim().isNotEmpty) ...[
-                      const SizedBox(height: 8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.workspace_premium_rounded,
+                        color: AppColors.equalityDark,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 8),
                       Text(
-                        description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppColors.textSecondary,
-                              height: 1.35,
-                            ),
+                        tr('training.certification_path'),
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: AppColors.equalityDark,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ],
-                    const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        CourseCatalogMetaPill(
-                          icon: Icons.view_module_outlined,
-                          label: tr(
-                            'training.modules_count',
-                            namedArgs: {'count': '$moduleCount'},
-                          ),
-                        ),
-                        CourseCatalogMetaPill(
-                          icon: Icons.layers_outlined,
-                          label: tr(
-                            'training.sections_count',
-                            namedArgs: {'count': '$sectionCount'},
-                          ),
-                        ),
-                        CourseCatalogMetaPill(
-                          icon: Icons.lock_open_rounded,
-                          label: tr(
-                            'training.final_at',
-                            namedArgs: {'percent': '$minGlobalProgress'},
-                          ),
-                          emphasized: true,
-                        ),
-                      ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w900,
+                    height: 1.08,
+                  ),
+                ),
+                if (description.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppColors.textSecondary,
+                      height: 1.35,
                     ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Text(
-                          tr('courses.open_course'),
-                          style:
-                              Theme.of(context).textTheme.labelLarge?.copyWith(
-                                    color: AppColors.equalityDark,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                        ),
-                        const SizedBox(width: 6),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          color: AppColors.equalityDark,
-                          size: 18,
-                        ),
-                      ],
+                  ),
+                ],
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    CourseCatalogMetaPill(
+                      icon: Icons.view_module_outlined,
+                      label: tr(
+                        'training.modules_count',
+                        namedArgs: {'count': '$moduleCount'},
+                      ),
+                    ),
+                    CourseCatalogMetaPill(
+                      icon: Icons.layers_outlined,
+                      label: tr(
+                        'training.sections_count',
+                        namedArgs: {'count': '$sectionCount'},
+                      ),
+                    ),
+                    CourseCatalogMetaPill(
+                      icon: Icons.lock_open_rounded,
+                      label: tr(
+                        'training.final_at',
+                        namedArgs: {'percent': '$minGlobalProgress'},
+                      ),
+                      emphasized: true,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Text(
+                      tr('courses.open_course'),
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: AppColors.equalityDark,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: AppColors.equalityDark,
+                      size: 18,
                     ),
                   ],
                 ),
               ],
             ),
-          ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class CourseCatalogListCard extends StatelessWidget {
@@ -281,13 +276,13 @@ class CourseCatalogListCard extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           title,
-                          style:
-                              Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.w900,
-                                    height: 1.25,
-                                    fontSize: compact ? 15 : null,
-                                  ),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w900,
+                                height: 1.25,
+                                fontSize: compact ? 15 : null,
+                              ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -316,9 +311,9 @@ class CourseCatalogListCard extends StatelessWidget {
                   maxLines: compact ? 3 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                        height: 1.45,
-                      ),
+                    color: AppColors.textSecondary,
+                    height: 1.45,
+                  ),
                 ),
               ],
               const SizedBox(height: 16),
@@ -389,8 +384,9 @@ class CourseCatalogMetaPill extends StatelessWidget {
           Icon(
             icon,
             size: 14,
-            color:
-                emphasized ? AppColors.equalityDark : AppColors.textSecondary,
+            color: emphasized
+                ? AppColors.equalityDark
+                : AppColors.textSecondary,
           ),
           const SizedBox(width: 6),
           ConstrainedBox(

@@ -13,6 +13,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/auth/admin_pin_pad.dart';
+import '../../../core/auth/admin_pin_service.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -761,9 +763,14 @@ class _QuoteAdminTile extends ConsumerWidget {
               IconButton(
                 tooltip: tr('common.delete'),
                 onPressed: () async {
+                  final stepUp = await ensureAdminStepUp(
+                    context,
+                    ref.read(adminPinServiceProvider),
+                  );
+                  if (stepUp == null) return;
                   await ref
                       .read(adminRepositoryProvider)
-                      .deleteDailyQuote(quote.id);
+                      .deleteDailyQuote(quote.id, stepUpToken: stepUp);
                   ref.invalidate(adminDailyQuotesProvider);
                 },
                 icon: const Icon(Icons.delete_outline),

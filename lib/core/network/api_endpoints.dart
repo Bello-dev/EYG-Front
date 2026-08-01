@@ -55,6 +55,15 @@ abstract class ApiEndpoints {
   /// GET/PATCH/DELETE /auth/admin/users/{userId}/
   static String adminUserDetail(String userId) => '/auth/admin/users/$userId/';
 
+  /// GET /auth/admin/pin/status/
+  static const String adminPinStatus = '/auth/admin/pin/status/';
+
+  /// POST /auth/admin/pin/setup/
+  static const String adminPinSetup = '/auth/admin/pin/setup/';
+
+  /// POST /auth/admin/pin/verify/
+  static const String adminPinVerify = '/auth/admin/pin/verify/';
+
   // ============================================
   // MENTORSHIP ENDPOINTS (/api/mentors/)
   // ============================================

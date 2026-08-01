@@ -18,7 +18,6 @@ enum OtpStatus { initial, sendingOtp, otpSent, verifyingOtp, verified, error }
 
 /// OTP State class
 class OtpState {
-
   const OtpState({
     this.status = OtpStatus.initial,
     this.identifier = '',
@@ -54,21 +53,20 @@ class OtpState {
     bool? isNewUser,
     UserModel? user,
   }) => OtpState(
-      status: status ?? this.status,
-      identifier: identifier ?? this.identifier,
-      channel: channel ?? this.channel,
-      otpCode: otpCode ?? this.otpCode,
-      errorMessage: errorMessage,
-      isLoading: isLoading ?? this.isLoading,
-      resendCountdown: resendCountdown ?? this.resendCountdown,
-      isNewUser: isNewUser ?? this.isNewUser,
-      user: user ?? this.user,
-    );
+    status: status ?? this.status,
+    identifier: identifier ?? this.identifier,
+    channel: channel ?? this.channel,
+    otpCode: otpCode ?? this.otpCode,
+    errorMessage: errorMessage,
+    isLoading: isLoading ?? this.isLoading,
+    resendCountdown: resendCountdown ?? this.resendCountdown,
+    isNewUser: isNewUser ?? this.isNewUser,
+    user: user ?? this.user,
+  );
 }
 
 /// OTP Notifier (Riverpod)
 class OtpNotifier extends StateNotifier<OtpState> {
-
   OtpNotifier(this._ref) : super(const OtpState());
   final Ref _ref;
   static const int resendTimeout = 60;
@@ -84,10 +82,7 @@ class OtpNotifier extends StateNotifier<OtpState> {
 
   void setIdentifier(String value, {AuthChannel channel = AuthChannel.sms}) {
     final normalized = _normalizeIdentifier(value, channel);
-    state = state.copyWith(
-      identifier: normalized,
-      channel: channel,
-    );
+    state = state.copyWith(identifier: normalized, channel: channel);
   }
 
   void setPhoneNumber(String value) {
@@ -184,10 +179,7 @@ class OtpNotifier extends StateNotifier<OtpState> {
       return false;
     }
 
-    state = state.copyWith(
-      isLoading: true,
-      status: OtpStatus.verifyingOtp,
-    );
+    state = state.copyWith(isLoading: true, status: OtpStatus.verifyingOtp);
 
     try {
       final authRepo = _ref.read(authRepositoryProvider);
@@ -250,4 +242,6 @@ class OtpNotifier extends StateNotifier<OtpState> {
 }
 
 /// OTP provider
-final otpProvider = StateNotifierProvider<OtpNotifier, OtpState>(OtpNotifier.new);
+final otpProvider = StateNotifierProvider<OtpNotifier, OtpState>(
+  OtpNotifier.new,
+);

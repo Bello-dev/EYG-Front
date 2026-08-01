@@ -4,14 +4,8 @@ import 'package:mentor_her/features/trainning/training_completion.dart';
 void main() {
   group('TrainingCompletion', () {
     test('requires 98% of duration for video completion', () {
-      expect(
-        TrainingCompletion.hasReachedVideoThreshold(97, 100),
-        isFalse,
-      );
-      expect(
-        TrainingCompletion.hasReachedVideoThreshold(98, 100),
-        isTrue,
-      );
+      expect(TrainingCompletion.hasReachedVideoThreshold(97, 100), isFalse);
+      expect(TrainingCompletion.hasReachedVideoThreshold(98, 100), isTrue);
     });
 
     test('effectiveTimeSpentSeconds enforces 70% minimum active time', () {
@@ -24,28 +18,29 @@ void main() {
       );
     });
 
-    test('resolveMediaDurationSeconds prefers player duration then position', () {
-      expect(
-        TrainingCompletion.resolveMediaDurationSeconds(
-          durationSeconds: 480,
-          positionSeconds: 472,
-        ),
-        480,
-      );
-      expect(
-        TrainingCompletion.resolveMediaDurationSeconds(
-          durationSeconds: 0,
-          positionSeconds: 472,
-        ),
-        472,
-      );
-      expect(
-        TrainingCompletion.resolveMediaDurationSeconds(
-          positionSeconds: null,
-        ),
-        isNull,
-      );
-    });
+    test(
+      'resolveMediaDurationSeconds prefers player duration then position',
+      () {
+        expect(
+          TrainingCompletion.resolveMediaDurationSeconds(
+            durationSeconds: 480,
+            positionSeconds: 472,
+          ),
+          480,
+        );
+        expect(
+          TrainingCompletion.resolveMediaDurationSeconds(
+            durationSeconds: 0,
+            positionSeconds: 472,
+          ),
+          472,
+        );
+        expect(
+          TrainingCompletion.resolveMediaDurationSeconds(positionSeconds: null),
+          isNull,
+        );
+      },
+    );
 
     test('hasReachedVideoThreshold works with estimated duration fallback', () {
       const estimatedDuration = 180;

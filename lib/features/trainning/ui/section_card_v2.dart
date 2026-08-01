@@ -110,7 +110,9 @@ class _SectionCardV2State extends State<SectionCardV2> {
         ),
       if (!widget.adminMode)
         _MetaChip(
-          icon: widget.completed ? Icons.verified_rounded : Icons.timelapse_rounded,
+          icon: widget.completed
+              ? Icons.verified_rounded
+              : Icons.timelapse_rounded,
           label: widget.completed
               ? tr('training.section_complete_label')
               : '${widget.progressPercent}%',
@@ -252,10 +254,12 @@ class _SectionCardV2State extends State<SectionCardV2> {
                         ModuleRowV2(
                           module: module,
                           moduleTypeLabel: widget.moduleTypeLabel,
-                          isCompleted:
-                              widget.completedModuleIds.contains(module.id),
-                          isInProgress:
-                              widget.inProgressModuleIds.contains(module.id),
+                          isCompleted: widget.completedModuleIds.contains(
+                            module.id,
+                          ),
+                          isInProgress: widget.inProgressModuleIds.contains(
+                            module.id,
+                          ),
                           onTap: () => widget.onModuleTap(module),
                         ),
                         if (module.id != section.modules.last.id)
@@ -264,7 +268,8 @@ class _SectionCardV2State extends State<SectionCardV2> {
                             color: AppColors.primary.withValues(alpha: 0.08),
                           ),
                       ],
-                      if (widget.adminMode && widget.onAddModuleTap != null) ...[
+                      if (widget.adminMode &&
+                          widget.onAddModuleTap != null) ...[
                         const Divider(height: 1),
                         Padding(
                           padding: EdgeInsets.fromLTRB(
@@ -376,57 +381,59 @@ class _MetaChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final screenW = MediaQuery.sizeOf(context).width;
     final textMaxW = screenW < 380 ? 110.0 : 220.0;
-    final padding =
-        compact ? const EdgeInsets.symmetric(horizontal: 8, vertical: 6) : null;
+    final padding = compact
+        ? const EdgeInsets.symmetric(horizontal: 8, vertical: 6)
+        : null;
     final iconSize = compact ? 13.0 : 14.0;
     final font = (compact ? AppTextStyles.labelSmall : AppTextStyles.labelSmall)
         .copyWith(
-      color: tone,
-      fontWeight: FontWeight.w900,
-      letterSpacing: 0.2,
-      fontSize: compact ? 11 : null,
-    );
+          color: tone,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.2,
+          fontSize: compact ? 11 : null,
+        );
 
     return Container(
-        padding: padding ?? const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color: tone.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(TrainingTokens.radiusPill),
-          border: Border.all(color: tone.withValues(alpha: 0.22)),
-        ),
-        child: Row(
-          mainAxisSize: compact ? MainAxisSize.max : MainAxisSize.min,
-          children: [
-            if (!compact) ...[
-              Icon(icon, size: iconSize, color: tone),
-              const SizedBox(width: 6),
-            ],
-            if (compact) ...[
-              Icon(icon, size: iconSize, color: tone),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  softWrap: false,
-                  style: font,
-                ),
-              ),
-            ] else
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: textMaxW),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  softWrap: false,
-                  style: font,
-                ),
-              ),
+      padding:
+          padding ?? const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: tone.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(TrainingTokens.radiusPill),
+        border: Border.all(color: tone.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        mainAxisSize: compact ? MainAxisSize.max : MainAxisSize.min,
+        children: [
+          if (!compact) ...[
+            Icon(icon, size: iconSize, color: tone),
+            const SizedBox(width: 6),
           ],
-        ),
-      );
+          if (compact) ...[
+            Icon(icon, size: iconSize, color: tone),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                softWrap: false,
+                style: font,
+              ),
+            ),
+          ] else
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: textMaxW),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                softWrap: false,
+                style: font,
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -444,9 +451,7 @@ class _SectionProgressBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceVariant,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.10),
-        ),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.10)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) => Align(
@@ -460,8 +465,11 @@ class _SectionProgressBar extends StatelessWidget {
               gradient: LinearGradient(
                 colors: [
                   tone.withValues(alpha: 0.92),
-                  Color.lerp(tone, AppColors.integrity, 0.35)!
-                      .withValues(alpha: 0.92),
+                  Color.lerp(
+                    tone,
+                    AppColors.integrity,
+                    0.35,
+                  )!.withValues(alpha: 0.92),
                 ],
               ),
             ),
@@ -471,4 +479,3 @@ class _SectionProgressBar extends StatelessWidget {
     );
   }
 }
-

@@ -113,9 +113,7 @@ class _MenteesScreenState extends ConsumerState<MenteesScreen> {
                         icon: const Icon(Icons.clear_rounded),
                         onPressed: () {
                           _searchController.clear();
-                          ref
-                              .read(mentorshipProvider.notifier)
-                              .clearSearch();
+                          ref.read(mentorshipProvider.notifier).clearSearch();
                         },
                       )
                     : null,
@@ -143,9 +141,8 @@ class _MenteesScreenState extends ConsumerState<MenteesScreen> {
                   school: mentee.schoolName ?? tr('mentees_screen.no_school'),
                   grade: mentee.grade,
                   age: mentee.age,
-                  onTap: () => context.push(
-                    RoutePaths.menteeDetailPath(mentee.id),
-                  ),
+                  onTap: () =>
+                      context.push(RoutePaths.menteeDetailPath(mentee.id)),
                 );
               },
             ),
@@ -157,7 +154,6 @@ class _MenteesScreenState extends ConsumerState<MenteesScreen> {
 }
 
 class _MenteeCard extends StatelessWidget {
-
   const _MenteeCard({
     required this.name,
     required this.school,
@@ -208,8 +204,7 @@ class _MenteeCard extends StatelessWidget {
               tr('mentees_screen.grade', namedArgs: {'grade': grade!}),
             if (age != null)
               tr('mentees_screen.age_yrs', namedArgs: {'age': '$age'}),
-          ]
-              .join(' · '),
+          ].join(' · '),
           style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
         ),
         trailing: const Icon(Icons.chevron_right_rounded, color: Colors.grey),

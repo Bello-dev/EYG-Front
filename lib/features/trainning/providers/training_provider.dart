@@ -181,7 +181,8 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
 
   String? _activeSectionForCourse(CourseModel course) {
     final current = state.activeSectionId;
-    if (current != null && course.sections.any((section) => section.id == current)) {
+    if (current != null &&
+        course.sections.any((section) => section.id == current)) {
       return current;
     }
     return course.sections.isNotEmpty ? course.sections.first.id : null;

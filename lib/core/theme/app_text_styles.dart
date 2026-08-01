@@ -8,18 +8,12 @@ import 'package:mentor_her/core/theme/app_colors.dart';
 /// Based on Material Design typography scale with MentorHer customizations.
 abstract class AppTextStyles {
   static TextStyle _headlineBase() => GoogleFonts.fraunces(
-        textStyle: const TextStyle(
-          color: AppColors.textPrimary,
-          height: 1.12,
-        ),
-      );
+    textStyle: const TextStyle(color: AppColors.textPrimary, height: 1.12),
+  );
 
   static TextStyle _bodyBase() => GoogleFonts.atkinsonHyperlegible(
-        textStyle: const TextStyle(
-          color: AppColors.textPrimary,
-          height: 1.45,
-        ),
-      );
+    textStyle: const TextStyle(color: AppColors.textPrimary, height: 1.45),
+  );
 
   // ============================================
   // DISPLAY STYLES

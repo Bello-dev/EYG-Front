@@ -62,7 +62,9 @@ class SectionMetadataEditorState extends State<SectionMetadataEditor> {
       children: [
         TextFormField(
           controller: _titleController,
-          decoration: InputDecoration(labelText: tr('admin.courses_section_title')),
+          decoration: InputDecoration(
+            labelText: tr('admin.courses_section_title'),
+          ),
           validator: (v) =>
               (v ?? '').trim().isEmpty ? tr('admin.courses_required') : null,
         ),

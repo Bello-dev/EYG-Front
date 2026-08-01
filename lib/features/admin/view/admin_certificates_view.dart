@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/auth/admin_pin_pad.dart';
+import '../../../core/auth/admin_pin_service.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../model/admin_models.dart';
@@ -41,10 +43,8 @@ class _AdminCertificatesViewState extends ConsumerState<AdminCertificatesView> {
     super.dispose();
   }
 
-  AdminCertificatesQuery get _listQuery => (
-    search: '',
-    issuanceSource: 'ADMIN_MANUAL',
-  );
+  AdminCertificatesQuery get _listQuery =>
+      (search: '', issuanceSource: 'ADMIN_MANUAL');
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -76,6 +76,12 @@ class _AdminCertificatesViewState extends ConsumerState<AdminCertificatesView> {
       return;
     }
 
+    final stepUp = await ensureAdminStepUp(
+      context,
+      ref.read(adminPinServiceProvider),
+    );
+    if (stepUp == null || !mounted) return;
+
     setState(() => _busy = true);
     try {
       final cert = await ref
@@ -89,6 +95,7 @@ class _AdminCertificatesViewState extends ConsumerState<AdminCertificatesView> {
             issuedAt: _issuedAt,
             activateMentorCertification:
                 _mode == _CertIssueMode.existing && _activateMentor,
+            stepUpToken: stepUp,
           );
       ref.invalidate(adminCertificatesProvider(_listQuery));
       if (!mounted) return;
@@ -361,15 +368,13 @@ class _AdminCertificatesViewState extends ConsumerState<AdminCertificatesView> {
                         children: [
                           if (_lastIssued!.accessUrl.isNotEmpty)
                             FilledButton.tonalIcon(
-                              onPressed: () =>
-                                  _openUrl(_lastIssued!.accessUrl),
+                              onPressed: () => _openUrl(_lastIssued!.accessUrl),
                               icon: const Icon(Icons.download_outlined),
                               label: Text(tr('admin.certificates_open_pdf')),
                             ),
                           if (_lastIssued!.verifyUrl.isNotEmpty)
                             OutlinedButton.icon(
-                              onPressed: () =>
-                                  _openUrl(_lastIssued!.verifyUrl),
+                              onPressed: () => _openUrl(_lastIssued!.verifyUrl),
                               icon: const Icon(Icons.verified_outlined),
                               label: Text(tr('admin.certificates_verify')),
                             ),
@@ -382,9 +387,9 @@ class _AdminCertificatesViewState extends ConsumerState<AdminCertificatesView> {
               const SizedBox(height: 28),
               Text(
                 tr('admin.certificates_recent'),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
               listAsync.when(

@@ -6,7 +6,6 @@ import '../model/onboarding_item.dart';
 
 /// Onboarding state managed by Riverpod
 class OnboardingState {
-
   const OnboardingState({
     this.currentPage = 0,
     this.isLoading = false,
@@ -25,15 +24,14 @@ class OnboardingState {
     bool? isLoading,
     List<OnboardingItem>? items,
   }) => OnboardingState(
-      currentPage: currentPage ?? this.currentPage,
-      isLoading: isLoading ?? this.isLoading,
-      items: items ?? this.items,
-    );
+    currentPage: currentPage ?? this.currentPage,
+    isLoading: isLoading ?? this.isLoading,
+    items: items ?? this.items,
+  );
 }
 
 /// Onboarding Notifier (Riverpod replacement for ChangeNotifier)
 class OnboardingNotifier extends StateNotifier<OnboardingState> {
-
   OnboardingNotifier(this._storageService) : super(const OnboardingState());
   final StorageService _storageService;
 
@@ -103,4 +101,7 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
 
 /// Onboarding provider
 final onboardingProvider =
-    StateNotifierProvider<OnboardingNotifier, OnboardingState>((ref) => OnboardingNotifier(ref.read(storageServiceProvider))..initialize());
+    StateNotifierProvider<OnboardingNotifier, OnboardingState>(
+      (ref) =>
+          OnboardingNotifier(ref.read(storageServiceProvider))..initialize(),
+    );

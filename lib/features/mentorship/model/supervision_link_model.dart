@@ -3,7 +3,6 @@
 /// Represents a mentor → parent_mentor supervision relationship.
 /// Created by SECTOR_CHIEF+ via POST /mentors/links/create/
 class SupervisionLinkModel {
-
   const SupervisionLinkModel({
     required this.id,
     required this.mentorId,
@@ -13,20 +12,22 @@ class SupervisionLinkModel {
     required this.createdAt,
   });
 
-  factory SupervisionLinkModel.fromJson(Map<String, dynamic> json) => SupervisionLinkModel(
-      id: json['id'] as String,
-      mentorId: json['mentor'] as String? ??
-          json['mentorId'] as String? ??
-          '',
-      parentMentorId: json['parentMentor'] as String? ??
-          json['parentMentorId'] as String? ??
-          '',
-      mentorName: json['mentorName'] as String?,
-      parentMentorName: json['parentMentorName'] as String?,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : DateTime.now(),
-    );
+  factory SupervisionLinkModel.fromJson(Map<String, dynamic> json) =>
+      SupervisionLinkModel(
+        id: json['id'] as String,
+        mentorId:
+            json['mentor'] as String? ?? json['mentorId'] as String? ?? '',
+        parentMentorId:
+            json['parentMentor'] as String? ??
+            json['parentMentorId'] as String? ??
+            '',
+        mentorName: json['mentorName'] as String?,
+        parentMentorName: json['parentMentorName'] as String?,
+        createdAt: json['createdAt'] != null
+            ? DateTime.parse(json['createdAt'] as String)
+            : DateTime.now(),
+      );
+
   /// UUID
   final String id;
 
@@ -46,13 +47,13 @@ class SupervisionLinkModel {
   final DateTime createdAt;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'mentor': mentorId,
-        'parentMentor': parentMentorId,
-        'mentorName': mentorName,
-        'parentMentorName': parentMentorName,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'mentor': mentorId,
+    'parentMentor': parentMentorId,
+    'mentorName': mentorName,
+    'parentMentorName': parentMentorName,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   @override
   String toString() =>

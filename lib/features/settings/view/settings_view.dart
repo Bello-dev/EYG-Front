@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/auth/access_control.dart';
+import '../../../core/auth/admin_biometric_gate.dart';
+import '../../../core/auth/admin_pin_service.dart';
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/layout/responsive.dart';
@@ -67,164 +69,162 @@ class SettingsView extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
 
-              if (canAccessAdmin || canAccessSupervisor) ...[
-                _FullWidthActionSection(
-                  title:
-                      (canAccessAdmin
-                              ? tr('settings.admin_space')
-                              : tr('settings.supervision_space'))
-                          .toUpperCase(),
-                  items: [
-                    if (canAccessAdmin)
-                      _SettingsTile(
-                        icon: Icons.admin_panel_settings_rounded,
-                        title: tr('settings.open_dashboard'),
-                        trailing: tr('settings.admin_badge'),
-                        onTap: () => context.push(RoutePaths.adminDashboard),
-                      ),
-                    if (canAccessSupervisor)
-                      _SettingsTile(
-                        icon: Icons.flag_outlined,
-                        title: tr('settings.open_risk_flags'),
-                        trailing: tr('settings.supervisor_badge'),
-                        onTap: () => context.push(RoutePaths.adminRisks),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-              ],
-
-              // Settings groups
-              _SettingsGroup(
-                title: tr('settings.discover_section').toUpperCase(),
+            if (canAccessAdmin || canAccessSupervisor) ...[
+              _FullWidthActionSection(
+                title:
+                    (canAccessAdmin
+                            ? tr('settings.admin_space')
+                            : tr('settings.supervision_space'))
+                        .toUpperCase(),
                 items: [
-                  _SettingsTile(
-                    icon: Icons.storefront_outlined,
-                    title: tr('settings.open_shop'),
-                    onTap: () => context.push(RoutePaths.shop),
-                  ),
-                  _SettingsTile(
-                    icon: Icons.event_outlined,
-                    title: tr('settings.open_events'),
-                    onTap: () => context.push(RoutePaths.events),
-                  ),
-                  _SettingsTile(
-                    icon: Icons.notifications_outlined,
-                    title: tr('settings.notifications'),
-                    onTap: () => context.push(RoutePaths.notifications),
-                  ),
-                  if (canAccessMentorWorkspace)
+                  if (canAccessAdmin)
                     _SettingsTile(
-                      icon: Icons.assessment_outlined,
-                      title: tr('settings.my_reports'),
-                      onTap: () => context.push(RoutePaths.reports),
+                      icon: Icons.admin_panel_settings_rounded,
+                      title: tr('settings.open_dashboard'),
+                      trailing: tr('settings.admin_badge'),
+                      onTap: () => context.push(RoutePaths.adminDashboard),
+                    ),
+                  if (canAccessSupervisor)
+                    _SettingsTile(
+                      icon: Icons.flag_outlined,
+                      title: tr('settings.open_risk_flags'),
+                      trailing: tr('settings.supervisor_badge'),
+                      onTap: () => context.push(RoutePaths.adminRisks),
                     ),
                 ],
               ),
               const SizedBox(height: 20),
+            ],
 
-              _SettingsGroup(
-                title: tr('settings.app_section').toUpperCase(),
-                items: [
+            // Settings groups
+            _SettingsGroup(
+              title: tr('settings.discover_section').toUpperCase(),
+              items: [
+                _SettingsTile(
+                  icon: Icons.storefront_outlined,
+                  title: tr('settings.open_shop'),
+                  onTap: () => context.push(RoutePaths.shop),
+                ),
+                _SettingsTile(
+                  icon: Icons.event_outlined,
+                  title: tr('settings.open_events'),
+                  onTap: () => context.push(RoutePaths.events),
+                ),
+                _SettingsTile(
+                  icon: Icons.notifications_outlined,
+                  title: tr('settings.notifications'),
+                  onTap: () => context.push(RoutePaths.notifications),
+                ),
+                if (canAccessMentorWorkspace)
                   _SettingsTile(
-                    icon: Icons.language_rounded,
-                    title: tr('settings.language'),
-                    trailing: currentLanguage,
-                    onTap: () => _showLanguagePicker(context),
+                    icon: Icons.assessment_outlined,
+                    title: tr('settings.my_reports'),
+                    onTap: () => context.push(RoutePaths.reports),
                   ),
-                  _SettingsTile(
-                    icon: Icons.dark_mode_outlined,
-                    title: tr('settings.appearance'),
-                    trailing: tr('settings.appearance_light'),
-                    onTap: () {},
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
+              ],
+            ),
+            const SizedBox(height: 20),
 
-              _SettingsGroup(
-                title: tr('settings.support_section').toUpperCase(),
-                items: [
-                  _SettingsTile(
-                    icon: Icons.help_outline_rounded,
-                    title: tr('settings.help_faq'),
-                    onTap: () {},
-                  ),
-                  _SettingsTile(
-                    icon: Icons.feedback_outlined,
-                    title: tr('settings.send_feedback'),
-                    onTap: () {},
-                  ),
-                  _SettingsTile(
-                    icon: Icons.info_outline_rounded,
-                    title: tr('settings.about'),
-                    onTap: () {},
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
+            _SettingsGroup(
+              title: tr('settings.app_section').toUpperCase(),
+              items: [
+                _SettingsTile(
+                  icon: Icons.language_rounded,
+                  title: tr('settings.language'),
+                  trailing: currentLanguage,
+                  onTap: () => _showLanguagePicker(context),
+                ),
+                _SettingsTile(
+                  icon: Icons.dark_mode_outlined,
+                  title: tr('settings.appearance'),
+                  trailing: tr('settings.appearance_light'),
+                  onTap: () {},
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
 
-              // Logout
-              SizedBox(
-                width: double.infinity,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: context.pageHorizontalPadding,
-                  ),
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      final confirmed = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: Text(tr('settings.logout_title')),
-                          content: Text(tr('settings.logout_message')),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, false),
-                              child: Text(tr('settings.cancel')),
+            _SettingsGroup(
+              title: tr('settings.support_section').toUpperCase(),
+              items: [
+                _SettingsTile(
+                  icon: Icons.help_outline_rounded,
+                  title: tr('settings.help_faq'),
+                  onTap: () {},
+                ),
+                _SettingsTile(
+                  icon: Icons.feedback_outlined,
+                  title: tr('settings.send_feedback'),
+                  onTap: () {},
+                ),
+                _SettingsTile(
+                  icon: Icons.info_outline_rounded,
+                  title: tr('settings.about'),
+                  onTap: () {},
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // Logout
+            SizedBox(
+              width: double.infinity,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: context.pageHorizontalPadding,
+                ),
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: Text(tr('settings.logout_title')),
+                        content: Text(tr('settings.logout_message')),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: Text(tr('settings.cancel')),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.empowerment,
                             ),
-                            FilledButton(
-                              onPressed: () => Navigator.pop(ctx, true),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.empowerment,
-                              ),
-                              child: Text(tr('settings.logout')),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (confirmed == true) {
-                        await ref.read(authStateProvider.notifier).logout();
-                        if (context.mounted) {
-                          context.go(RoutePaths.onboarding);
-                        }
-                      }
-                    },
-                    icon: const Icon(Icons.logout_rounded),
-                    label: Text(tr('settings.logout')),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.empowerment,
-                      side: const BorderSide(color: AppColors.empowerment),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                            child: Text(tr('settings.logout')),
+                          ),
+                        ],
                       ),
+                    );
+                    if (confirmed == true) {
+                      await ref.read(adminBiometricGateProvider).lock();
+                      ref.read(adminPinServiceProvider).clearStepUp();
+                      await ref.read(authStateProvider.notifier).logout();
+                      if (context.mounted) {
+                        context.go(RoutePaths.onboarding);
+                      }
+                    }
+                  },
+                  icon: const Icon(Icons.logout_rounded),
+                  label: Text(tr('settings.logout')),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.empowerment,
+                    side: const BorderSide(color: AppColors.empowerment),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 32),
-            ],
-          ),
+            ),
+            const SizedBox(height: 32),
+          ],
         ),
+      ),
     );
 
     if (showMainNav) {
-      return MainShellScaffold(
-        appBar: appBar,
-        body: body,
-        bottomNavIndex: 3,
-      );
+      return MainShellScaffold(appBar: appBar, body: body, bottomNavIndex: 3);
     }
 
     return Scaffold(
@@ -328,12 +328,15 @@ class _ProfileHeader extends StatelessWidget {
           ),
           child: Row(
             children: [
-              if (user == null) const ProfileAvatar.loading(size: 64) else ProfileAvatar(
-                      size: 64,
-                      photoUrl: user?.photoUrl,
-                      initials: ProfileAvatar.initialsForUser(user),
-                      useGradientBackground: true,
-                    ),
+              if (user == null)
+                const ProfileAvatar.loading(size: 64)
+              else
+                ProfileAvatar(
+                  size: 64,
+                  photoUrl: user?.photoUrl,
+                  initials: ProfileAvatar.initialsForUser(user),
+                  useGradientBackground: true,
+                ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -360,9 +363,7 @@ class _ProfileHeader extends StatelessWidget {
                         color: hasName
                             ? AppColors.textSecondary
                             : AppColors.textPrimary,
-                        fontWeight: hasName
-                            ? FontWeight.w600
-                            : FontWeight.w900,
+                        fontWeight: hasName ? FontWeight.w600 : FontWeight.w900,
                         fontSize: hasName ? 13 : 16,
                       ),
                     ),

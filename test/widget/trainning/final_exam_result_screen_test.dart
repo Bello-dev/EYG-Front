@@ -35,7 +35,9 @@ void main() {
     expect(sounds.played, [ExamSound.certificateUnlocked]);
   });
 
-  testWidgets('does not play certificate sound when exam is failed', (tester) async {
+  testWidgets('does not play certificate sound when exam is failed', (
+    tester,
+  ) async {
     final sounds = FakeExamSoundService();
     final attempt = QuizAttemptModel(
       id: 'a2',

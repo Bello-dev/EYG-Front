@@ -12,19 +12,24 @@ abstract class Helpers {
   // ============================================
 
   /// Format date to short format (e.g., "Jan 15")
-  static String formatDateShort(DateTime date) => DateFormat(AppConstants.dateFormatShort).format(date);
+  static String formatDateShort(DateTime date) =>
+      DateFormat(AppConstants.dateFormatShort).format(date);
 
   /// Format date to medium format (e.g., "Jan 15, 2024")
-  static String formatDateMedium(DateTime date) => DateFormat(AppConstants.dateFormatMedium).format(date);
+  static String formatDateMedium(DateTime date) =>
+      DateFormat(AppConstants.dateFormatMedium).format(date);
 
   /// Format date to long format (e.g., "January 15, 2024")
-  static String formatDateLong(DateTime date) => DateFormat(AppConstants.dateFormatLong).format(date);
+  static String formatDateLong(DateTime date) =>
+      DateFormat(AppConstants.dateFormatLong).format(date);
 
   /// Format time (e.g., "2:30 PM")
-  static String formatTime(DateTime time) => DateFormat(AppConstants.timeFormat).format(time);
+  static String formatTime(DateTime time) =>
+      DateFormat(AppConstants.timeFormat).format(time);
 
   /// Format date and time
-  static String formatDateTime(DateTime dateTime) => DateFormat(AppConstants.dateTimeFormat).format(dateTime);
+  static String formatDateTime(DateTime dateTime) =>
+      DateFormat(AppConstants.dateTimeFormat).format(dateTime);
 
   /// Get relative time string (e.g., "2 hours ago", "Yesterday")
   static String getRelativeTime(DateTime dateTime) {
@@ -134,22 +139,27 @@ abstract class Helpers {
   // ============================================
 
   /// Format number with commas (e.g., 1000 -> "1,000")
-  static String formatNumber(int number) => NumberFormat('#,##0').format(number);
+  static String formatNumber(int number) =>
+      NumberFormat('#,##0').format(number);
 
   /// Format currency
-  static String formatCurrency(double amount, {String symbol = r'$'}) => '$symbol${NumberFormat('#,##0.00').format(amount)}';
+  static String formatCurrency(double amount, {String symbol = r'$'}) =>
+      '$symbol${NumberFormat('#,##0.00').format(amount)}';
 
   /// Format percentage
-  static String formatPercentage(double value, {int decimals = 0}) => '${value.toStringAsFixed(decimals)}%';
+  static String formatPercentage(double value, {int decimals = 0}) =>
+      '${value.toStringAsFixed(decimals)}%';
 
   // ============================================
   // VALIDATION HELPERS
   // ============================================
 
   /// Check if string is a valid email
-  static bool isValidEmail(String email) => RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$')
-        .hasMatch(email);
+  static bool isValidEmail(String email) => RegExp(
+    r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
+  ).hasMatch(email);
 
   /// Check if string is a valid URL
-  static bool isValidUrl(String url) => Uri.tryParse(url)?.hasAbsolutePath ?? false;
+  static bool isValidUrl(String url) =>
+      Uri.tryParse(url)?.hasAbsolutePath ?? false;
 }

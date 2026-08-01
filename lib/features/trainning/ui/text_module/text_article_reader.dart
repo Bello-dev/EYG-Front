@@ -27,8 +27,7 @@ class TextArticleReader extends StatelessWidget {
       width: double.infinity,
       child: DecoratedBox(
         decoration: TrainingTokens.editorialCardDecoration(
-          backgroundColor:
-              isDark ? AppColors.surfaceDark : AppColors.surface,
+          backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surface,
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(

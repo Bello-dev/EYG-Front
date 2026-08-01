@@ -20,9 +20,9 @@ double examProgressRatio(int answeredCount, int totalQuestions) {
 
 /// Clamp per-question timer to the exam anti-cheat window.
 int clampQuestionSeconds(int seconds) => seconds.clamp(
-    FinalExamConstants.questionSecondsMin,
-    FinalExamConstants.questionSecondsMax,
-  );
+  FinalExamConstants.questionSecondsMin,
+  FinalExamConstants.questionSecondsMax,
+);
 
 /// Randomize question order for each exam attempt.
 List<QuizQuestionModel> shuffledExamQuestions(

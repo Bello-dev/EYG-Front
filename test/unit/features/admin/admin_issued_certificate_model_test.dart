@@ -25,23 +25,26 @@ void main() {
     expect(model.accessUrl, contains('cert.pdf'));
   });
 
-  test('AdminIssuedCertificateModel parses existing-user camelCase payload', () {
-    final model = AdminIssuedCertificateModel.fromJson({
-      'id': 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-      'certificateNumber': 'MHC-20260801-ZZZZ9999',
-      'recipientName': 'Amina Mentor',
-      'courseId': 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
-      'courseTitle': 'Level 1',
-      'scorePercent': 88,
-      'issuedAt': '2026-08-01',
-      'accessUrl': '',
-      'verifyUrl': 'https://example.test/v',
-      'issuanceSource': 'ADMIN_MANUAL',
-      'userId': 'cccccccc-cccc-cccc-cccc-cccccccccccc',
-      'status': 'ACTIVE',
-    });
+  test(
+    'AdminIssuedCertificateModel parses existing-user camelCase payload',
+    () {
+      final model = AdminIssuedCertificateModel.fromJson({
+        'id': 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        'certificateNumber': 'MHC-20260801-ZZZZ9999',
+        'recipientName': 'Amina Mentor',
+        'courseId': 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+        'courseTitle': 'Level 1',
+        'scorePercent': 88,
+        'issuedAt': '2026-08-01',
+        'accessUrl': '',
+        'verifyUrl': 'https://example.test/v',
+        'issuanceSource': 'ADMIN_MANUAL',
+        'userId': 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+        'status': 'ACTIVE',
+      });
 
-    expect(model.userId, 'cccccccc-cccc-cccc-cccc-cccccccccccc');
-    expect(model.courseTitle, 'Level 1');
-  });
+      expect(model.userId, 'cccccccc-cccc-cccc-cccc-cccccccccccc');
+      expect(model.courseTitle, 'Level 1');
+    },
+  );
 }

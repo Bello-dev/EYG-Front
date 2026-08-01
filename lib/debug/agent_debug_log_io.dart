@@ -1,8 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-const _logPath =
-    '/home/bello-dev/EducateYounGirl/.cursor/debug-40a142.log';
+const _logPath = '/home/bello-dev/EducateYounGirl/.cursor/debug-40a142.log';
 const _sessionId = '40a142';
 
 void writeAgentDebugLog({

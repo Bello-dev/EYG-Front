@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 /// child widgets to indicate loading state. Used throughout the app for
 /// skeleton loading screens.
 class ShimmerLoading extends StatefulWidget {
-
   const ShimmerLoading({
     super.key,
     required this.child,
@@ -15,6 +14,7 @@ class ShimmerLoading extends StatefulWidget {
     this.highlightColor,
     this.duration = const Duration(milliseconds: 1500),
   });
+
   /// The child widget to apply the shimmer effect to.
   final Widget child;
 
@@ -61,18 +61,18 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) => ShaderMask(
-          blendMode: BlendMode.srcATop,
-          shaderCallback: (bounds) => LinearGradient(
-              begin: Alignment.topLeft,
-              colors: [base, highlight, base],
-              stops: [
-                (_controller.value - 0.3).clamp(0.0, 1.0),
-                _controller.value,
-                (_controller.value + 0.3).clamp(0.0, 1.0),
-              ],
-            ).createShader(bounds),
-          child: child,
-        ),
+        blendMode: BlendMode.srcATop,
+        shaderCallback: (bounds) => LinearGradient(
+          begin: Alignment.topLeft,
+          colors: [base, highlight, base],
+          stops: [
+            (_controller.value - 0.3).clamp(0.0, 1.0),
+            _controller.value,
+            (_controller.value + 0.3).clamp(0.0, 1.0),
+          ],
+        ).createShader(bounds),
+        child: child,
+      ),
       child: widget.child,
     );
   }
@@ -80,7 +80,6 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
 
 /// A simple rectangular shimmer placeholder.
 class ShimmerBox extends StatelessWidget {
-
   const ShimmerBox({
     super.key,
     this.width = double.infinity,
@@ -93,28 +92,27 @@ class ShimmerBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(borderRadius),
-      ),
-    );
+    width: width,
+    height: height,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(borderRadius),
+    ),
+  );
 }
 
 /// A circular shimmer placeholder (for avatars).
 class ShimmerCircle extends StatelessWidget {
-
   const ShimmerCircle({super.key, this.size = 48});
   final double size;
 
   @override
   Widget build(BuildContext context) => Container(
-      width: size,
-      height: size,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-      ),
-    );
+    width: size,
+    height: size,
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      shape: BoxShape.circle,
+    ),
+  );
 }

@@ -122,10 +122,7 @@ class _FinalExamOnboardingState extends State<FinalExamOnboarding>
                     layoutBuilder: (currentChild, previousChildren) => Stack(
                       alignment: Alignment.topCenter,
                       clipBehavior: Clip.none,
-                      children: [
-                        ...previousChildren,
-                        ?currentChild,
-                      ],
+                      children: [...previousChildren, ?currentChild],
                     ),
                     child: _OnboardingStepCard(
                       key: ValueKey('onboarding-step-$_page'),
@@ -206,32 +203,32 @@ class _OnboardingAmbientBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-      animation: animation,
-      builder: (context, _) {
-        final drift = animation.value;
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(
-              top: 28 + drift * 18,
-              right: -18,
-              child: _GlowOrb(
-                size: 120,
-                color: accent.withValues(alpha: 0.14 + drift * 0.06),
-              ),
+    animation: animation,
+    builder: (context, _) {
+      final drift = animation.value;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            top: 28 + drift * 18,
+            right: -18,
+            child: _GlowOrb(
+              size: 120,
+              color: accent.withValues(alpha: 0.14 + drift * 0.06),
             ),
-            Positioned(
-              top: 140 - drift * 22,
-              left: -28,
-              child: _GlowOrb(
-                size: 96,
-                color: AppColors.primary.withValues(alpha: 0.08 + drift * 0.05),
-              ),
+          ),
+          Positioned(
+            top: 140 - drift * 22,
+            left: -28,
+            child: _GlowOrb(
+              size: 96,
+              color: AppColors.primary.withValues(alpha: 0.08 + drift * 0.05),
             ),
-          ],
-        );
-      },
-    );
+          ),
+        ],
+      );
+    },
+  );
 }
 
 class _GlowOrb extends StatelessWidget {
@@ -242,15 +239,13 @@ class _GlowOrb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color, color.withValues(alpha: 0)],
-        ),
-      ),
-    );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+    ),
+  );
 }
 
 class _StepDot extends StatelessWidget {
@@ -266,7 +261,9 @@ class _StepDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active || passed ? accent : AppColors.primary.withValues(alpha: 0.18);
+    final color = active || passed
+        ? accent
+        : AppColors.primary.withValues(alpha: 0.18);
 
     return AnimatedScale(
       scale: active ? 1.18 : 1,
@@ -276,7 +273,11 @@ class _StepDot extends StatelessWidget {
         duration: const Duration(milliseconds: 320),
         curve: Curves.easeOutCubic,
         margin: const EdgeInsets.symmetric(horizontal: 4),
-        width: active ? 24 : passed ? 10 : 8,
+        width: active
+            ? 24
+            : passed
+            ? 10
+            : 8,
         height: 8,
         decoration: BoxDecoration(
           color: color,
@@ -421,10 +422,15 @@ class _OnboardingStepCardState extends State<_OnboardingStepCard>
               delay: Duration.zero,
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 28,
+                  horizontal: 16,
+                ),
                 decoration: BoxDecoration(
                   gradient: TrainingTokens.inkGradient(intensity: 0.95),
-                  borderRadius: BorderRadius.circular(TrainingTokens.radiusCard),
+                  borderRadius: BorderRadius.circular(
+                    TrainingTokens.radiusCard,
+                  ),
                 ),
                 child: Stack(
                   alignment: Alignment.center,
@@ -486,10 +492,7 @@ class _OnboardingStepCardState extends State<_OnboardingStepCard>
 }
 
 class _AnimatedStepIcon extends StatefulWidget {
-  const _AnimatedStepIcon({
-    required this.icon,
-    required this.accent,
-  });
+  const _AnimatedStepIcon({required this.icon, required this.accent});
 
   final IconData icon;
   final Color accent;
@@ -510,12 +513,14 @@ class _AnimatedStepIconState extends State<_AnimatedStepIcon>
       vsync: this,
       duration: const Duration(milliseconds: 760),
     );
-    _scale = Tween<double>(begin: 0.55, end: 1).animate(
-      CurvedAnimation(parent: _controller!, curve: Curves.elasticOut),
-    );
-    _spin = Tween<double>(begin: -0.18, end: 0).animate(
-      CurvedAnimation(parent: _controller!, curve: Curves.easeOutBack),
-    );
+    _scale = Tween<double>(
+      begin: 0.55,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _controller!, curve: Curves.elasticOut));
+    _spin = Tween<double>(
+      begin: -0.18,
+      end: 0,
+    ).animate(CurvedAnimation(parent: _controller!, curve: Curves.easeOutBack));
     unawaited(_controller!.forward());
   }
 
@@ -551,16 +556,9 @@ class _AnimatedStepIconState extends State<_AnimatedStepIcon>
       animation: controller,
       builder: (context, child) => Transform.rotate(
         angle: spin.value * math.pi,
-        child: Transform.scale(
-          scale: scale.value,
-          child: child,
-        ),
+        child: Transform.scale(scale: scale.value, child: child),
       ),
-      child: Icon(
-        widget.icon,
-        size: 56,
-        color: widget.accent,
-      ),
+      child: Icon(widget.icon, size: 56, color: widget.accent),
     );
   }
 }

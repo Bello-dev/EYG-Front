@@ -3,10 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 enum AdminEditPhase { preview, editing, dirty }
 
 class AdminEditEntityState {
-  const AdminEditEntityState({
-    this.phase = AdminEditPhase.preview,
-    this.draft,
-  });
+  const AdminEditEntityState({this.phase = AdminEditPhase.preview, this.draft});
 
   final AdminEditPhase phase;
   final Object? draft;
@@ -32,8 +29,9 @@ class AdminCourseEditState {
 
   Object? draftFor(String key) => entities[key]?.draft;
 
-  AdminCourseEditState copyWith({Map<String, AdminEditEntityState>? entities}) =>
-      AdminCourseEditState(entities: entities ?? this.entities);
+  AdminCourseEditState copyWith({
+    Map<String, AdminEditEntityState>? entities,
+  }) => AdminCourseEditState(entities: entities ?? this.entities);
 }
 
 class AdminCourseEditNotifier extends StateNotifier<AdminCourseEditState> {
@@ -49,10 +47,7 @@ class AdminCourseEditNotifier extends StateNotifier<AdminCourseEditState> {
 
   void finishEditing(String key, Object draft) {
     final next = Map<String, AdminEditEntityState>.from(state.entities);
-    next[key] = AdminEditEntityState(
-      phase: AdminEditPhase.dirty,
-      draft: draft,
-    );
+    next[key] = AdminEditEntityState(phase: AdminEditPhase.dirty, draft: draft);
     state = state.copyWith(entities: next);
   }
 

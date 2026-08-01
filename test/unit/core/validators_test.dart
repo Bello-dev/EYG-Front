@@ -90,10 +90,7 @@ void main() {
       });
 
       test('returns error when passwords do not match', () {
-        expect(
-          Validators.confirmPassword('different', 'password'),
-          isNotNull,
-        );
+        expect(Validators.confirmPassword('different', 'password'), isNotNull);
       });
 
       test('returns null when passwords match', () {
@@ -144,10 +141,7 @@ void main() {
       });
 
       test('returns error when too long', () {
-        expect(
-          Validators.username('a' * 31),
-          isNotNull,
-        );
+        expect(Validators.username('a' * 31), isNotNull);
       });
 
       test('returns error for invalid characters', () {

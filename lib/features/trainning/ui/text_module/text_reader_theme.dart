@@ -9,12 +9,15 @@ abstract class TextReaderTheme {
   static MarkdownStyleSheet styleSheet(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final textPrimary =
-        isDark ? AppColors.textPrimaryDark : AppColors.textPrimary;
-    final textSecondary =
-        isDark ? AppColors.textSecondaryDark : AppColors.textSecondary;
-    final surfaceVariant =
-        isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariant;
+    final textPrimary = isDark
+        ? AppColors.textPrimaryDark
+        : AppColors.textPrimary;
+    final textSecondary = isDark
+        ? AppColors.textSecondaryDark
+        : AppColors.textSecondary;
+    final surfaceVariant = isDark
+        ? AppColors.surfaceVariantDark
+        : AppColors.surfaceVariant;
     final primaryLight = isDark
         ? AppColors.primaryDark.withValues(alpha: 0.35)
         : AppColors.primaryLight;
@@ -30,9 +33,8 @@ abstract class TextReaderTheme {
       required double size,
       FontWeight weight = FontWeight.w800,
       double letterSpacing = -0.3,
-    }) =>
-        (theme.textTheme.headlineSmall ?? theme.textTheme.titleLarge ?? body)
-            .copyWith(
+    }) => (theme.textTheme.headlineSmall ?? theme.textTheme.titleLarge ?? body)
+        .copyWith(
           fontSize: size,
           fontWeight: weight,
           height: 1.12,
@@ -73,7 +75,10 @@ abstract class TextReaderTheme {
         height: 1.65,
         color: textSecondary,
       ),
-      blockquotePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      blockquotePadding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 14,
+      ),
       blockquoteDecoration: BoxDecoration(
         color: primaryLight.withValues(alpha: isDark ? 0.55 : 0.65),
         border: const Border(
@@ -92,15 +97,11 @@ abstract class TextReaderTheme {
       codeblockDecoration: BoxDecoration(
         color: surfaceVariant,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.08),
-        ),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
       ),
       horizontalRuleDecoration: BoxDecoration(
         border: Border(
-          top: BorderSide(
-            color: AppColors.primary.withValues(alpha: 0.12),
-          ),
+          top: BorderSide(color: AppColors.primary.withValues(alpha: 0.12)),
         ),
       ),
     );

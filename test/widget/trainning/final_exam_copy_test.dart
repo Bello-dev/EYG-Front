@@ -29,10 +29,7 @@ void main() {
 
     expect(find.textContaining('training.final_exam'), findsNothing);
     expect(find.text('Verrouillé'), findsOneWidget);
-    expect(
-      find.textContaining('20 % effectués, 65 % requis'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('20 % effectués, 65 % requis'), findsOneWidget);
   });
 }
 
@@ -41,37 +38,37 @@ class _FinalExamCopyTestApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        localizationsDelegates: context.localizationDelegates,
-        supportedLocales: context.supportedLocales,
-        locale: context.locale,
-        home: Builder(
-          builder: (context) {
-            final hint = finalExamUnlockHint(
-              context,
-              unlock: const FinalQuizUnlockResult(
-                canUnlock: false,
-                unlockReason: null,
-                globalProgressPercent: 20,
-                minRequired: 65,
-                allSectionQuizzesPassed: true,
-              ),
-              courseCompleted: false,
-            );
-            final badge = finalExamBadgeLabel(
-              context,
-              courseCompleted: false,
-              canUnlock: false,
-            );
+    localizationsDelegates: context.localizationDelegates,
+    supportedLocales: context.supportedLocales,
+    locale: context.locale,
+    home: Builder(
+      builder: (context) {
+        final hint = finalExamUnlockHint(
+          context,
+          unlock: const FinalQuizUnlockResult(
+            canUnlock: false,
+            unlockReason: null,
+            globalProgressPercent: 20,
+            minRequired: 65,
+            allSectionQuizzesPassed: true,
+          ),
+          courseCompleted: false,
+        );
+        final badge = finalExamBadgeLabel(
+          context,
+          courseCompleted: false,
+          canUnlock: false,
+        );
 
-            return Scaffold(
-              body: Column(
-                children: [
-                  Text(badge, key: const Key('badge')),
-                  Text(hint, key: const Key('hint')),
-                ],
-              ),
-            );
-          },
-        ),
-      );
+        return Scaffold(
+          body: Column(
+            children: [
+              Text(badge, key: const Key('badge')),
+              Text(hint, key: const Key('hint')),
+            ],
+          ),
+        );
+      },
+    ),
+  );
 }

@@ -32,29 +32,24 @@ void main() {
         shouldCompleteEmbedVideo(event: 'ended', seconds: 120, duration: 180),
         isTrue,
       );
-      expect(
-        shouldCompleteEmbedVideo(event: 'ended', duration: 90),
-        isTrue,
-      );
-      expect(
-        shouldCompleteEmbedVideo(event: 'ended', seconds: 60),
-        isTrue,
-      );
+      expect(shouldCompleteEmbedVideo(event: 'ended', duration: 90), isTrue);
+      expect(shouldCompleteEmbedVideo(event: 'ended', seconds: 60), isTrue);
     });
 
     test('rejects non-ended events and empty progress', () {
       expect(
-        shouldCompleteEmbedVideo(event: 'timeupdate', seconds: 179, duration: 180),
+        shouldCompleteEmbedVideo(
+          event: 'timeupdate',
+          seconds: 179,
+          duration: 180,
+        ),
         isFalse,
       );
       expect(
         shouldCompleteEmbedVideo(event: 'play', seconds: 10, duration: 180),
         isFalse,
       );
-      expect(
-        shouldCompleteEmbedVideo(event: 'ended'),
-        isFalse,
-      );
+      expect(shouldCompleteEmbedVideo(event: 'ended'), isFalse);
     });
   });
 

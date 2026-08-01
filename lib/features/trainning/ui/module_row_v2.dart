@@ -23,11 +23,11 @@ class ModuleRowV2 extends StatelessWidget {
   final VoidCallback onTap;
 
   IconData _typeIcon() => switch (module.type) {
-        'VIDEO_MP4' => Icons.play_circle_fill_rounded,
-        'AUDIO_MP3' => Icons.graphic_eq_rounded,
-        'PDF_DOC' => Icons.picture_as_pdf_rounded,
-        _ => Icons.menu_book_rounded,
-      };
+    'VIDEO_MP4' => Icons.play_circle_fill_rounded,
+    'AUDIO_MP3' => Icons.graphic_eq_rounded,
+    'PDF_DOC' => Icons.picture_as_pdf_rounded,
+    _ => Icons.menu_book_rounded,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -63,9 +63,7 @@ class ModuleRowV2 extends StatelessWidget {
               decoration: BoxDecoration(
                 color: chipBg,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: statusColor.withValues(alpha: 0.25),
-                ),
+                border: Border.all(color: statusColor.withValues(alpha: 0.25)),
               ),
               child: Icon(_typeIcon(), color: statusColor, size: 24),
             ),
@@ -107,8 +105,9 @@ class ModuleRowV2 extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: chipBg,
-                            borderRadius:
-                                BorderRadius.circular(TrainingTokens.radiusPill),
+                            borderRadius: BorderRadius.circular(
+                              TrainingTokens.radiusPill,
+                            ),
                             border: Border.all(
                               color: statusColor.withValues(alpha: 0.22),
                             ),
@@ -141,4 +140,3 @@ class ModuleRowV2 extends StatelessWidget {
     );
   }
 }
-

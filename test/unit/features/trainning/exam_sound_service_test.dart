@@ -10,14 +10,11 @@ void main() {
       await sounds.play(ExamSound.timeUp);
       await sounds.play(ExamSound.examComplete);
 
-      expect(
-        sounds.played,
-        [
-          ExamSound.answerSelected,
-          ExamSound.timeUp,
-          ExamSound.examComplete,
-        ],
-      );
+      expect(sounds.played, [
+        ExamSound.answerSelected,
+        ExamSound.timeUp,
+        ExamSound.examComplete,
+      ]);
     });
 
     test('prepare is a no-op', () async {

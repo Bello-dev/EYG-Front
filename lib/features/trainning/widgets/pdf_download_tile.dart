@@ -151,9 +151,9 @@ class _PdfDownloadTileState extends ConsumerState<PdfDownloadTile> {
       }
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('training.pdf_open_failed'))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(tr('training.pdf_open_failed'))));
     }
   }
 
@@ -178,7 +178,9 @@ class _PdfDownloadTileState extends ConsumerState<PdfDownloadTile> {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.1),
+              ),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(

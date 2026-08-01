@@ -36,24 +36,26 @@ class AdminCourseMapper {
     type: module.type,
     assetProvider: module.assetProvider.isEmpty ? null : module.assetProvider,
     assetStatus: module.assetStatus.isEmpty ? null : module.assetStatus,
-    originalFilename:
-        module.originalFilename.isEmpty ? null : module.originalFilename,
+    originalFilename: module.originalFilename.isEmpty
+        ? null
+        : module.originalFilename,
     mimeType: module.mimeType.isEmpty ? null : module.mimeType,
     textContent: module.textContent.isEmpty ? null : module.textContent,
     fileSize: module.fileSize,
-    externalAssetId:
-        module.externalAssetId.isEmpty ? null : module.externalAssetId,
+    externalAssetId: module.externalAssetId.isEmpty
+        ? null
+        : module.externalAssetId,
     accessType: module.accessType?.isEmpty ?? true ? null : module.accessType,
     accessUrl: module.accessUrl?.isEmpty ?? true ? null : module.accessUrl,
     expiresAt: module.expiresAt,
-    streamVideoId:
-        module.streamVideoId?.isEmpty ?? true ? null : module.streamVideoId,
+    streamVideoId: module.streamVideoId?.isEmpty ?? true
+        ? null
+        : module.streamVideoId,
     streamLibraryId: module.streamLibraryId?.isEmpty ?? true
         ? null
         : module.streamLibraryId,
     orderIndex: module.orderIndex,
-    durationMinutes:
-        module.durationMinutes > 0 ? module.durationMinutes : null,
+    durationMinutes: module.durationMinutes > 0 ? module.durationMinutes : null,
   );
 
   static QuizModel toQuiz(AdminQuizModel quiz) => QuizModel(

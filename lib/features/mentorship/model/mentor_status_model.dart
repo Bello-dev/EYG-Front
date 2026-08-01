@@ -19,9 +19,7 @@ class MentorStatusModel {
             (json['certificationLevel'] as num?)?.toInt() ??
             (json['certification_level'] as num?)?.toInt() ??
             0,
-        certifiedAt: _parseDate(
-          json['certifiedAt'] ?? json['certified_at'],
-        ),
+        certifiedAt: _parseDate(json['certifiedAt'] ?? json['certified_at']),
         certificationCourseId:
             json['certificationCourseId'] as String? ??
             json['certification_course_id'] as String?,
@@ -67,8 +65,7 @@ class MentorCandidateModel {
             json['display_name'] as String? ??
             '',
         villageName:
-            json['villageName'] as String? ??
-            json['village_name'] as String?,
+            json['villageName'] as String? ?? json['village_name'] as String?,
         menteeCount:
             (json['menteeCount'] as num?)?.toInt() ??
             (json['mentee_count'] as num?)?.toInt() ??

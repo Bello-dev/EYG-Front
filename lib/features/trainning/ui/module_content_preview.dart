@@ -16,11 +16,7 @@ import 'video_lesson_tip.dart';
 
 /// Read-only module content renderer for admin preview (no completion tracking).
 class ModuleContentPreview extends StatefulWidget {
-  const ModuleContentPreview({
-    super.key,
-    required this.module,
-    this.courseId,
-  });
+  const ModuleContentPreview({super.key, required this.module, this.courseId});
 
   final ModuleModel module;
   final String? courseId;
@@ -82,9 +78,7 @@ class _ModuleContentPreviewState extends State<ModuleContentPreview> {
     try {
       if (!module.hasFile) {
         if (mounted) {
-          setState(
-            () => _error = tr(module.unavailableContentMessageKey),
-          );
+          setState(() => _error = tr(module.unavailableContentMessageKey));
         }
         return;
       }
@@ -174,8 +168,9 @@ class _ModuleContentPreviewState extends State<ModuleContentPreview> {
           SecureVideoPlayer(
             title: module.title,
             embedUrl: resourceUrl,
-            onCompleted: ({durationSeconds, positionSeconds, timeSpentSeconds}) =>
-                Future.value(true),
+            onCompleted:
+                ({durationSeconds, positionSeconds, timeSpentSeconds}) =>
+                    Future.value(true),
           ),
           const SizedBox(height: 12),
           Padding(
@@ -211,12 +206,15 @@ class _ModuleContentPreviewState extends State<ModuleContentPreview> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
+          padding: EdgeInsets.symmetric(
+            horizontal: context.pageHorizontalPadding,
+          ),
           child: AudioLessonPlayer(
             position: _audioPosition,
             duration: _audioDuration,
             isPlaying: player.playing,
-            onSeek: (value) => player.seek(Duration(milliseconds: value.toInt())),
+            onSeek: (value) =>
+                player.seek(Duration(milliseconds: value.toInt())),
             onPlayPause: () async {
               if (player.playing) {
                 await player.pause();

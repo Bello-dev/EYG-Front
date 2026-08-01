@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-
 const _pdfChannel = MethodChannel('org.educateyounggirls.mentorher/pdf');
 
 Future<bool> openLocalPdf(String localPath) async {

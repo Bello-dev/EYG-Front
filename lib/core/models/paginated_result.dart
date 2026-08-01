@@ -5,7 +5,6 @@
 /// { "count": 42, "next": "...?page=2", "previous": null, "results": [...] }
 /// ```
 class PaginatedResult<T> {
-
   const PaginatedResult({
     required this.items,
     required this.totalCount,
@@ -29,6 +28,7 @@ class PaginatedResult<T> {
       hasPreviousPage: json['previous'] != null,
     );
   }
+
   /// List of items on the current page
   final List<T> items;
 

@@ -4,10 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
-typedef TextModuleCompletionCallback = void Function({
-  required int scrollPercent,
-  required int timeSpentSeconds,
-});
+typedef TextModuleCompletionCallback =
+    void Function({required int scrollPercent, required int timeSpentSeconds});
 
 class TextModuleCompletionLogic {
   const TextModuleCompletionLogic._();
@@ -17,14 +15,12 @@ class TextModuleCompletionLogic {
   static bool hasReachedBottom({
     required double pixels,
     required double maxScrollExtent,
-  }) =>
-      maxScrollExtent > 0 && pixels >= maxScrollExtent;
+  }) => maxScrollExtent > 0 && pixels >= maxScrollExtent;
 
   static int remainingDwellSeconds({
     required int minimumDwellSeconds,
     required int elapsedSeconds,
-  }) =>
-      (minimumDwellSeconds - elapsedSeconds).clamp(0, minimumDwellSeconds);
+  }) => (minimumDwellSeconds - elapsedSeconds).clamp(0, minimumDwellSeconds);
 }
 
 class TextModuleCompletionTracker {
@@ -46,7 +42,9 @@ class TextModuleCompletionTracker {
 
   void attach() {
     scrollController.addListener(_handleScroll);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleShortContentCompletion());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _scheduleShortContentCompletion(),
+    );
   }
 
   void detach() {
@@ -60,7 +58,9 @@ class TextModuleCompletionTracker {
     _shortContentScheduled = false;
     _shortContentTimer?.cancel();
     _shortContentTimer = null;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleShortContentCompletion());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _scheduleShortContentCompletion(),
+    );
   }
 
   double readingProgress() {
@@ -129,21 +129,18 @@ class TextModuleCompletionTracker {
 }
 
 class TextReadingProgressBar extends StatelessWidget {
-  const TextReadingProgressBar({
-    required this.progress,
-    super.key,
-  });
+  const TextReadingProgressBar({required this.progress, super.key});
 
   final double progress;
 
   @override
   Widget build(BuildContext context) => SizedBox(
-      height: 2,
-      child: LinearProgressIndicator(
-        value: progress.clamp(0, 1),
-        backgroundColor: AppColors.primary.withValues(alpha: 0.08),
-        valueColor: const AlwaysStoppedAnimation<Color>(AppColors.integrity),
-        minHeight: 2,
-      ),
-    );
+    height: 2,
+    child: LinearProgressIndicator(
+      value: progress.clamp(0, 1),
+      backgroundColor: AppColors.primary.withValues(alpha: 0.08),
+      valueColor: const AlwaysStoppedAnimation<Color>(AppColors.integrity),
+      minHeight: 2,
+    ),
+  );
 }

@@ -20,25 +20,25 @@ class ProgressPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, fg, border) = switch (tone) {
       ProgressPillTone.neutral => (
-          AppColors.white.withValues(alpha: 0.10),
-          AppColors.white.withValues(alpha: 0.92),
-          AppColors.white.withValues(alpha: 0.16),
-        ),
+        AppColors.white.withValues(alpha: 0.10),
+        AppColors.white.withValues(alpha: 0.92),
+        AppColors.white.withValues(alpha: 0.16),
+      ),
       ProgressPillTone.success => (
-          AppColors.impact.withValues(alpha: 0.14),
-          AppColors.white,
-          AppColors.impact.withValues(alpha: 0.35),
-        ),
+        AppColors.impact.withValues(alpha: 0.14),
+        AppColors.white,
+        AppColors.impact.withValues(alpha: 0.35),
+      ),
       ProgressPillTone.warning => (
-          AppColors.equality.withValues(alpha: 0.16),
-          AppColors.white,
-          AppColors.equality.withValues(alpha: 0.35),
-        ),
+        AppColors.equality.withValues(alpha: 0.16),
+        AppColors.white,
+        AppColors.equality.withValues(alpha: 0.35),
+      ),
       ProgressPillTone.danger => (
-          AppColors.empowerment.withValues(alpha: 0.14),
-          AppColors.white,
-          AppColors.empowerment.withValues(alpha: 0.35),
-        ),
+        AppColors.empowerment.withValues(alpha: 0.14),
+        AppColors.white,
+        AppColors.empowerment.withValues(alpha: 0.35),
+      ),
     };
 
     final screenW = MediaQuery.sizeOf(context).width;
@@ -79,4 +79,3 @@ class ProgressPill extends StatelessWidget {
 }
 
 enum ProgressPillTone { neutral, success, warning, danger }
-

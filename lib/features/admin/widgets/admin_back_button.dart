@@ -22,7 +22,7 @@ class AdminBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-        icon: const Icon(Icons.arrow_back_rounded),
-        onPressed: () => _onPressed(context),
-      );
+    icon: const Icon(Icons.arrow_back_rounded),
+    onPressed: () => _onPressed(context),
+  );
 }

@@ -241,9 +241,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                           unlock: unlock,
                           courseCompleted: false,
                         ),
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                        ),
+                        style: const TextStyle(color: AppColors.textSecondary),
                       ),
                     ],
                   ),
@@ -322,10 +320,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
       );
     }
 
-    return FinalExamFlow(
-      courseId: widget.courseId,
-      quiz: quiz!,
-    );
+    return FinalExamFlow(courseId: widget.courseId, quiz: quiz!);
   }
 
   Widget _buildSectionQuizBody(
@@ -411,18 +406,18 @@ class _QuizViewState extends ConsumerState<QuizView> {
                         },
                       ),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: AppColors.white,
-                            fontWeight: FontWeight.w800,
-                          ),
+                        color: AppColors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Text(
                     '${((_answers.length / questions.length) * 100).toStringAsFixed(0)}%',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppColors.white.withValues(alpha: 0.9),
-                          fontWeight: FontWeight.w900,
-                        ),
+                      color: AppColors.white.withValues(alpha: 0.9),
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ],
               ),
@@ -430,7 +425,9 @@ class _QuizViewState extends ConsumerState<QuizView> {
               ClipRRect(
                 borderRadius: BorderRadius.circular(999),
                 child: LinearProgressIndicator(
-                  value: questions.isEmpty ? 0 : _answers.length / questions.length,
+                  value: questions.isEmpty
+                      ? 0
+                      : _answers.length / questions.length,
                   minHeight: 10,
                   backgroundColor: AppColors.white.withValues(alpha: 0.12),
                   valueColor: AlwaysStoppedAnimation<Color>(
@@ -760,15 +757,17 @@ class _QuestionCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.18)),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.18),
+                ),
               ),
               alignment: Alignment.center,
               child: Text(
                 '$index',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.primary,
-                    ),
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.primary,
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -776,10 +775,10 @@ class _QuestionCard extends StatelessWidget {
               child: Text(
                 question.questionText,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      height: 1.15,
-                      color: AppColors.textPrimary,
-                    ),
+                  fontWeight: FontWeight.w800,
+                  height: 1.15,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ),
           ],
@@ -794,7 +793,10 @@ class _QuestionCard extends StatelessWidget {
               onTap: () => onSelected(entry.key),
               borderRadius: BorderRadius.circular(18),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? AppColors.primary.withValues(alpha: 0.08)
@@ -825,10 +827,11 @@ class _QuestionCard extends StatelessWidget {
                       child: Text(
                         entry.key,
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              color:
-                                  isSelected ? AppColors.white : AppColors.primary,
-                            ),
+                          fontWeight: FontWeight.w900,
+                          color: isSelected
+                              ? AppColors.white
+                              : AppColors.primary,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -836,13 +839,14 @@ class _QuestionCard extends StatelessWidget {
                       child: Text(
                         entry.value,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: isSelected
-                                  ? AppColors.textPrimary
-                                  : AppColors.textSecondary,
-                              height: 1.25,
-                              fontWeight:
-                                  isSelected ? FontWeight.w700 : FontWeight.w500,
-                            ),
+                          color: isSelected
+                              ? AppColors.textPrimary
+                              : AppColors.textSecondary,
+                          height: 1.25,
+                          fontWeight: isSelected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),

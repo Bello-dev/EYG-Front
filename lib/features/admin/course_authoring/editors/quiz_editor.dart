@@ -24,18 +24,17 @@ class QuizQuestionDraft {
   factory QuizQuestionDraft.fromModel(
     AdminQuizQuestionModel model, {
     bool includeDuration = false,
-  }) =>
-      QuizQuestionDraft(
-        question: model.questionText,
-        optionA: model.optionA,
-        optionB: model.optionB,
-        optionC: model.optionC,
-        optionD: model.optionD,
-        correctOption: model.correctOption,
-        durationSeconds: includeDuration
-            ? model.durationSeconds
-            : FinalExamConstants.questionSeconds,
-      );
+  }) => QuizQuestionDraft(
+    question: model.questionText,
+    optionA: model.optionA,
+    optionB: model.optionB,
+    optionC: model.optionC,
+    optionD: model.optionD,
+    correctOption: model.correctOption,
+    durationSeconds: includeDuration
+        ? model.durationSeconds
+        : FinalExamConstants.questionSeconds,
+  );
 
   final TextEditingController questionController;
   final TextEditingController optionAController;
@@ -106,7 +105,8 @@ class QuizEditorState extends State<QuizEditor> {
   void initState() {
     super.initState();
     _scoreController = TextEditingController(
-      text: '${widget.initialDraft?.minPassScore ?? (widget.quiz.minPassScore == 0 ? 80 : widget.quiz.minPassScore)}',
+      text:
+          '${widget.initialDraft?.minPassScore ?? (widget.quiz.minPassScore == 0 ? 80 : widget.quiz.minPassScore)}',
     );
     if (widget.initialDraft != null) {
       _questions = widget.initialDraft!.questions
@@ -268,7 +268,9 @@ class _QuestionCard extends StatelessWidget {
             ),
             validator: (v) => draft.isBlank
                 ? null
-                : ((v ?? '').trim().isEmpty ? tr('admin.courses_required') : null),
+                : ((v ?? '').trim().isEmpty
+                      ? tr('admin.courses_required')
+                      : null),
           ),
           const SizedBox(height: 8),
           TextFormField(

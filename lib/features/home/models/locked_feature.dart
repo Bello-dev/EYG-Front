@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 /// Represents a feature that is locked and requires certain conditions to unlock.
 /// Backend-ready with JSON serialization.
 class LockedFeature {
-
   const LockedFeature({
     required this.id,
     required this.title,
@@ -16,12 +15,12 @@ class LockedFeature {
 
   /// Create from JSON (for API responses)
   factory LockedFeature.fromJson(Map<String, dynamic> json) => LockedFeature(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      description: json['description'] as String,
-      iconName: json['icon_name'] as String,
-      unlockCondition: json['unlock_condition'] as String,
-    );
+    id: json['id'] as String,
+    title: json['title'] as String,
+    description: json['description'] as String,
+    iconName: json['icon_name'] as String,
+    unlockCondition: json['unlock_condition'] as String,
+  );
   final String id;
   final String title;
   final String description;
@@ -30,12 +29,12 @@ class LockedFeature {
 
   /// Convert to JSON (for API requests)
   Map<String, dynamic> toJson() => {
-      'id': id,
-      'title': title,
-      'description': description,
-      'icon_name': iconName,
-      'unlock_condition': unlockCondition,
-    };
+    'id': id,
+    'title': title,
+    'description': description,
+    'icon_name': iconName,
+    'unlock_condition': unlockCondition,
+  };
 
   /// Get icon from icon name
   IconData get icon {

@@ -4,7 +4,6 @@ import '../../auth/model/user_model.dart';
 ///
 /// Extends UserModel with mentor-specific fields.
 class MentorModel {
-
   /// Creates a mentor model
   const MentorModel({
     required this.user,
@@ -25,29 +24,33 @@ class MentorModel {
 
   /// Creates from JSON
   factory MentorModel.fromJson(Map<String, dynamic> json) => MentorModel(
-      user: UserModel.fromJson(json['user'] as Map<String, dynamic>),
-      expertise: (json['expertise'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          [],
-      yearsOfExperience: json['yearsOfExperience'] as int? ?? 0,
-      qualifications: (json['qualifications'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          [],
-      hourlyRate: (json['hourlyRate'] as num?)?.toDouble(),
-      isAvailable: json['isAvailable'] as bool? ?? true,
-      maxMentees: json['maxMentees'] as int? ?? 5,
-      currentMentees: json['currentMentees'] as int? ?? 0,
-      rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
-      reviewCount: json['reviewCount'] as int? ?? 0,
-      sessionsCompleted: json['sessionsCompleted'] as int? ?? 0,
-      languages: (json['languages'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          ['English'],
-      tagline: json['tagline'] as String?,
-    );
+    user: UserModel.fromJson(json['user'] as Map<String, dynamic>),
+    expertise:
+        (json['expertise'] as List<dynamic>?)
+            ?.map((e) => e as String)
+            .toList() ??
+        [],
+    yearsOfExperience: json['yearsOfExperience'] as int? ?? 0,
+    qualifications:
+        (json['qualifications'] as List<dynamic>?)
+            ?.map((e) => e as String)
+            .toList() ??
+        [],
+    hourlyRate: (json['hourlyRate'] as num?)?.toDouble(),
+    isAvailable: json['isAvailable'] as bool? ?? true,
+    maxMentees: json['maxMentees'] as int? ?? 5,
+    currentMentees: json['currentMentees'] as int? ?? 0,
+    rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
+    reviewCount: json['reviewCount'] as int? ?? 0,
+    sessionsCompleted: json['sessionsCompleted'] as int? ?? 0,
+    languages:
+        (json['languages'] as List<dynamic>?)
+            ?.map((e) => e as String)
+            .toList() ??
+        ['English'],
+    tagline: json['tagline'] as String?,
+  );
+
   /// User base data
   final UserModel user;
 
@@ -92,20 +95,20 @@ class MentorModel {
 
   /// Converts to JSON
   Map<String, dynamic> toJson() => {
-      'user': user.toJson(),
-      'expertise': expertise,
-      'yearsOfExperience': yearsOfExperience,
-      'qualifications': qualifications,
-      'hourlyRate': hourlyRate,
-      'isAvailable': isAvailable,
-      'maxMentees': maxMentees,
-      'currentMentees': currentMentees,
-      'rating': rating,
-      'reviewCount': reviewCount,
-      'sessionsCompleted': sessionsCompleted,
-      'languages': languages,
-      'tagline': tagline,
-    };
+    'user': user.toJson(),
+    'expertise': expertise,
+    'yearsOfExperience': yearsOfExperience,
+    'qualifications': qualifications,
+    'hourlyRate': hourlyRate,
+    'isAvailable': isAvailable,
+    'maxMentees': maxMentees,
+    'currentMentees': currentMentees,
+    'rating': rating,
+    'reviewCount': reviewCount,
+    'sessionsCompleted': sessionsCompleted,
+    'languages': languages,
+    'tagline': tagline,
+  };
 
   /// Check if mentor can accept more mentees
   bool get canAcceptMentees => isAvailable && currentMentees < maxMentees;
@@ -130,24 +133,25 @@ class MentorModel {
     List<String>? languages,
     String? tagline,
   }) => MentorModel(
-      user: user ?? this.user,
-      expertise: expertise ?? this.expertise,
-      yearsOfExperience: yearsOfExperience ?? this.yearsOfExperience,
-      qualifications: qualifications ?? this.qualifications,
-      hourlyRate: hourlyRate ?? this.hourlyRate,
-      isAvailable: isAvailable ?? this.isAvailable,
-      maxMentees: maxMentees ?? this.maxMentees,
-      currentMentees: currentMentees ?? this.currentMentees,
-      rating: rating ?? this.rating,
-      reviewCount: reviewCount ?? this.reviewCount,
-      sessionsCompleted: sessionsCompleted ?? this.sessionsCompleted,
-      availability: availability ?? this.availability,
-      languages: languages ?? this.languages,
-      tagline: tagline ?? this.tagline,
-    );
+    user: user ?? this.user,
+    expertise: expertise ?? this.expertise,
+    yearsOfExperience: yearsOfExperience ?? this.yearsOfExperience,
+    qualifications: qualifications ?? this.qualifications,
+    hourlyRate: hourlyRate ?? this.hourlyRate,
+    isAvailable: isAvailable ?? this.isAvailable,
+    maxMentees: maxMentees ?? this.maxMentees,
+    currentMentees: currentMentees ?? this.currentMentees,
+    rating: rating ?? this.rating,
+    reviewCount: reviewCount ?? this.reviewCount,
+    sessionsCompleted: sessionsCompleted ?? this.sessionsCompleted,
+    availability: availability ?? this.availability,
+    languages: languages ?? this.languages,
+    tagline: tagline ?? this.tagline,
+  );
 
   @override
-  String toString() => 'MentorModel(user: ${user.displayName}, rating: $rating)';
+  String toString() =>
+      'MentorModel(user: ${user.displayName}, rating: $rating)';
 
   @override
   bool operator ==(Object other) {

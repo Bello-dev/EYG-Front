@@ -163,9 +163,8 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
                   ),
                 ],
               ),
-              onTap: () => context.push(
-                RoutePaths.notificationDetailPath(notif.id),
-              ),
+              onTap: () =>
+                  context.push(RoutePaths.notificationDetailPath(notif.id)),
             ),
           );
         },

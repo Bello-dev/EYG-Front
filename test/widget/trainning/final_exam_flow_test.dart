@@ -34,13 +34,7 @@ Future<void> pumpExamWidget(WidgetTester tester, Widget child) async {
 
   await tester.pumpWidget(
     MaterialApp(
-      home: Scaffold(
-        body: SizedBox(
-          height: 900,
-          width: 900,
-          child: child,
-        ),
-      ),
+      home: Scaffold(body: SizedBox(height: 900, width: 900, child: child)),
     ),
   );
   await tester.pump();
@@ -56,7 +50,9 @@ void main() {
     sounds = FakeExamSoundService();
   });
 
-  testWidgets('onboarding advances step by step then starts exam', (tester) async {
+  testWidgets('onboarding advances step by step then starts exam', (
+    tester,
+  ) async {
     var started = false;
 
     await pumpExamWidget(
@@ -95,7 +91,9 @@ void main() {
     expect(started, isTrue);
   });
 
-  testWidgets('selecting an option locks choices and reports answer', (tester) async {
+  testWidgets('selecting an option locks choices and reports answer', (
+    tester,
+  ) async {
     String? answeredQuestionId;
     String? answeredOption;
 

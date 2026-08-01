@@ -57,11 +57,7 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
     );
 
     if (widget.showMainNav) {
-      return MainShellScaffold(
-        appBar: appBar,
-        body: body,
-        bottomNavIndex: 1,
-      );
+      return MainShellScaffold(appBar: appBar, body: body, bottomNavIndex: 1);
     }
 
     return Scaffold(
@@ -99,10 +95,11 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
       _CoursesFilter.other =>
         allCourses.where((c) => !c.isCertificationCourse).toList(),
     };
-    final featuredCertification = allCourses
-        .where((c) => c.isCertificationCourse)
-        .cast<dynamic>()
-        .isNotEmpty
+    final featuredCertification =
+        allCourses
+            .where((c) => c.isCertificationCourse)
+            .cast<dynamic>()
+            .isNotEmpty
         ? allCourses.firstWhere((c) => c.isCertificationCourse)
         : null;
     final showFeaturedCertification =
@@ -256,15 +253,16 @@ class _FilterChip extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           softWrap: false,
-          style: (compact
-                  ? Theme.of(context).textTheme.labelMedium
-                  : Theme.of(context).textTheme.labelLarge)
-              ?.copyWith(
-            color: fg,
-            fontWeight: FontWeight.w800,
-            letterSpacing: compact ? 0 : 0.2,
-            fontSize: compact ? 11.5 : null,
-          ),
+          style:
+              (compact
+                      ? Theme.of(context).textTheme.labelMedium
+                      : Theme.of(context).textTheme.labelLarge)
+                  ?.copyWith(
+                    color: fg,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: compact ? 0 : 0.2,
+                    fontSize: compact ? 11.5 : null,
+                  ),
         ),
       ),
     );
