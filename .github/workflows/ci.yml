@@ -11,9 +11,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # ============================================
-  # ANALYZE & LINT
-  # ============================================
   analyze:
     name: Analyze
     runs-on: ubuntu-latest
@@ -36,9 +33,6 @@ jobs:
       - name: Analyze code
         run: flutter analyze --fatal-warnings
 
-  # ============================================
-  # UNIT TESTS
-  # ============================================
   test:
     name: Test
     runs-on: ubuntu-latest
@@ -62,7 +56,6 @@ jobs:
       - name: Check coverage threshold
         run: |
           if [ -f coverage/lcov.info ]; then
-            # Count total lines and covered lines
             TOTAL=$(grep -c 'DA:' coverage/lcov.info || echo 0)
             COVERED=$(grep 'DA:' coverage/lcov.info | grep -cv ',0$' || echo 0)
             if [ "$TOTAL" -gt 0 ]; then
@@ -83,9 +76,6 @@ jobs:
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
-  # ============================================
-  # BUILD ANDROID (APK)
-  # ============================================
   build-android:
     name: Build Android
     runs-on: ubuntu-latest
@@ -93,6 +83,11 @@ jobs:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     continue-on-error: true
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -111,12 +106,7 @@ jobs:
         run: flutter pub get
 
       - name: Configure Android signing
-        if: secrets.ANDROID_KEYSTORE_BASE64 != ''
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
         run: |
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/mentorher-release.jks
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=mentorher-release.jks\n' \
@@ -124,7 +114,7 @@ jobs:
             > android/key.properties
 
       - name: Build APK (release, arm64)
-        if: secrets.ANDROID_KEYSTORE_BASE64 != ''
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
         run: |
           flutter build apk --release \
             --target-platform android-arm64 \
@@ -133,27 +123,23 @@ jobs:
             --dart-define=FLAVOR=prod
 
       - name: Skip Android release build without keystore secrets
-        if: secrets.ANDROID_KEYSTORE_BASE64 == ''
+        if: env.ANDROID_KEYSTORE_BASE64 == ''
         run: echo "::warning::ANDROID_KEYSTORE_BASE64 is not configured — skipping signed release APK build."
 
       - name: Upload APK artifact
-        if: secrets.ANDROID_KEYSTORE_BASE64 != ''
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
         uses: actions/upload-artifact@v4
         with:
           name: mentorher-arm64-release
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
 
-  # ============================================
-  # BUILD iOS (optional, macOS runner required)
-  # ============================================
   build-ios:
     name: Build iOS
     runs-on: macos-latest
     timeout-minutes: 30
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    # macOS/iOS builds often fail without signing/pods; keep quality gate green.
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -170,9 +156,6 @@ jobs:
       - name: Build iOS (no codesign)
         run: flutter build ios --release --no-codesign --dart-define=FLAVOR=prod
 
-  # ============================================
-  # BUILD WEB
-  # ============================================
   build-web:
     name: Build Web
     runs-on: ubuntu-latest
