@@ -69,7 +69,8 @@ void main() {
         'createdAt': '2024-06-15T00:00:00.000',
       };
       final notification = NotificationModel.fromJson(json);
-      expect(notification.type, NotificationType.general);
+      // Backend default type is SYSTEM when omitted from the payload.
+      expect(notification.type, NotificationType.system);
       expect(notification.actionUrl, isNull);
       expect(notification.data, isNull);
       expect(notification.isRead, isFalse);
