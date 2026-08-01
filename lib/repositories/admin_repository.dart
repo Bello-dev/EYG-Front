@@ -856,6 +856,7 @@ class AdminRepository {
     String? author,
     DateTime? startsAt,
     DateTime? expiresAt,
+    String? stepUpToken,
   }) async {
     final start = startsAt ?? DateTime.now();
     final response = await _dio.post(
@@ -870,6 +871,7 @@ class AdminRepository {
             .toIso8601String(),
         'is_active': true,
       },
+      options: _stepUpOptions(stepUpToken),
     );
     return AdminDailyQuoteModel.fromJson(response.data as Map<String, dynamic>);
   }
@@ -883,6 +885,7 @@ class AdminRepository {
     bool? isActive,
     DateTime? startsAt,
     DateTime? expiresAt,
+    String? stepUpToken,
   }) async {
     final data = <String, dynamic>{};
     if (textContent != null) data['text_content'] = textContent;
@@ -900,6 +903,7 @@ class AdminRepository {
     final response = await _dio.patch(
       ApiEndpoints.adminQuoteDetail(quoteId),
       data: data,
+      options: _stepUpOptions(stepUpToken),
     );
     return AdminDailyQuoteModel.fromJson(response.data as Map<String, dynamic>);
   }

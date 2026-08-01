@@ -144,31 +144,44 @@ final adminDailyQuotesProvider =
 final createAdminDailyQuoteProvider = FutureProvider.autoDispose
     .family<
       void,
-      ({String textContentEn, String textContentFr, String author})
+      ({
+        String textContentEn,
+        String textContentFr,
+        String author,
+        String stepUpToken,
+      })
     >((ref, params) async {
       final repository = ref.watch(adminRepositoryProvider);
       await repository.createDailyQuote(
         textContentEn: params.textContentEn,
         textContentFr: params.textContentFr,
         author: params.author,
+        stepUpToken: params.stepUpToken,
       );
       ref.invalidate(adminDailyQuotesProvider);
     });
 
 final updateAdminDailyQuoteStatusProvider = FutureProvider.autoDispose
-    .family<void, ({String quoteId, bool isActive})>((ref, params) async {
+    .family<void, ({String quoteId, bool isActive, String stepUpToken})>((
+      ref,
+      params,
+    ) async {
       final repository = ref.watch(adminRepositoryProvider);
       await repository.updateDailyQuote(
         params.quoteId,
         isActive: params.isActive,
+        stepUpToken: params.stepUpToken,
       );
       ref.invalidate(adminDailyQuotesProvider);
     });
 
 final deleteAdminDailyQuoteProvider = FutureProvider.autoDispose
-    .family<void, String>((ref, quoteId) async {
+    .family<void, ({String quoteId, String stepUpToken})>((ref, params) async {
       final repository = ref.watch(adminRepositoryProvider);
-      await repository.deleteDailyQuote(quoteId);
+      await repository.deleteDailyQuote(
+        params.quoteId,
+        stepUpToken: params.stepUpToken,
+      );
       ref.invalidate(adminDailyQuotesProvider);
     });
 

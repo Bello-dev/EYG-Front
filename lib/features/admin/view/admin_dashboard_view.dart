@@ -658,12 +658,18 @@ class _DailyQuotesAdminSection extends ConsumerWidget {
                   final textEn = textEnController.text.trim();
                   final textFr = textFrController.text.trim();
                   if (textEn.isEmpty || textFr.isEmpty) return;
+                  final stepUp = await ensureAdminStepUp(
+                    dialogContext,
+                    ref.read(adminPinServiceProvider),
+                  );
+                  if (stepUp == null) return;
                   await ref
                       .read(adminRepositoryProvider)
                       .createDailyQuote(
                         textContentEn: textEn,
                         textContentFr: textFr,
                         author: authorController.text.trim(),
+                        stepUpToken: stepUp,
                       );
                   ref.invalidate(adminDailyQuotesProvider);
                   if (dialogContext.mounted) Navigator.of(dialogContext).pop();
@@ -754,9 +760,18 @@ class _QuoteAdminTile extends ConsumerWidget {
               Switch(
                 value: quote.isActive,
                 onChanged: (value) async {
+                  final stepUp = await ensureAdminStepUp(
+                    context,
+                    ref.read(adminPinServiceProvider),
+                  );
+                  if (stepUp == null) return;
                   await ref
                       .read(adminRepositoryProvider)
-                      .updateDailyQuote(quote.id, isActive: value);
+                      .updateDailyQuote(
+                        quote.id,
+                        isActive: value,
+                        stepUpToken: stepUp,
+                      );
                   ref.invalidate(adminDailyQuotesProvider);
                 },
               ),
