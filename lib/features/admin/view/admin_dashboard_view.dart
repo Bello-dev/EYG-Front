@@ -411,6 +411,11 @@ class _QuickActionsRow extends StatelessWidget {
             onTap: () => context.push(RoutePaths.adminCourses),
           ),
           _ActionButton(
+            label: tr('admin.action_issue_certificates'),
+            icon: Icons.workspace_premium_outlined,
+            onTap: () => context.push(RoutePaths.adminCertificates),
+          ),
+          _ActionButton(
             label: tr('admin.action_view_mentors'),
             icon: Icons.people,
             onTap: () => context.push(RoutePaths.adminMentors),

@@ -101,7 +101,12 @@ final adminAnalyticsProvider = FutureProvider.autoDispose<AdminAnalyticsModel>((
   return repository.getAnalytics();
 });
 
-typedef AdminUsersQuery = ({String search, UserRole? role, String? status});
+typedef AdminUsersQuery = ({
+  String search,
+  UserRole? role,
+  String? status,
+  bool? offlineManaged,
+});
 typedef AdminCoursesQuery = ({String search, String? status});
 
 final adminUsersProvider = FutureProvider.autoDispose
@@ -111,6 +116,7 @@ final adminUsersProvider = FutureProvider.autoDispose
         search: query.search,
         role: query.role,
         status: query.status,
+        offlineManaged: query.offlineManaged,
       );
     });
 
@@ -193,4 +199,18 @@ final resolveRiskProvider = FutureProvider.autoDispose
       ref
         ..invalidate(adminRisksProvider)
         ..invalidate(adminPendingRisksProvider);
+    });
+
+typedef AdminCertificatesQuery = ({String search, String? issuanceSource});
+
+final adminCertificatesProvider = FutureProvider.autoDispose
+    .family<List<AdminIssuedCertificateModel>, AdminCertificatesQuery>((
+      ref,
+      query,
+    ) async {
+      final repository = ref.watch(adminRepositoryProvider);
+      return repository.getAdminCertificates(
+        search: query.search,
+        issuanceSource: query.issuanceSource,
+      );
     });

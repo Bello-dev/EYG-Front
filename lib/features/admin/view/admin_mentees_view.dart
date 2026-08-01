@@ -11,8 +11,10 @@ library;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/layout/responsive.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
@@ -31,6 +33,13 @@ class AdminMenteesView extends ConsumerWidget {
         title: Text(tr('admin.mentees_title')),
         backgroundColor: AppColors.background,
         leading: const AdminBackButton(),
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.push(RoutePaths.offlineLearners),
+            icon: const Icon(Icons.school_outlined, size: 18),
+            label: Text(tr('admin.mentees_offline_action')),
+          ),
+        ],
       ),
       body: DecoratedBox(
         decoration: const BoxDecoration(
@@ -63,10 +72,17 @@ class AdminMenteesView extends ConsumerWidget {
           ),
           data: (mentees) => RefreshIndicator(
             onRefresh: () async => ref.refresh(adminMenteesProvider),
-            child: mentees.isEmpty
-                ? Center(
+            child: ListView(
+              padding: context.listPagePadding,
+              children: [
+                _OfflineMenteesEntryCard(
+                  onTap: () => context.push(RoutePaths.offlineLearners),
+                ),
+                const SizedBox(height: 16),
+                if (mentees.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 48),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Icon(
                           Icons.person_outline,
@@ -77,23 +93,84 @@ class AdminMenteesView extends ConsumerWidget {
                         Text(
                           tr('admin.mentees_empty'),
                           style: Theme.of(context).textTheme.titleMedium,
+                          textAlign: TextAlign.center,
                         ),
                       ],
                     ),
                   )
-                : ListView.builder(
-                    padding: context.listPagePadding,
-                    itemCount: mentees.length,
-                    itemBuilder: (context, index) {
-                      final mentee = mentees[index];
-                      return MenteeCard(mentee: mentee);
-                    },
-                  ),
+                else
+                  ...mentees.map((mentee) => MenteeCard(mentee: mentee)),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _OfflineMenteesEntryCard extends StatelessWidget {
+  const _OfflineMenteesEntryCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.surface,
+    borderRadius: BorderRadius.circular(22),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(22),
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.14)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(
+                  Icons.school_outlined,
+                  color: AppColors.primaryDeep,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('admin.mentees_offline_title'),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      tr('admin.mentees_offline_subtitle'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class MenteeCard extends StatelessWidget {

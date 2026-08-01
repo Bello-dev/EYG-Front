@@ -190,6 +190,7 @@ class AdminRepository {
     String? search,
     UserRole? role,
     String? status,
+    bool? offlineManaged,
   }) async {
     final params = <String, dynamic>{};
     if (search != null && search.trim().isNotEmpty) {
@@ -197,6 +198,9 @@ class AdminRepository {
     }
     if (role != null) params['role'] = role.value;
     if (status != null && status.isNotEmpty) params['status'] = status;
+    if (offlineManaged != null) {
+      params['offline_managed'] = offlineManaged ? 'true' : 'false';
+    }
 
     final response = await _dio.get(
       ApiEndpoints.adminUsers,
@@ -914,4 +918,61 @@ class AdminRepository {
 
   Future<void> markRiskResolved(String riskId, {String? notes}) async =>
       resolveRisk(riskId, status: 'RESOLVED', notes: notes);
+
+  Future<List<AdminIssuedCertificateModel>> getAdminCertificates({
+    String? issuanceSource,
+    String search = '',
+    int limit = 50,
+  }) async {
+    final response = await _dio.get(
+      ApiEndpoints.adminCertificates,
+      queryParameters: {
+        if (issuanceSource != null && issuanceSource.isNotEmpty)
+          'issuance_source': issuanceSource,
+        if (search.trim().isNotEmpty) 'search': search.trim(),
+        'limit': limit,
+      },
+    );
+    final data = response.data;
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map(
+          (e) => AdminIssuedCertificateModel.fromJson(
+            Map<String, dynamic>.from(e),
+          ),
+        )
+        .toList();
+  }
+
+  Future<AdminIssuedCertificateModel> issueAdminCertificate({
+    required String mode,
+    required String courseId,
+    required int scorePercent,
+    String recipientName = '',
+    String? userId,
+    DateTime? issuedAt,
+    bool activateMentorCertification = false,
+  }) async {
+    final response = await _dio.post(
+      ApiEndpoints.adminCertificatesIssue,
+      data: {
+        'mode': mode,
+        'course_id': courseId,
+        'score_percent': scorePercent,
+        if (recipientName.trim().isNotEmpty)
+          'recipient_name': recipientName.trim(),
+        if (userId != null && userId.isNotEmpty) 'user_id': userId,
+        if (issuedAt != null)
+          'issued_at':
+              '${issuedAt.year.toString().padLeft(4, '0')}-'
+              '${issuedAt.month.toString().padLeft(2, '0')}-'
+              '${issuedAt.day.toString().padLeft(2, '0')}',
+        'activate_mentor_certification': activateMentorCertification,
+      },
+    );
+    return AdminIssuedCertificateModel.fromJson(
+      Map<String, dynamic>.from(response.data as Map),
+    );
+  }
 }

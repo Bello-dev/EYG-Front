@@ -49,6 +49,11 @@ class _MenteesScreenState extends ConsumerState<MenteesScreen> {
         elevation: 0,
         actions: [
           IconButton(
+            tooltip: tr('offline_learners.entry_from_mentees'),
+            icon: const Icon(Icons.school_outlined),
+            onPressed: () => context.push(RoutePaths.offlineLearners),
+          ),
+          IconButton(
             icon: const Icon(Icons.person_add_rounded),
             onPressed: () => context.push(RoutePaths.addMentee),
           ),

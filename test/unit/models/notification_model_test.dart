@@ -215,6 +215,10 @@ void main() {
         NotificationType.reminder,
       );
       expect(
+        NotificationType.fromString('COURSE_REMINDER'),
+        NotificationType.reminder,
+      );
+      expect(
         NotificationType.fromString('CERTIFICATION'),
         NotificationType.goal,
       );

@@ -10,8 +10,10 @@ import 'package:mentor_her/features/home/widgets/app_header.dart';
 import 'package:mentor_her/features/mentees/model/mentee_model.dart';
 import 'package:mentor_her/features/mentees/widgets/new_mentee_modal.dart';
 import 'package:mentor_her/features/mentorship/providers/mentorship_provider.dart';
+import 'package:mentor_her/features/offline_learners/model/offline_learner_model.dart';
 import 'package:mentor_her/features/reporting/model/report_model.dart';
 import 'package:mentor_her/features/reporting/providers/reporting_provider.dart';
+import 'package:mentor_her/repositories/offline_learners_repository.dart';
 
 class MenteesView extends StatefulWidget {
   const MenteesView({super.key});
@@ -118,9 +120,12 @@ class MenteesManagementTab extends ConsumerStatefulWidget {
 class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
   String? _expandedMenteeId;
   final Set<String> _selectedMenteeIds = <String>{};
+  /// userId → module ids marked complete for this session
+  final Map<String, Set<String>> _sessionModuleIdsByUserId = {};
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
   bool _isOnline = false;
+  bool _isSavingProgress = false;
   final TextEditingController _notesController = TextEditingController();
 
   @override
@@ -129,6 +134,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     Future.microtask(() {
       ref.read(mentorshipProvider.notifier).loadMentees();
       ref.read(reportingProvider.notifier).loadMyReports();
+      ref.invalidate(offlineLearnersProvider);
     });
   }
 
@@ -173,20 +179,90 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     }
   }
 
-  Future<void> _submitSessionReport(List<MenteeModel> mentees) async {
-    if (_selectedMenteeIds.isEmpty) {
+  List<MenteeModel> _selectedOfflineMentees(List<MenteeModel> mentees) => mentees
+      .where(
+        (m) =>
+            _selectedMenteeIds.contains(m.id) &&
+            m.isOfflineManaged &&
+            (m.userId ?? '').isNotEmpty,
+      )
+      .toList();
+
+  OfflineLearnerModel? _offlineForMentee(
+    MenteeModel mentee,
+    List<OfflineLearnerModel> offlineLearners,
+  ) {
+    final userId = mentee.userId;
+    if (userId == null || userId.isEmpty) return null;
+    for (final learner in offlineLearners) {
+      if (learner.id == userId) return learner;
+    }
+    return null;
+  }
+
+  void _toggleModule(String userId, String moduleId, bool selected) {
+    setState(() {
+      final modules = _sessionModuleIdsByUserId.putIfAbsent(
+        userId,
+        () => <String>{},
+      );
+      if (selected) {
+        modules.add(moduleId);
+      } else {
+        modules.remove(moduleId);
+      }
+    });
+  }
+
+  Future<void> _submitSessionReport(
+    List<MenteeModel> mentees,
+    List<OfflineLearnerModel> offlineLearners,
+  ) async {
+    if (_selectedMenteeIds.isEmpty || _isSavingProgress) {
       return;
     }
 
     final selectedMentees = mentees
         .where((mentee) => _selectedMenteeIds.contains(mentee.id))
         .toList();
-
+    final offlinePresent = _selectedOfflineMentees(selectedMentees);
     final reportDate = _selectedDate ?? DateTime.now();
     final sessionNotes = _notesController.text.trim();
     final sessionLabel = _isOnline
         ? tr('mentees.online')
         : tr('mentees.in_person');
+    final timeLabel = _selectedTime?.format(context);
+
+    setState(() => _isSavingProgress = true);
+    try {
+      final repo = ref.read(offlineLearnersRepositoryProvider);
+      for (final mentee in offlinePresent) {
+        final userId = mentee.userId!;
+        final moduleIds =
+            _sessionModuleIdsByUserId[userId]?.toList() ?? const <String>[];
+        if (moduleIds.isEmpty) continue;
+        final learner = _offlineForMentee(mentee, offlineLearners);
+        final courseId = learner?.courseId;
+        if (courseId == null || courseId.isEmpty) {
+          throw Exception(tr('mentees.offline_progress_missing_course'));
+        }
+        await repo.recordProgress(
+          userId: userId,
+          courseId: courseId,
+          moduleIds: moduleIds,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSavingProgress = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString()),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+      return;
+    }
 
     final success = await ref
         .read(reportingProvider.notifier)
@@ -206,10 +282,15 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
               'mentees.session_format_value',
               namedArgs: {'format': sessionLabel},
             ),
-            if (_selectedTime != null)
+            if (timeLabel != null)
               tr(
                 'mentees.session_time_value',
-                namedArgs: {'time': _selectedTime!.format(context)},
+                namedArgs: {'time': timeLabel},
+              ),
+            if (offlinePresent.isNotEmpty)
+              tr(
+                'mentees.offline_progress_note',
+                namedArgs: {'count': '${offlinePresent.length}'},
               ),
           ].join(' • '),
         );
@@ -218,14 +299,18 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
       return;
     }
 
+    setState(() => _isSavingProgress = false);
+
     if (success) {
       setState(() {
         _selectedMenteeIds.clear();
+        _sessionModuleIdsByUserId.clear();
         _selectedDate = null;
         _selectedTime = null;
         _isOnline = false;
         _notesController.clear();
       });
+      ref.invalidate(offlineLearnersProvider);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -261,18 +346,22 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
   Widget build(BuildContext context) {
     final state = ref.watch(mentorshipProvider);
     final reportingState = ref.watch(reportingProvider);
+    final offlineAsync = ref.watch(offlineLearnersProvider);
     final mentees = state.mentees;
+    final offlineLearners = offlineAsync.valueOrNull ?? const <OfflineLearnerModel>[];
 
     return RefreshIndicator(
       onRefresh: () async {
         await ref.read(mentorshipProvider.notifier).loadMentees();
         await ref.read(reportingProvider.notifier).loadMyReports();
+        ref.invalidate(offlineLearnersProvider);
+        await ref.read(offlineLearnersProvider.future);
       },
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           children: [
-            _buildReportSection(mentees, reportingState),
+            _buildReportSection(mentees, reportingState, offlineLearners),
             const SizedBox(height: 24),
             _buildMenteesSection(state, mentees),
             const SizedBox(height: 24),
@@ -285,234 +374,389 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
   Widget _buildReportSection(
     List<MenteeModel> mentees,
     ReportingState reportingState,
-  ) => Container(
-    width: double.infinity,
-    padding: EdgeInsets.symmetric(
-      horizontal: context.pageHorizontalPadding,
-      vertical: 16,
-    ),
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      border: Border.symmetric(
-        horizontal: BorderSide(color: AppColors.primary.withValues(alpha: 0.1)),
+    List<OfflineLearnerModel> offlineLearners,
+  ) {
+    final offlinePresent = _selectedOfflineMentees(mentees);
+    final busy = reportingState.isLoading || _isSavingProgress;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: context.pageHorizontalPadding,
+        vertical: 16,
       ),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: const Icon(
-                Icons.assignment_turned_in_outlined,
-                color: AppColors.primary,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                tr('mentees.report_session'),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Text(
-          tr('mentees.select_mentees'),
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceVariant,
-            borderRadius: BorderRadius.circular(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.symmetric(
+          horizontal: BorderSide(
+            color: AppColors.primary.withValues(alpha: 0.1),
           ),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              ...mentees.map((mentee) {
-                final isSelected = _selectedMenteeIds.contains(mentee.id);
-                return FilterChip(
-                  selected: isSelected,
-                  label: Text(
-                    mentee.fullName,
-                    style: const TextStyle(color: AppColors.primaryDark),
-                  ),
-                  onSelected: (selected) {
-                    setState(() {
-                      if (selected) {
-                        _selectedMenteeIds.add(mentee.id);
-                      } else {
-                        _selectedMenteeIds.remove(mentee.id);
-                      }
-                    });
-                  },
-                  selectedColor: AppColors.primary.withValues(alpha: 0.15),
-                  checkmarkColor: AppColors.primary,
-                  side: BorderSide(
-                    color: isSelected
-                        ? AppColors.primary
-                        : Colors.grey.shade300,
-                  ),
-                );
-              }),
-              ActionChip(
-                avatar: const Icon(
-                  Icons.add,
-                  size: 16,
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: const Icon(
+                  Icons.assignment_turned_in_outlined,
                   color: AppColors.primary,
                 ),
-                label: Text(
-                  tr('mentees.add_new_mentee'),
-                  style: const TextStyle(color: AppColors.primaryDark),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  tr('mentees.report_session'),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
-                onPressed: _showAddMenteeDialog,
-                side: BorderSide(color: Colors.grey.shade300),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 16),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final stack = constraints.maxWidth < 340;
-            final dateField = _ReportField(
-              label: tr('mentees.date'),
-              value: _selectedDate == null
-                  ? 'dd/mm/yyyy'
-                  : '${_selectedDate!.day.toString().padLeft(2, '0')}/${_selectedDate!.month.toString().padLeft(2, '0')}/${_selectedDate!.year}',
-              icon: Icons.calendar_today,
-              onTap: () => _selectDate(context),
-            );
-            final timeField = _ReportField(
-              label: tr('mentees.time'),
-              value: _selectedTime == null
-                  ? '--:--'
-                  : _selectedTime!.format(context),
-              icon: Icons.access_time,
-              onTap: () => _selectTime(context),
-            );
-
-            if (stack) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [dateField, const SizedBox(height: 12), timeField],
-              );
-            }
-
-            return Row(
+          const SizedBox(height: 8),
+          Text(
+            tr('mentees.report_session_hint'),
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            tr('mentees.select_mentees'),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceVariant,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Expanded(child: dateField),
-                const SizedBox(width: 16),
-                Expanded(child: timeField),
+                ...mentees.map((mentee) {
+                  final isSelected = _selectedMenteeIds.contains(mentee.id);
+                  return FilterChip(
+                    selected: isSelected,
+                    avatar: mentee.isOfflineManaged
+                        ? Icon(
+                            Icons.school_outlined,
+                            size: 16,
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.textSecondary,
+                          )
+                        : null,
+                    label: Text(
+                      mentee.isOfflineManaged
+                          ? '${mentee.fullName} · ${tr('mentees.offline_badge')}'
+                          : mentee.fullName,
+                      style: const TextStyle(color: AppColors.primaryDark),
+                    ),
+                    onSelected: (selected) {
+                      setState(() {
+                        if (selected) {
+                          _selectedMenteeIds.add(mentee.id);
+                        } else {
+                          _selectedMenteeIds.remove(mentee.id);
+                          final userId = mentee.userId;
+                          if (userId != null) {
+                            _sessionModuleIdsByUserId.remove(userId);
+                          }
+                        }
+                      });
+                    },
+                    selectedColor: AppColors.primary.withValues(alpha: 0.15),
+                    checkmarkColor: AppColors.primary,
+                    side: BorderSide(
+                      color: isSelected
+                          ? AppColors.primary
+                          : Colors.grey.shade300,
+                    ),
+                  );
+                }),
+                ActionChip(
+                  avatar: const Icon(
+                    Icons.add,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+                  label: Text(
+                    tr('mentees.add_new_mentee'),
+                    style: const TextStyle(color: AppColors.primaryDark),
+                  ),
+                  onPressed: _showAddMenteeDialog,
+                  side: BorderSide(color: Colors.grey.shade300),
+                ),
+                ActionChip(
+                  avatar: const Icon(
+                    Icons.school_outlined,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+                  label: Text(
+                    tr('mentees.add_offline_learner'),
+                    style: const TextStyle(color: AppColors.primaryDark),
+                  ),
+                  onPressed: () => context.push(RoutePaths.offlineLearners),
+                  side: BorderSide(color: Colors.grey.shade300),
+                ),
               ],
-            );
-          },
-        ),
-        const SizedBox(height: 16),
-        Text(
-          tr('mentees.session_format'),
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-        ),
-        const SizedBox(height: 8),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.surfaceVariant,
-            borderRadius: BorderRadius.circular(20),
+            ),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: _FormatToggle(
-                  active: !_isOnline,
-                  icon: Icons.people,
-                  label: tr('mentees.in_person'),
-                  onTap: () => setState(() => _isOnline = false),
+          if (offlinePresent.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text(
+              tr('mentees.offline_progress_title'),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              tr('mentees.offline_progress_hint'),
+              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+            ),
+            const SizedBox(height: 12),
+            ...offlinePresent.map((mentee) {
+              final learner = _offlineForMentee(mentee, offlineLearners);
+              final userId = mentee.userId!;
+              final selectedModules =
+                  _sessionModuleIdsByUserId[userId] ?? const <String>{};
+              final modules = learner?.incompleteModules ?? const [];
+
+              return Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceVariant,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.12),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      mentee.fullName,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                    if (learner != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        tr(
+                          'offline_learners.progress_label',
+                          namedArgs: {
+                            'percent': '${learner.progressPercent}',
+                            'done': '${learner.completedModules}',
+                            'total': '${learner.totalModules}',
+                          },
+                        ),
+                        style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    if (learner == null)
+                      Text(
+                        tr('mentees.offline_progress_loading'),
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      )
+                    else if (modules.isEmpty)
+                      Text(
+                        tr('offline_learners.no_modules_left'),
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      )
+                    else
+                      ...modules.map(
+                        (module) => CheckboxListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          value: selectedModules.contains(module.id),
+                          title: Text(
+                            module.title,
+                            style: AppTextStyles.bodySmall,
+                          ),
+                          subtitle: module.sectionTitle.isEmpty
+                              ? null
+                              : Text(
+                                  module.sectionTitle,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                          onChanged: busy
+                              ? null
+                              : (checked) => _toggleModule(
+                                    userId,
+                                    module.id,
+                                    checked == true,
+                                  ),
+                          controlAffinity: ListTileControlAffinity.leading,
+                        ),
+                      ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => context.push(
+                          RoutePaths.offlineLearnerDetailPath(userId),
+                        ),
+                        child: Text(tr('mentees.offline_open_detail')),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+          const SizedBox(height: 16),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final stack = constraints.maxWidth < 340;
+              final dateField = _ReportField(
+                label: tr('mentees.date'),
+                value: _selectedDate == null
+                    ? 'dd/mm/yyyy'
+                    : '${_selectedDate!.day.toString().padLeft(2, '0')}/${_selectedDate!.month.toString().padLeft(2, '0')}/${_selectedDate!.year}',
+                icon: Icons.calendar_today,
+                onTap: () => _selectDate(context),
+              );
+              final timeField = _ReportField(
+                label: tr('mentees.time'),
+                value: _selectedTime == null
+                    ? '--:--'
+                    : _selectedTime!.format(context),
+                icon: Icons.access_time,
+                onTap: () => _selectTime(context),
+              );
+
+              if (stack) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [dateField, const SizedBox(height: 12), timeField],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: dateField),
+                  const SizedBox(width: 16),
+                  Expanded(child: timeField),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          Text(
+            tr('mentees.session_format'),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: 8),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceVariant,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _FormatToggle(
+                    active: !_isOnline,
+                    icon: Icons.people,
+                    label: tr('mentees.in_person'),
+                    onTap: () => setState(() => _isOnline = false),
+                  ),
+                ),
+                Expanded(
+                  child: _FormatToggle(
+                    active: _isOnline,
+                    icon: Icons.videocam_outlined,
+                    label: tr('mentees.online'),
+                    onTap: () => setState(() => _isOnline = true),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            tr('mentees.notes'),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            height: 100,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceVariant,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: TextField(
+              controller: _notesController,
+              maxLines: null,
+              expands: true,
+              textAlignVertical: TextAlignVertical.top,
+              decoration: InputDecoration(
+                hintText: tr('mentees.notes_hint'),
+                hintStyle: TextStyle(color: Colors.grey[500], fontSize: 14),
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.all(12),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _selectedMenteeIds.isEmpty || busy
+                  ? null
+                  : () => _submitSessionReport(mentees, offlineLearners),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                elevation: 0,
+              ),
+              child: Text(
+                busy
+                    ? tr('mentees.submitting')
+                    : (_selectedMenteeIds.length == 1
+                          ? tr('mentees.submit_report_count_one')
+                          : tr(
+                              'mentees.submit_report_count_many',
+                              namedArgs: {
+                                'count': '${_selectedMenteeIds.length}',
+                              },
+                            )),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-              Expanded(
-                child: _FormatToggle(
-                  active: _isOnline,
-                  icon: Icons.videocam_outlined,
-                  label: tr('mentees.online'),
-                  onTap: () => setState(() => _isOnline = true),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          tr('mentees.notes'),
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          height: 100,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceVariant,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: TextField(
-            controller: _notesController,
-            maxLines: null,
-            expands: true,
-            textAlignVertical: TextAlignVertical.top,
-            decoration: InputDecoration(
-              hintText: tr('mentees.notes_hint'),
-              hintStyle: TextStyle(color: Colors.grey[500], fontSize: 14),
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.all(12),
             ),
           ),
-        ),
-        const SizedBox(height: 24),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: _selectedMenteeIds.isEmpty || reportingState.isLoading
-                ? null
-                : () => _submitSessionReport(mentees),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              elevation: 0,
-            ),
-            child: Text(
-              reportingState.isLoading
-                  ? tr('mentees.submitting')
-                  : (_selectedMenteeIds.length == 1
-                        ? tr('mentees.submit_report_count_one')
-                        : tr(
-                            'mentees.submit_report_count_many',
-                            namedArgs: {
-                              'count': '${_selectedMenteeIds.length}',
-                            },
-                          )),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 
   Widget _buildMenteesSection(
     MentorshipState state,
@@ -625,6 +869,29 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                 ),
               ),
           ],
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => context.push(RoutePaths.offlineLearners),
+              icon: const Icon(Icons.school_outlined, size: 20),
+              label: Text(tr('mentees.offline_manage_exams')),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryDeep,
+                side: BorderSide(
+                  color: AppColors.primary.withValues(alpha: 0.35),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                textStyle: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,

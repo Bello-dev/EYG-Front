@@ -200,6 +200,34 @@ abstract class ApiEndpoints {
   /// GET (auth)
   static const String certificates = '/training/certificates/';
 
+  /// Admin manual certificates
+  /// GET /training/admin/certificates/
+  static const String adminCertificates = '/training/admin/certificates/';
+
+  /// POST /training/admin/certificates/issue/
+  static const String adminCertificatesIssue =
+      '/training/admin/certificates/issue/';
+
+  /// Offline / in-person learners
+  /// GET/POST /training/offline-learners/
+  static const String offlineLearners = '/training/offline-learners/';
+
+  /// GET /training/offline-learners/{userId}/
+  static String offlineLearnerDetail(String userId) =>
+      '/training/offline-learners/$userId/';
+
+  /// POST /training/offline-learners/{userId}/progress/
+  static String offlineLearnerProgress(String userId) =>
+      '/training/offline-learners/$userId/progress/';
+
+  /// POST /training/offline-learners/{userId}/final-exam/
+  static String offlineLearnerFinalExam(String userId) =>
+      '/training/offline-learners/$userId/final-exam/';
+
+  /// GET /training/offline-learners/{userId}/certificate/
+  static String offlineLearnerCertificate(String userId) =>
+      '/training/offline-learners/$userId/certificate/';
+
   /// Secure module asset access
   /// GET /training/courses/{courseId}/modules/{moduleId}/access/
   static String moduleAccess(String courseId, String moduleId) =>

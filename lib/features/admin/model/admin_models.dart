@@ -111,6 +111,7 @@ class AdminUserModel {
     required this.isActive,
     required this.isStaff,
     required this.isSuperuser,
+    required this.isOfflineManaged,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -139,6 +140,9 @@ class AdminUserModel {
     isActive: _asBool(_get(json, ['is_active', 'isActive']), fallback: true),
     isStaff: _asBool(_get(json, ['is_staff', 'isStaff'])),
     isSuperuser: _asBool(_get(json, ['is_superuser', 'isSuperuser'])),
+    isOfflineManaged: _asBool(
+      _get(json, ['is_offline_managed', 'isOfflineManaged']),
+    ),
     createdAt: _asDateTime(_get(json, ['created_at', 'createdAt'])),
     updatedAt: _asDateTime(_get(json, ['updated_at', 'updatedAt'])),
   );
@@ -160,6 +164,7 @@ class AdminUserModel {
   final bool isActive;
   final bool isStaff;
   final bool isSuperuser;
+  final bool isOfflineManaged;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -1272,4 +1277,66 @@ class AdminAnalyticsModel {
   final int dropoutRisksPending;
   final int pendingRisks;
   final double approvalRate;
+}
+
+class AdminIssuedCertificateModel {
+  const AdminIssuedCertificateModel({
+    required this.id,
+    required this.certificateNumber,
+    required this.recipientName,
+    required this.courseId,
+    required this.courseTitle,
+    required this.scorePercent,
+    required this.issuedAt,
+    required this.accessUrl,
+    required this.verifyUrl,
+    required this.issuanceSource,
+    required this.userId,
+    required this.status,
+  });
+
+  factory AdminIssuedCertificateModel.fromJson(Map<String, dynamic> json) =>
+      AdminIssuedCertificateModel(
+        id: _asString(json['id']),
+        certificateNumber: _asString(
+          _get(json, ['certificate_number', 'certificateNumber']),
+        ),
+        recipientName: _asString(
+          _get(json, ['recipient_name', 'recipientName']),
+        ),
+        courseId: _asString(_get(json, ['course_id', 'courseId'])),
+        courseTitle: _asString(_get(json, ['course_title', 'courseTitle'])),
+        scorePercent: () {
+          final raw = _get(json, ['score_percent', 'scorePercent']);
+          if (raw == null) return null;
+          return _asInt(raw);
+        }(),
+        issuedAt: _asString(_get(json, ['issued_at', 'issuedAt'])),
+        accessUrl: _asString(_get(json, ['access_url', 'accessUrl'])),
+        verifyUrl: _asString(_get(json, ['verify_url', 'verifyUrl'])),
+        issuanceSource: _asString(
+          _get(json, ['issuance_source', 'issuanceSource']),
+          fallback: 'ADMIN_MANUAL',
+        ),
+        userId: () {
+          final raw = _get(json, ['user_id', 'userId']);
+          if (raw == null) return null;
+          final value = raw.toString().trim();
+          return value.isEmpty ? null : value;
+        }(),
+        status: _asString(json['status'], fallback: 'ACTIVE'),
+      );
+
+  final String id;
+  final String certificateNumber;
+  final String recipientName;
+  final String courseId;
+  final String courseTitle;
+  final int? scorePercent;
+  final String issuedAt;
+  final String accessUrl;
+  final String verifyUrl;
+  final String issuanceSource;
+  final String? userId;
+  final String status;
 }

@@ -99,6 +99,8 @@ enum NotificationType {
       case 'quiz_failed':
       case 'course_completed':
         return NotificationType.progress;
+      case 'course_reminder':
+        return NotificationType.reminder;
       case 'new_quote':
         return NotificationType.quote;
       case 'risk_alert':

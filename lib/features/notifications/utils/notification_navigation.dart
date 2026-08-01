@@ -46,6 +46,7 @@ abstract final class NotificationNavigation {
       case 'QUIZ_FAILED':
       case 'COURSE_COMPLETED':
       case 'CERTIFICATION':
+      case 'COURSE_REMINDER':
         return NotificationAction(
           labelKey: _courseLabelKey(type),
           route: RoutePaths.courseDetailPath(refId),
@@ -133,6 +134,7 @@ abstract final class NotificationNavigation {
         return 'notifications.action_start_course';
       case 'MODULE_COMPLETED':
       case 'QUIZ_FAILED':
+      case 'COURSE_REMINDER':
         return 'notifications.action_continue_course';
       case 'QUIZ_PASSED':
       case 'COURSE_COMPLETED':

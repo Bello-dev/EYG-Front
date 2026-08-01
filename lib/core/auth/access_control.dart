@@ -30,7 +30,10 @@ abstract final class AccessControl {
   }
 
   static bool _isAdminOnlyRoute(String path) =>
-      path == '/admin' || path == '/admin/users' || path == '/admin/courses';
+      path == '/admin' ||
+      path == '/admin/users' ||
+      path == '/admin/certificates' ||
+      path == '/admin/courses';
 
   static bool _isSupervisorRoute(String path) {
     if (path == '/reports/risks' || path.startsWith('/reports/risks/')) {
@@ -46,6 +49,9 @@ abstract final class AccessControl {
 
   static bool _isMentorRoute(String path) {
     if (path == '/mentees' || path.startsWith('/mentees/')) {
+      return true;
+    }
+    if (path == '/offline-learners' || path.startsWith('/offline-learners/')) {
       return true;
     }
     return path == '/reports' || path == '/reports/submit';

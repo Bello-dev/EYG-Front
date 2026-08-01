@@ -8,6 +8,7 @@ import '../../features/admin/course_authoring/admin_module_preview_screen.dart';
 import '../../features/admin/course_authoring/admin_quiz_preview_screen.dart';
 import '../../features/admin/course_authoring/admin_section_preview_screen.dart';
 import '../../features/admin/view/admin_analytics_view.dart';
+import '../../features/admin/view/admin_certificates_view.dart';
 import '../../features/admin/view/admin_courses_view.dart';
 import '../../features/admin/view/admin_dashboard_view.dart';
 import '../../features/admin/view/admin_mentees_view.dart';
@@ -27,6 +28,7 @@ import '../../features/mentees/view/mentee_detail_view.dart';
 import '../../features/mentees/view/mentees_screen.dart';
 import '../../features/notifications/view/notification_detail_view.dart';
 import '../../features/notifications/view/notifications_view.dart';
+import '../../features/offline_learners/view/offline_learners_view.dart';
 import '../../features/onboarding/view/onboarding_view.dart';
 import '../../features/profile/view/edit_profile_view.dart';
 import '../../features/reporting/view/reports_view.dart';
@@ -65,6 +67,9 @@ abstract class RoutePaths {
   static const String mentees = '/mentees';
   static const String menteeDetail = '/mentees/:id';
   static const String addMentee = '/mentees/add';
+  static const String offlineLearners = '/offline-learners';
+  static const String offlineLearnerDetail = '/offline-learners/:id';
+  static String offlineLearnerDetailPath(String id) => '/offline-learners/$id';
 
   // Profile
   static const String editProfile = '/profile/edit';
@@ -103,6 +108,7 @@ abstract class RoutePaths {
   static const String adminAnalytics = '/admin/analytics';
   static const String adminProxyReport = '/admin/proxy-report';
   static const String adminUsers = '/admin/users';
+  static const String adminCertificates = '/admin/certificates';
   static const String adminCourses = '/admin/courses';
   static const String adminCourseCreate = '/admin/courses/create';
   static const String adminCourseDetail = '/admin/courses/:courseId';
@@ -202,6 +208,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isRoleProtectedRoute =
           state.matchedLocation.startsWith('/admin') ||
           state.matchedLocation.startsWith('/mentees') ||
+          state.matchedLocation.startsWith('/offline-learners') ||
           state.matchedLocation.startsWith('/reports');
 
       if (isRoleProtectedRoute) {
@@ -364,6 +371,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           return MenteeDetailView(menteeId: id);
         },
       ),
+      GoRoute(
+        path: RoutePaths.offlineLearners,
+        builder: (context, state) => const OfflineLearnersView(),
+      ),
+      GoRoute(
+        path: RoutePaths.offlineLearnerDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return OfflineLearnerDetailView(userId: id);
+        },
+      ),
 
       // ============================================
       // TRAINING / LMS ROUTES
@@ -507,6 +525,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.adminUsers,
         builder: (context, state) => const AdminUsersView(),
+      ),
+      GoRoute(
+        path: RoutePaths.adminCertificates,
+        builder: (context, state) => const AdminCertificatesView(),
       ),
       GoRoute(
         path: RoutePaths.adminCourses,

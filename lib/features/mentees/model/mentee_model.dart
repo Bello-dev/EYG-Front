@@ -17,6 +17,8 @@ class MenteeModel {
     this.notes,
     this.phone,
     this.email,
+    this.userId,
+    this.isOfflineManaged = false,
     required this.mentorId,
     required this.createdAt,
     required this.updatedAt,
@@ -31,6 +33,13 @@ class MenteeModel {
 
     final ageRaw = json['estimated_age'] ?? json['age'];
     final age = ageRaw is int ? ageRaw : int.tryParse(ageRaw?.toString() ?? '');
+
+    final userIdRaw = json['user_id'] ?? json['userId'];
+    final userId = userIdRaw?.toString().trim();
+
+    final offlineRaw = json['is_offline_managed'] ?? json['isOfflineManaged'];
+    final isOfflineManaged = offlineRaw == true ||
+        offlineRaw?.toString().toLowerCase() == 'true';
 
     return MenteeModel(
       id: id,
@@ -47,6 +56,8 @@ class MenteeModel {
       notes: json['notes']?.toString(),
       phone: (json['personal_phone'] ?? json['phone'])?.toString(),
       email: json['email']?.toString(),
+      userId: (userId == null || userId.isEmpty) ? null : userId,
+      isOfflineManaged: isOfflineManaged,
       mentorId:
           (json['mentorId'] ?? json['mentor'] ?? json['primary_mentor'] ?? '')
               .toString(),
@@ -86,6 +97,12 @@ class MenteeModel {
   /// Email of the mentee
   final String? email;
 
+  /// Linked LMS user id (offline-managed accounts)
+  final String? userId;
+
+  /// True when the linked user is managed offline (no smartphone)
+  final bool isOfflineManaged;
+
   /// ID of the assigned mentor
   final String mentorId;
 
@@ -105,6 +122,8 @@ class MenteeModel {
     'notes': notes,
     'phone': phone,
     'email': email,
+    'userId': userId,
+    'isOfflineManaged': isOfflineManaged,
     'mentorId': mentorId,
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
@@ -119,6 +138,8 @@ class MenteeModel {
     String? notes,
     String? phone,
     String? email,
+    String? userId,
+    bool? isOfflineManaged,
   }) => MenteeModel(
     id: id,
     fullName: fullName ?? this.fullName,
@@ -129,6 +150,8 @@ class MenteeModel {
     notes: notes ?? this.notes,
     phone: phone ?? this.phone,
     email: email ?? this.email,
+    userId: userId ?? this.userId,
+    isOfflineManaged: isOfflineManaged ?? this.isOfflineManaged,
     mentorId: mentorId,
     createdAt: createdAt,
     updatedAt: DateTime.now(),

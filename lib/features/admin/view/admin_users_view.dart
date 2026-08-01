@@ -5,8 +5,10 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/layout/responsive.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/model/user_model.dart';
 import '../model/admin_models.dart';
@@ -24,12 +26,14 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
   final _searchController = TextEditingController();
   UserRole? _roleFilter;
   String? _statusFilter;
+  bool? _offlineManagedFilter;
   bool _isSaving = false;
 
   AdminUsersQuery get _query => (
     search: _searchController.text.trim(),
     role: _roleFilter,
     status: _statusFilter,
+    offlineManaged: _offlineManagedFilter,
   );
 
   @override
@@ -48,6 +52,12 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
         title: Text(tr('admin.users_title')),
         backgroundColor: AppColors.background,
         leading: const AdminBackButton(),
+        actions: [
+          TextButton(
+            onPressed: () => context.push(RoutePaths.offlineLearners),
+            child: Text(tr('offline_learners.short_title')),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _isSaving ? null : _showCreateUserDialog,
@@ -87,10 +97,13 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
                     searchController: _searchController,
                     roleFilter: _roleFilter,
                     statusFilter: _statusFilter,
+                    offlineManagedFilter: _offlineManagedFilter,
                     onSearchChanged: (_) => setState(() {}),
                     onRoleChanged: (role) => setState(() => _roleFilter = role),
                     onStatusChanged: (status) =>
                         setState(() => _statusFilter = status),
+                    onOfflineManagedChanged: (value) =>
+                        setState(() => _offlineManagedFilter = value),
                   ),
                   const SizedBox(height: 16),
                   if (users.isEmpty)
@@ -381,17 +394,21 @@ class _UsersFilters extends StatelessWidget {
     required this.searchController,
     required this.roleFilter,
     required this.statusFilter,
+    required this.offlineManagedFilter,
     required this.onSearchChanged,
     required this.onRoleChanged,
     required this.onStatusChanged,
+    required this.onOfflineManagedChanged,
   });
 
   final TextEditingController searchController;
   final UserRole? roleFilter;
   final String? statusFilter;
+  final bool? offlineManagedFilter;
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<UserRole?> onRoleChanged;
   final ValueChanged<String?> onStatusChanged;
+  final ValueChanged<bool?> onOfflineManagedChanged;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -409,7 +426,7 @@ class _UsersFilters extends StatelessWidget {
       const SizedBox(height: 12),
       ResponsiveWrapGrid(
         minItemWidth: 150,
-        maxColumns: 2,
+        maxColumns: 3,
         children: [
           DropdownButtonFormField<UserRole?>(
             initialValue: roleFilter,
@@ -456,6 +473,28 @@ class _UsersFilters extends StatelessWidget {
               ),
             ],
             onChanged: onStatusChanged,
+          ),
+          DropdownButtonFormField<bool?>(
+            initialValue: offlineManagedFilter,
+            decoration: InputDecoration(
+              labelText: tr('admin.users_filter_offline'),
+              filled: true,
+              fillColor: AppColors.surface,
+            ),
+            items: [
+              DropdownMenuItem<bool?>(
+                child: Text(tr('admin.users_filter_all_offline')),
+              ),
+              DropdownMenuItem(
+                value: true,
+                child: Text(tr('admin.users_filter_offline_yes')),
+              ),
+              DropdownMenuItem(
+                value: false,
+                child: Text(tr('admin.users_filter_offline_no')),
+              ),
+            ],
+            onChanged: onOfflineManagedChanged,
           ),
         ],
       ),
@@ -542,6 +581,11 @@ class _AdminUserTile extends StatelessWidget {
               _UserBadge(
                 label: tr('admin.users_profile_complete'),
                 color: AppColors.info,
+              ),
+            if (user.isOfflineManaged)
+              _UserBadge(
+                label: tr('admin.users_offline_managed'),
+                color: AppColors.primary,
               ),
           ],
         ),
