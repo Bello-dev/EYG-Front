@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
-import '../widgets/admin_back_button.dart';
 import '../../../core/theme/app_colors.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
+import '../widgets/admin_back_button.dart';
 import 'admin_course_actions.dart';
 import 'admin_edit_state.dart';
 import 'admin_entity_edit_controls.dart';

@@ -34,7 +34,6 @@ void main() {
   ) async {
     await pumpLocalizedApp(
       tester,
-      locale: const Locale('en'),
       withProviderScope: false,
       home: const Scaffold(body: VideoLessonTip()),
     );

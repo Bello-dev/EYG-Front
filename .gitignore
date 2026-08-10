@@ -52,6 +52,10 @@ app.*.map.json
 # FVM Version Cache
 .fvm/
 
+# Local e2e / Playwright artifacts (may contain session tokens)
+output/
+.playwright-cli/
+
 # Firebase (client config is optional to commit; service account keys must not)
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist

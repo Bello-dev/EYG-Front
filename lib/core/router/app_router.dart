@@ -241,25 +241,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           if (!adminGate.isHydrated) {
             return RoutePaths.splash;
           }
-          final isPinSetup = state.matchedLocation.startsWith(
-            RoutePaths.adminPinSetup,
-          );
           if (!adminGate.isUnlocked) {
             final from = Uri.encodeComponent(state.uri.toString());
             return '${RoutePaths.adminUnlock}?from=$from';
           }
-          // After unlock, allow PIN setup even when pin_set is false/unknown.
-          if (isPinSetup) {
-            return null;
-          }
-          if (adminGate.pinSet == null) {
-            final from = Uri.encodeComponent(state.uri.toString());
-            return '${RoutePaths.adminUnlock}?from=$from';
-          }
-          if (adminGate.pinSet == false) {
-            final from = Uri.encodeComponent(state.uri.toString());
-            return '${RoutePaths.adminPinSetup}?from=$from';
-          }
+          // PIN status is checked only when a sensitive action requires a
+          // step-up confirmation, never while opening the admin workspace.
         }
       }
 

@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/network/api_exceptions.dart';
@@ -188,6 +189,9 @@ class OtpNotifier extends StateNotifier<OtpState> {
         otpCode: state.otpCode,
         isEmail: state.channel == AuthChannel.email,
       );
+
+      // Force a fresh /auth/me/ so role-gated UI (admin, etc.) sees the session.
+      _ref.invalidate(currentUserProvider);
 
       state = state.copyWith(
         status: OtpStatus.verified,

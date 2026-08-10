@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 
 import '../../services/storage_service.dart';
+import '../auth/admin_step_up_token_store.dart';
 import '../auth/auth_session_manager.dart';
 import '../logging/app_logger.dart';
 import 'api_endpoints.dart';
@@ -47,6 +48,15 @@ class AuthInterceptor extends Interceptor {
       options.headers['Authorization'] = 'Bearer $accessToken';
     }
 
+    // Attach the process-local elevation proof only to admin API calls.
+    // It is never persisted and expires independently on the server.
+    if (options.path.contains('/admin/')) {
+      final stepUp = AdminStepUpTokenStore.instance.validToken;
+      if (stepUp != null) {
+        options.headers['X-Admin-Step-Up'] = stepUp;
+      }
+    }
+
     handler.next(options);
   }
 
@@ -70,10 +80,12 @@ class AuthInterceptor extends Interceptor {
         }
 
         await _storageService.deleteTokens();
+        AdminStepUpTokenStore.instance.clear();
         AuthSessionManager.instance.notifySessionExpired();
       } catch (e) {
         if (!_isTransientRefreshError(e)) {
           await _storageService.deleteTokens();
+          AdminStepUpTokenStore.instance.clear();
           AuthSessionManager.instance.notifySessionExpired();
         }
       }

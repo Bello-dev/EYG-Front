@@ -66,7 +66,7 @@ class _AdminCourseCreateScreenState
                                 setState(() => _isSaving = v),
                             showSnack: _showSnack,
                           );
-                          if (!mounted) return;
+                          if (!context.mounted) return;
                           if (created != null) {
                             context.go(
                               RoutePaths.adminCourseDetailPath(created.id),

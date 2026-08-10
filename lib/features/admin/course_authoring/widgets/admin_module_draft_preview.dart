@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/layout/responsive.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../model/admin_models.dart';
 import '../../../trainning/ui/progress_pill.dart';
+import '../../model/admin_models.dart';
 import '../models/admin_form_results.dart';
 
 /// Preview card for a module draft (new module or pending asset on save).

@@ -36,7 +36,7 @@ void main() {
           472,
         );
         expect(
-          TrainingCompletion.resolveMediaDurationSeconds(positionSeconds: null),
+          TrainingCompletion.resolveMediaDurationSeconds(),
           isNull,
         );
       },

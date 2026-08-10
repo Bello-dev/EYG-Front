@@ -4,6 +4,18 @@ import 'package:mentor_her/core/models/core_models.dart';
 import 'package:mentor_her/features/home/providers/home_provider.dart';
 
 void main() {
+  void setQuotes(ProviderContainer container, List<QuoteModel> quotes) {
+    container.read(homeDashboardProvider.notifier).state = HomeState(
+      quotes: quotes,
+    );
+  }
+
+  void advance(ProviderContainer container) =>
+      container.read(homeDashboardProvider.notifier).showNextQuote();
+
+  void retreat(ProviderContainer container) =>
+      container.read(homeDashboardProvider.notifier).showPreviousQuote();
+
   group('HomeNotifier quote navigation', () {
     late ProviderContainer container;
 
@@ -16,35 +28,27 @@ void main() {
     });
 
     test('showNextQuote cycles through quotes', () {
-      final notifier = container.read(homeDashboardProvider.notifier);
-      notifier.state = const HomeState(
-        quotes: [
-          QuoteModel(text: 'One'),
-          QuoteModel(text: 'Two'),
-          QuoteModel(text: 'Three'),
-        ],
-      );
+      setQuotes(container, const [
+        QuoteModel(text: 'One'),
+        QuoteModel(text: 'Two'),
+        QuoteModel(text: 'Three'),
+      ]);
+      advance(container);
 
-      notifier.showNextQuote();
       expect(container.read(homeDashboardProvider).currentQuoteIndex, 1);
-
-      notifier.showNextQuote();
+      advance(container);
       expect(container.read(homeDashboardProvider).currentQuoteIndex, 2);
 
-      notifier.showNextQuote();
+      advance(container);
       expect(container.read(homeDashboardProvider).currentQuoteIndex, 0);
     });
 
     test('showPreviousQuote cycles backwards', () {
-      final notifier = container.read(homeDashboardProvider.notifier);
-      notifier.state = const HomeState(
-        quotes: [
-          QuoteModel(text: 'One'),
-          QuoteModel(text: 'Two'),
-        ],
-      );
-
-      notifier.showPreviousQuote();
+      setQuotes(container, const [
+        QuoteModel(text: 'One'),
+        QuoteModel(text: 'Two'),
+      ]);
+      retreat(container);
       expect(container.read(homeDashboardProvider).currentQuoteIndex, 1);
     });
   });

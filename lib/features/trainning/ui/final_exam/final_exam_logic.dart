@@ -29,8 +29,7 @@ List<QuizQuestionModel> shuffledExamQuestions(
   List<QuizQuestionModel> questions, {
   Random? random,
 }) {
-  final copy = [...questions];
-  copy.shuffle(random ?? Random());
+  final copy = [...questions]..shuffle(random ?? Random());
   return copy;
 }
 
@@ -44,7 +43,7 @@ int questionDurationSeconds(QuizQuestionModel question) {
 
 /// Sort questions by order index (used outside the live exam flow).
 List<QuizQuestionModel> sortedExamQuestions(List<QuizQuestionModel> questions) {
-  final copy = [...questions];
-  copy.sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+  final copy = [...questions]
+    ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
   return copy;
 }

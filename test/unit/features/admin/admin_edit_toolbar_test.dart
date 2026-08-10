@@ -10,7 +10,7 @@ void main() {
     const entityKey = 'module:1';
     const state = AdminCourseEditState(
       entities: {
-        entityKey: const AdminEditEntityState(phase: AdminEditPhase.dirty),
+        entityKey: AdminEditEntityState(phase: AdminEditPhase.dirty),
       },
     );
 
@@ -40,7 +40,7 @@ void main() {
       const entityKey = 'module:1';
       const state = AdminCourseEditState(
         entities: {
-          entityKey: const AdminEditEntityState(phase: AdminEditPhase.dirty),
+          entityKey: AdminEditEntityState(phase: AdminEditPhase.dirty),
         },
       );
 

@@ -47,7 +47,6 @@ Future<void> pumpResponsiveScreen(
   home: child,
   locale: locale,
   size: size,
-  withProviderScope: true,
 );
 
 void expectNoFlutterException(WidgetTester tester) {

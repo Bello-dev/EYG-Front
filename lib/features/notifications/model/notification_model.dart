@@ -21,11 +21,11 @@ class NotificationModel {
       body: (json['body'] ?? '').toString(),
       type: NotificationType.fromString(rawType),
       backendType: rawType,
-      referenceId: json['reference_id']?.toString(),
+      referenceId: (json['reference_id'] ?? json['referenceId'])?.toString(),
       actionUrl:
           json['actionUrl'] as String? ??
           json['action_url'] as String? ??
-          json['reference_id']?.toString(),
+          (json['reference_id'] ?? json['referenceId'])?.toString(),
       data: json['data'] as Map<String, dynamic>?,
       isRead: json['isRead'] as bool? ?? json['is_read'] as bool? ?? false,
       createdAt: _readDate(json['createdAt'] ?? json['created_at']),

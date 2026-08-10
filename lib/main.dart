@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -28,6 +30,12 @@ void main() {
     () async {
       // Ensure Flutter bindings are initialized
       WidgetsFlutterBinding.ensureInitialized();
+      // Always enable web semantics so Playwright/a11y can drive UI.
+      // Production packaging still uses FLAVOR=prod; this only exposes the
+      // accessibility tree (no auth impact). Gate can be tightened later if needed.
+      if (kIsWeb) {
+        SemanticsBinding.instance.ensureSemantics();
+      }
       await disableExamScreenGuard();
       await EasyLocalization.ensureInitialized();
 
@@ -73,6 +81,7 @@ void main() {
           supportedLocales: const [Locale('en'), Locale('fr')],
           path: 'assets/translations',
           fallbackLocale: const Locale('en'),
+          useOnlyLangCode: true,
           child: const ProviderScope(child: MentorHerApp()),
         ),
       );

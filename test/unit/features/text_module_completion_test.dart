@@ -81,8 +81,8 @@ void main() {
         expect(timeSpentSeconds, greaterThanOrEqualTo(20));
       },
     );
-    tracker.attach();
     addTearDown(tracker.detach);
+    tracker.attach();
 
     scrollController.jumpTo(scrollController.position.maxScrollExtent);
     await tester.pump();

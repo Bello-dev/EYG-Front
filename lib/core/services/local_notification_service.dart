@@ -32,7 +32,7 @@ class LocalNotificationService {
     if (_initialized || kIsWeb) return;
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-    final initSettings = InitializationSettings(android: androidInit);
+    const initSettings = InitializationSettings(android: androidInit);
     await mentorHerLocalNotifications.initialize(
       initSettings,
       onDidReceiveNotificationResponse: (response) {

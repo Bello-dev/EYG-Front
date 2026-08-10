@@ -11,9 +11,11 @@ class OfflineLearnerModule {
       OfflineLearnerModule(
         id: json['id']?.toString() ?? '',
         title: (json['title'] ?? '').toString(),
-        sectionId: json['section_id']?.toString(),
-        sectionTitle: (json['section_title'] ?? '').toString(),
-        orderIndex: json['order_index'] as int? ?? 0,
+        sectionId: (json['section_id'] ?? json['sectionId'])?.toString(),
+        sectionTitle: (json['section_title'] ?? json['sectionTitle'] ?? '')
+            .toString(),
+        orderIndex:
+            json['order_index'] as int? ?? json['orderIndex'] as int? ?? 0,
       );
 
   final String id;
@@ -47,29 +49,56 @@ class OfflineLearnerModel {
   });
 
   factory OfflineLearnerModel.fromJson(Map<String, dynamic> json) {
-    final modules = (json['incomplete_modules'] as List<dynamic>? ?? [])
+    Object? pick(List<String> keys) {
+      for (final key in keys) {
+        if (json.containsKey(key) && json[key] != null) return json[key];
+      }
+      return null;
+    }
+
+    int asInt(Object? value) {
+      if (value is int) return value;
+      return int.tryParse(value?.toString() ?? '') ?? 0;
+    }
+
+    bool asBool(Object? value) {
+      if (value is bool) return value;
+      final text = value?.toString().toLowerCase();
+      return text == 'true' || text == '1';
+    }
+
+    final modules = (pick(['incomplete_modules', 'incompleteModules'])
+                as List<dynamic>? ??
+            const [])
         .whereType<Map>()
         .map((e) => OfflineLearnerModule.fromJson(Map<String, dynamic>.from(e)))
         .toList();
+
     return OfflineLearnerModel(
-      id: json['id']?.toString() ?? '',
-      firstName: (json['first_name'] ?? '').toString(),
-      lastName: (json['last_name'] ?? '').toString(),
-      displayName: (json['display_name'] ?? '').toString(),
-      role: (json['role'] ?? 'MENTEE').toString(),
-      managedById: json['managed_by_id']?.toString(),
-      managedByName: (json['managed_by_name'] ?? '').toString(),
-      courseId: json['course_id']?.toString(),
-      courseTitle: (json['course_title'] ?? '').toString(),
-      progressPercent: json['progress_percent'] as int? ?? 0,
-      completedModules: json['completed_modules'] as int? ?? 0,
-      totalModules: json['total_modules'] as int? ?? 0,
-      finalQuizPassed: json['final_quiz_passed'] as bool? ?? false,
-      finalQuizUnlocked: json['final_quiz_unlocked'] as bool? ?? false,
-      minGlobalProgress: json['min_global_progress'] as int? ?? 0,
-      hasCertificate: json['has_certificate'] as bool? ?? false,
-      certificateId: json['certificate_id']?.toString(),
-      certificateUrl: (json['certificate_url'] ?? '').toString(),
+      id: pick(['id'])?.toString() ?? '',
+      firstName: (pick(['first_name', 'firstName']) ?? '').toString(),
+      lastName: (pick(['last_name', 'lastName']) ?? '').toString(),
+      displayName: (pick(['display_name', 'displayName']) ?? '').toString(),
+      role: (pick(['role']) ?? 'MENTEE').toString(),
+      managedById: pick(['managed_by_id', 'managedById'])?.toString(),
+      managedByName: (pick(['managed_by_name', 'managedByName']) ?? '')
+          .toString(),
+      courseId: pick(['course_id', 'courseId'])?.toString(),
+      courseTitle: (pick(['course_title', 'courseTitle']) ?? '').toString(),
+      progressPercent: asInt(pick(['progress_percent', 'progressPercent'])),
+      completedModules: asInt(pick(['completed_modules', 'completedModules'])),
+      totalModules: asInt(pick(['total_modules', 'totalModules'])),
+      finalQuizPassed: asBool(pick(['final_quiz_passed', 'finalQuizPassed'])),
+      finalQuizUnlocked: asBool(
+        pick(['final_quiz_unlocked', 'finalQuizUnlocked']),
+      ),
+      minGlobalProgress: asInt(
+        pick(['min_global_progress', 'minGlobalProgress']),
+      ),
+      hasCertificate: asBool(pick(['has_certificate', 'hasCertificate'])),
+      certificateId: pick(['certificate_id', 'certificateId'])?.toString(),
+      certificateUrl: (pick(['certificate_url', 'certificateUrl']) ?? '')
+          .toString(),
       incompleteModules: modules,
     );
   }

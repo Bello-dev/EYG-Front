@@ -31,7 +31,7 @@ class MenteeModel {
     final fullName = (json['full_name'] ?? json['fullName'])?.toString();
     final id = (json['id'] ?? '').toString();
 
-    final ageRaw = json['estimated_age'] ?? json['age'];
+    final ageRaw = json['estimated_age'] ?? json['estimatedAge'] ?? json['age'];
     final age = ageRaw is int ? ageRaw : int.tryParse(ageRaw?.toString() ?? '');
 
     final userIdRaw = json['user_id'] ?? json['userId'];
@@ -54,12 +54,17 @@ class MenteeModel {
       schoolName: (json['school_name'] ?? json['schoolName'])?.toString(),
       grade: json['grade']?.toString(),
       notes: json['notes']?.toString(),
-      phone: (json['personal_phone'] ?? json['phone'])?.toString(),
+      phone: (json['personal_phone'] ?? json['personalPhone'] ?? json['phone'])
+          ?.toString(),
       email: json['email']?.toString(),
       userId: (userId == null || userId.isEmpty) ? null : userId,
       isOfflineManaged: isOfflineManaged,
       mentorId:
-          (json['mentorId'] ?? json['mentor'] ?? json['primary_mentor'] ?? '')
+          (json['mentorId'] ??
+                  json['mentor'] ??
+                  json['primary_mentor'] ??
+                  json['primaryMentor'] ??
+                  '')
               .toString(),
       createdAt: (json['created_at'] ?? json['createdAt']) != null
           ? DateTime.parse((json['created_at'] ?? json['createdAt']).toString())

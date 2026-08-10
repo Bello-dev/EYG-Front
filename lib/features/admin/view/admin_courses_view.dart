@@ -204,11 +204,13 @@ class _AdminCoursesViewState extends ConsumerState<AdminCoursesView> {
       ),
     );
     if (confirmed != true) return;
+    final currentContext = context;
+    if (!currentContext.mounted) return;
     final stepUp = await ensureAdminStepUp(
-      context,
+      currentContext,
       ref.read(adminPinServiceProvider),
     );
-    if (stepUp == null || !mounted) return;
+    if (stepUp == null || !currentContext.mounted) return;
     await _runAction(
       () => ref
           .read(adminRepositoryProvider)

@@ -114,7 +114,8 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
   Future<NotificationModel?> resolveFromPushData(
     Map<String, dynamic> data,
   ) async {
-    final notificationId = data['notification_id']?.toString();
+    final notificationId =
+        (data['notification_id'] ?? data['notificationId'])?.toString();
     if (notificationId != null) {
       final match = findById(notificationId);
       if (match != null) return match;
@@ -128,7 +129,8 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
     }
 
     final type = data['type']?.toString().toUpperCase();
-    final referenceId = data['reference_id']?.toString();
+    final referenceId =
+        (data['reference_id'] ?? data['referenceId'])?.toString();
     if (type == null && referenceId == null) return null;
 
     for (final n in state.notifications) {

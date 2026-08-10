@@ -51,9 +51,19 @@ class AdminRepository {
     );
     final weekEnd = weekStart.add(const Duration(days: 6));
 
-    final totalReports = (data['total_reports'] as int?) ?? 0;
-    final approvedReports = (data['approved_reports'] as int?) ?? 0;
-    final flaggedReports = (data['flagged_reports'] as int?) ?? 0;
+    int asInt(Object? value) {
+      if (value is int) return value;
+      if (value is num) return value.toInt();
+      return int.tryParse(value?.toString() ?? '') ?? 0;
+    }
+
+    final totalReports = asInt(data['total_reports'] ?? data['totalReports']);
+    final approvedReports = asInt(
+      data['approved_reports'] ?? data['approvedReports'],
+    );
+    final flaggedReports = asInt(
+      data['flagged_reports'] ?? data['flaggedReports'],
+    );
     final processingReports = (totalReports - approvedReports - flaggedReports)
         .clamp(0, totalReports);
 
@@ -80,8 +90,8 @@ class AdminRepository {
             : 0,
       },
       'risks': {
-        'total': (data['pending_risks'] as int?) ?? 0,
-        'pending': (data['pending_risks'] as int?) ?? 0,
+        'total': asInt(data['pending_risks'] ?? data['pendingRisks']),
+        'pending': asInt(data['pending_risks'] ?? data['pendingRisks']),
         'resolved': 0,
         'by_type': <String, int>{},
         'by_severity': <String, int>{},

@@ -470,7 +470,11 @@ class ProgressTrackingModel {
   factory ProgressTrackingModel.fromJson(
     Map<String, dynamic> json,
   ) => ProgressTrackingModel(
-    courseId: json['course'] as String? ?? json['course_id'] as String? ?? '',
+    courseId:
+        json['course'] as String? ??
+        json['course_id'] as String? ??
+        json['courseId'] as String? ??
+        '',
     totalModules:
         (json['total_modules'] as num?)?.toInt() ??
         (json['totalModules'] as num?)?.toInt() ??

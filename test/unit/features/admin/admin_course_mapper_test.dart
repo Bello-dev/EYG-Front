@@ -55,11 +55,7 @@ void main() {
         questionCount: 0,
         questions: [],
       ),
-      validation: AdminCourseValidationModel(
-        isComplete: false,
-        canPublish: false,
-        issues: [],
-      ),
+      validation: AdminCourseValidationModel.empty,
     );
 
     final mapped = AdminCourseMapper.toCourse(adminCourse);

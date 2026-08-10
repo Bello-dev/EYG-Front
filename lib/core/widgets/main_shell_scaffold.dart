@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mentor_her/features/home/view/home_view.dart' show HomeView;
 
+import '../../features/home/widgets/bottom_nav_bar.dart';
 import '../router/app_router.dart';
 import '../theme/app_colors.dart';
-import '../../features/home/widgets/bottom_nav_bar.dart';
 
 /// Scaffold with the main bottom navigation bar for routes outside [HomeView].
 class MainShellScaffold extends StatelessWidget {

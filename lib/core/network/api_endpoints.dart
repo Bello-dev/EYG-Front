@@ -64,6 +64,33 @@ abstract class ApiEndpoints {
   /// POST /auth/admin/pin/verify/
   static const String adminPinVerify = '/auth/admin/pin/verify/';
 
+  /// GET /auth/admin/passkey/status/
+  static const String adminPasskeyStatus = '/auth/admin/passkey/status/';
+
+  /// POST /auth/admin/passkey/register/begin/
+  static const String adminPasskeyRegisterBegin =
+      '/auth/admin/passkey/register/begin/';
+
+  /// POST /auth/admin/passkey/register/complete/
+  static const String adminPasskeyRegisterComplete =
+      '/auth/admin/passkey/register/complete/';
+
+  /// POST /auth/admin/passkey/authenticate/begin/
+  static const String adminPasskeyAuthenticateBegin =
+      '/auth/admin/passkey/authenticate/begin/';
+
+  /// POST /auth/admin/passkey/authenticate/complete/
+  static const String adminPasskeyAuthenticateComplete =
+      '/auth/admin/passkey/authenticate/complete/';
+
+  /// POST /auth/admin/passkey/revoke-all/
+  static const String adminPasskeyRevokeAll =
+      '/auth/admin/passkey/revoke-all/';
+
+  /// DELETE /auth/admin/passkey/{passkeyId}/
+  static String adminPasskeyRevoke(String passkeyId) =>
+      '/auth/admin/passkey/$passkeyId/';
+
   // ============================================
   // MENTORSHIP ENDPOINTS (/api/mentors/)
   // ============================================

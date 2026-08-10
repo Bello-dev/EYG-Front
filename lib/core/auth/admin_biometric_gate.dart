@@ -24,9 +24,13 @@ class AdminBiometricGate extends ChangeNotifier {
 
   DateTime? _unlockedAt;
   bool? _pinSet;
+  bool _biometricEnabled = false;
   bool _hydrated = false;
 
   bool get isHydrated => _hydrated;
+
+  /// True only after the admin explicitly enrolled this device in MentorHer.
+  bool get biometricEnabled => _biometricEnabled;
 
   /// `null` until status is known; `false` forces PIN setup.
   bool? get pinSet => _pinSet;
@@ -39,7 +43,12 @@ class AdminBiometricGate extends ChangeNotifier {
 
   /// Load unlock timestamp from secure storage (call once at startup).
   Future<void> hydrate() async {
-    _unlockedAt = await _storage.getAdminUnlockedAt();
+    final values = await Future.wait([
+      _storage.getAdminUnlockedAt(),
+      _storage.isAdminBiometricEnabled(),
+    ]);
+    _unlockedAt = values[0] as DateTime?;
+    _biometricEnabled = values[1] as bool;
     if (_unlockedAt != null && !isUnlocked) {
       _unlockedAt = null;
       await _storage.clearAdminUnlockedAt();
@@ -57,7 +66,12 @@ class AdminBiometricGate extends ChangeNotifier {
   Future<bool> canUseDeviceAuth() async {
     if (kIsWeb) return false;
     try {
-      return await _localAuth.isDeviceSupported();
+      if (!await _localAuth.isDeviceSupported() ||
+          !await _localAuth.canCheckBiometrics) {
+        return false;
+      }
+      final available = await _localAuth.getAvailableBiometrics();
+      return available.isNotEmpty;
     } catch (_) {
       return false;
     }
@@ -75,12 +89,32 @@ class AdminBiometricGate extends ChangeNotifier {
       if (!supported) return false;
       final ok = await _localAuth.authenticate(
         localizedReason: reason,
-        options: const AuthenticationOptions(biometricOnly: false),
+        options: const AuthenticationOptions(
+          biometricOnly: true,
+          stickyAuth: true,
+        ),
       );
       return ok;
     } catch (_) {
       return false;
     }
+  }
+
+  /// Persist the user's explicit biometric opt-in for future admin unlocks.
+  Future<void> enableBiometric() async {
+    _biometricEnabled = true;
+    await _storage.setAdminBiometricEnabled(true);
+    notifyListeners();
+  }
+
+  Future<void> disableBiometric() async {
+    _biometricEnabled = false;
+    _unlockedAt = null;
+    await Future.wait([
+      _storage.setAdminBiometricEnabled(false),
+      _storage.clearAdminUnlockedAt(),
+    ]);
+    notifyListeners();
   }
 
   Future<void> markUnlocked() async {

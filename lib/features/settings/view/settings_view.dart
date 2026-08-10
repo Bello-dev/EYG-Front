@@ -335,7 +335,6 @@ class _ProfileHeader extends StatelessWidget {
                   size: 64,
                   photoUrl: user?.photoUrl,
                   initials: ProfileAvatar.initialsForUser(user),
-                  useGradientBackground: true,
                 ),
               const SizedBox(width: 16),
               Expanded(

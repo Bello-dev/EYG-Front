@@ -23,6 +23,7 @@ class StorageService {
   static const String _onboardingCompleteKey = 'onboarding_complete';
   static const String _sessionCreatedAtKey = 'session_created_at';
   static const String _adminUnlockedAtKey = 'admin_unlocked_at';
+  static const String _adminBiometricEnabledKey = 'admin_biometric_enabled';
   static const int _sessionDurationDays = 14;
 
   // ============================================
@@ -203,6 +204,22 @@ class StorageService {
   /// Clear admin unlock timestamp (logout / lock).
   Future<void> clearAdminUnlockedAt() async {
     await _storage.delete(key: _adminUnlockedAtKey);
+  }
+
+  /// Remember that this device was explicitly enrolled for admin biometric
+  /// unlock. This is separate from the short-lived unlocked timestamp.
+  Future<void> setAdminBiometricEnabled(bool enabled) async {
+    if (!enabled) {
+      await _storage.delete(key: _adminBiometricEnabledKey);
+      return;
+    }
+    await _storage.write(key: _adminBiometricEnabledKey, value: 'true');
+  }
+
+  /// Whether the admin explicitly enabled biometric unlock in MentorHer.
+  Future<bool> isAdminBiometricEnabled() async {
+    final value = await _storage.read(key: _adminBiometricEnabledKey);
+    return value == 'true';
   }
 
   /// Clear all stored data (for logout)

@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
-import '../widgets/admin_back_button.dart';
 import '../../../core/theme/app_colors.dart';
-import '../model/admin_models.dart';
-import '../provider/admin_provider.dart';
 import '../../trainning/model/training_models.dart';
 import '../../trainning/ui/course_structure_body.dart';
 import '../../trainning/ui/training_hero.dart';
+import '../model/admin_models.dart';
+import '../provider/admin_provider.dart';
+import '../widgets/admin_back_button.dart';
 import 'admin_course_actions.dart';
 import 'admin_course_mapper.dart';
 import 'admin_edit_state.dart';

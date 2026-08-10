@@ -40,7 +40,7 @@ class PushNotificationService {
         onTap: _handleLocalNotificationTap,
       );
 
-      final settings = await messaging.requestPermission(badge: true);
+      final settings = await messaging.requestPermission();
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
         AppLogger.i('Push permission denied by user');
         return;
@@ -126,7 +126,7 @@ class PushNotificationService {
       final router = _ref.read(routerProvider);
 
       if (match != null) {
-        router.push(RoutePaths.notificationDetailPath(match.id));
+        unawaited(router.push(RoutePaths.notificationDetailPath(match.id)));
         return;
       }
 

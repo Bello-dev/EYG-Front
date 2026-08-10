@@ -117,8 +117,9 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     _audioDurationSub?.cancel();
     _audioPlayer?.dispose();
     _textCompletionTracker?.detach();
-    _scrollController.removeListener(_updateTextReadingProgress);
-    _scrollController.dispose();
+    _scrollController
+      ..removeListener(_updateTextReadingProgress)
+      ..dispose();
     _accessPollTimer?.cancel();
     super.dispose();
   }

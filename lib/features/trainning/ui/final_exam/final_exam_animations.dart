@@ -208,7 +208,7 @@ Widget finalExamSwitcher({
   layoutBuilder: (currentChild, previousChildren) => Stack(
     alignment: Alignment.topCenter,
     clipBehavior: Clip.none,
-    children: [...previousChildren, if (currentChild != null) currentChild],
+    children: [...previousChildren, ?currentChild],
   ),
   child: KeyedSubtree(key: ValueKey(switchKey), child: child),
 );

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../di/service_locator.dart';
 import '../network/api_endpoints.dart';
+import 'admin_step_up_token_store.dart';
 
 /// In-memory admin step-up token cache (TTL ~5 minutes from server).
 class AdminPinService {
@@ -10,38 +11,27 @@ class AdminPinService {
 
   final Dio _dio;
 
-  String? _stepUpToken;
-  DateTime? _stepUpExpiresAt;
-
   static const stepUpHeader = 'X-Admin-Step-Up';
 
   /// Valid cached step-up token, or null if missing/expired.
-  String? get cachedStepUpToken {
-    final token = _stepUpToken;
-    final expires = _stepUpExpiresAt;
-    if (token == null || expires == null) return null;
-    if (DateTime.now().isAfter(expires)) {
-      clearStepUp();
-      return null;
-    }
-    return token;
-  }
+  String? get cachedStepUpToken => AdminStepUpTokenStore.instance.validToken;
 
   void clearStepUp() {
-    _stepUpToken = null;
-    _stepUpExpiresAt = null;
+    AdminStepUpTokenStore.instance.clear();
   }
 
   void _cacheStepUp(String token, DateTime expiresAt) {
-    _stepUpToken = token;
-    // Refresh a few seconds early to avoid racing the server TTL.
-    _stepUpExpiresAt = expiresAt.subtract(const Duration(seconds: 15));
+    AdminStepUpTokenStore.instance.set(token, expiresAt);
   }
 
   /// Test helper to seed the in-memory step-up cache.
   void cacheStepUpForTest(String token, DateTime expiresAt) {
-    _stepUpToken = token;
-    _stepUpExpiresAt = expiresAt;
+    cacheStepUpToken(token, expiresAt);
+  }
+
+  /// Cache a server-issued token after a successful PIN or passkey ceremony.
+  void cacheStepUpToken(String token, DateTime expiresAt) {
+    AdminStepUpTokenStore.instance.set(token, expiresAt);
   }
 
   Options optionsWithStepUp([Options? base]) {
@@ -83,16 +73,20 @@ class AdminPinService {
       data: {'pin': pin},
     );
     final data = Map<String, dynamic>.from(response.data as Map);
-    final token = data['step_up_token'] as String? ?? '';
+    final token =
+        (data['step_up_token'] ?? data['stepUpToken'])?.toString() ?? '';
     if (token.isEmpty) {
       throw StateError('Missing step-up token');
     }
     DateTime expiresAt;
-    final rawExpires = data['expires_at'];
+    final rawExpires = data['expires_at'] ?? data['expiresAt'];
     if (rawExpires is String && rawExpires.isNotEmpty) {
       expiresAt = DateTime.parse(rawExpires).toLocal();
     } else {
-      final seconds = (data['expires_in_seconds'] as num?)?.toInt() ?? 300;
+      final seconds =
+          (data['expires_in_seconds'] as num?)?.toInt() ??
+          (data['expiresInSeconds'] as num?)?.toInt() ??
+          300;
       expiresAt = DateTime.now().add(Duration(seconds: seconds));
     }
     _cacheStepUp(token, expiresAt);
@@ -108,11 +102,12 @@ class AdminPinStatus {
   });
 
   factory AdminPinStatus.fromJson(Map<String, dynamic> json) => AdminPinStatus(
-    pinSet: json['pin_set'] == true,
+    pinSet: json['pin_set'] == true || json['pinSet'] == true,
     locked: json['locked'] == true,
-    lockedUntil: json['locked_until'] is String
-        ? DateTime.tryParse(json['locked_until'] as String)?.toLocal()
-        : null,
+    lockedUntil: () {
+      final raw = json['locked_until'] ?? json['lockedUntil'];
+      return raw is String ? DateTime.tryParse(raw)?.toLocal() : null;
+    }(),
   );
 
   final bool pinSet;

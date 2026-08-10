@@ -399,8 +399,9 @@ class _OfflineLearnerDetailViewState
             moduleIds: _selectedModules.toList(),
           );
       _selectedModules.clear();
-      ref.invalidate(offlineLearnerDetailProvider(widget.userId));
-      ref.invalidate(offlineLearnersProvider);
+      ref
+        ..invalidate(offlineLearnerDetailProvider(widget.userId))
+        ..invalidate(offlineLearnersProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(tr('offline_learners.progress_saved'))),
@@ -434,8 +435,9 @@ class _OfflineLearnerDetailViewState
             courseId: learner.courseId!,
             scorePercent: score,
           );
-      ref.invalidate(offlineLearnerDetailProvider(widget.userId));
-      ref.invalidate(offlineLearnersProvider);
+      ref
+        ..invalidate(offlineLearnerDetailProvider(widget.userId))
+        ..invalidate(offlineLearnersProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

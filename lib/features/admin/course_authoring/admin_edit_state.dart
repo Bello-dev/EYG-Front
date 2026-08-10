@@ -52,9 +52,10 @@ class AdminCourseEditNotifier extends StateNotifier<AdminCourseEditState> {
   }
 
   void clearEntity(String key) {
-    final next = Map<String, AdminEditEntityState>.from(state.entities);
-    next.remove(key);
-    state = state.copyWith(entities: next);
+    state = state.copyWith(
+      entities: Map<String, AdminEditEntityState>.from(state.entities)
+        ..remove(key),
+    );
   }
 
   void resetAll() => state = const AdminCourseEditState();

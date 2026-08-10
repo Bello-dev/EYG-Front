@@ -6,17 +6,17 @@ import 'package:go_router/go_router.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../trainning/ui/progress_pill.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
 import '../widgets/admin_back_button.dart';
-import '../../trainning/ui/progress_pill.dart';
 import 'admin_course_actions.dart';
 import 'admin_course_mapper.dart';
 import 'admin_edit_state.dart';
 import 'admin_entity_edit_controls.dart';
 import 'admin_finish_helper.dart';
-import 'editors/module_content_editor.dart';
 import 'admin_module_upload_utils.dart';
+import 'editors/module_content_editor.dart';
 import 'models/admin_form_results.dart';
 import 'models/admin_module_save_progress.dart';
 import 'widgets/admin_module_draft_preview.dart';
@@ -230,7 +230,8 @@ class _AdminModulePreviewScreenState
                         setState(() => _persistedModuleId = id),
                     showSnack: _showSnack,
                   );
-                  if (!saved || !mounted) return;
+                  if (!saved) return;
+                  if (!context.mounted) return;
                   editNotifier.clearEntity(_entityKey);
                   setState(() {
                     _pendingAsset = null;
@@ -278,7 +279,7 @@ class _AdminModulePreviewScreenState
                     ],
                   ),
                 );
-                if (confirmed != true || !mounted) return;
+                if (confirmed != true || !context.mounted) return;
 
                 editNotifier.clearEntity(_entityKey);
                 final deleted = await actions.deleteModule(
@@ -288,7 +289,7 @@ class _AdminModulePreviewScreenState
                   onSavingChanged: (v) => setState(() => _isSaving = v),
                   showSnack: _showSnack,
                 );
-                if (!deleted || !mounted) return;
+                if (!deleted || !context.mounted) return;
                 context.go(RoutePaths.adminCourseDetailPath(widget.courseId));
               }
 

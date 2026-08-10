@@ -87,4 +87,44 @@ void main() {
     await gate.hydrate();
     expect(gate.isUnlocked, isFalse);
   });
+
+  test('biometric enrollment is disabled by default', () async {
+    final storage = StorageService(storage: _FakeStorage());
+    final gate = AdminBiometricGate(storageService: storage);
+
+    await gate.hydrate();
+
+    expect(gate.biometricEnabled, isFalse);
+    expect(await storage.isAdminBiometricEnabled(), isFalse);
+  });
+
+  test('biometric enrollment persists and survives workspace lock', () async {
+    final fake = _FakeStorage();
+    final storage = StorageService(storage: fake);
+    final gate = AdminBiometricGate(storageService: storage);
+
+    await gate.enableBiometric();
+    await gate.markUnlocked();
+    await gate.lock();
+
+    expect(gate.biometricEnabled, isTrue);
+    expect(gate.isUnlocked, isFalse);
+
+    final restored = AdminBiometricGate(storageService: storage);
+    await restored.hydrate();
+    expect(restored.biometricEnabled, isTrue);
+  });
+
+  test('disabling biometrics clears enrollment and active unlock', () async {
+    final storage = StorageService(storage: _FakeStorage());
+    final gate = AdminBiometricGate(storageService: storage);
+
+    await gate.enableBiometric();
+    await gate.markUnlocked();
+    await gate.disableBiometric();
+
+    expect(gate.biometricEnabled, isFalse);
+    expect(gate.isUnlocked, isFalse);
+    expect(await storage.isAdminBiometricEnabled(), isFalse);
+  });
 }

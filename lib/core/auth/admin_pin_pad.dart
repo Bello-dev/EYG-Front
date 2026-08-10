@@ -10,8 +10,7 @@ Future<String?> showAdminPinDialog(
   BuildContext context, {
   String? title,
   String? subtitle,
-}) {
-  return showModalBottomSheet<String>(
+}) => showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.background,
@@ -23,7 +22,6 @@ Future<String?> showAdminPinDialog(
       subtitle: subtitle ?? tr('admin.pin_verify_subtitle'),
     ),
   );
-}
 
 /// Ensures a valid step-up token exists (cached or via PIN dialog).
 /// Returns null if the user cancels.
@@ -93,8 +91,7 @@ class _AdminPinPadSheetState extends State<AdminPinPadSheet> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return SafeArea(
+  Widget build(BuildContext context) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
         child: Column(
@@ -153,7 +150,6 @@ class _AdminPinPadSheetState extends State<AdminPinPadSheet> {
         ),
       ),
     );
-  }
 }
 
 class _PinKeypad extends StatelessWidget {
@@ -164,8 +160,7 @@ class _PinKeypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget key(String label, {VoidCallback? onTap, IconData? icon}) {
-      return SizedBox(
+    Widget key(String label, {VoidCallback? onTap, IconData? icon}) => SizedBox(
         width: 72,
         height: 56,
         child: Material(
@@ -189,7 +184,6 @@ class _PinKeypad extends StatelessWidget {
           ),
         ),
       );
-    }
 
     return Column(
       children: [

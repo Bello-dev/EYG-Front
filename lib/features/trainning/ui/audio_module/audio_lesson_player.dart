@@ -70,8 +70,9 @@ class _AudioLessonPlayerState extends State<AudioLessonPlayer>
     if (widget.isPlaying && !_pulseController.isAnimating) {
       _pulseController.repeat(reverse: true);
     } else if (!widget.isPlaying && _pulseController.isAnimating) {
-      _pulseController.stop();
-      _pulseController.value = 0;
+      _pulseController
+        ..stop()
+        ..value = 0;
     }
   }
 

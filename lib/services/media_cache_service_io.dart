@@ -1,7 +1,13 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
+import 'package:cryptography/cryptography.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -15,6 +21,9 @@ class MediaCacheService {
 
   final AppDatabase _database;
   final Dio _dio;
+  static const _mediaKeyName = 'mentorher_media_cache_key_v1';
+  static const _encryptedHeader = 'MHENC1';
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
 
   Future<String> getOrDownloadModuleAsset({
     required String courseId,
@@ -29,7 +38,7 @@ class MediaCacheService {
           cachedFile.existsSync() &&
           cachedFile.lengthSync() > 0) {
         await _touchCachedAsset(cached, remoteUrl: remoteUrl);
-        return cached.localPath;
+        return _materializeForPlayback(cached.localPath, cached.moduleId);
       }
       if (cachedFile.existsSync()) {
         try {
@@ -63,7 +72,7 @@ class MediaCacheService {
         lastAccessedAt: Value(DateTime.now()),
       ),
     );
-    return filePath;
+    return _materializeForPlayback(filePath, token);
   }
 
   Future<String?> getCachedModuleAssetPath(ModuleModel module) async {
@@ -73,7 +82,7 @@ class MediaCacheService {
     final file = File(cached.localPath);
     if (!file.existsSync() || file.lengthSync() == 0) return null;
     await _touchCachedAsset(cached);
-    return cached.localPath;
+    return _materializeForPlayback(cached.localPath, cached.moduleId);
   }
 
   Future<String> getOrDownloadNetworkAsset({
@@ -88,7 +97,7 @@ class MediaCacheService {
       final cachedFile = File(cached.localPath);
       if (cachedFile.existsSync() && cachedFile.lengthSync() > 0) {
         await _touchCachedAsset(cached, remoteUrl: remoteUrl);
-        return cached.localPath;
+        return _materializeForPlayback(cached.localPath, assetId);
       }
     }
 
@@ -115,7 +124,7 @@ class MediaCacheService {
         lastAccessedAt: Value(DateTime.now()),
       ),
     );
-    return filePath;
+    return _materializeForPlayback(filePath, token);
   }
 
   Future<String?> getCachedNetworkAssetPath({
@@ -127,7 +136,7 @@ class MediaCacheService {
     if (remoteUrl != null && cached.remoteUrl != remoteUrl) return null;
     final file = File(cached.localPath);
     if (!file.existsSync() || file.lengthSync() == 0) return null;
-    return cached.localPath;
+    return _materializeForPlayback(cached.localPath, _assetCacheId(cacheKey));
   }
 
   Future<Directory> _mediaCacheDir() async {
@@ -137,6 +146,83 @@ class MediaCacheService {
       cacheDir.createSync(recursive: true);
     }
     return cacheDir;
+  }
+
+  Future<String> _materializeForPlayback(
+    String encryptedPath,
+    String token,
+  ) async {
+    final encryptedFile = File(encryptedPath);
+    final bytes = await encryptedFile
+        .openRead(0, _encryptedHeader.length)
+        .fold<List<int>>(<int>[], (all, chunk) => all..addAll(chunk));
+    if (utf8.decode(bytes, allowMalformed: true) != _encryptedHeader) {
+      await _encryptFile(encryptedFile, encryptedPath);
+    }
+
+    final cacheDir = await _mediaCacheDir();
+    final runtimeDir = Directory(p.join(cacheDir.path, '.runtime'));
+    if (!runtimeDir.existsSync()) runtimeDir.createSync(recursive: true);
+    final runtimePath = p.join(runtimeDir.path, '$token.playback');
+    final plain = await _decryptFile(File(encryptedPath));
+    await File(runtimePath).writeAsBytes(plain, flush: true);
+    return runtimePath;
+  }
+
+  Future<SecretKey> _mediaKey() async {
+    final stored = await _secureStorage.read(key: _mediaKeyName);
+    if (stored != null && stored.isNotEmpty) {
+      return SecretKeyData(base64Url.decode(stored));
+    }
+    final bytes = List<int>.generate(32, (_) => Random.secure().nextInt(256));
+    await _secureStorage.write(
+      key: _mediaKeyName,
+      value: base64UrlEncode(bytes),
+    );
+    return SecretKeyData(bytes);
+  }
+
+  Future<void> _encryptFile(File source, String targetPath) async {
+    final algorithm = AesGcm.with256bits();
+    final secretBox = await algorithm.encrypt(
+      await source.readAsBytes(),
+      secretKey: await _mediaKey(),
+    );
+    final payload = <int>[
+      ...utf8.encode(_encryptedHeader),
+      ...secretBox.nonce,
+      ...secretBox.mac.bytes,
+      ...secretBox.cipherText,
+    ];
+    final tempPath = '$targetPath.encrypting';
+    await File(tempPath).writeAsBytes(payload, flush: true);
+    if (source.path != tempPath && source.existsSync()) await source.delete();
+    final target = File(targetPath);
+    if (target.existsSync() && target.path != source.path) {
+      await target.delete();
+    }
+    await File(tempPath).rename(targetPath);
+  }
+
+  Future<Uint8List> _decryptFile(File encryptedFile) async {
+    final data = await encryptedFile.readAsBytes();
+    const headerLength = _encryptedHeader.length;
+    const nonceLength = 12;
+    const macLength = 16;
+    const nonceStart = headerLength;
+    const macStart = nonceStart + nonceLength;
+    const cipherStart = macStart + macLength;
+    if (data.length <= cipherStart) throw StateError('Invalid cached media.');
+    final box = SecretBox(
+      data.sublist(cipherStart),
+      nonce: data.sublist(nonceStart, macStart),
+      mac: Mac(data.sublist(macStart, cipherStart)),
+    );
+    final plain = await AesGcm.with256bits().decrypt(
+      box,
+      secretKey: await _mediaKey(),
+    );
+    return Uint8List.fromList(plain);
   }
 
   Future<void> syncCoursePdfModules(CourseModel course) async {
@@ -181,11 +267,7 @@ class MediaCacheService {
     if (!tempFile.existsSync() || tempFile.lengthSync() == 0) {
       throw StateError('Downloaded media file is empty.');
     }
-    final targetFile = File(filePath);
-    if (targetFile.existsSync()) {
-      targetFile.deleteSync();
-    }
-    tempFile.renameSync(filePath);
+    await _encryptFile(tempFile, filePath);
   }
 
   String _assetCacheId(String cacheKey) => 'asset:$cacheKey';
@@ -238,11 +320,6 @@ class MediaCacheService {
   String _opaqueAssetToken(String cacheKey, String remoteUrl) =>
       _hashToken('$cacheKey:$remoteUrl');
 
-  String _hashToken(String seed) => seed.codeUnits
-      .fold<int>(0x811c9dc5, (hash, codeUnit) {
-        final next = hash ^ codeUnit;
-        return (next * 0x01000193) & 0x7fffffff;
-      })
-      .toRadixString(16)
-      .padLeft(8, '0');
+  String _hashToken(String seed) =>
+      sha256.convert(utf8.encode(seed)).toString().substring(0, 32);
 }
