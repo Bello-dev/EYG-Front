@@ -1025,4 +1025,15 @@ class AdminRepository {
       Map<String, dynamic>.from(response.data as Map),
     );
   }
+
+  Future<Map<String, dynamic>> shareAdminCertificate({
+    required String certificateId,
+    String? stepUpToken,
+  }) async {
+    final response = await _dio.post(
+      ApiEndpoints.adminCertificateShare(certificateId),
+      options: _stepUpOptions(stepUpToken),
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
 }

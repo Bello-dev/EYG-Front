@@ -11,17 +11,17 @@ Future<String?> showAdminPinDialog(
   String? title,
   String? subtitle,
 }) => showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
-    builder: (ctx) => AdminPinPadSheet(
-      title: title ?? tr('admin.pin_verify_title'),
-      subtitle: subtitle ?? tr('admin.pin_verify_subtitle'),
-    ),
-  );
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  elevation: 0,
+  backgroundColor: AppColors.background,
+  shape: const RoundedRectangleBorder(),
+  builder: (ctx) => AdminPinPadSheet(
+    title: title ?? tr('admin.pin_verify_title'),
+    subtitle: subtitle ?? tr('admin.pin_verify_subtitle'),
+  ),
+);
 
 /// Ensures a valid step-up token exists (cached or via PIN dialog).
 /// Returns null if the user cancels.
@@ -91,65 +91,78 @@ class _AdminPinPadSheetState extends State<AdminPinPadSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.textSecondary.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(2),
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final compact = media.size.height < 700;
+    final bottomInset = media.viewInsets.bottom;
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(24, compact ? 12 : 20, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.textSecondary.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              widget.title,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+              SizedBox(height: compact ? 12 : 20),
+              Text(
+                widget.title,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              widget.subtitle,
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 28),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(4, (i) {
-                final filled = i < _pin.length;
-                return Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 8),
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: filled
-                        ? AppColors.primary
-                        : AppColors.textSecondary.withValues(alpha: 0.25),
-                  ),
-                );
-              }),
-            ),
-            const SizedBox(height: 28),
-            _PinKeypad(onDigit: _append, onBackspace: _backspace),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(tr('common.cancel')),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                widget.subtitle,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              SizedBox(height: compact ? 16 : 28),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(4, (i) {
+                  final filled = i < _pin.length;
+                  return Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 8),
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: filled
+                          ? AppColors.primary
+                          : AppColors.textSecondary.withValues(alpha: 0.25),
+                    ),
+                  );
+                }),
+              ),
+              SizedBox(height: compact ? 16 : 28),
+              _PinKeypad(onDigit: _append, onBackspace: _backspace),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(tr('common.cancel')),
+              ),
+            ],
+          ),
         ),
       ),
     );
+  }
 }
 
 class _PinKeypad extends StatelessWidget {
@@ -161,29 +174,29 @@ class _PinKeypad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget key(String label, {VoidCallback? onTap, IconData? icon}) => SizedBox(
-        width: 72,
-        height: 56,
-        child: Material(
-          color: AppColors.surface,
+      width: 72,
+      height: 56,
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: onTap,
-            child: Center(
-              child: icon != null
-                  ? Icon(icon, color: AppColors.textPrimary)
-                  : Text(
-                      label,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
+          onTap: onTap,
+          child: Center(
+            child: icon != null
+                ? Icon(icon, color: AppColors.textPrimary)
+                : Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
                     ),
-            ),
+                  ),
           ),
         ),
-      );
+      ),
+    );
 
     return Column(
       children: [

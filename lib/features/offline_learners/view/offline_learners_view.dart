@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:mentor_her/core/router/app_router.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
 import 'package:mentor_her/core/theme/app_text_styles.dart';
@@ -24,12 +25,6 @@ class OfflineLearnersView extends ConsumerWidget {
         backgroundColor: AppColors.primaryDeep,
         foregroundColor: AppColors.white,
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showCreateDialog(context, ref),
-        backgroundColor: AppColors.primary,
-        icon: const Icon(Icons.person_add_alt_1),
-        label: Text(tr('offline_learners.create')),
-      ),
       body: asyncLearners.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(
@@ -47,79 +42,107 @@ class OfflineLearnersView extends ConsumerWidget {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(
-                  tr('offline_learners.empty'),
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.bodyMedium,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      tr('offline_learners.empty'),
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.bodyMedium,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () =>
+                          context.push(RoutePaths.offlineLearnerCreate),
+                      icon: const Icon(Icons.person_add_alt_1),
+                      label: Text(tr('offline_learners.create')),
+                    ),
+                  ],
                 ),
               ),
             );
           }
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(offlineLearnersProvider),
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-              itemCount: learners.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final learner = learners[index];
-                return Material(
-                  color: AppColors.surface,
-                  child: InkWell(
-                    onTap: () => context.push(
-                      RoutePaths.offlineLearnerDetailPath(learner.id),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            backgroundColor: AppColors.primary.withValues(
-                              alpha: 0.12,
-                            ),
-                            child: Text(
-                              learner.fullName.isNotEmpty
-                                  ? learner.fullName[0].toUpperCase()
-                                  : '?',
-                              style: AppTextStyles.titleMedium.copyWith(
-                                color: AppColors.primaryDeep,
-                              ),
-                            ),
+            child: ResponsivePageScroll(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () =>
+                        context.push(RoutePaths.offlineLearnerCreate),
+                    icon: const Icon(Icons.person_add_alt_1),
+                    label: Text(tr('offline_learners.create')),
+                  ),
+                  const SizedBox(height: 20),
+                  ...learners.asMap().entries.map((entry) {
+                    final learner = entry.value;
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        bottom: entry.key == learners.length - 1 ? 0 : 1,
+                      ),
+                      child: Material(
+                        color: AppColors.surface,
+                        child: InkWell(
+                          onTap: () => context.push(
+                            RoutePaths.offlineLearnerDetailPath(learner.id),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Row(
                               children: [
-                                Text(
-                                  learner.fullName,
-                                  style: AppTextStyles.titleMedium,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${learner.role} · ${learner.progressPercent}% · '
-                                  '${learner.completedModules}/${learner.totalModules}',
-                                  style: AppTextStyles.bodySmall.copyWith(
-                                    color: AppColors.textSecondary,
+                                CircleAvatar(
+                                  backgroundColor: AppColors.primary.withValues(
+                                    alpha: 0.12,
                                   ),
-                                ),
-                                if (learner.hasCertificate)
-                                  Text(
-                                    tr('offline_learners.certified'),
-                                    style: AppTextStyles.labelSmall.copyWith(
-                                      color: AppColors.success,
+                                  child: Text(
+                                    learner.fullName.isNotEmpty
+                                        ? learner.fullName[0].toUpperCase()
+                                        : '?',
+                                    style: AppTextStyles.titleMedium.copyWith(
+                                      color: AppColors.primaryDeep,
                                     ),
                                   ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        learner.fullName,
+                                        style: AppTextStyles.titleMedium,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '${learner.role} · ${learner.progressPercent}% · '
+                                        '${learner.completedModules}/${learner.totalModules}',
+                                        style: AppTextStyles.bodySmall.copyWith(
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                      if (learner.hasCertificate)
+                                        Text(
+                                          tr('offline_learners.certified'),
+                                          style: AppTextStyles.labelSmall
+                                              .copyWith(
+                                                color: AppColors.success,
+                                              ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(Icons.chevron_right),
                               ],
                             ),
                           ),
-                          const Icon(Icons.chevron_right),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                );
-              },
+                    );
+                  }),
+                ],
+              ),
             ),
           );
         },
@@ -127,123 +150,170 @@ class OfflineLearnersView extends ConsumerWidget {
     );
   }
 
-  Future<void> _showCreateDialog(BuildContext context, WidgetRef ref) async {
-    final firstNameCtrl = TextEditingController();
-    final lastNameCtrl = TextEditingController();
-    var role = 'MENTEE';
-    String? courseId;
-    final training = ref.read(trainingProvider);
-    if (training.courses.isEmpty) {
-      await ref.read(trainingProvider.notifier).loadCourses();
-    }
-    final courses = ref.read(trainingProvider).courses;
-    if (courses.isNotEmpty) {
-      final cert = courses.where((c) => c.isCertificationCourse);
-      courseId = cert.isNotEmpty ? cert.first.id : courses.first.id;
-    }
+}
 
-    if (!context.mounted) return;
+/// Full-page creation flow for an offline-managed account.
+class OfflineLearnerCreateView extends ConsumerStatefulWidget {
+  const OfflineLearnerCreateView({super.key});
 
-    final created = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: Text(tr('offline_learners.create')),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: firstNameCtrl,
-                  decoration: InputDecoration(
-                    labelText: tr('offline_learners.first_name'),
-                  ),
+  @override
+  ConsumerState<OfflineLearnerCreateView> createState() =>
+      _OfflineLearnerCreateViewState();
+}
+
+class _OfflineLearnerCreateViewState
+    extends ConsumerState<OfflineLearnerCreateView> {
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
+  String _role = 'MENTEE';
+  String? _courseId;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(trainingProvider.notifier).loadCourses();
+    });
+  }
+
+  @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _create() async {
+    if (_firstNameController.text.trim().isEmpty ||
+        _lastNameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(tr('offline_learners.required'))));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(offlineLearnersRepositoryProvider)
+          .create(
+            firstName: _firstNameController.text.trim(),
+            lastName: _lastNameController.text.trim(),
+            role: _role,
+            courseId: _courseId,
+          );
+      ref.invalidate(offlineLearnersProvider);
+      if (mounted) context.pop();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr('offline_learners.create_error'))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final courses = ref.watch(trainingProvider).courses;
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text(tr('offline_learners.create')),
+        backgroundColor: AppColors.primaryDeep,
+        foregroundColor: AppColors.white,
+      ),
+      body: ResponsiveScrollPage(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              tr('offline_learners.create'),
+              style: AppTextStyles.headlineSmall,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              tr('offline_learners.create_subtitle'),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 24),
+            TextField(
+              controller: _firstNameController,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                labelText: tr('offline_learners.first_name'),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _lastNameController,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                labelText: tr('offline_learners.last_name'),
+              ),
+            ),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<String>(
+              initialValue: _role,
+              decoration: InputDecoration(
+                labelText: tr('offline_learners.role'),
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: 'MENTEE',
+                  child: Text(tr('offline_learners.role_mentee')),
                 ),
-                TextField(
-                  controller: lastNameCtrl,
-                  decoration: InputDecoration(
-                    labelText: tr('offline_learners.last_name'),
-                  ),
+                DropdownMenuItem(
+                  value: 'MENTOR',
+                  child: Text(tr('offline_learners.role_mentor')),
                 ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: role,
-                  decoration: InputDecoration(
-                    labelText: tr('offline_learners.role'),
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                      value: 'MENTEE',
-                      child: Text(tr('offline_learners.role_mentee')),
-                    ),
-                    DropdownMenuItem(
-                      value: 'MENTOR',
-                      child: Text(tr('offline_learners.role_mentor')),
-                    ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) setLocal(() => role = value);
-                  },
-                ),
-                if (courses.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: courseId,
-                    decoration: InputDecoration(
-                      labelText: tr('offline_learners.course'),
-                    ),
-                    items: courses
-                        .map(
-                          (c) => DropdownMenuItem(
-                            value: c.id,
-                            child: Text(
-                              c.title,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) => setLocal(() => courseId = value),
-                  ),
-                ],
               ],
+              onChanged: _busy
+                  ? null
+                  : (value) => setState(() => _role = value!),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(tr('common.cancel')),
-            ),
-            FilledButton(
-              onPressed: () async {
-                try {
-                  await ref
-                      .read(offlineLearnersRepositoryProvider)
-                      .create(
-                        firstName: firstNameCtrl.text.trim(),
-                        lastName: lastNameCtrl.text.trim(),
-                        role: role,
-                        courseId: courseId,
-                      );
-                  if (ctx.mounted) Navigator.pop(ctx, true);
-                } catch (e) {
-                  if (ctx.mounted) {
-                    ScaffoldMessenger.of(
-                      ctx,
-                    ).showSnackBar(SnackBar(content: Text(e.toString())));
-                  }
-                }
-              },
-              child: Text(tr('common.save')),
+            if (courses.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              DropdownButtonFormField<String>(
+                initialValue: _courseId,
+                decoration: InputDecoration(
+                  labelText: tr('offline_learners.course'),
+                ),
+                items: courses
+                    .map(
+                      (course) => DropdownMenuItem(
+                        value: course.id,
+                        child: Text(
+                          course.title,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _busy
+                    ? null
+                    : (value) => setState(() => _courseId = value),
+              ),
+            ],
+            const SizedBox(height: 28),
+            FilledButton.icon(
+              onPressed: _busy ? null : _create,
+              icon: _busy
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.check),
+              label: Text(tr('common.save')),
             ),
           ],
         ),
       ),
     );
-
-    if (created == true) {
-      ref.invalidate(offlineLearnersProvider);
-    }
   }
 }
 

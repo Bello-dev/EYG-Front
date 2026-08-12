@@ -76,6 +76,7 @@ dependencies:
 
   # External links for LMS module resources
   url_launcher: ^6.3.1
+  share_plus: ^11.0.0
 
   # Inline module media
   video_player: ^2.9.6

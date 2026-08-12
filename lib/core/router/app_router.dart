@@ -19,6 +19,7 @@ import '../../features/admin/view/admin_risks_view.dart';
 import '../../features/admin/view/admin_sessions_view.dart';
 import '../../features/admin/view/admin_unlock_view.dart';
 import '../../features/admin/view/admin_users_view.dart';
+import '../../features/admin/widgets/admin_navigation_shell.dart';
 import '../../features/auth/view/additional_details_view.dart';
 import '../../features/auth/view/login_view.dart';
 import '../../features/auth/view/otp_verification_view.dart';
@@ -71,6 +72,7 @@ abstract class RoutePaths {
   static const String menteeDetail = '/mentees/:id';
   static const String addMentee = '/mentees/add';
   static const String offlineLearners = '/offline-learners';
+  static const String offlineLearnerCreate = '/offline-learners/create';
   static const String offlineLearnerDetail = '/offline-learners/:id';
   static String offlineLearnerDetailPath(String id) => '/offline-learners/$id';
 
@@ -393,13 +395,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.offlineLearners,
-        builder: (context, state) => const OfflineLearnersView(),
+        builder: (context, state) =>
+            const AdminNavigationShell(child: OfflineLearnersView()),
+      ),
+      GoRoute(
+        path: RoutePaths.offlineLearnerCreate,
+        builder: (context, state) =>
+            const AdminNavigationShell(child: OfflineLearnerCreateView()),
       ),
       GoRoute(
         path: RoutePaths.offlineLearnerDetail,
         builder: (context, state) {
           final id = state.pathParameters['id']!;
-          return OfflineLearnerDetailView(userId: id);
+          return AdminNavigationShell(
+            child: OfflineLearnerDetailView(userId: id),
+          );
         },
       ),
 
@@ -524,110 +534,115 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) =>
             AdminPinSetupView(redirectTo: state.uri.queryParameters['from']),
       ),
-      GoRoute(
-        path: RoutePaths.adminDashboard,
-        builder: (context, state) => const AdminDashboardView(),
-      ),
-      GoRoute(
-        path: RoutePaths.adminMentors,
-        builder: (context, state) => const AdminMentorsView(),
-      ),
-      GoRoute(
-        path: RoutePaths.adminMentees,
-        builder: (context, state) => const AdminMenteesView(),
-      ),
-      GoRoute(
-        path: RoutePaths.adminRisks,
-        builder: (context, state) => const AdminRisksView(),
-      ),
-      GoRoute(
-        path: RoutePaths.adminSessions,
-        builder: (context, state) => const AdminSessionsView(),
-      ),
-      GoRoute(
-        path: RoutePaths.adminAnalytics,
-        builder: (context, state) => const AdminAnalyticsView(),
-      ),
-      GoRoute(
-        path: RoutePaths.adminProxyReport,
-        builder: (context, state) => const AdminProxyReportView(),
-      ),
-      GoRoute(
-        path: RoutePaths.adminUsers,
-        builder: (context, state) => const AdminUsersView(),
-      ),
-      GoRoute(
-        path: RoutePaths.adminCertificates,
-        builder: (context, state) => const AdminCertificatesView(),
-      ),
-      GoRoute(
-        path: RoutePaths.adminCourses,
-        builder: (context, state) => const AdminCoursesView(),
+      ShellRoute(
+        builder: (context, state, child) => AdminNavigationShell(child: child),
         routes: [
           GoRoute(
-            path: 'create',
-            builder: (context, state) => const AdminCourseCreateScreen(),
+            path: RoutePaths.adminDashboard,
+            builder: (context, state) => const AdminDashboardView(),
           ),
           GoRoute(
-            path: ':courseId',
-            builder: (context, state) => AdminCoursePreviewScreen(
-              courseId: state.pathParameters['courseId']!,
-              startInEditMode: state.uri.queryParameters['edit'] == 'true',
-            ),
+            path: RoutePaths.adminMentors,
+            builder: (context, state) => const AdminMentorsView(),
+          ),
+          GoRoute(
+            path: RoutePaths.adminMentees,
+            builder: (context, state) => const AdminMenteesView(),
+          ),
+          GoRoute(
+            path: RoutePaths.adminRisks,
+            builder: (context, state) => const AdminRisksView(),
+          ),
+          GoRoute(
+            path: RoutePaths.adminSessions,
+            builder: (context, state) => const AdminSessionsView(),
+          ),
+          GoRoute(
+            path: RoutePaths.adminAnalytics,
+            builder: (context, state) => const AdminAnalyticsView(),
+          ),
+          GoRoute(
+            path: RoutePaths.adminProxyReport,
+            builder: (context, state) => const AdminProxyReportView(),
+          ),
+          GoRoute(
+            path: RoutePaths.adminUsers,
+            builder: (context, state) => const AdminUsersView(),
+          ),
+          GoRoute(
+            path: RoutePaths.adminCertificates,
+            builder: (context, state) => const AdminCertificatesView(),
+          ),
+          GoRoute(
+            path: RoutePaths.adminCourses,
+            builder: (context, state) => const AdminCoursesView(),
             routes: [
               GoRoute(
-                path: 'sections/:sectionId',
-                redirect: (context, state) {
-                  final sectionId = state.pathParameters['sectionId'];
-                  final courseId = state.pathParameters['courseId']!;
-                  if (sectionId != null && sectionId != 'new') {
-                    return RoutePaths.adminCourseDetailPath(courseId);
-                  }
-                  return null;
-                },
-                builder: (context, state) => AdminSectionPreviewScreen(
-                  courseId: state.pathParameters['courseId']!,
-                  sectionId: state.pathParameters['sectionId']!,
-                ),
+                path: 'create',
+                builder: (context, state) => const AdminCourseCreateScreen(),
               ),
               GoRoute(
-                path: 'modules/:moduleId',
-                builder: (context, state) => AdminModulePreviewScreen(
+                path: ':courseId',
+                builder: (context, state) => AdminCoursePreviewScreen(
                   courseId: state.pathParameters['courseId']!,
-                  moduleId: state.pathParameters['moduleId']!,
-                  sectionId: state.uri.queryParameters['section'] ?? '',
+                  startInEditMode: state.uri.queryParameters['edit'] == 'true',
                 ),
-              ),
-              GoRoute(
-                path: 'quiz',
-                builder: (context, state) => AdminQuizPreviewScreen(
-                  courseId: state.pathParameters['courseId']!,
-                  sectionId: state.uri.queryParameters['section'],
-                ),
-              ),
-              GoRoute(
-                path: 'final-quiz',
-                builder: (context, state) => AdminQuizPreviewScreen(
-                  courseId: state.pathParameters['courseId']!,
-                  isFinal: true,
-                ),
+                routes: [
+                  GoRoute(
+                    path: 'sections/:sectionId',
+                    redirect: (context, state) {
+                      final sectionId = state.pathParameters['sectionId'];
+                      final courseId = state.pathParameters['courseId']!;
+                      if (sectionId != null && sectionId != 'new') {
+                        return RoutePaths.adminCourseDetailPath(courseId);
+                      }
+                      return null;
+                    },
+                    builder: (context, state) => AdminSectionPreviewScreen(
+                      courseId: state.pathParameters['courseId']!,
+                      sectionId: state.pathParameters['sectionId']!,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'modules/:moduleId',
+                    builder: (context, state) => AdminModulePreviewScreen(
+                      courseId: state.pathParameters['courseId']!,
+                      moduleId: state.pathParameters['moduleId']!,
+                      sectionId: state.uri.queryParameters['section'] ?? '',
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'quiz',
+                    builder: (context, state) => AdminQuizPreviewScreen(
+                      courseId: state.pathParameters['courseId']!,
+                      sectionId: state.uri.queryParameters['section'],
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'final-quiz',
+                    builder: (context, state) => AdminQuizPreviewScreen(
+                      courseId: state.pathParameters['courseId']!,
+                      isFinal: true,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
+          GoRoute(
+            path: RoutePaths.adminCourseEditor,
+            redirect: (context, state) {
+              final courseId = state.uri.queryParameters['courseId'];
+              if (state.uri.queryParameters['new'] == '1') {
+                return RoutePaths.adminCourseCreate;
+              }
+              if (courseId != null && courseId.isNotEmpty) {
+                return RoutePaths.adminCourseDetailPath(courseId);
+              }
+              return RoutePaths.adminCourses;
+            },
+          ),
         ],
-      ),
-      GoRoute(
-        path: RoutePaths.adminCourseEditor,
-        redirect: (context, state) {
-          final courseId = state.uri.queryParameters['courseId'];
-          if (state.uri.queryParameters['new'] == '1') {
-            return RoutePaths.adminCourseCreate;
-          }
-          if (courseId != null && courseId.isNotEmpty) {
-            return RoutePaths.adminCourseDetailPath(courseId);
-          }
-          return RoutePaths.adminCourses;
-        },
       ),
 
       // ============================================

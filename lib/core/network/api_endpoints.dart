@@ -84,8 +84,7 @@ abstract class ApiEndpoints {
       '/auth/admin/passkey/authenticate/complete/';
 
   /// POST /auth/admin/passkey/revoke-all/
-  static const String adminPasskeyRevokeAll =
-      '/auth/admin/passkey/revoke-all/';
+  static const String adminPasskeyRevokeAll = '/auth/admin/passkey/revoke-all/';
 
   /// DELETE /auth/admin/passkey/{passkeyId}/
   static String adminPasskeyRevoke(String passkeyId) =>
@@ -243,6 +242,9 @@ abstract class ApiEndpoints {
   /// POST /training/admin/certificates/issue/
   static const String adminCertificatesIssue =
       '/training/admin/certificates/issue/';
+
+  static String adminCertificateShare(String certificateId) =>
+      '/training/admin/certificates/$certificateId/share/';
 
   /// Offline / in-person learners
   /// GET/POST /training/offline-learners/

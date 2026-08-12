@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/notifications/providers/notification_provider.dart';
@@ -17,11 +18,14 @@ import 'local_notification_service.dart';
 /// Registers the device token with the backend after login, refreshes the
 /// in-app unread badge on foreground messages, and routes notification taps
 /// to the notification detail screen (with contextual deep links).
-class PushNotificationService {
+class PushNotificationService with WidgetsBindingObserver {
   PushNotificationService(this._ref);
 
   final Ref _ref;
   bool _initialized = false;
+  bool _initializing = false;
+  bool _authenticated = false;
+  bool _lifecycleRegistered = false;
   String? _currentToken;
   StreamSubscription<String>? _tokenRefreshSub;
   StreamSubscription<RemoteMessage>? _foregroundSub;
@@ -30,10 +34,20 @@ class PushNotificationService {
   Future<bool> _ensureFirebase() async => initializeFirebaseApp();
 
   Future<void> initialize() async {
-    if (_initialized) return;
-    if (!await _ensureFirebase()) return;
+    _authenticated = true;
+    if (_initialized) {
+      await refreshRegistration();
+      return;
+    }
+    if (_initializing) return;
+    _initializing = true;
 
     try {
+      if (!await _ensureFirebase()) return;
+      if (!_lifecycleRegistered) {
+        WidgetsBinding.instance.addObserver(this);
+        _lifecycleRegistered = true;
+      }
       final messaging = FirebaseMessaging.instance;
 
       await LocalNotificationService.ensureInitialized(
@@ -72,21 +86,52 @@ class PushNotificationService {
       AppLogger.i('Push notifications initialized');
     } catch (e) {
       AppLogger.e('Push notification initialization failed', e);
+    } finally {
+      _initializing = false;
+    }
+  }
+
+  /// Re-registers the current token after an offline period or app resume.
+  /// FCM tokens can remain valid while the backend registration expires or is
+  /// lost, so initialization must not be the only registration attempt.
+  Future<void> refreshRegistration() async {
+    if (!_authenticated || !await _ensureFirebase()) return;
+    try {
+      final settings = await FirebaseMessaging.instance
+          .getNotificationSettings();
+      if (settings.authorizationStatus == AuthorizationStatus.denied) {
+        AppLogger.i(
+          'Push permission is denied; enable notifications in system settings',
+        );
+        return;
+      }
+      await _registerToken();
+    } catch (e) {
+      AppLogger.e('FCM registration refresh failed', e);
     }
   }
 
   Future<void> _registerToken() async {
     try {
       final token = await FirebaseMessaging.instance.getToken();
-      if (token == null || token.isEmpty) return;
+      if (token == null || token.isEmpty) {
+        AppLogger.i('FCM did not provide a device token yet');
+        return;
+      }
       _currentToken = token;
-      await _sendTokenToBackend(token);
+      for (var attempt = 1; attempt <= 3; attempt++) {
+        if (await _sendTokenToBackend(token)) return;
+        if (attempt < 3) {
+          await Future<void>.delayed(Duration(seconds: attempt * 2));
+        }
+      }
+      AppLogger.e('FCM token registration exhausted its retries');
     } catch (e) {
       AppLogger.e('FCM token registration failed', e);
     }
   }
 
-  Future<void> _sendTokenToBackend(String token) async {
+  Future<bool> _sendTokenToBackend(String token) async {
     try {
       final repo = _ref.read(notificationRepositoryProvider);
       final platform = kIsWeb
@@ -96,8 +141,17 @@ class PushNotificationService {
           : 'ANDROID';
       await repo.registerDevice(token: token, platform: platform);
       AppLogger.d('Device token registered with backend');
+      return true;
     } catch (e) {
       AppLogger.e('Device token backend registration failed', e);
+      return false;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _authenticated) {
+      unawaited(refreshRegistration());
     }
   }
 
@@ -146,6 +200,7 @@ class PushNotificationService {
   }
 
   Future<void> unregister() async {
+    _authenticated = false;
     final token = _currentToken;
     _initialized = false;
     await _tokenRefreshSub?.cancel();
@@ -169,6 +224,10 @@ class PushNotificationService {
   }
 
   void dispose() {
+    if (_lifecycleRegistered) {
+      WidgetsBinding.instance.removeObserver(this);
+      _lifecycleRegistered = false;
+    }
     _tokenRefreshSub?.cancel();
     _foregroundSub?.cancel();
     _openedAppSub?.cancel();

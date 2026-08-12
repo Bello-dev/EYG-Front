@@ -22,6 +22,7 @@ class MentorHerApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    final authState = ref.watch(authStateProvider);
 
     // Push notifications follow the auth lifecycle: register the device
     // after login, unregister it on logout.
@@ -37,6 +38,12 @@ class MentorHerApp extends ConsumerWidget {
           unawaited(pushService.unregister());
         }
       });
+
+    // The auth provider may already be authenticated before this listener is
+    // attached when the session is restored from local storage.
+    if (authState == AppAuthState.authenticated) {
+      unawaited(ref.read(pushNotificationServiceProvider).initialize());
+    }
 
     return MaterialApp.router(
       // App Info
