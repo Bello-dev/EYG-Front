@@ -16,49 +16,62 @@ import 'features/notifications/providers/notification_provider.dart';
 ///
 /// Root widget that configures MaterialApp.router with GoRouter,
 /// Riverpod state management, theme, and global settings.
-class MentorHerApp extends ConsumerWidget {
+class MentorHerApp extends ConsumerStatefulWidget {
   const MentorHerApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final router = ref.watch(routerProvider);
-    final authState = ref.watch(authStateProvider);
-    final pushService = ref.read(pushNotificationServiceProvider);
+  ConsumerState<MentorHerApp> createState() => _MentorHerAppState();
+}
 
+class _MentorHerAppState extends ConsumerState<MentorHerApp> {
+  final PushAuthLifecycle _pushAuthLifecycle = PushAuthLifecycle();
+  ProviderSubscription<AppAuthState>? _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    final pushService = ref.read(pushNotificationServiceProvider);
     ref
         .read(authStateProvider.notifier)
         .setBeforeExplicitLogout(pushService.unregister);
-
-    // Push notifications follow the auth lifecycle: register the device
-    // after login. Automatic session expiry deliberately retains the token.
-    ref
-      ..watch(syncServiceProvider)
-      ..listen<AppAuthState>(authStateProvider, (previous, next) {
-        final wasPushEligible =
-            previous == AppAuthState.authenticated ||
-            previous == AppAuthState.needsProfileSetup;
-        final isPushEligible =
-            next == AppAuthState.authenticated ||
-            next == AppAuthState.needsProfileSetup;
-        if (isPushEligible && !wasPushEligible) {
-          unawaited(pushService.initialize());
-          unawaited(ref.read(notificationProvider.notifier).loadUnreadCount());
-        } else if (next == AppAuthState.banned) {
-          unawaited(pushService.unregister());
-        } else if (wasPushEligible && next == AppAuthState.unauthenticated) {
-          pushService.suspendForExpiredSession();
-        }
-      });
-
-    // The auth provider may already be authenticated before this listener is
-    // attached when the session is restored from local storage.
-    if (authState == AppAuthState.authenticated ||
-        authState == AppAuthState.needsProfileSetup) {
-      unawaited(pushService.initialize());
-    }
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => pushService.markRouterReady(),
+    _authSubscription = ref.listenManual<AppAuthState>(
+      authStateProvider,
+      (previous, next) => _applyPushAuth(next, pushService),
+      fireImmediately: true,
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      pushService.markRouterReady();
+    });
+  }
+
+  void _applyPushAuth(
+    AppAuthState next,
+    PushNotificationService pushService,
+  ) {
+    switch (_pushAuthLifecycle.transition(next)) {
+      case PushAuthCommand.initialize:
+        unawaited(pushService.initialize(newSession: true));
+        unawaited(ref.read(notificationProvider.notifier).loadUnreadCount());
+      case PushAuthCommand.unregister:
+        unawaited(pushService.unregister());
+      case PushAuthCommand.suspend:
+        pushService.suspendForExpiredSession();
+      case null:
+        break;
+    }
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final router = ref.watch(routerProvider);
+    ref.watch(syncServiceProvider);
 
     return MaterialApp.router(
       // App Info

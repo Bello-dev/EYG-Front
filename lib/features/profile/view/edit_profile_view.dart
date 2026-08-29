@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl_phone_field/countries.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
+import 'package:mentor_her/features/auth/widgets/country_selector_bottom_sheet.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
@@ -27,12 +29,15 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
   final _lastNameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _bioCtrl = TextEditingController();
+  final _cityCtrl = TextEditingController();
+  final _countryFieldKey = GlobalKey<FormFieldState<Country>>();
   final ImagePicker _imagePicker = ImagePicker();
 
   bool _isLoading = false;
   String? _errorMessage;
   bool _initialised = false;
   String? _photoUrl;
+  Country? _selectedCountry;
   Uint8List? _selectedPhotoBytes;
   String? _selectedPhotoFilename;
   String? _selectedPhotoMimeType;
@@ -56,6 +61,8 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
         _lastNameCtrl.text = user.lastName ?? '';
         _emailCtrl.text = user.email ?? '';
         _bioCtrl.text = user.bio ?? '';
+        _cityCtrl.text = user.city;
+        _selectedCountry = _countryByCode(user.countryCode);
         _photoUrl = user.photoUrl;
       }
     } catch (_) {
@@ -71,7 +78,32 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     _lastNameCtrl.dispose();
     _emailCtrl.dispose();
     _bioCtrl.dispose();
+    _cityCtrl.dispose();
     super.dispose();
+  }
+
+  Country? _countryByCode(String code) {
+    final normalized = code.trim().toUpperCase();
+    for (final country in countries) {
+      if (country.code.toUpperCase() == normalized) return country;
+    }
+    return null;
+  }
+
+  Future<void> _selectCountry() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => CountrySelectorBottomSheet(
+        selectedCountry: _selectedCountry,
+        showDialCode: false,
+        onCountrySelected: (country) {
+          setState(() => _selectedCountry = country);
+          _countryFieldKey.currentState?.didChange(country);
+        },
+      ),
+    );
   }
 
   @override
@@ -187,6 +219,47 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
                           label: tr('profile.email'),
                           icon: Icons.email_outlined,
                           keyboardType: TextInputType.emailAddress,
+                        ),
+                        const SizedBox(height: 16),
+                        FormField<Country>(
+                          key: _countryFieldKey,
+                          initialValue: _selectedCountry,
+                          validator: (value) => value == null
+                              ? tr(
+                                  'profile.field_required',
+                                  namedArgs: {'label': tr('profile.country')},
+                                )
+                              : null,
+                          builder: (field) => InkWell(
+                            onTap: _selectCountry,
+                            borderRadius: BorderRadius.circular(18),
+                            child: InputDecorator(
+                              decoration: InputDecoration(
+                                labelText: tr('profile.country'),
+                                errorText: field.errorText,
+                                prefixIcon: const Icon(Icons.public),
+                                suffixIcon: const Icon(Icons.arrow_drop_down),
+                                filled: true,
+                                fillColor: AppColors.surfaceVariant,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                              ),
+                              child: Text(
+                                _selectedCountry == null
+                                    ? tr('profile.country_hint')
+                                    : '${_selectedCountry!.flag} '
+                                          '${_selectedCountry!.name}',
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _field(
+                          controller: _cityCtrl,
+                          label: tr('profile.city'),
+                          icon: Icons.location_city_outlined,
+                          required: true,
                         ),
                         const SizedBox(height: 16),
                         _field(
@@ -357,6 +430,8 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
             : null,
         bio: _bioCtrl.text.trim().isNotEmpty ? _bioCtrl.text.trim() : null,
         photoUrl: photoUrl,
+        countryCode: _selectedCountry!.code,
+        city: _cityCtrl.text.trim(),
       );
 
       if (mounted) {

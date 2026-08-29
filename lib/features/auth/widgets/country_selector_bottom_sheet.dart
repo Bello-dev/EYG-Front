@@ -9,9 +9,11 @@ class CountrySelectorBottomSheet extends StatefulWidget {
     super.key,
     required this.selectedCountry,
     required this.onCountrySelected,
+    this.showDialCode = true,
   });
-  final Country selectedCountry;
+  final Country? selectedCountry;
   final Function(Country) onCountrySelected;
+  final bool showDialCode;
 
   @override
   State<CountrySelectorBottomSheet> createState() =>
@@ -115,7 +117,7 @@ class _CountrySelectorBottomSheetState
             itemCount: _filteredCountries.length,
             itemBuilder: (context, index) {
               final country = _filteredCountries[index];
-              final isSelected = country.code == widget.selectedCountry.code;
+              final isSelected = country.code == widget.selectedCountry?.code;
 
               return ListTile(
                 leading: Text(
@@ -130,15 +132,21 @@ class _CountrySelectorBottomSheetState
                         : FontWeight.normal,
                   ),
                 ),
-                trailing: Text(
-                  '+${country.dialCode}',
-                  style: TextStyle(
-                    color: isSelected ? const Color(0xFF2CB5EA) : Colors.grey,
-                    fontWeight: isSelected
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                  ),
-                ),
+                trailing: widget.showDialCode
+                    ? Text(
+                        '+${country.dialCode}',
+                        style: TextStyle(
+                          color: isSelected
+                              ? const Color(0xFF2CB5EA)
+                              : Colors.grey,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                        ),
+                      )
+                    : isSelected
+                    ? const Icon(Icons.check_circle, color: Color(0xFF2CB5EA))
+                    : null,
                 selected: isSelected,
                 selectedTileColor: const Color(
                   0xFF2CB5EA,

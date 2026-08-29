@@ -5,10 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:mentor_her/core/di/current_user_provider.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:mentor_her/core/router/app_router.dart';
 import 'package:mentor_her/core/theme/app_colors.dart';
 import 'package:mentor_her/core/widgets/auth_page_shell.dart';
+import 'package:mentor_her/features/auth/model/user_model.dart';
+import 'package:mentor_her/features/auth/providers/otp_provider.dart';
 import 'package:mentor_her/features/auth/providers/profile_setup_provider.dart';
 
 /// Profile Setup View
@@ -29,6 +32,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
   final ImagePicker _imagePicker = ImagePicker();
   Uint8List? _selectedImageBytes;
   String? _selectedLanguage = 'en';
+  bool _identityInitialized = false;
 
   static const _languageOptions = ['en', 'fr'];
 
@@ -52,6 +56,26 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
           lastName: lastName,
         );
     setState(() {}); // Rebuild button state
+  }
+
+  void _initializeIdentity(UserModel? user) {
+    if (_identityInitialized || user == null) return;
+    _identityInitialized = true;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_displayNameController.text.isEmpty &&
+          user.displayName.isNotEmpty &&
+          user.displayName != user.phone) {
+        _displayNameController.text = user.displayName;
+      }
+      if (_firstNameController.text.isEmpty) {
+        _firstNameController.text = user.firstName ?? '';
+      }
+      if (_lastNameController.text.isEmpty) {
+        _lastNameController.text = user.lastName ?? '';
+      }
+    });
   }
 
   void _pickImage() async {
@@ -99,6 +123,9 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
 
   @override
   Widget build(BuildContext context) {
+    final currentUser = ref.watch(currentUserProvider).valueOrNull;
+    final otpUser = ref.watch(otpProvider.select((state) => state.user));
+    _initializeIdentity(currentUser ?? otpUser);
     final profileState = ref.watch(profileSetupProvider);
     final selectedImageBytes =
         _selectedImageBytes ?? profileState.profilePhotoBytes;

@@ -125,25 +125,28 @@ class AuthRepository {
 
   /// Complete profile setup after first OTP verification.
   ///
-  /// Backend requires display_name and mentor_selection_mode (manual|auto).
+  /// Mentees require mentor_selection_mode (manual|auto). Sector chiefs
+  /// provide their operating country and city instead.
   Future<UserModel> completeProfile({
     required String displayName,
     String? firstName,
     String? lastName,
     String? bio,
     String? photoUrl,
-    required String mentorSelectionMode,
+    String? mentorSelectionMode,
     String? mentorId,
     String? locality,
+    String? countryCode,
+    String? city,
     double? latitude,
     double? longitude,
     int? age,
   }) async {
     try {
-      final body = <String, dynamic>{
-        'display_name': displayName,
-        'mentor_selection_mode': mentorSelectionMode,
-      };
+      final body = <String, dynamic>{'display_name': displayName};
+      if (mentorSelectionMode != null && mentorSelectionMode.isNotEmpty) {
+        body['mentor_selection_mode'] = mentorSelectionMode;
+      }
       if (firstName != null) body['first_name'] = firstName;
       if (lastName != null) body['last_name'] = lastName;
       if (bio != null) body['bio'] = bio;
@@ -152,6 +155,10 @@ class AuthRepository {
       if (locality != null && locality.isNotEmpty) {
         body['locality'] = locality;
       }
+      if (countryCode != null && countryCode.isNotEmpty) {
+        body['country_code'] = countryCode.toUpperCase();
+      }
+      if (city != null && city.isNotEmpty) body['city'] = city.trim();
       if (latitude != null) body['latitude'] = latitude;
       if (longitude != null) body['longitude'] = longitude;
       if (age != null) body['age'] = age;
@@ -346,6 +353,8 @@ class AuthRepository {
     String? bio,
     String? photoUrl,
     String? email,
+    String? countryCode,
+    String? city,
   }) async {
     final data = <String, dynamic>{};
     if (displayName != null) data['display_name'] = displayName;
@@ -354,6 +363,10 @@ class AuthRepository {
     if (bio != null) data['bio'] = bio;
     if (photoUrl != null) data['photo_url'] = photoUrl;
     if (email != null) data['email'] = email;
+    if (countryCode != null) {
+      data['country_code'] = countryCode.trim().toUpperCase();
+    }
+    if (city != null) data['city'] = city.trim();
 
     final response = await _apiClient.patch(
       ApiEndpoints.updateProfile,

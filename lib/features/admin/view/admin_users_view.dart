@@ -173,6 +173,9 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
           isBanned: result.isBanned,
           isActive: result.isActive,
           profileComplete: result.profileComplete,
+          supervisedMentorIds: result.role == UserRole.sectorChief
+              ? result.supervisedMentorIds
+              : const [],
           stepUpToken: stepUp,
         );
         ref.invalidate(adminUsersProvider(_query));
@@ -206,6 +209,7 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
         email: result.email,
         firstName: result.firstName,
         lastName: result.lastName,
+        supervisedMentorIds: result.supervisedMentorIds,
         stepUpToken: stepUp,
       );
       ref.invalidate(adminUsersProvider(_query));
@@ -608,6 +612,21 @@ class _AdminUserTile extends StatelessWidget {
                       color: AppColors.textSecondary,
                     ),
                   ),
+                  if (user.city.isNotEmpty || user.countryCode.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      [
+                        user.city,
+                        user.countryCode,
+                      ].where((value) => value.isNotEmpty).join(', '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -632,6 +651,16 @@ class _AdminUserTile extends StatelessWidget {
               _UserBadge(
                 label: tr('admin.users_offline_managed'),
                 color: AppColors.primary,
+              ),
+            if (user.role == UserRole.sectorChief)
+              _UserBadge(
+                label: tr(
+                  'admin.users_supervised_mentors_count',
+                  namedArgs: {
+                    'count': user.supervisedMentorIds.length.toString(),
+                  },
+                ),
+                color: AppColors.purple,
               ),
           ],
         ),
@@ -867,17 +896,18 @@ class _UsersError extends StatelessWidget {
   );
 }
 
-class _AdminUserDialog extends StatefulWidget {
+class _AdminUserDialog extends ConsumerStatefulWidget {
   const _AdminUserDialog({this.user});
 
   final AdminUserModel? user;
 
   @override
-  State<_AdminUserDialog> createState() => _AdminUserDialogState();
+  ConsumerState<_AdminUserDialog> createState() => _AdminUserDialogState();
 }
 
-class _AdminUserDialogState extends State<_AdminUserDialog> {
+class _AdminUserDialogState extends ConsumerState<_AdminUserDialog> {
   final _formKey = GlobalKey<FormState>();
+  final _mentorAssignmentKey = GlobalKey<FormFieldState<Set<String>>>();
   late final TextEditingController _phoneController;
   late final TextEditingController _emailController;
   late final TextEditingController _displayNameController;
@@ -887,6 +917,7 @@ class _AdminUserDialogState extends State<_AdminUserDialog> {
   late bool _isBanned;
   late bool _isActive;
   late bool _profileComplete;
+  late Set<String> _selectedMentorIds;
 
   @override
   void initState() {
@@ -903,6 +934,7 @@ class _AdminUserDialogState extends State<_AdminUserDialog> {
     _isBanned = user?.isBanned ?? false;
     _isActive = user?.isActive ?? true;
     _profileComplete = user?.profileComplete ?? false;
+    _selectedMentorIds = {...?user?.supervisedMentorIds};
   }
 
   @override
@@ -913,6 +945,103 @@ class _AdminUserDialogState extends State<_AdminUserDialog> {
     _firstNameController.dispose();
     _lastNameController.dispose();
     super.dispose();
+  }
+
+  Future<void> _selectSupervisedMentors() async {
+    List<MentorStatsModel> mentors;
+    try {
+      mentors = await ref.read(adminMentorsProvider.future);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('admin.users_mentors_load_error'))),
+      );
+      return;
+    }
+    if (!mounted) return;
+
+    final draft = <String>{..._selectedMentorIds};
+    final searchController = TextEditingController();
+    var query = '';
+    final selected = await showDialog<Set<String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final filtered = mentors.where((mentor) {
+            final normalized = query.toLowerCase();
+            return normalized.isEmpty ||
+                mentor.name.toLowerCase().contains(normalized) ||
+                (mentor.phone ?? '').toLowerCase().contains(normalized);
+          }).toList();
+          return AlertDialog(
+            title: Text(tr('admin.users_assign_mentors')),
+            content: SizedBox(
+              width: 520,
+              height: 460,
+              child: Column(
+                children: [
+                  TextField(
+                    controller: searchController,
+                    decoration: InputDecoration(
+                      hintText: tr('admin.users_search_mentor'),
+                      prefixIcon: const Icon(Icons.search),
+                    ),
+                    onChanged: (value) =>
+                        setDialogState(() => query = value.trim()),
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: filtered.isEmpty
+                        ? Center(
+                            child: Text(tr('admin.users_no_mentor_available')),
+                          )
+                        : ListView.builder(
+                            itemCount: filtered.length,
+                            itemBuilder: (context, index) {
+                              final mentor = filtered[index];
+                              final checked = draft.contains(mentor.mentorId);
+                              return CheckboxListTile(
+                                value: checked,
+                                title: Text(mentor.name),
+                                subtitle: mentor.phone?.isNotEmpty == true
+                                    ? Text(mentor.phone!)
+                                    : null,
+                                onChanged: (value) {
+                                  setDialogState(() {
+                                    if (value == true) {
+                                      draft.add(mentor.mentorId);
+                                    } else {
+                                      draft.remove(mentor.mentorId);
+                                    }
+                                  });
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(tr('common.cancel')),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext, <String>{...draft}),
+                child: Text(tr('common.confirm')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    searchController.dispose();
+
+    if (selected == null || !mounted) return;
+    setState(() => _selectedMentorIds = selected);
+    _mentorAssignmentKey.currentState?.didChange(selected);
   }
 
   @override
@@ -1005,17 +1134,58 @@ class _AdminUserDialogState extends State<_AdminUserDialog> {
                           )
                           .toList(),
                       onChanged: (role) {
-                        if (role != null) setState(() => _role = role);
+                        if (role == null) return;
+                        setState(() {
+                          _role = role;
+                          if (role == UserRole.sectorChief &&
+                              widget.user?.role != UserRole.sectorChief) {
+                            _profileComplete = false;
+                          }
+                        });
                       },
                     ),
+                    if (_role == UserRole.sectorChief) ...[
+                      const SizedBox(height: 12),
+                      FormField<Set<String>>(
+                        key: _mentorAssignmentKey,
+                        initialValue: _selectedMentorIds,
+                        validator: (value) => value == null || value.isEmpty
+                            ? tr('admin.users_mentor_assignment_required')
+                            : null,
+                        builder: (field) => InkWell(
+                          onTap: _selectSupervisedMentors,
+                          borderRadius: BorderRadius.circular(12),
+                          child: InputDecorator(
+                            decoration: InputDecoration(
+                              labelText: tr('admin.users_supervised_mentors'),
+                              errorText: field.errorText,
+                              prefixIcon: const Icon(Icons.supervisor_account),
+                              suffixIcon: const Icon(Icons.chevron_right),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: Text(
+                              tr(
+                                'admin.users_supervised_mentors_count',
+                                namedArgs: {
+                                  'count': _selectedMentorIds.length.toString(),
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: _profileComplete,
-                      onChanged: (value) =>
-                          setState(() => _profileComplete = value),
-                      title: Text(tr('admin.users_profile_complete')),
-                    ),
+                    if (isEditing)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: _profileComplete,
+                        onChanged: (value) =>
+                            setState(() => _profileComplete = value),
+                        title: Text(tr('admin.users_profile_complete')),
+                      ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       value: _isActive,
@@ -1061,6 +1231,7 @@ class _AdminUserDialogState extends State<_AdminUserDialog> {
         firstName: _firstNameController.text.trim(),
         lastName: _lastNameController.text.trim(),
         role: _role,
+        supervisedMentorIds: _selectedMentorIds.toList(),
         isBanned: _isBanned,
         isActive: _isActive,
         profileComplete: _profileComplete,
@@ -1077,6 +1248,7 @@ class _AdminUserFormResult {
     required this.firstName,
     required this.lastName,
     required this.role,
+    required this.supervisedMentorIds,
     required this.isBanned,
     required this.isActive,
     required this.profileComplete,
@@ -1088,6 +1260,7 @@ class _AdminUserFormResult {
   final String firstName;
   final String lastName;
   final UserRole role;
+  final List<String> supervisedMentorIds;
   final bool isBanned;
   final bool isActive;
   final bool profileComplete;

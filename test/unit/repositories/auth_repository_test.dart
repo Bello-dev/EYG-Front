@@ -280,11 +280,48 @@ void main() {
       final user = await authRepository.completeProfile(
         displayName: 'Jane Doe',
         mentorSelectionMode: 'manual',
+        countryCode: 'CM',
+        city: 'Douala',
       );
 
       expect(user.id, 'user-1');
       expect(user.displayName, 'Jane Doe');
       expect(await storageService.getUserId(), 'user-1');
+      expect(fakeApiClient.lastPostData, containsPair('country_code', 'CM'));
+      expect(fakeApiClient.lastPostData, containsPair('city', 'Douala'));
+    });
+
+    test('sends sector chief country and city without mentor fields', () async {
+      fakeApiClient.setNextResponse(
+        Response(
+          requestOptions: RequestOptions(),
+          statusCode: 200,
+          data: {
+            'id': 'sector-chief-1',
+            'phone': '+41791234567',
+            'displayName': 'Sector Chief',
+            'role': 'SECTOR_CHIEF',
+            'country_code': 'CH',
+            'city': 'Genève',
+            'createdAt': '2024-01-01T00:00:00.000',
+            'updatedAt': '2024-01-01T00:00:00.000',
+          },
+        ),
+      );
+
+      final user = await authRepository.completeProfile(
+        displayName: 'Sector Chief',
+        countryCode: 'ch',
+        city: 'Genève',
+      );
+
+      expect(user.countryCode, 'CH');
+      expect(user.city, 'Genève');
+      expect(fakeApiClient.lastPostData, {
+        'display_name': 'Sector Chief',
+        'country_code': 'CH',
+        'city': 'Genève',
+      });
     });
   });
 

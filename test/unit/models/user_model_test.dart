@@ -12,6 +12,8 @@ void main() {
       'lastName': 'User',
       'photoUrl': 'https://example.com/photo.jpg',
       'bio': 'A test bio',
+      'country_code': 'CH',
+      'city': 'Genève',
       'role': 'MENTOR',
       'createdAt': '2024-01-01T00:00:00.000Z',
       'updatedAt': '2024-01-02T00:00:00.000Z',
@@ -28,6 +30,8 @@ void main() {
       expect(user.displayName, 'Test User');
       expect(user.firstName, 'Test');
       expect(user.lastName, 'User');
+      expect(user.countryCode, 'CH');
+      expect(user.city, 'Genève');
       expect(user.role, UserRole.mentor);
       expect(user.profileComplete, isTrue);
       expect(user.isBanned, isFalse);
@@ -40,6 +44,8 @@ void main() {
       expect(json['id'], 'user_123');
       expect(json['phone'], '+237612345678');
       expect(json['email'], 'test@example.com');
+      expect(json['countryCode'], 'CH');
+      expect(json['city'], 'Genève');
       expect(json['role'], 'MENTOR');
     });
 

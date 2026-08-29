@@ -309,6 +309,10 @@ class _ProfileHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final displayName = ProfileAvatar.displayNameForUser(user);
     final hasName = displayName != tr('home.header_fallback_name');
+    final locationLabel = [
+      user?.city ?? '',
+      user?.countryCode ?? '',
+    ].where((value) => value.isNotEmpty).join(', ');
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -350,6 +354,19 @@ class _ProfileHeader extends StatelessWidget {
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.w900,
                           fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                    ],
+                    if (locationLabel.isNotEmpty) ...[
+                      Text(
+                        locationLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
                         ),
                       ),
                       const SizedBox(height: 2),

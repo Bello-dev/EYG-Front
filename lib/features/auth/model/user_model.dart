@@ -17,6 +17,8 @@ class UserModel {
     this.lastName,
     this.photoUrl,
     this.bio,
+    this.countryCode = '',
+    this.city = '',
     required this.role,
     this.dateOfBirth,
     required this.createdAt,
@@ -55,6 +57,9 @@ class UserModel {
     final photoUrl =
         json['photoUrl'] as String? ?? json['photo_url'] as String?;
     final bio = json['bio'] as String?;
+    final countryCode =
+        json['countryCode'] as String? ?? json['country_code'] as String? ?? '';
+    final city = json['city'] as String? ?? '';
     final role = UserRole.fromString(json['role'] as String? ?? 'MENTOR');
     final dateOfBirth = json['dateOfBirth'] != null
         ? DateTime.tryParse(json['dateOfBirth'] as String)
@@ -82,6 +87,8 @@ class UserModel {
       lastName: lastName,
       photoUrl: photoUrl,
       bio: bio,
+      countryCode: countryCode,
+      city: city,
       role: role,
       dateOfBirth: dateOfBirth,
       createdAt: createdAt,
@@ -115,6 +122,12 @@ class UserModel {
   /// User's bio/description
   final String? bio;
 
+  /// ISO 3166-1 alpha-2 country code for the user's operating area
+  final String countryCode;
+
+  /// City or municipality for the user's operating area
+  final String city;
+
   /// Role: MENTOR, SECTOR_CHIEF, ADMIN_HQ, SUPER_ADMIN
   final UserRole role;
 
@@ -143,6 +156,8 @@ class UserModel {
     'lastName': lastName,
     'photoUrl': photoUrl,
     'bio': bio,
+    'countryCode': countryCode,
+    'city': city,
     'role': role.value,
     'dateOfBirth': dateOfBirth?.toIso8601String(),
     'createdAt': createdAt.toIso8601String(),
@@ -161,6 +176,8 @@ class UserModel {
     String? lastName,
     String? photoUrl,
     String? bio,
+    String? countryCode,
+    String? city,
     UserRole? role,
     DateTime? dateOfBirth,
     DateTime? createdAt,
@@ -176,6 +193,8 @@ class UserModel {
     lastName: lastName ?? this.lastName,
     photoUrl: photoUrl ?? this.photoUrl,
     bio: bio ?? this.bio,
+    countryCode: countryCode ?? this.countryCode,
+    city: city ?? this.city,
     role: role ?? this.role,
     dateOfBirth: dateOfBirth ?? this.dateOfBirth,
     createdAt: createdAt ?? this.createdAt,

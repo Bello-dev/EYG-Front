@@ -103,6 +103,9 @@ class AdminUserModel {
     required this.lastName,
     required this.bio,
     required this.photoUrl,
+    this.countryCode = '',
+    this.city = '',
+    this.supervisedMentorIds = const [],
     required this.isPhoneVerified,
     required this.isEmailVerified,
     required this.germsBalance,
@@ -126,6 +129,15 @@ class AdminUserModel {
     lastName: _asString(_get(json, ['last_name', 'lastName'])),
     bio: _asString(json['bio']),
     photoUrl: _asString(_get(json, ['photo_url', 'photoUrl'])),
+    countryCode: _asString(_get(json, ['country_code', 'countryCode'])),
+    city: _asString(json['city']),
+    supervisedMentorIds:
+        (_get(json, ['supervised_mentor_ids', 'supervisedMentorIds'])
+                as List<dynamic>?)
+            ?.map(_asString)
+            .where((id) => id.isNotEmpty)
+            .toList() ??
+        const [],
     isPhoneVerified: _asBool(
       _get(json, ['is_phone_verified', 'isPhoneVerified']),
     ),
@@ -156,6 +168,9 @@ class AdminUserModel {
   final String lastName;
   final String bio;
   final String photoUrl;
+  final String countryCode;
+  final String city;
+  final List<String> supervisedMentorIds;
   final bool isPhoneVerified;
   final bool isEmailVerified;
   final int germsBalance;

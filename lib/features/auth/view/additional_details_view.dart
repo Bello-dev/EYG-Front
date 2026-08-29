@@ -3,18 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl_phone_field/countries.dart';
 import 'package:mentor_her/core/di/current_user_provider.dart';
 import 'package:mentor_her/core/di/service_locator.dart';
 import 'package:mentor_her/core/layout/responsive.dart';
 import 'package:mentor_her/core/router/app_router.dart';
 import 'package:mentor_her/core/widgets/auth_page_shell.dart';
+import 'package:mentor_her/features/auth/providers/otp_provider.dart';
 import 'package:mentor_her/features/auth/providers/profile_setup_provider.dart';
+import 'package:mentor_her/features/auth/widgets/country_selector_bottom_sheet.dart';
 import 'package:mentor_her/features/mentorship/model/mentor_status_model.dart';
 
 /// Additional Details View
 ///
-/// Collects bio and mentor assignment (manual or auto), then calls
-/// POST /auth/complete-profile/ to finalize signup.
+/// Collects location for every role, plus mentor assignment for mentees,
+/// then calls POST /auth/complete-profile/ to finalize signup.
 class AdditionalDetailsView extends ConsumerStatefulWidget {
   const AdditionalDetailsView({super.key});
 
@@ -26,7 +29,10 @@ class AdditionalDetailsView extends ConsumerStatefulWidget {
 class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
   final TextEditingController _bioController = TextEditingController();
   final TextEditingController _localityController = TextEditingController();
+  final TextEditingController _cityController = TextEditingController();
   final TextEditingController _mentorSearchController = TextEditingController();
+  Country? _selectedCountry;
+  bool _profileLocationInitialized = false;
   bool? _hasMentor;
   String _mentorSearchQuery = '';
   bool _loadingLocation = false;
@@ -47,6 +53,66 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
           .read(profileSetupProvider.notifier)
           .setLocality(_localityController.text.trim());
     });
+    _cityController.addListener(() {
+      ref
+          .read(profileSetupProvider.notifier)
+          .setCity(_cityController.text.trim());
+    });
+  }
+
+  Country? _countryByCode(String code) {
+    final normalized = code.trim().toUpperCase();
+    for (final country in countries) {
+      if (country.code.toUpperCase() == normalized) return country;
+    }
+    return null;
+  }
+
+  void _initializeProfileLocation({
+    required String countryCode,
+    required String city,
+  }) {
+    if (_profileLocationInitialized) return;
+    _profileLocationInitialized = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final profileState = ref.read(profileSetupProvider);
+      final initialCountryCode = profileState.countryCode.isNotEmpty
+          ? profileState.countryCode
+          : countryCode;
+      final initialCity = profileState.city.isNotEmpty
+          ? profileState.city
+          : city;
+      setState(() {
+        _selectedCountry = _countryByCode(initialCountryCode);
+        if (_cityController.text.isEmpty && initialCity.isNotEmpty) {
+          _cityController.text = initialCity;
+        }
+      });
+      if (initialCountryCode.isNotEmpty) {
+        ref
+            .read(profileSetupProvider.notifier)
+            .setCountryCode(initialCountryCode);
+      }
+    });
+  }
+
+  Future<void> _selectOperatingCountry() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => CountrySelectorBottomSheet(
+        selectedCountry: _selectedCountry,
+        showDialCode: false,
+        onCountrySelected: (country) {
+          final changed = _selectedCountry?.code != country.code;
+          setState(() => _selectedCountry = country);
+          ref.read(profileSetupProvider.notifier).setCountryCode(country.code);
+          if (changed) _cityController.clear();
+        },
+      ),
+    );
   }
 
   Future<void> _useCurrentLocation() async {
@@ -111,12 +177,21 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
     }
   }
 
-  Future<void> _submitProfile() async {
+  Future<void> _submitProfile({required bool requiresMentorSelection}) async {
     final profileState = ref.read(profileSetupProvider);
-    if (!profileState.isMentorSelectionComplete) {
+    final isComplete =
+        profileState.isLocationComplete &&
+        (!requiresMentorSelection || profileState.isMentorSelectionComplete);
+    if (!isComplete) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(tr('additional_details.mentor_selection_required')),
+          content: Text(
+            tr(
+              !profileState.isLocationComplete
+                  ? 'additional_details.profile_location_required'
+                  : 'additional_details.mentor_selection_required',
+            ),
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -125,7 +200,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
 
     final success = await ref
         .read(profileSetupProvider.notifier)
-        .completeSetup();
+        .completeSetup(requiresMentorSelection: requiresMentorSelection);
 
     if (!mounted) return;
 
@@ -594,10 +669,77 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
         .toUpperCase();
   }
 
+  Widget _buildProfileLocationFields(ProfileSetupState profileState) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        tr('additional_details.profile_location_title'),
+        style: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        tr('additional_details.profile_location_subtitle'),
+        style: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(color: Colors.blueGrey),
+      ),
+      const SizedBox(height: 20),
+      InkWell(
+        onTap: _selectOperatingCountry,
+        borderRadius: BorderRadius.circular(12),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: tr('additional_details.country_label'),
+            prefixIcon: const Icon(Icons.public),
+            suffixIcon: const Icon(Icons.arrow_drop_down),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          child: Text(
+            _selectedCountry == null
+                ? tr('additional_details.country_hint')
+                : '${_selectedCountry!.flag} ${_selectedCountry!.name}',
+            style: TextStyle(
+              color: _selectedCountry == null ? Colors.blueGrey : Colors.black,
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _cityController,
+        textCapitalization: TextCapitalization.words,
+        autofillHints: const [AutofillHints.addressCity],
+        decoration: InputDecoration(
+          labelText: tr('additional_details.city_label'),
+          hintText: tr('additional_details.city_hint'),
+          helperText: profileState.countryCode == 'CH'
+              ? tr('additional_details.swiss_city_hint')
+              : null,
+          prefixIcon: const Icon(Icons.location_city_outlined),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final profileState = ref.watch(profileSetupProvider);
-    final canSubmit = profileState.isMentorSelectionComplete;
+    final currentUserAsync = ref.watch(currentUserProvider);
+    final otpUser = ref.watch(otpProvider.select((state) => state.user));
+    final currentUser = currentUserAsync.valueOrNull ?? otpUser;
+    final requiresMentorSelection = currentUser?.isMentee ?? true;
+    if (currentUser != null) {
+      _initializeProfileLocation(
+        countryCode: currentUser.countryCode,
+        city: currentUser.city,
+      );
+    }
+    final canSubmit =
+        profileState.isLocationComplete &&
+        (!requiresMentorSelection || profileState.isMentorSelectionComplete);
 
     return AuthPageShell(
       appBar: AppBar(
@@ -672,78 +814,82 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
               ),
             ),
             const SizedBox(height: 32),
-            Text(
-              tr('additional_details.mentor_question'),
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: Colors.blueGrey,
+            _buildProfileLocationFields(profileState),
+            if (requiresMentorSelection) ...[
+              const SizedBox(height: 32),
+              Text(
+                tr('additional_details.mentor_question'),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.blueGrey,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            if (context.isCompactWidth)
-              Column(
-                children: [
-                  _buildOptionButton(tr('additional_details.yes'), true),
-                  const SizedBox(height: 12),
-                  _buildOptionButton(tr('additional_details.no'), false),
-                ],
-              )
-            else
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildOptionButton(
-                      tr('additional_details.yes'),
-                      true,
+              const SizedBox(height: 16),
+              if (context.isCompactWidth)
+                Column(
+                  children: [
+                    _buildOptionButton(tr('additional_details.yes'), true),
+                    const SizedBox(height: 12),
+                    _buildOptionButton(tr('additional_details.no'), false),
+                  ],
+                )
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildOptionButton(
+                        tr('additional_details.yes'),
+                        true,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _buildOptionButton(
-                      tr('additional_details.no'),
-                      false,
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildOptionButton(
+                        tr('additional_details.no'),
+                        false,
+                      ),
                     ),
+                  ],
+                ),
+              if (_hasMentor == true && _selectedMentorName != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  tr(
+                    'additional_details.selected_mentor',
+                    namedArgs: {'name': _selectedMentorName!},
                   ),
-                ],
-              ),
-            if (_hasMentor == true && _selectedMentorName != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                tr(
-                  'additional_details.selected_mentor',
-                  namedArgs: {'name': _selectedMentorName!},
+                  style: TextStyle(
+                    color: Colors.green.shade700,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                style: TextStyle(
-                  color: Colors.green.shade700,
-                  fontWeight: FontWeight.w600,
+              ],
+              if (_hasMentor == false &&
+                  _localityController.text.trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  tr(
+                    'additional_details.auto_assignment_locality',
+                    namedArgs: {'locality': _localityController.text.trim()},
+                  ),
+                  style: TextStyle(
+                    color: Colors.green.shade700,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-            ],
-            if (_hasMentor == false &&
-                _localityController.text.trim().isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                tr(
-                  'additional_details.auto_assignment_locality',
-                  namedArgs: {'locality': _localityController.text.trim()},
+              ],
+              if (_hasMentor == false &&
+                  profileState.latitude != null &&
+                  profileState.longitude != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  tr('additional_details.auto_assignment_gps'),
+                  style: TextStyle(
+                    color: Colors.green.shade700,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                style: TextStyle(
-                  color: Colors.green.shade700,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-            if (_hasMentor == false &&
-                profileState.latitude != null &&
-                profileState.longitude != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                tr('additional_details.auto_assignment_gps'),
-                style: TextStyle(
-                  color: Colors.green.shade700,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              ],
             ],
             const SizedBox(height: 32),
             if (profileState.errorMessage != null)
@@ -777,7 +923,9 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
               child: ElevatedButton(
                 onPressed: profileState.isLoading || !canSubmit
                     ? null
-                    : _submitProfile,
+                    : () => _submitProfile(
+                        requiresMentorSelection: requiresMentorSelection,
+                      ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF2CB5EA),
                   foregroundColor: Colors.white,
@@ -849,6 +997,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
   void dispose() {
     _bioController.dispose();
     _localityController.dispose();
+    _cityController.dispose();
     _mentorSearchController.dispose();
     super.dispose();
   }

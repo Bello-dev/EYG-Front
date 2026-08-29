@@ -31,4 +31,20 @@ void main() {
       expect(state.isMentorSelectionComplete, isTrue);
     });
   });
+
+  group('ProfileSetupState profile location', () {
+    test('is complete when country and city are provided', () {
+      const state = ProfileSetupState(countryCode: 'CH', city: 'Lausanne');
+
+      expect(state.isLocationComplete, isTrue);
+    });
+
+    test('requires both country and city', () {
+      const missingCountry = ProfileSetupState(city: 'Genève');
+      const missingCity = ProfileSetupState(countryCode: 'CH');
+
+      expect(missingCountry.isLocationComplete, isFalse);
+      expect(missingCity.isLocationComplete, isFalse);
+    });
+  });
 }

@@ -24,6 +24,8 @@ class ProfileSetupState {
     this.mentorSelectionMode = '',
     this.mentorId,
     this.locality = '',
+    this.countryCode = '',
+    this.city = '',
     this.estimatedAge,
     this.latitude,
     this.longitude,
@@ -42,6 +44,8 @@ class ProfileSetupState {
   final String mentorSelectionMode;
   final String? mentorId;
   final String locality;
+  final String countryCode;
+  final String city;
   final int? estimatedAge;
   final double? latitude;
   final double? longitude;
@@ -66,6 +70,9 @@ class ProfileSetupState {
     return false;
   }
 
+  bool get isLocationComplete =>
+      countryCode.trim().length == 2 && city.trim().isNotEmpty;
+
   ProfileSetupState copyWith({
     ProfileSetupStep? currentStep,
     bool? isLoading,
@@ -77,6 +84,8 @@ class ProfileSetupState {
     String? mentorSelectionMode,
     String? mentorId,
     String? locality,
+    String? countryCode,
+    String? city,
     int? estimatedAge,
     double? latitude,
     double? longitude,
@@ -95,6 +104,8 @@ class ProfileSetupState {
     mentorSelectionMode: mentorSelectionMode ?? this.mentorSelectionMode,
     mentorId: mentorId ?? this.mentorId,
     locality: locality ?? this.locality,
+    countryCode: countryCode ?? this.countryCode,
+    city: city ?? this.city,
     estimatedAge: estimatedAge ?? this.estimatedAge,
     latitude: latitude ?? this.latitude,
     longitude: longitude ?? this.longitude,
@@ -135,6 +146,11 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
   void setBio(String value) => state = state.copyWith(bio: value);
 
   void setLocality(String value) => state = state.copyWith(locality: value);
+
+  void setCountryCode(String value) =>
+      state = state.copyWith(countryCode: value.trim().toUpperCase());
+
+  void setCity(String value) => state = state.copyWith(city: value.trim());
 
   void setEstimatedAge(int? value) =>
       state = state.copyWith(estimatedAge: value);
@@ -184,13 +200,20 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
   }
 
   /// Complete profile setup via POST /auth/complete-profile/
-  Future<bool> completeSetup() async {
+  Future<bool> completeSetup({bool requiresMentorSelection = true}) async {
     if (!state.isBasicInfoComplete) {
       state = state.copyWith(errorMessage: tr('profile_setup.name_required'));
       return false;
     }
 
-    if (!state.isMentorSelectionComplete) {
+    if (!state.isLocationComplete) {
+      state = state.copyWith(
+        errorMessage: tr('additional_details.profile_location_required'),
+      );
+      return false;
+    }
+
+    if (requiresMentorSelection && !state.isMentorSelectionComplete) {
       state = state.copyWith(
         errorMessage: tr('additional_details.mentor_selection_required'),
       );
@@ -218,12 +241,18 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
         lastName: state.lastName.isNotEmpty ? state.lastName : null,
         bio: state.bio.isNotEmpty ? state.bio : null,
         photoUrl: photoUrl,
-        mentorSelectionMode: state.mentorSelectionMode,
-        mentorId: state.mentorId,
-        locality: state.locality.isNotEmpty ? state.locality : null,
-        latitude: state.latitude,
-        longitude: state.longitude,
-        age: state.estimatedAge,
+        mentorSelectionMode: requiresMentorSelection
+            ? state.mentorSelectionMode
+            : null,
+        mentorId: requiresMentorSelection ? state.mentorId : null,
+        locality: requiresMentorSelection && state.locality.isNotEmpty
+            ? state.locality
+            : null,
+        countryCode: state.countryCode,
+        city: state.city,
+        latitude: requiresMentorSelection ? state.latitude : null,
+        longitude: requiresMentorSelection ? state.longitude : null,
+        age: requiresMentorSelection ? state.estimatedAge : null,
       );
 
       state = state.copyWith(isLoading: false);

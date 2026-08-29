@@ -150,11 +150,20 @@ class NotificationRepository {
   }
 
   /// Unregister an FCM device token (POST /notifications/devices/unregister/)
-  Future<void> unregisterDevice({required String token}) async {
+  ///
+  /// [accessToken] is sent as Bearer when provided so logout can unregister
+  /// even if storage is cleared concurrently with this request.
+  Future<void> unregisterDevice({
+    required String token,
+    String? accessToken,
+  }) async {
     try {
       await _apiClient.post(
         ApiEndpoints.unregisterDevice,
         data: {'token': token},
+        options: accessToken != null && accessToken.isNotEmpty
+            ? Options(headers: {'Authorization': 'Bearer $accessToken'})
+            : null,
       );
     } on DioException catch (e) {
       final apiError = e.error;

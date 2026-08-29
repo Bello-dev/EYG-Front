@@ -13,6 +13,77 @@ import '../logging/app_logger.dart';
 import '../router/app_router.dart';
 import 'local_notification_service.dart';
 
+enum PushAuthCommand { initialize, unregister, suspend }
+
+class PushAuthLifecycle {
+  AppAuthState? _previous;
+
+  /// Emits at most one command per auth transition.
+  /// Rising-edge to an eligible session is the only initialize signal.
+  PushAuthCommand? transition(AppAuthState next) {
+    final previous = _previous;
+    _previous = next;
+    final wasEligible = isPushEligible(previous);
+    final isEligible = isPushEligible(next);
+    if (isEligible && !wasEligible) {
+      return PushAuthCommand.initialize;
+    }
+    if (next == AppAuthState.banned) {
+      return PushAuthCommand.unregister;
+    }
+    if (wasEligible && next == AppAuthState.unauthenticated) {
+      return PushAuthCommand.suspend;
+    }
+    return null;
+  }
+
+  static bool isPushEligible(AppAuthState? state) =>
+      state == AppAuthState.authenticated ||
+      state == AppAuthState.needsProfileSetup;
+}
+
+@visibleForTesting
+class PushRegistrationGate {
+  static const cooldown = Duration(hours: 6);
+
+  var closed = false;
+  String? lastRegisteredToken;
+  DateTime? lastRegisteredAt;
+
+  void beginUnregister() {
+    closed = true;
+  }
+
+  void openSession() {
+    closed = false;
+  }
+
+  bool shouldSendToBackend(
+    String token,
+    DateTime now, {
+    required bool force,
+  }) {
+    if (closed) return false;
+    if (!force &&
+        lastRegisteredToken == token &&
+        lastRegisteredAt != null &&
+        now.difference(lastRegisteredAt!) < cooldown) {
+      return false;
+    }
+    return true;
+  }
+
+  void markRegistered(String token, DateTime now) {
+    lastRegisteredToken = token;
+    lastRegisteredAt = now;
+  }
+
+  void forgetRegistration() {
+    lastRegisteredToken = null;
+    lastRegisteredAt = null;
+  }
+}
+
 @visibleForTesting
 class PushNavigationBuffer {
   bool _routerReady = false;
@@ -57,8 +128,7 @@ class PushNotificationService with WidgetsBindingObserver {
   bool _lifecycleRegistered = false;
   bool _initialMessageRead = false;
   String? _currentToken;
-  String? _lastBackendRegisteredToken;
-  DateTime? _lastBackendRegistrationAt;
+  final PushRegistrationGate _gate = PushRegistrationGate();
   final PushNavigationBuffer _navigationBuffer = PushNavigationBuffer();
   StreamSubscription<String>? _tokenRefreshSub;
   StreamSubscription<RemoteMessage>? _foregroundSub;
@@ -66,7 +136,12 @@ class PushNotificationService with WidgetsBindingObserver {
 
   Future<bool> _ensureFirebase() async => initializeFirebaseApp();
 
-  Future<void> initialize() async {
+  Future<void> initialize({bool newSession = false}) async {
+    if (newSession) {
+      _gate.openSession();
+    }
+    if (_gate.closed) return;
+
     final wasAuthenticated = _authenticated;
     _authenticated = true;
     if (_initialized) {
@@ -80,6 +155,7 @@ class PushNotificationService with WidgetsBindingObserver {
     _initializing = true;
 
     try {
+      if (_gate.closed) return;
       if (!await _ensureFirebase()) return;
       if (!_lifecycleRegistered) {
         WidgetsBinding.instance.addObserver(this);
@@ -123,11 +199,10 @@ class PushNotificationService with WidgetsBindingObserver {
   void _attachMessageListeners(FirebaseMessaging messaging) {
     _tokenRefreshSub ??= messaging.onTokenRefresh.listen((token) {
       if (_currentToken != token) {
-        _lastBackendRegisteredToken = null;
-        _lastBackendRegistrationAt = null;
+        _gate.forgetRegistration();
       }
       _currentToken = token;
-      if (_authenticated) {
+      if (_authenticated && !_gate.closed) {
         unawaited(_registerTokenWithRetry(token));
       }
     });
@@ -149,7 +224,7 @@ class PushNotificationService with WidgetsBindingObserver {
   /// FCM tokens can remain valid while the backend registration expires or is
   /// lost, so initialization must not be the only registration attempt.
   Future<void> refreshRegistration({bool force = false}) async {
-    if (!_authenticated || !await _ensureFirebase()) return;
+    if (_gate.closed || !_authenticated || !await _ensureFirebase()) return;
     try {
       final settings = await FirebaseMessaging.instance
           .getNotificationSettings();
@@ -167,6 +242,7 @@ class PushNotificationService with WidgetsBindingObserver {
   }
 
   Future<void> _registerToken({bool force = false}) async {
+    if (_gate.closed || !_authenticated) return;
     try {
       final token = await FirebaseMessaging.instance.getToken();
       if (token == null || token.isEmpty) {
@@ -174,12 +250,11 @@ class PushNotificationService with WidgetsBindingObserver {
         return;
       }
       _currentToken = token;
-      final registeredRecently =
-          _lastBackendRegisteredToken == token &&
-          _lastBackendRegistrationAt != null &&
-          DateTime.now().difference(_lastBackendRegistrationAt!) <
-              const Duration(hours: 6);
-      if (!force && registeredRecently) {
+      if (!_gate.shouldSendToBackend(
+        token,
+        DateTime.now(),
+        force: force,
+      )) {
         return;
       }
       await _registerTokenWithRetry(token);
@@ -190,7 +265,7 @@ class PushNotificationService with WidgetsBindingObserver {
 
   Future<void> _registerTokenWithRetry(String token) async {
     for (var attempt = 1; attempt <= 4; attempt++) {
-      if (!_authenticated || _currentToken != token) return;
+      if (_gate.closed || !_authenticated || _currentToken != token) return;
       if (await _sendTokenToBackend(token)) return;
       if (attempt < 4) {
         await Future<void>.delayed(Duration(seconds: attempt * 2));
@@ -200,7 +275,7 @@ class PushNotificationService with WidgetsBindingObserver {
   }
 
   Future<bool> _sendTokenToBackend(String token) async {
-    if (!_authenticated) return false;
+    if (_gate.closed || !_authenticated) return false;
     try {
       final repo = _ref.read(notificationRepositoryProvider);
       final platform = kIsWeb
@@ -213,8 +288,7 @@ class PushNotificationService with WidgetsBindingObserver {
         platform: platform,
         pushProtocolVersion: 2,
       );
-      _lastBackendRegisteredToken = token;
-      _lastBackendRegistrationAt = DateTime.now();
+      _gate.markRegistered(token, DateTime.now());
       AppLogger.d('Device token registered with backend');
       return true;
     } catch (e) {
@@ -228,9 +302,12 @@ class PushNotificationService with WidgetsBindingObserver {
       final token =
           _currentToken ?? await FirebaseMessaging.instance.getToken();
       if (token == null || token.isEmpty) return;
+      final accessToken = await _ref
+          .read(storageServiceProvider)
+          .getAccessToken();
       await _ref
           .read(notificationRepositoryProvider)
-          .unregisterDevice(token: token);
+          .unregisterDevice(token: token, accessToken: accessToken);
       if (_currentToken == token) {
         _currentToken = null;
       }
@@ -242,12 +319,12 @@ class PushNotificationService with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _authenticated) {
-      if (_initialized) {
-        unawaited(refreshRegistration());
-      } else {
-        unawaited(initialize());
-      }
+    if (state != AppLifecycleState.resumed) return;
+    if (_gate.closed || !_authenticated) return;
+    if (_initialized) {
+      unawaited(refreshRegistration());
+    } else {
+      unawaited(initialize());
     }
   }
 
@@ -331,24 +408,33 @@ class PushNotificationService with WidgetsBindingObserver {
   }
 
   Future<void> unregister() async {
+    // Close the gate before any await so a rebuild cannot re-register.
+    _gate.beginUnregister();
+    _authenticated = false;
+
+    // Snapshot the JWT before logout clears storage. The unregister API
+    // requires IsAuthenticated; a header captured here still works if
+    // tokens are wiped concurrently.
+    final accessToken = await _ref
+        .read(storageServiceProvider)
+        .getAccessToken();
+
     final token =
         _currentToken ??
         (await _ensureFirebase()
             ? await FirebaseMessaging.instance.getToken()
             : null);
 
-    // This method is invoked before explicit logout clears the JWT.
     if (token != null && token.isNotEmpty) {
       try {
         await _ref
             .read(notificationRepositoryProvider)
-            .unregisterDevice(token: token);
+            .unregisterDevice(token: token, accessToken: accessToken);
       } catch (e) {
         AppLogger.e('Backend device token unregistration failed', e);
       }
     }
 
-    _authenticated = false;
     _initialized = false;
     await _tokenRefreshSub?.cancel();
     await _foregroundSub?.cancel();
@@ -358,8 +444,7 @@ class PushNotificationService with WidgetsBindingObserver {
     _openedAppSub = null;
 
     _currentToken = null;
-    _lastBackendRegisteredToken = null;
-    _lastBackendRegistrationAt = null;
+    _gate.forgetRegistration();
     if (token != null) {
       try {
         await FirebaseMessaging.instance.deleteToken();

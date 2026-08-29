@@ -237,6 +237,7 @@ class AdminRepository {
     String? email,
     String? firstName,
     String? lastName,
+    List<String> supervisedMentorIds = const [],
     String? stepUpToken,
   }) async {
     final response = await _dio.post(
@@ -248,7 +249,10 @@ class AdminRepository {
         if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
         if (firstName != null) 'first_name': firstName.trim(),
         if (lastName != null) 'last_name': lastName.trim(),
-        'profile_complete': displayName.trim().isNotEmpty,
+        if (role == UserRole.sectorChief)
+          'supervised_mentor_ids': supervisedMentorIds,
+        // Every new account completes country and city on first login.
+        'profile_complete': false,
       },
       options: _stepUpOptions(stepUpToken),
     );
@@ -266,6 +270,7 @@ class AdminRepository {
     bool? isBanned,
     bool? isActive,
     bool? profileComplete,
+    List<String>? supervisedMentorIds,
     String? stepUpToken,
   }) async {
     final data = <String, dynamic>{};
@@ -278,6 +283,9 @@ class AdminRepository {
     if (isBanned != null) data['is_banned'] = isBanned;
     if (isActive != null) data['is_active'] = isActive;
     if (profileComplete != null) data['profile_complete'] = profileComplete;
+    if (supervisedMentorIds != null) {
+      data['supervised_mentor_ids'] = supervisedMentorIds;
+    }
 
     final response = await _dio.patch(
       ApiEndpoints.adminUserDetail(userId),
