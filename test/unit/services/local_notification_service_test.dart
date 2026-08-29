@@ -65,6 +65,18 @@ void main() {
       );
     });
 
+    test('expanded Android style keeps the full quote without shortening', () {
+      const quote =
+          '« L’équilibre délicat du mentorat consiste à ne pas créer '
+          'quelqu’un à son image, mais à lui donner la possibilité de '
+          'se créer lui-même. »\n— Steven Spielberg';
+      final style = bigTextStyleForPush(title: 'Omundu', body: quote);
+
+      expect(style.bigText, quote);
+      expect(style.bigText.length, quote.length);
+      expect(style.contentTitle, 'Omundu');
+    });
+
     test('returns null when no visible content is present', () {
       const message = RemoteMessage(
         messageId: 'silent-message',

@@ -63,6 +63,41 @@ LocalPushContent? localPushContentFromMessage(RemoteMessage message) {
   );
 }
 
+/// Expanded shade uses [BigTextStyleInformation]: the full body, not a
+/// shortened one-line preview. Collapsed still shows one line (Android OS).
+@visibleForTesting
+BigTextStyleInformation bigTextStyleForPush({
+  required String title,
+  required String body,
+}) {
+  final expanded = body.trim().isEmpty ? title : body;
+  return BigTextStyleInformation(
+    expanded,
+    contentTitle: title,
+    htmlFormatBigText: false,
+    htmlFormatContentTitle: false,
+  );
+}
+
+@visibleForTesting
+NotificationDetails notificationDetailsForPush(LocalPushContent content) {
+  return NotificationDetails(
+    android: AndroidNotificationDetails(
+      kOmunduNotificationChannelId,
+      kOmunduNotificationChannelName,
+      channelDescription: 'Notifications mentorat, formations et alertes',
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: '@mipmap/ic_launcher',
+      category: AndroidNotificationCategory.message,
+      styleInformation: bigTextStyleForPush(
+        title: content.title,
+        body: content.body,
+      ),
+    ),
+  );
+}
+
 /// Registers the high-importance Android channel (sound + vibration) and
 /// prepares local notifications for foreground FCM messages.
 class LocalNotificationService {
@@ -174,23 +209,12 @@ class LocalNotificationService {
     await ensureInitialized(requestPermission: requestPermission);
     final content = localPushContentFromMessage(message);
     if (content == null) return;
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        kOmunduNotificationChannelId,
-        kOmunduNotificationChannelName,
-        channelDescription: 'Notifications mentorat, formations et alertes',
-        importance: Importance.high,
-        priority: Priority.high,
-        icon: '@mipmap/ic_launcher',
-        category: AndroidNotificationCategory.message,
-      ),
-    );
 
     await omunduLocalNotifications.show(
       content.systemId,
       content.title,
       content.body,
-      details,
+      notificationDetailsForPush(content),
       payload: content.payload,
     );
   }
