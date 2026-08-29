@@ -29,14 +29,12 @@ class _LoginViewState extends ConsumerState<LoginView> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   late Country _selectedCountry;
-  bool _isValidNumber = false;
   bool _isValidEmail = false;
   AuthIdentifierChannel _channel = AuthIdentifierChannel.email;
 
   bool get _hasValidEmail => _isValidEmail;
-  bool get _hasValidPhone => _isValidNumber;
   bool get _useEmail => _channel == AuthIdentifierChannel.email;
-  bool get _canSendCode => _useEmail ? _hasValidEmail : _hasValidPhone;
+  bool get _canSendCode => _useEmail && _hasValidEmail;
 
   bool get _isReviewerEmailEntered =>
       _emailController.text.trim().toLowerCase() == kReviewerTestEmail;
@@ -72,11 +70,6 @@ class _LoginViewState extends ConsumerState<LoginView> {
     );
   }
 
-  String get _fullPhoneNumber {
-    final digits = _phoneController.text.replaceAll(RegExp(r'[^\d]'), '');
-    return '+${_selectedCountry.dialCode}$digits';
-  }
-
   bool _isValidEmailFormat(String email) {
     final emailRegex = RegExp(
       r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
@@ -85,15 +78,12 @@ class _LoginViewState extends ConsumerState<LoginView> {
   }
 
   Future<void> _login() async {
-    ref.read(otpProvider.notifier).reset();
+    if (!_useEmail) return;
 
-    if (_useEmail) {
-      ref
-          .read(otpProvider.notifier)
-          .setEmail(_emailController.text.trim().toLowerCase());
-    } else {
-      ref.read(otpProvider.notifier).setPhoneNumber(_fullPhoneNumber);
-    }
+    ref.read(otpProvider.notifier).reset();
+    ref
+        .read(otpProvider.notifier)
+        .setEmail(_emailController.text.trim().toLowerCase());
 
     final success = await ref.read(otpProvider.notifier).sendOtp();
 
@@ -137,11 +127,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
             _isValidEmail = trimmed.isNotEmpty && _isValidEmailFormat(trimmed);
           });
         },
-        onPhoneChanged: (val) {
-          setState(() {
-            _isValidNumber = val.replaceAll(RegExp(r'[^\d]'), '').length >= 8;
-          });
-        },
+        onPhoneChanged: (_) {},
         hasValidEmail: _hasValidEmail,
         isReviewerEmailEntered: _isReviewerEmailEntered,
         reviewerFixedOtp: kReviewerFixedOtp,
@@ -149,7 +135,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
         fieldFillColor: AppColors.surfaceVariant,
       ),
       primaryAction: _AuthPrimaryButton(
-        label: tr('login.send_code'),
+        label: _useEmail ? tr('login.send_code') : tr('auth.phone_coming_soon'),
         loading: otpState.isLoading,
         enabled: _canSendCode,
         onPressed: _login,

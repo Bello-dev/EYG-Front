@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl_phone_field/countries.dart';
 import 'package:omundu/core/di/current_user_provider.dart';
 import 'package:omundu/core/layout/responsive.dart';
 import 'package:omundu/core/router/app_router.dart';
@@ -13,6 +14,7 @@ import 'package:omundu/core/widgets/auth_page_shell.dart';
 import 'package:omundu/features/auth/model/user_model.dart';
 import 'package:omundu/features/auth/providers/otp_provider.dart';
 import 'package:omundu/features/auth/providers/profile_setup_provider.dart';
+import 'package:omundu/features/auth/widgets/country_selector_bottom_sheet.dart';
 
 /// Profile Setup View
 ///
@@ -29,10 +31,13 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
   final TextEditingController _displayNameController = TextEditingController();
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
   Uint8List? _selectedImageBytes;
   String? _selectedLanguage = 'en';
   bool _identityInitialized = false;
+  late Country _selectedCountry;
 
   static const _languageOptions = ['en', 'fr'];
 
@@ -42,6 +47,12 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
     _displayNameController.addListener(_syncToProvider);
     _firstNameController.addListener(_syncToProvider);
     _lastNameController.addListener(_syncToProvider);
+    _emailController.addListener(_syncToProvider);
+    _phoneController.addListener(_syncToProvider);
+    _selectedCountry = countries.firstWhere(
+      (country) => country.code == 'CM',
+      orElse: () => countries.first,
+    );
   }
 
   void _syncToProvider() {
@@ -55,7 +66,41 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
           firstName: firstName,
           lastName: lastName,
         );
+    ref
+        .read(profileSetupProvider.notifier)
+        .setContactFields(email: _normalizedEmail(), phone: _composedPhone());
     setState(() {}); // Rebuild button state
+  }
+
+  String _normalizedEmail() => _emailController.text.trim().toLowerCase();
+
+  String _nationalPhoneDigits() {
+    final digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+    final dial = _selectedCountry.dialCode;
+    var national = digits;
+    if (national.startsWith(dial)) {
+      national = national.substring(dial.length);
+    }
+    return national.replaceFirst(RegExp(r'^0+'), '');
+  }
+
+  String _composedPhone() {
+    final national = _nationalPhoneDigits();
+    if (national.isEmpty) return '';
+    return '+${_selectedCountry.dialCode}$national';
+  }
+
+  bool _isValidEmailFormat(String email) {
+    final emailRegex = RegExp(
+      r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
+    );
+    return emailRegex.hasMatch(email);
+  }
+
+  bool _isValidPhone() {
+    final national = _nationalPhoneDigits();
+    return national.length >= _selectedCountry.minLength &&
+        national.length <= _selectedCountry.maxLength;
   }
 
   void _initializeIdentity(UserModel? user) {
@@ -75,7 +120,30 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
       if (_lastNameController.text.isEmpty) {
         _lastNameController.text = user.lastName ?? '';
       }
+      if (_emailController.text.isEmpty && user.hasRealEmail) {
+        _emailController.text = user.email ?? '';
+      }
     });
+  }
+
+  Future<void> _selectPhoneCountry() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width,
+        maxHeight: MediaQuery.sizeOf(context).height,
+      ),
+      builder: (context) => CountrySelectorBottomSheet(
+        selectedCountry: _selectedCountry,
+        onCountrySelected: (country) {
+          setState(() => _selectedCountry = country);
+          _syncToProvider();
+        },
+      ),
+    );
   }
 
   void _pickImage() async {
@@ -117,7 +185,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
   }
 
   void _continue() {
-    // Navigate to additional details (bio + submit)
+    _syncToProvider();
     context.push(RoutePaths.additionalDetails);
   }
 
@@ -129,6 +197,14 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
     final profileState = ref.watch(profileSetupProvider);
     final selectedImageBytes =
         _selectedImageBytes ?? profileState.profilePhotoBytes;
+    final identityUser = currentUser ?? otpUser;
+    final needsPhone = identityUser != null && !identityUser.hasRealPhone;
+    final needsEmail = identityUser != null && !identityUser.hasRealEmail;
+    final canContinue =
+        identityUser != null &&
+        _displayNameController.text.trim().isNotEmpty &&
+        (!needsPhone || _isValidPhone()) &&
+        (!needsEmail || _isValidEmailFormat(_normalizedEmail()));
 
     final avatarSize = context.responsiveValue(compact: 96.0, medium: 120.0);
 
@@ -311,6 +387,15 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
               ),
             ),
 
+            if (needsPhone) ...[
+              const SizedBox(height: 24),
+              _buildPhoneContactField(),
+            ],
+            if (needsEmail) ...[
+              const SizedBox(height: 24),
+              _buildEmailContactField(),
+            ],
+
             const SizedBox(height: 24),
 
             // Language Dropdown
@@ -345,10 +430,13 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                                 size: 20,
                               ),
                               const SizedBox(width: 12),
-                              Text(
-                                languageCode == 'fr'
-                                    ? tr('settings.french')
-                                    : tr('settings.english'),
+                              Expanded(
+                                child: Text(
+                                  languageCode == 'fr'
+                                      ? tr('settings.french')
+                                      : tr('settings.english'),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             ],
                           ),
@@ -397,9 +485,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: _displayNameController.text.trim().isNotEmpty
-                    ? _continue
-                    : null,
+                onPressed: canContinue ? _continue : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -427,6 +513,145 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
     _displayNameController.dispose();
     _firstNameController.dispose();
     _lastNameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
     super.dispose();
+  }
+
+  InputDecoration _outlineDecoration({
+    required String hintText,
+    required Widget prefixIcon,
+  }) => InputDecoration(
+    hintText: hintText,
+    prefixIcon: prefixIcon,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: Colors.grey.shade300),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: Colors.grey.shade300),
+    ),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+  );
+
+  Widget _fieldLabel(String text) => Text(
+    text,
+    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+      fontWeight: FontWeight.bold,
+      color: Colors.blueGrey,
+    ),
+  );
+
+  Widget _buildEmailContactField() {
+    final typed = _emailController.text.trim();
+    final showInvalid =
+        typed.isNotEmpty && !_isValidEmailFormat(_normalizedEmail());
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _fieldLabel(tr('profile_setup.email_label')),
+        const SizedBox(height: 8),
+        Text(
+          tr('profile_setup.contact_email_subtitle'),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: Colors.blueGrey, height: 1.35),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          key: const Key('profileSetupEmailField'),
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
+          autocorrect: false,
+          decoration: _outlineDecoration(
+            hintText: tr('auth.email_hint'),
+            prefixIcon: const Icon(Icons.mail_outline_rounded),
+          ),
+        ),
+        if (showInvalid) ...[
+          const SizedBox(height: 8),
+          Text(
+            tr('auth.email_invalid'),
+            style: TextStyle(color: Colors.red.shade600, fontSize: 12),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildPhoneContactField() {
+    final typed = _phoneController.text.trim();
+    final showInvalid = typed.isNotEmpty && !_isValidPhone();
+    final stackVertically = MediaQuery.sizeOf(context).width < 400;
+    final countryPicker = InkWell(
+      onTap: _selectPhoneCountry,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        decoration: BoxDecoration(
+          border: Border.all(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '+${_selectedCountry.dialCode}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(width: 4),
+            const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+          ],
+        ),
+      ),
+    );
+    final phoneField = TextField(
+      key: const Key('profileSetupPhoneField'),
+      controller: _phoneController,
+      keyboardType: TextInputType.phone,
+      autofillHints: const [AutofillHints.telephoneNumber],
+      decoration: _outlineDecoration(
+        hintText: tr('auth.phone_hint'),
+        prefixIcon: const Icon(Icons.phone_outlined),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _fieldLabel(tr('profile_setup.phone_label')),
+        const SizedBox(height: 8),
+        Text(
+          tr('profile_setup.contact_phone_subtitle'),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: Colors.blueGrey, height: 1.35),
+        ),
+        const SizedBox(height: 12),
+        if (stackVertically) ...[
+          countryPicker,
+          const SizedBox(height: 8),
+          phoneField,
+        ] else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              countryPicker,
+              const SizedBox(width: 8),
+              Expanded(child: phoneField),
+            ],
+          ),
+        if (showInvalid) ...[
+          const SizedBox(height: 8),
+          Text(
+            tr('auth.phone_required'),
+            style: TextStyle(color: Colors.red.shade600, fontSize: 12),
+          ),
+        ],
+      ],
+    );
   }
 }

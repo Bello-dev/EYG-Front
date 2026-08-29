@@ -1,11 +1,11 @@
 {
   "onboarding": {
     "title": "Omundu",
-    "description": "Empowering girls through education and global mentorship.",
+    "description": "Empowering young people through education and global mentorship.",
     "get_started": "Get Started",
     "login_link": "Already have an account? Log in",
-    "slide1_title": "Empowering Girls",
-    "slide1_description": "Empowering girls through education and global mentorship.",
+    "slide1_title": "Empowering young people",
+    "slide1_description": "Empowering young people through education and global mentorship.",
     "slide2_title": "Global Mentorship",
     "slide2_description": "Connect with mentors worldwide to achieve your goals.",
     "slide3_title": "Achieve Your Dreams",
@@ -30,6 +30,10 @@
   "auth": {
     "tab_email": "Email",
     "tab_phone": "Phone",
+    "tab_soon": "Soon",
+    "phone_coming_soon": "Coming soon",
+    "phone_coming_soon_hint": "Phone login is not available yet. Continue with your email.",
+    "use_email_instead": "Continue with email",
     "email_hint": "your.email@example.com",
     "email_invalid": "Please enter a valid email address.",
     "reviewer_detected": "Reviewer account detected. Use OTP {otp} on the next screen.",
@@ -79,7 +83,11 @@
     "continue": "Continue",
     "image_error": "Failed to pick image",
     "name_required": "Please enter your name",
-    "location_hint": "Enter your location"
+    "location_hint": "Enter your location",
+    "phone_label": "PHONE NUMBER *",
+    "email_label": "EMAIL *",
+    "contact_phone_subtitle": "You signed in with email. Add a phone number so we can also reach you by SMS.",
+    "contact_email_subtitle": "You signed in with phone. Add an email so we can also reach you."
   },
   "additional_details": {
     "title": "A bit more detail",

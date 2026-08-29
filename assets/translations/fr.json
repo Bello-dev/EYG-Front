@@ -1,11 +1,11 @@
 {
   "onboarding": {
     "title": "Omundu",
-    "description": "Autonomiser les filles grâce à l'éducation et au mentorat mondial.",
+    "description": "Autonomiser les jeunes grâce à l'éducation et au mentorat mondial.",
     "get_started": "Commencer",
     "login_link": "Vous avez déjà un compte ? Connectez-vous",
-    "slide1_title": "Autonomiser les filles",
-    "slide1_description": "Autonomiser les filles grâce à l'éducation et au mentorat mondial.",
+    "slide1_title": "Autonomiser les jeunes",
+    "slide1_description": "Autonomiser les jeunes grâce à l'éducation et au mentorat mondial.",
     "slide2_title": "Mentorat mondial",
     "slide2_description": "Connectez-vous avec des mentors du monde entier pour atteindre vos objectifs.",
     "slide3_title": "Réalisez vos rêves",
@@ -30,6 +30,10 @@
   "auth": {
     "tab_email": "E-mail",
     "tab_phone": "Numéro",
+    "tab_soon": "Bientôt",
+    "phone_coming_soon": "Bientôt disponible",
+    "phone_coming_soon_hint": "La connexion par numéro n'est pas encore ouverte. Continuez avec votre e-mail.",
+    "use_email_instead": "Continuer avec l'e-mail",
     "email_hint": "votre.email@exemple.com",
     "email_invalid": "Veuillez saisir une adresse e-mail valide.",
     "reviewer_detected": "Compte reviewer détecté. Utilisez l'OTP {otp} à l'écran suivant.",
@@ -79,7 +83,11 @@
     "continue": "Continuer",
     "image_error": "Impossible de sélectionner l'image",
     "name_required": "Veuillez saisir votre nom",
-    "location_hint": "Entrez votre localisation"
+    "location_hint": "Entrez votre localisation",
+    "phone_label": "NUMÉRO DE TÉLÉPHONE *",
+    "email_label": "E-MAIL *",
+    "contact_phone_subtitle": "Vous vous êtes identifié par e-mail. Ajoutez un numéro pour que l’on puisse aussi vous joindre par SMS.",
+    "contact_email_subtitle": "Vous vous êtes identifié par téléphone. Ajoutez un e-mail pour que l’on puisse aussi vous joindre."
   },
   "additional_details": {
     "title": "Encore un peu de contexte",

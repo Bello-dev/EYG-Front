@@ -167,6 +167,34 @@ void main() {
       expect(user.profileComplete, isFalse);
       expect(user.isBanned, isFalse);
     });
+
+    test('placeholder em_ phone is not a real phone', () {
+      final user = UserModel.fromJson({
+        'id': 'email-user',
+        'phone_number': 'em_deadbeef1234',
+        'email': 'a@test.com',
+        'role': 'MENTEE',
+        'createdAt': '2024-01-01T00:00:00.000Z',
+        'updatedAt': '2024-01-01T00:00:00.000Z',
+      });
+
+      expect(user.hasRealPhone, isFalse);
+      expect(user.hasRealEmail, isTrue);
+      expect(user.displayName, isEmpty);
+    });
+
+    test('phone-only user needs an email', () {
+      final user = UserModel.fromJson({
+        'id': 'phone-user',
+        'phone': '+237655000000',
+        'role': 'MENTEE',
+        'createdAt': '2024-01-01T00:00:00.000Z',
+        'updatedAt': '2024-01-01T00:00:00.000Z',
+      });
+
+      expect(user.hasRealPhone, isTrue);
+      expect(user.hasRealEmail, isFalse);
+    });
   });
 
   group('UserRole', () {

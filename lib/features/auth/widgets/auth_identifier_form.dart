@@ -9,6 +9,7 @@ enum AuthIdentifierChannel { email, phone }
 /// Shared contact form for login and registration.
 ///
 /// One method at a time: email (default) or phone, switched with tabs.
+/// Phone OTP is shown but not yet available.
 class AuthIdentifierForm extends StatelessWidget {
   const AuthIdentifierForm({
     super.key,
@@ -27,6 +28,9 @@ class AuthIdentifierForm extends StatelessWidget {
     this.fieldFillColor = Colors.white,
   });
 
+  /// Flip to `true` when SMS OTP is ready for production.
+  static const bool phoneAuthEnabled = false;
+
   final AuthIdentifierChannel channel;
   final ValueChanged<AuthIdentifierChannel> onChannelChanged;
   final TextEditingController emailController;
@@ -42,15 +46,19 @@ class AuthIdentifierForm extends StatelessWidget {
   final Color fieldFillColor;
 
   bool get _isEmail => channel == AuthIdentifierChannel.email;
+  bool get _phoneEnabled => phoneAuthEnabled;
 
   InputDecoration _fieldDecoration({
     required String hintText,
     required Widget prefixIcon,
+    bool enabled = true,
   }) => InputDecoration(
     hintText: hintText,
     prefixIcon: prefixIcon,
     filled: true,
-    fillColor: fieldFillColor,
+    fillColor: enabled
+        ? fieldFillColor
+        : AppColors.grey200.withValues(alpha: 0.7),
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(fieldRadius),
@@ -60,70 +68,159 @@ class AuthIdentifierForm extends StatelessWidget {
       borderRadius: BorderRadius.circular(fieldRadius),
       borderSide: BorderSide(color: Colors.grey.shade300),
     ),
+    disabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(fieldRadius),
+      borderSide: BorderSide(color: Colors.grey.shade300),
+    ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(fieldRadius),
       borderSide: const BorderSide(color: AppColors.primary, width: 2),
     ),
   );
 
-  Widget _countryPicker() => InkWell(
-    onTap: onOpenCountryPicker,
-    borderRadius: BorderRadius.circular(fieldRadius),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      decoration: BoxDecoration(
-        color: fieldFillColor,
-        border: Border.all(color: Colors.grey.shade300),
+  Widget _countryPicker({required bool enabled}) => IgnorePointer(
+    ignoring: !enabled,
+    child: Opacity(
+      opacity: enabled ? 1 : 0.45,
+      child: InkWell(
+        onTap: enabled ? onOpenCountryPicker : null,
         borderRadius: BorderRadius.circular(fieldRadius),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '+${selectedCountry.dialCode}',
-            style: const TextStyle(fontWeight: FontWeight.w700),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          decoration: BoxDecoration(
+            color: enabled
+                ? fieldFillColor
+                : AppColors.grey200.withValues(alpha: 0.7),
+            border: Border.all(color: Colors.grey.shade300),
+            borderRadius: BorderRadius.circular(fieldRadius),
           ),
-          const SizedBox(width: 4),
-          const Icon(
-            Icons.keyboard_arrow_down_rounded,
-            size: 18,
-            color: AppColors.textSecondary,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '+${selectedCountry.dialCode}',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: AppColors.textSecondary,
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     ),
   );
 
-  Widget _phoneField() => TextField(
+  Widget _phoneField({required bool enabled}) => TextField(
     key: const Key('authIdentifierPhoneField'),
     controller: phoneController,
+    enabled: enabled,
+    readOnly: !enabled,
     keyboardType: TextInputType.phone,
     textInputAction: TextInputAction.done,
-    autofillHints: const [AutofillHints.telephoneNumber],
-    decoration: _fieldDecoration(
-      hintText: tr('auth.phone_hint'),
-      prefixIcon: const Icon(Icons.phone_outlined, size: 18),
+    autofillHints: enabled ? const [AutofillHints.telephoneNumber] : null,
+    decoration:
+        _fieldDecoration(
+          hintText: tr('auth.phone_hint'),
+          prefixIcon: const Icon(Icons.phone_outlined, size: 18),
+          enabled: enabled,
+        ).copyWith(
+          suffixIcon: enabled
+              ? null
+              : const Icon(Icons.lock_outline_rounded, size: 18),
+        ),
+    onChanged: enabled ? onPhoneChanged : null,
+  );
+
+  Widget _comingSoonBanner() => Container(
+    key: const Key('authPhoneComingSoon'),
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+    decoration: BoxDecoration(
+      color: AppColors.orange.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppColors.orange.withValues(alpha: 0.45)),
     ),
-    onChanged: onPhoneChanged,
+    child: Column(
+      children: [
+        const Icon(
+          Icons.lock_outline_rounded,
+          color: AppColors.orange,
+          size: 28,
+        ),
+        const SizedBox(height: 10),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.orange,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              tr('auth.phone_coming_soon').toUpperCase(),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 11,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          tr('auth.phone_coming_soon_hint'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            height: 1.4,
+            fontSize: 13,
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextButton(
+          key: const Key('authUseEmailInstead'),
+          onPressed: () => onChannelChanged(AuthIdentifierChannel.email),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.primary,
+            textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          child: Text(tr('auth.use_email_instead')),
+        ),
+      ],
+    ),
   );
 
   Widget _phoneSection(BuildContext context) {
     final stackVertically = MediaQuery.sizeOf(context).width < 400;
+    final fields = stackVertically
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _countryPicker(enabled: _phoneEnabled),
+              const SizedBox(height: 8),
+              _phoneField(enabled: _phoneEnabled),
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _countryPicker(enabled: _phoneEnabled),
+              const SizedBox(width: 8),
+              Expanded(child: _phoneField(enabled: _phoneEnabled)),
+            ],
+          );
 
-    if (stackVertically) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [_countryPicker(), const SizedBox(height: 8), _phoneField()],
-      );
-    }
+    if (_phoneEnabled) return fields;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _countryPicker(),
-        const SizedBox(width: 8),
-        Expanded(child: _phoneField()),
-      ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [_comingSoonBanner(), const SizedBox(height: 14), fields],
     );
   }
 
@@ -196,8 +293,12 @@ class AuthIdentifierForm extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _IdentifierTabs(channel: channel, onChanged: onChannelChanged),
-      const SizedBox(height: 18),
+      _IdentifierTabs(
+        channel: channel,
+        phoneEnabled: _phoneEnabled,
+        onChanged: onChannelChanged,
+      ),
+      const SizedBox(height: 22),
       AnimatedSize(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
@@ -222,14 +323,19 @@ class AuthIdentifierForm extends StatelessWidget {
 }
 
 class _IdentifierTabs extends StatelessWidget {
-  const _IdentifierTabs({required this.channel, required this.onChanged});
+  const _IdentifierTabs({
+    required this.channel,
+    required this.onChanged,
+    required this.phoneEnabled,
+  });
 
   final AuthIdentifierChannel channel;
   final ValueChanged<AuthIdentifierChannel> onChanged;
+  final bool phoneEnabled;
 
   @override
   Widget build(BuildContext context) {
-    final veryNarrow = MediaQuery.sizeOf(context).width < 340;
+    final veryNarrow = MediaQuery.sizeOf(context).width < 380;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -256,7 +362,8 @@ class _IdentifierTabs extends StatelessWidget {
                 selected: channel == AuthIdentifierChannel.phone,
                 icon: Icons.phone_outlined,
                 label: tr('auth.tab_phone'),
-                showIcon: !veryNarrow,
+                showIcon: !veryNarrow && phoneEnabled,
+                badge: phoneEnabled ? null : tr('auth.tab_soon'),
                 onTap: () => onChanged(AuthIdentifierChannel.phone),
               ),
             ),
@@ -275,6 +382,7 @@ class _IdentifierTab extends StatelessWidget {
     required this.label,
     required this.showIcon,
     required this.onTap,
+    this.badge,
   });
 
   final bool selected;
@@ -282,6 +390,7 @@ class _IdentifierTab extends StatelessWidget {
   final String label;
   final bool showIcon;
   final VoidCallback onTap;
+  final String? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -290,7 +399,7 @@ class _IdentifierTab extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: label,
+      label: badge == null ? label : '$label, $badge',
       child: Material(
         color: selected ? AppColors.surface : Colors.transparent,
         elevation: selected ? 1 : 0,
@@ -300,16 +409,18 @@ class _IdentifierTab extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (showIcon) ...[
-                  Icon(icon, size: 18, color: color),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: Text(
+            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (showIcon) ...[
+                    Icon(icon, size: 18, color: color),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -319,8 +430,29 @@ class _IdentifierTab extends StatelessWidget {
                       fontSize: 14,
                     ),
                   ),
-                ),
-              ],
+                  if (badge != null) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.orange,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        badge!,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         ),

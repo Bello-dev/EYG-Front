@@ -141,6 +141,8 @@ class AuthRepository {
     double? latitude,
     double? longitude,
     int? age,
+    String? email,
+    String? phone,
   }) async {
     try {
       final body = <String, dynamic>{'display_name': displayName};
@@ -162,6 +164,12 @@ class AuthRepository {
       if (latitude != null) body['latitude'] = latitude;
       if (longitude != null) body['longitude'] = longitude;
       if (age != null) body['age'] = age;
+      if (email != null && email.trim().isNotEmpty) {
+        body['email'] = email.trim().toLowerCase();
+      }
+      if (phone != null && phone.trim().isNotEmpty) {
+        body['phone'] = phone.trim();
+      }
 
       final response = await _apiClient.post(
         ApiEndpoints.completeProfile,

@@ -323,6 +323,41 @@ void main() {
         'city': 'Genève',
       });
     });
+
+    test('sends complementary email and phone', () async {
+      fakeApiClient.setNextResponse(
+        Response(
+          requestOptions: RequestOptions(),
+          statusCode: 200,
+          data: {
+            'id': 'user-2',
+            'phone': '+237655000021',
+            'email': 'amina@test.com',
+            'displayName': 'Amina',
+            'role': 'MENTEE',
+            'createdAt': '2024-01-01T00:00:00.000',
+            'updatedAt': '2024-01-01T00:00:00.000',
+          },
+        ),
+      );
+
+      await authRepository.completeProfile(
+        displayName: 'Amina',
+        countryCode: 'CM',
+        city: 'Douala',
+        email: 'Amina@test.com',
+        phone: '+237655000021',
+      );
+
+      expect(
+        fakeApiClient.lastPostData,
+        containsPair('email', 'amina@test.com'),
+      );
+      expect(
+        fakeApiClient.lastPostData,
+        containsPair('phone', '+237655000021'),
+      );
+    });
   });
 
   group('uploadProfilePhoto', () {

@@ -27,14 +27,12 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   late Country _selectedCountry;
-  bool _isValidNumber = false;
   bool _isValidEmail = false;
   AuthIdentifierChannel _channel = AuthIdentifierChannel.email;
 
   bool get _hasValidEmail => _isValidEmail;
-  bool get _hasValidPhone => _isValidNumber;
   bool get _useEmail => _channel == AuthIdentifierChannel.email;
-  bool get _canSendCode => _useEmail ? _hasValidEmail : _hasValidPhone;
+  bool get _canSendCode => _useEmail && _hasValidEmail;
 
   bool get _isReviewerEmailEntered =>
       _emailController.text.trim().toLowerCase() == kReviewerTestEmail;
@@ -70,21 +68,13 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
     );
   }
 
-  String get _fullPhoneNumber {
-    final digits = _phoneController.text.replaceAll(RegExp(r'[^\d]'), '');
-    return '+${_selectedCountry.dialCode}$digits';
-  }
-
   Future<void> _sendCode() async {
-    ref.read(otpProvider.notifier).reset();
+    if (!_useEmail) return;
 
-    if (_useEmail) {
-      ref
-          .read(otpProvider.notifier)
-          .setEmail(_emailController.text.trim().toLowerCase());
-    } else {
-      ref.read(otpProvider.notifier).setPhoneNumber(_fullPhoneNumber);
-    }
+    ref.read(otpProvider.notifier).reset();
+    ref
+        .read(otpProvider.notifier)
+        .setEmail(_emailController.text.trim().toLowerCase());
 
     final success = await ref.read(otpProvider.notifier).sendOtp();
 
@@ -115,6 +105,7 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
     return ResponsiveAuthScaffold(
       title: tr('registration.title'),
       subtitle: tr('registration.subtitle'),
+      centerTitle: true,
       showProgressDots: true,
       errorMessage: otpState.errorMessage,
       footerText: tr('registration.have_account'),
@@ -135,11 +126,7 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
             _isValidEmail = trimmed.isNotEmpty && _isValidEmailFormat(trimmed);
           });
         },
-        onPhoneChanged: (val) {
-          setState(() {
-            _isValidNumber = val.replaceAll(RegExp(r'[^\d]'), '').length >= 8;
-          });
-        },
+        onPhoneChanged: (_) {},
         hasValidEmail: _hasValidEmail,
         isReviewerEmailEntered: _isReviewerEmailEntered,
         reviewerFixedOtp: kReviewerFixedOtp,
@@ -147,7 +134,9 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
         fieldFillColor: AppColors.surfaceVariant,
       ),
       primaryAction: _AuthPrimaryButton(
-        label: tr('registration.send_code'),
+        label: _useEmail
+            ? tr('registration.send_code')
+            : tr('auth.phone_coming_soon'),
         loading: otpState.isLoading,
         enabled: _canSendCode,
         onPressed: _sendCode,

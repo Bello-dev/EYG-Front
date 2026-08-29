@@ -42,7 +42,7 @@ class ResponsiveAuthScaffold extends StatelessWidget {
     final horizontalPadding = size.width < 380
         ? 18.0
         : context.responsiveValue(compact: 22.0, medium: 40.0, expanded: 64.0);
-    final verticalPadding = keyboardOpen ? 10.0 : 22.0;
+    final verticalPadding = keyboardOpen ? 10.0 : 28.0;
 
     return AuthPageShell(
       appBar: AppBar(
@@ -94,6 +94,7 @@ class ResponsiveAuthScaffold extends StatelessWidget {
                   ],
                 )
               : Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (!keyboardOpen) ...[
@@ -101,9 +102,9 @@ class ResponsiveAuthScaffold extends StatelessWidget {
                         title: title,
                         subtitle: subtitle,
                         compact: true,
-                        centerText: centerTitle,
+                        centerText: true,
                       ),
-                      SizedBox(height: size.height < 680 ? 12 : 18),
+                      SizedBox(height: size.height < 680 ? 32 : 44),
                     ] else ...[
                       Text(
                         title,
@@ -129,21 +130,29 @@ class ResponsiveAuthScaffold extends StatelessWidget {
                   ],
                 );
 
+          // Padding lives inside the min-height box so Center actually
+          // receives a bounded height from the viewport (ScrollView
+          // otherwise passes infinite max height and content sticks to top).
           return SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.fromLTRB(
-              horizontalPadding,
-              verticalPadding,
-              horizontalPadding,
-              verticalPadding + context.viewInsets.bottom,
-            ),
             child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: constraints.maxHeight - (verticalPadding * 2),
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  verticalPadding,
+                  horizontalPadding,
+                  verticalPadding + context.viewInsets.bottom,
+                ),
+                child: twoPane
+                    ? IntrinsicHeight(child: content)
+                    : Align(
+                        alignment: keyboardOpen
+                            ? Alignment.topCenter
+                            : const Alignment(0, 0.12),
+                        child: content,
+                      ),
               ),
-              child: twoPane
-                  ? IntrinsicHeight(child: content)
-                  : Align(alignment: Alignment.topCenter, child: content),
             ),
           );
         },
@@ -181,8 +190,8 @@ class _BrandPanel extends StatelessWidget {
           Align(
             alignment: centerText ? Alignment.center : Alignment.centerLeft,
             child: SizedBox(
-              height: shortScreen ? 32 : 38,
-              width: 168,
+              height: shortScreen ? 36 : 44,
+              width: 188,
               child: SvgPicture.asset(
                 'assets/images/omundu_logo_horizontal.svg',
               ),
@@ -202,7 +211,7 @@ class _BrandPanel extends StatelessWidget {
             ),
             child: SvgPicture.asset('assets/images/omundu_logo_mark.svg'),
           ),
-        SizedBox(height: compact ? 14 : 24),
+        SizedBox(height: compact ? 36 : 40),
         Text(
           title,
           textAlign: centerText ? TextAlign.center : TextAlign.start,
@@ -220,7 +229,7 @@ class _BrandPanel extends StatelessWidget {
           ),
         ),
         if (subtitle.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           Text(
             subtitle,
             textAlign: centerText ? TextAlign.center : TextAlign.start,

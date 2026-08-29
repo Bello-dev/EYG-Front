@@ -47,4 +47,16 @@ void main() {
       expect(missingCity.isLocationComplete, isFalse);
     });
   });
+
+  group('ProfileSetupState contact fields', () {
+    test('stores complementary email and phone', () {
+      const state = ProfileSetupState(
+        email: 'a@test.com',
+        phone: '+237655000000',
+      );
+
+      expect(state.email, 'a@test.com');
+      expect(state.phone, '+237655000000');
+    });
+  });
 }

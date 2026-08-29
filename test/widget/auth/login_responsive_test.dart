@@ -18,5 +18,10 @@ void main() {
 
     expectNoFlutterException(tester);
     expect(find.byType(LoginView), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('authIdentifierPhoneTab')));
+    await tester.pumpAndSettle();
+    expectNoFlutterException(tester);
+    expect(find.byKey(const Key('authPhoneComingSoon')), findsOneWidget);
   });
 }

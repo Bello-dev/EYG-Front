@@ -21,6 +21,8 @@ class ProfileSetupState {
     this.firstName = '',
     this.lastName = '',
     this.bio = '',
+    this.email = '',
+    this.phone = '',
     this.mentorSelectionMode = '',
     this.mentorId,
     this.locality = '',
@@ -41,6 +43,8 @@ class ProfileSetupState {
   final String firstName;
   final String lastName;
   final String bio;
+  final String email;
+  final String phone;
   final String mentorSelectionMode;
   final String? mentorId;
   final String locality;
@@ -81,6 +85,8 @@ class ProfileSetupState {
     String? firstName,
     String? lastName,
     String? bio,
+    String? email,
+    String? phone,
     String? mentorSelectionMode,
     String? mentorId,
     String? locality,
@@ -101,6 +107,8 @@ class ProfileSetupState {
     firstName: firstName ?? this.firstName,
     lastName: lastName ?? this.lastName,
     bio: bio ?? this.bio,
+    email: email ?? this.email,
+    phone: phone ?? this.phone,
     mentorSelectionMode: mentorSelectionMode ?? this.mentorSelectionMode,
     mentorId: mentorId ?? this.mentorId,
     locality: locality ?? this.locality,
@@ -142,6 +150,9 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
     firstName: firstName,
     lastName: lastName,
   );
+
+  void setContactFields({String? email, String? phone}) =>
+      state = state.copyWith(email: email, phone: phone);
 
   void setBio(String value) => state = state.copyWith(bio: value);
 
@@ -253,6 +264,8 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
         latitude: requiresMentorSelection ? state.latitude : null,
         longitude: requiresMentorSelection ? state.longitude : null,
         age: requiresMentorSelection ? state.estimatedAge : null,
+        email: state.email.isNotEmpty ? state.email : null,
+        phone: state.phone.isNotEmpty ? state.phone : null,
       );
 
       state = state.copyWith(isLoading: false);

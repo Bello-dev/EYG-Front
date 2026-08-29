@@ -46,10 +46,12 @@ class UserModel {
         json['phoneNumber'] as String? ??
         '';
     final email = json['email'] as String?;
+    final rawDisplayName =
+        json['displayName'] as String? ?? json['display_name'] as String?;
     final displayName =
-        json['displayName'] as String? ??
-        json['display_name'] as String? ??
-        phone;
+        (rawDisplayName != null && rawDisplayName.trim().isNotEmpty)
+        ? rawDisplayName
+        : (UserModel._looksLikeRealPhone(phone) ? phone : '');
     final firstName =
         json['firstName'] as String? ?? json['first_name'] as String?;
     final lastName =
@@ -228,6 +230,20 @@ class UserModel {
 
   /// Check if user has sector-chief-level privileges or higher
   bool get hasSupervisorAccess => role == UserRole.sectorChief || isAdmin;
+
+  /// True when [phone] is a real number, not the email-only `em_` placeholder.
+  bool get hasRealPhone => UserModel._looksLikeRealPhone(phone);
+
+  /// True when an email address is actually stored.
+  bool get hasRealEmail {
+    final value = email?.trim() ?? '';
+    return value.contains('@');
+  }
+
+  static bool _looksLikeRealPhone(String phone) {
+    final value = phone.trim();
+    return value.isNotEmpty && !value.toLowerCase().startsWith('em_');
+  }
 
   @override
   String toString() =>
