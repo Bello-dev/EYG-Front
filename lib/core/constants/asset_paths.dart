@@ -1,6 +1,4 @@
-/// MentorHer Asset Paths
-///
-/// Centralized asset path references for images, icons, and other assets.
+/// Omundu asset paths.
 abstract class AssetPaths {
   // ============================================
   // BASE PATHS
@@ -14,10 +12,10 @@ abstract class AssetPaths {
   // LOGO & BRANDING
   // ============================================
 
-  static const String logoFull = '$_images/logo_full.png';
-  static const String logoIcon = '$_images/logo_icon.png';
-  static const String logoWhite = '$_images/logo_white.png';
-  static const String logoText = '$_images/logo_text.png';
+  static const String logoFull = '$_images/omundu_logo_horizontal.svg';
+  static const String logoIcon = '$_images/omundu_logo_mark.svg';
+  static const String logoWhite = '$_images/omundu_logo_horizontal.svg';
+  static const String logoText = '$_images/omundu_logo_horizontal.svg';
 
   // ============================================
   // ONBOARDING IMAGES

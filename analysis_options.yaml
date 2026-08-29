@@ -1,4 +1,4 @@
-# MentorHer - Strict Analysis Options
+# Omundu - Strict Analysis Options
 # Google-level coding standards for production Flutter applications.
 
 include: package:flutter_lints/flutter.yaml

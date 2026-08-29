@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/core/di/service_locator.dart';
-import 'package:mentor_her/core/services/push_notification_service.dart';
+import 'package:omundu/core/di/service_locator.dart';
+import 'package:omundu/core/services/push_notification_service.dart';
 
 void main() {
   test('initializes once on restored authenticated session', () {

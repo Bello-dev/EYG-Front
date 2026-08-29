@@ -14,7 +14,7 @@ import '../../notifications/providers/notification_provider.dart';
 
 /// App Header Widget
 ///
-/// Displays the MentorHer logo, quick links, and profile avatar.
+/// Displays the Omundu logo, quick links, and profile avatar.
 /// The unread notifications badge reads [notificationProvider] directly,
 /// so it stays in sync across all tabs and after reading notifications.
 class AppHeader extends ConsumerWidget {
@@ -88,10 +88,10 @@ class AppHeader extends ConsumerWidget {
         ? 38.0
         : 44.0;
     final logoWidth = veryCompact
-        ? 88.0
+        ? 112.0
         : compact
-        ? 108.0
-        : 150.0;
+        ? 138.0
+        : 176.0;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -108,7 +108,8 @@ class AppHeader extends ConsumerWidget {
               constraints: BoxConstraints(maxWidth: logoWidth),
               alignment: Alignment.centerLeft,
               child: SvgPicture.asset(
-                'assets/images/mentor_her_logo_horizontal.svg',
+                'assets/images/omundu_logo_horizontal.svg',
+                alignment: Alignment.centerLeft,
               ),
             ),
           ),

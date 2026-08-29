@@ -1,7 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/core/auth/admin_biometric_gate.dart';
-import 'package:mentor_her/services/storage_service.dart';
+import 'package:omundu/core/auth/admin_biometric_gate.dart';
+import 'package:omundu/services/storage_service.dart';
 
 class _FakeStorage extends Fake implements FlutterSecureStorage {
   final Map<String, String> store = {};

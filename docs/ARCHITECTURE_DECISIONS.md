@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-This document captures key technical decisions for the MentorHer project.
+This document captures key technical decisions for the Omundu project.
 
 ---
 

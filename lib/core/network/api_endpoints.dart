@@ -1,4 +1,4 @@
-/// API Endpoints for MentorHer Django Backend (Sprint 1)
+/// API Endpoints for Omundu Django Backend (Sprint 1)
 ///
 /// Server: https://backend.educateyounggirls.org
 /// Swagger UI: https://backend.educateyounggirls.org/api/docs/

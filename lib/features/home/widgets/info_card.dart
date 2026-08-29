@@ -1,8 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
-import 'package:mentor_her/core/theme/app_colors.dart';
-import 'package:mentor_her/features/home/models/info_item.dart';
+import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/theme/app_colors.dart';
+import 'package:omundu/features/home/models/info_item.dart';
 
 /// Info Card Widget
 ///

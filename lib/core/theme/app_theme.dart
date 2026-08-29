@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_text_styles.dart';
 
-/// MentorHer Theme Configuration
-///
-/// Provides light and dark theme configurations using the
-/// centralized color palette and typography system.
+/// Omundu theme configuration.
 abstract class AppTheme {
   // ============================================
   // LIGHT THEME
@@ -15,16 +12,17 @@ abstract class AppTheme {
   static ThemeData get lightTheme => ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
+    fontFamily: 'Inter',
 
     // Color Scheme
     colorScheme: const ColorScheme.light(
       primary: AppColors.primary,
       primaryContainer: AppColors.primaryLight,
       onPrimaryContainer: AppColors.primaryDark,
-      secondary: AppColors.equality,
+      secondary: AppColors.orange,
       onSecondary: AppColors.white,
-      secondaryContainer: AppColors.equalityLight,
-      onSecondaryContainer: AppColors.equalityDark,
+      secondaryContainer: Color(0xFFFEDDCB),
+      onSecondaryContainer: AppColors.orangeDark,
       tertiary: AppColors.impact,
       onTertiary: AppColors.white,
       tertiaryContainer: AppColors.impactLight,
@@ -190,17 +188,18 @@ abstract class AppTheme {
   static ThemeData get darkTheme => ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
+    fontFamily: 'Inter',
 
     // Color Scheme
     colorScheme: const ColorScheme.dark(
-      primary: AppColors.primaryLight,
-      onPrimary: AppColors.empowermentDark,
-      primaryContainer: AppColors.empowermentDark,
+      primary: AppColors.integrityLight,
+      onPrimary: AppColors.primaryDark,
+      primaryContainer: AppColors.primaryDark,
       onPrimaryContainer: AppColors.primaryLight,
-      secondary: AppColors.equalityLight,
-      onSecondary: AppColors.equalityDark,
-      secondaryContainer: AppColors.equalityDark,
-      onSecondaryContainer: AppColors.equalityLight,
+      secondary: AppColors.orangeLight,
+      onSecondary: AppColors.orangeDark,
+      secondaryContainer: AppColors.orangeDark,
+      onSecondaryContainer: AppColors.orangeLight,
       tertiary: AppColors.impactLight,
       onTertiary: AppColors.impactDark,
       tertiaryContainer: AppColors.impactDark,
@@ -324,7 +323,7 @@ abstract class AppTheme {
     // Chip
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.surfaceVariantDark,
-      selectedColor: AppColors.empowermentDark,
+      selectedColor: AppColors.integrityLight,
       labelStyle: AppTextStyles.labelMedium.copyWith(
         color: AppColors.textPrimaryDark,
       ),

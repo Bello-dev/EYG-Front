@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/core/services/push_notification_service.dart';
+import 'package:omundu/core/services/push_notification_service.dart';
 
 void main() {
   test('defers push data until both auth and router are ready', () {

@@ -4,15 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl_phone_field/countries.dart';
-import 'package:mentor_her/core/di/current_user_provider.dart';
-import 'package:mentor_her/core/di/service_locator.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
-import 'package:mentor_her/core/router/app_router.dart';
-import 'package:mentor_her/core/widgets/auth_page_shell.dart';
-import 'package:mentor_her/features/auth/providers/otp_provider.dart';
-import 'package:mentor_her/features/auth/providers/profile_setup_provider.dart';
-import 'package:mentor_her/features/auth/widgets/country_selector_bottom_sheet.dart';
-import 'package:mentor_her/features/mentorship/model/mentor_status_model.dart';
+import 'package:omundu/core/di/current_user_provider.dart';
+import 'package:omundu/core/di/service_locator.dart';
+import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/router/app_router.dart';
+import 'package:omundu/core/theme/app_colors.dart';
+import 'package:omundu/core/widgets/auth_page_shell.dart';
+import 'package:omundu/features/auth/providers/otp_provider.dart';
+import 'package:omundu/features/auth/providers/profile_setup_provider.dart';
+import 'package:omundu/features/auth/widgets/country_selector_bottom_sheet.dart';
+import 'package:omundu/features/mentorship/model/mentor_status_model.dart';
 
 /// Additional Details View
 ///
@@ -360,7 +361,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                           Navigator.pop(sheetContext);
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2CB5EA),
+                          backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
@@ -588,14 +589,12 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
               children: [
                 CircleAvatar(
                   radius: 18,
-                  backgroundColor: const Color(
-                    0xFF2CB5EA,
-                  ).withValues(alpha: 0.12),
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.12),
                   child: Text(
                     _mentorInitials(candidate.displayName),
                     maxLines: 1,
                     style: const TextStyle(
-                      color: Color(0xFF2CB5EA),
+                      color: AppColors.primary,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
@@ -635,7 +634,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                       ? Icons.check_circle
                       : Icons.radio_button_unchecked,
                   color: isSelected
-                      ? const Color(0xFF2CB5EA)
+                      ? AppColors.primary
                       : Colors.grey.shade400,
                 ),
               ],
@@ -927,7 +926,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                         requiresMentorSelection: requiresMentorSelection,
                       ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2CB5EA),
+                  backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
@@ -961,7 +960,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
     height: 4,
     decoration: BoxDecoration(
       color: isActive
-          ? const Color(0xFF2CB5EA)
+          ? AppColors.primary
           : Colors.grey.withValues(alpha: 0.3),
       borderRadius: BorderRadius.circular(2),
     ),
@@ -975,10 +974,10 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
         padding: const EdgeInsets.symmetric(vertical: 16),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF2CB5EA) : Colors.transparent,
+          color: isSelected ? AppColors.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2CB5EA) : Colors.grey.shade300,
+            color: isSelected ? AppColors.primary : Colors.grey.shade300,
           ),
         ),
         child: Text(

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/trainning/widgets/bunny_player_embed_html.dart';
-import 'package:mentor_her/features/trainning/widgets/secure_video_player.dart';
+import 'package:omundu/features/trainning/widgets/bunny_player_embed_html.dart';
+import 'package:omundu/features/trainning/widgets/secure_video_player.dart';
 
 void main() {
   group('BunnyPlayerEmbedHtml', () {
@@ -10,7 +10,7 @@ void main() {
       );
 
       expect(url, contains('playerjs=true'));
-      expect(url, contains('_mh='));
+      expect(url, contains('_om='));
     });
 
     test('injectScript hides native fullscreen only and bridges events', () {

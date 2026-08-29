@@ -37,8 +37,8 @@ class FeaturedCertificationCourseCard extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              AppColors.equality.withValues(alpha: 0.16),
-              AppColors.backgroundWarm,
+              AppColors.primary.withValues(alpha: 0.16),
+              AppColors.background,
               AppColors.surface,
             ],
             begin: Alignment.topLeft,
@@ -47,7 +47,7 @@ class FeaturedCertificationCourseCard extends StatelessWidget {
           ),
           border: Border.symmetric(
             horizontal: BorderSide(
-              color: AppColors.equality.withValues(alpha: 0.24),
+              color: AppColors.orange.withValues(alpha: 0.28),
             ),
           ),
         ),
@@ -60,7 +60,7 @@ class FeaturedCertificationCourseCard extends StatelessWidget {
               child: Icon(
                 Icons.workspace_premium_rounded,
                 size: 104,
-                color: AppColors.equality.withValues(alpha: 0.10),
+                color: AppColors.orange.withValues(alpha: 0.12),
               ),
             ),
             Column(
@@ -72,10 +72,10 @@ class FeaturedCertificationCourseCard extends StatelessWidget {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.equality.withValues(alpha: 0.20),
+                    color: AppColors.orange.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
-                      color: AppColors.equality.withValues(alpha: 0.38),
+                      color: AppColors.orange.withValues(alpha: 0.38),
                     ),
                   ),
                   child: Row(
@@ -83,14 +83,14 @@ class FeaturedCertificationCourseCard extends StatelessWidget {
                     children: [
                       const Icon(
                         Icons.workspace_premium_rounded,
-                        color: AppColors.equalityDark,
+                        color: AppColors.orangeDark,
                         size: 16,
                       ),
                       const SizedBox(width: 8),
                       Text(
                         tr('training.certification_path'),
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: AppColors.equalityDark,
+                          color: AppColors.orangeDark,
                           fontWeight: FontWeight.w900,
                         ),
                       ),

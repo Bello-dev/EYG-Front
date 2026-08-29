@@ -1,5 +1,5 @@
 /**
- * MentorHer WebAuthn bridge for admin passkey unlock.
+ * Omundu WebAuthn bridge for admin passkey unlock.
  * Converts between JSON (base64url) and browser ArrayBuffer APIs.
  */
 (function () {
@@ -80,7 +80,7 @@
     return out;
   }
 
-  window.mentorHerWebAuthn = {
+  window.omunduWebAuthn = {
     isSupported: function () {
       return !!(window.PublicKeyCredential && navigator.credentials);
     },

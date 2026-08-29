@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/core/network/api_client.dart';
-import 'package:mentor_her/core/network/api_endpoints.dart';
-import 'package:mentor_her/repositories/notification_repository.dart';
+import 'package:omundu/core/network/api_client.dart';
+import 'package:omundu/core/network/api_endpoints.dart';
+import 'package:omundu/repositories/notification_repository.dart';
 
 class RecordingApiClient extends Fake implements ApiClient {
   String? lastPath;

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/trainning/ui/final_exam_copy.dart';
-import 'package:mentor_her/repositories/training_repository.dart';
+import 'package:omundu/features/trainning/ui/final_exam_copy.dart';
+import 'package:omundu/repositories/training_repository.dart';
 
 import '../responsive_test_helper.dart';
 

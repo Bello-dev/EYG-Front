@@ -2,12 +2,12 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
-import 'package:mentor_her/core/router/app_router.dart';
-import 'package:mentor_her/core/theme/app_colors.dart';
-import 'package:mentor_her/features/mentees/model/mentee_model.dart';
-import 'package:mentor_her/features/mentees/widgets/new_mentee_modal.dart';
-import 'package:mentor_her/features/mentorship/providers/mentorship_provider.dart';
+import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/router/app_router.dart';
+import 'package:omundu/core/theme/app_colors.dart';
+import 'package:omundu/features/mentees/model/mentee_model.dart';
+import 'package:omundu/features/mentees/widgets/new_mentee_modal.dart';
+import 'package:omundu/features/mentorship/providers/mentorship_provider.dart';
 
 class AllMenteesView extends ConsumerStatefulWidget {
   const AllMenteesView({super.key});
@@ -229,10 +229,10 @@ class _AllMenteesViewState extends ConsumerState<AllMenteesView> {
               .toUpperCase();
 
     final statusColor = switch (mentee.schoolStatus) {
-      SchoolStatus.enrolled => const Color(0xFF2E7D32),
-      SchoolStatus.dropoutRisk => const Color(0xFFEF6C00),
-      SchoolStatus.droppedOut => const Color(0xFFC62828),
-      SchoolStatus.graduated => const Color(0xFF1565C0),
+      SchoolStatus.enrolled => AppColors.impactDark,
+      SchoolStatus.dropoutRisk => AppColors.orange,
+      SchoolStatus.droppedOut => AppColors.error,
+      SchoolStatus.graduated => AppColors.primary,
     };
 
     return InkWell(

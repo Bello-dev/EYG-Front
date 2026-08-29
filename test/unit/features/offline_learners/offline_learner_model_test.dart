@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/offline_learners/model/offline_learner_model.dart';
+import 'package:omundu/features/offline_learners/model/offline_learner_model.dart';
 
 void main() {
   test('parses camelCase API payload for fullName', () {

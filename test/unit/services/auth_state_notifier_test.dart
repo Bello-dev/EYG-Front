@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/core/di/service_locator.dart';
-import 'package:mentor_her/features/auth/model/user_model.dart';
-import 'package:mentor_her/repositories/auth_repository.dart';
-import 'package:mentor_her/services/storage_service.dart';
+import 'package:omundu/core/di/service_locator.dart';
+import 'package:omundu/features/auth/model/user_model.dart';
+import 'package:omundu/repositories/auth_repository.dart';
+import 'package:omundu/services/storage_service.dart';
 
 class RecordingAuthRepository extends Fake implements AuthRepository {
   RecordingAuthRepository(this.calls);

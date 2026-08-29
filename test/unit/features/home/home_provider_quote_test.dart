@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/core/models/core_models.dart';
-import 'package:mentor_her/features/home/providers/home_provider.dart';
+import 'package:omundu/core/models/core_models.dart';
+import 'package:omundu/features/home/providers/home_provider.dart';
 
 void main() {
   void setQuotes(ProviderContainer container, List<QuoteModel> quotes) {

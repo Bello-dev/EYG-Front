@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/admin/course_authoring/admin_course_mapper.dart';
-import 'package:mentor_her/features/admin/model/admin_models.dart';
+import 'package:omundu/features/admin/course_authoring/admin_course_mapper.dart';
+import 'package:omundu/features/admin/model/admin_models.dart';
 
 void main() {
   test('AdminCourseMapper maps course structure for preview', () {

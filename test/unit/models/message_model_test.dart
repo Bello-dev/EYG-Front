@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/chat/model/message_model.dart';
+import 'package:omundu/features/chat/model/message_model.dart';
 
 void main() {
   group('MessageModel', () {

@@ -9,9 +9,9 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../training_tokens.dart';
 
 abstract class AudioModuleTheme {
-  static const Color accent = Color(0xFF673AB7);
-  static const Color accentDeep = Color(0xFF4527A0);
-  static const Color accentLight = Color(0xFFEDE7F6);
+  static const Color accent = AppColors.primary;
+  static const Color accentDeep = AppColors.primaryDark;
+  static const Color accentLight = AppColors.primaryLight;
 
   static LinearGradient studioGradient({double intensity = 1}) =>
       LinearGradient(

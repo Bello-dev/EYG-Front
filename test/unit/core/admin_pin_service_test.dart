@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/core/auth/admin_pin_service.dart';
+import 'package:omundu/core/auth/admin_pin_service.dart';
 
 void main() {
   group('isValidAdminPin', () {

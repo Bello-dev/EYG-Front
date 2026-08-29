@@ -593,7 +593,7 @@ class _DailyQuotesAdminSection extends ConsumerWidget {
   Future<void> _showQuoteDialog(BuildContext context, WidgetRef ref) async {
     final textEnController = TextEditingController();
     final textFrController = TextEditingController();
-    final authorController = TextEditingController(text: 'MentorHer');
+    final authorController = TextEditingController(text: 'Omundu');
 
     await showDialog<void>(
       context: context,

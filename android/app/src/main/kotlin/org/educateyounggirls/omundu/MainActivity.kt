@@ -1,4 +1,4 @@
-package org.educateyounggirls.mentorher
+package org.educateyounggirls.omundu
 
 import android.app.NotificationChannel
 import android.app.DownloadManager
@@ -18,9 +18,9 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 class MainActivity : FlutterFragmentActivity() {
-    private val examGuardChannel = "org.educateyounggirls.mentorher/exam_screen_guard"
-    private val pdfChannel = "org.educateyounggirls.mentorher/pdf"
-    private val downloadsChannel = "org.educateyounggirls.mentorher/downloads"
+    private val examGuardChannel = "org.educateyounggirls.omundu/exam_screen_guard"
+    private val pdfChannel = "org.educateyounggirls.omundu/pdf"
+    private val downloadsChannel = "org.educateyounggirls.omundu/downloads"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         createNotificationChannel()
@@ -33,8 +33,8 @@ class MainActivity : FlutterFragmentActivity() {
         }
 
         val channel = NotificationChannel(
-            "mentorher_alerts",
-            "MentorHer",
+            "omundu_alerts",
+            "Omundu",
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
             description = "Notifications mentorat, formations et alertes"
@@ -121,7 +121,7 @@ class MainActivity : FlutterFragmentActivity() {
     private fun enqueueCertificateDownload(url: String, filename: String): String {
         val request = DownloadManager.Request(Uri.parse(url)).apply {
             setTitle(filename)
-            setDescription("Téléchargement du certificat MentorHer")
+            setDescription("Téléchargement du certificat Omundu")
             setMimeType("application/pdf")
             setNotificationVisibility(
                 DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED,
@@ -130,7 +130,7 @@ class MainActivity : FlutterFragmentActivity() {
             setAllowedOverRoaming(true)
             setDestinationInExternalPublicDir(
                 Environment.DIRECTORY_DOWNLOADS,
-                "MentorHer/$filename",
+                "Omundu/$filename",
             )
         }
         val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager

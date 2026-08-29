@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mentor_her/features/home/view/home_view.dart' show HomeView;
+import 'package:omundu/features/home/view/home_view.dart' show HomeView;
 
 import '../../features/home/widgets/bottom_nav_bar.dart';
 import '../router/app_router.dart';

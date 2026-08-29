@@ -5,14 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:mentor_her/core/di/current_user_provider.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
-import 'package:mentor_her/core/router/app_router.dart';
-import 'package:mentor_her/core/theme/app_colors.dart';
-import 'package:mentor_her/core/widgets/auth_page_shell.dart';
-import 'package:mentor_her/features/auth/model/user_model.dart';
-import 'package:mentor_her/features/auth/providers/otp_provider.dart';
-import 'package:mentor_her/features/auth/providers/profile_setup_provider.dart';
+import 'package:omundu/core/di/current_user_provider.dart';
+import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/router/app_router.dart';
+import 'package:omundu/core/theme/app_colors.dart';
+import 'package:omundu/core/widgets/auth_page_shell.dart';
+import 'package:omundu/features/auth/model/user_model.dart';
+import 'package:omundu/features/auth/providers/otp_provider.dart';
+import 'package:omundu/features/auth/providers/profile_setup_provider.dart';
 
 /// Profile Setup View
 ///
@@ -194,7 +194,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                           : const Icon(
                               Icons.add_a_photo_outlined,
                               size: 40,
-                              color: Color(0xFF2CB5EA),
+                              color: AppColors.primary,
                             ),
                     ),
                     Positioned(
@@ -203,7 +203,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: const BoxDecoration(
-                          color: Color(0xFF2CB5EA),
+                          color: AppColors.primary,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(

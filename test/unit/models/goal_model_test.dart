@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/goals/model/goal_model.dart';
+import 'package:omundu/features/goals/model/goal_model.dart';
 
 void main() {
   group('GoalModel', () {

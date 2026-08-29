@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/admin/course_authoring/admin_edit_state.dart';
-import 'package:mentor_her/features/admin/course_authoring/admin_entity_edit_controls.dart';
+import 'package:omundu/features/admin/course_authoring/admin_edit_state.dart';
+import 'package:omundu/features/admin/course_authoring/admin_entity_edit_controls.dart';
 
 void main() {
   testWidgets('AdminEntityEditControls shows cancel and save when dirty', (

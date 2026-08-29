@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/utils/helpers.dart';
+import 'package:omundu/utils/helpers.dart';
 
 void main() {
   group('Helpers', () {

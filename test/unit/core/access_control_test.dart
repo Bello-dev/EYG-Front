@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/core/auth/access_control.dart';
-import 'package:mentor_her/features/auth/model/user_model.dart';
+import 'package:omundu/core/auth/access_control.dart';
+import 'package:omundu/features/auth/model/user_model.dart';
 
 void main() {
   UserModel userWithRole(UserRole role) => UserModel(

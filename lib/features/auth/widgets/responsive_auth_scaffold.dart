@@ -103,7 +103,7 @@ class ResponsiveAuthScaffold extends StatelessWidget {
                         compact: true,
                         centerText: centerTitle,
                       ),
-                      SizedBox(height: size.height < 680 ? 16 : 24),
+                      SizedBox(height: size.height < 680 ? 12 : 18),
                     ] else ...[
                       Text(
                         title,
@@ -167,12 +167,9 @@ class _BrandPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logoSize = compact
-        ? MediaQuery.sizeOf(context).height < 680
-              ? 56.0
-              : 72.0
-        : 108.0;
+    final shortScreen = MediaQuery.sizeOf(context).height < 680;
     final veryNarrow = MediaQuery.sizeOf(context).width < 340;
+    const markSize = 88.0;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -180,26 +177,32 @@ class _BrandPanel extends StatelessWidget {
           ? CrossAxisAlignment.center
           : CrossAxisAlignment.start,
       children: [
-        Container(
-          width: logoSize,
-          height: logoSize,
-          padding: EdgeInsets.all(logoSize * 0.22),
-          decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(compact ? 24 : 34),
-            border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.14),
+        if (compact)
+          Align(
+            alignment: centerText ? Alignment.center : Alignment.centerLeft,
+            child: SizedBox(
+              height: shortScreen ? 32 : 38,
+              width: 168,
+              child: SvgPicture.asset(
+                'assets/images/omundu_logo_horizontal.svg',
+              ),
             ),
-          ),
-          child: SvgPicture.asset(
-            'assets/images/mentor_her_logo.svg',
-            colorFilter: const ColorFilter.mode(
-              AppColors.primary,
-              BlendMode.srcIn,
+          )
+        else
+          Container(
+            width: markSize,
+            height: markSize,
+            padding: const EdgeInsets.all(markSize * 0.14),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.08),
+              borderRadius: const BorderRadius.all(Radius.circular(28)),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.14),
+              ),
             ),
+            child: SvgPicture.asset('assets/images/omundu_logo_mark.svg'),
           ),
-        ),
-        SizedBox(height: compact ? 18 : 28),
+        SizedBox(height: compact ? 14 : 24),
         Text(
           title,
           textAlign: centerText ? TextAlign.center : TextAlign.start,
@@ -211,22 +214,24 @@ class _BrandPanel extends StatelessWidget {
             fontSize: veryNarrow
                 ? 24
                 : compact
-                ? 28
+                ? 26
                 : 40,
             height: 1.05,
           ),
         ),
-        const SizedBox(height: 10),
-        Text(
-          subtitle,
-          textAlign: centerText ? TextAlign.center : TextAlign.start,
-          maxLines: veryNarrow ? 3 : 4,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            color: AppColors.textSecondary,
-            height: 1.35,
+        if (subtitle.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            textAlign: centerText ? TextAlign.center : TextAlign.start,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: AppColors.textSecondary,
+              height: 1.35,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

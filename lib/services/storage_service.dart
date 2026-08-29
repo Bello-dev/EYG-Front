@@ -197,7 +197,7 @@ class StorageService {
     await _storage.write(key: _adminBiometricEnabledKey, value: 'true');
   }
 
-  /// Whether the admin explicitly enabled biometric unlock in MentorHer.
+  /// Whether the admin explicitly enabled biometric unlock in Omundu.
   Future<bool> isAdminBiometricEnabled() async {
     final value = await _storage.read(key: _adminBiometricEnabledKey);
     return value == 'true';

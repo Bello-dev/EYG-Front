@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/utils/otp_validators.dart';
+import 'package:omundu/utils/otp_validators.dart';
 
 void main() {
   group('OtpValidators', () {

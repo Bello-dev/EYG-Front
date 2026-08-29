@@ -29,7 +29,7 @@ class AdminBiometricGate extends ChangeNotifier {
 
   bool get isHydrated => _hydrated;
 
-  /// True only after the admin explicitly enrolled this device in MentorHer.
+  /// True only after the admin explicitly enrolled this device in Omundu.
   bool get biometricEnabled => _biometricEnabled;
 
   /// `null` until status is known; `false` forces PIN setup.

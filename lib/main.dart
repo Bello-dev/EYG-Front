@@ -19,7 +19,7 @@ import 'core/services/version_check_service.dart';
 import 'firebase_messaging_background.dart';
 import 'services/background_sync_service.dart';
 
-/// MentorHer App Entry Point
+/// Omundu App Entry Point
 ///
 /// Initializes necessary services and runs the app with
 /// Riverpod as the single state management solution.
@@ -73,7 +73,7 @@ void main() {
         ),
       );
 
-      AppLogger.i('Starting MentorHer [${EnvConfig.flavor}]');
+      AppLogger.i('Starting Omundu [${EnvConfig.flavor}]');
 
       // Global error handling
       FlutterError.onError = (details) {
@@ -86,7 +86,7 @@ void main() {
           path: 'assets/translations',
           fallbackLocale: const Locale('en'),
           useOnlyLangCode: true,
-          child: const ProviderScope(child: MentorHerApp()),
+          child: const ProviderScope(child: OmunduApp()),
         ),
       );
     },

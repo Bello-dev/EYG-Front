@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 const _examGuardChannel = MethodChannel(
-  'org.educateyounggirls.mentorher/exam_screen_guard',
+  'org.educateyounggirls.omundu/exam_screen_guard',
 );
 
 Future<void> enableExamScreenGuard() async {

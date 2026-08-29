@@ -1,4 +1,4 @@
-/// MentorHer Route Names
+/// Omundu Route Names
 ///
 /// Centralized route name constants for navigation.
 abstract class AppRoutes {

@@ -7,10 +7,10 @@ external JSAny _jsonParse(String text);
 @JS('JSON.stringify')
 external String _jsonStringify(JSAny? value);
 
-@JS('mentorHerWebAuthn')
-external MentorHerWebAuthnBridge? get _bridge;
+@JS('omunduWebAuthn')
+external OmunduWebAuthnBridge? get _bridge;
 
-extension type MentorHerWebAuthnBridge(JSObject _) implements JSObject {
+extension type OmunduWebAuthnBridge(JSObject _) implements JSObject {
   external bool isSupported();
   external JSPromise<JSAny?> create(JSAny options);
   external JSPromise<JSAny?> get(JSAny options);

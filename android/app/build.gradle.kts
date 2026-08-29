@@ -27,7 +27,7 @@ if (keystorePropertiesFile.exists()) {
 }
 val hasReleaseKeystore = keystoreProperties.getProperty("storeFile") != null
 android {
-    namespace = "org.educateyounggirls.mentorher"
+    namespace = "org.educateyounggirls.omundu"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = "28.2.13676358"
 
@@ -47,7 +47,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "org.educateyounggirls.mentorher"
+        applicationId = "org.educateyounggirls.omundu"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

@@ -5,7 +5,7 @@ class BunnyPlayerEmbedHtml {
     if (uri == null) return rawUrl;
     final updated = Map<String, String>.from(uri.queryParameters)
       ..['playerjs'] = 'true'
-      ..['_mh'] = DateTime.now().millisecondsSinceEpoch.toString();
+      ..['_om'] = DateTime.now().millisecondsSinceEpoch.toString();
     return uri.replace(queryParameters: updated).toString();
   }
 
@@ -15,13 +15,13 @@ class BunnyPlayerEmbedHtml {
   /// Volume, progress bar, and all other controls are untouched.
   static const String injectScript = r'''
 (function() {
-  if (window.__mentorherPlayerInjected) return;
-  window.__mentorherPlayerInjected = true;
+  if (window.__omunduPlayerInjected) return;
+  window.__omunduPlayerInjected = true;
 
   function hideNativeFullscreenButton() {
-    if (!document.getElementById('mentorher-player-styles')) {
+    if (!document.getElementById('omundu-player-styles')) {
       var style = document.createElement('style');
-      style.id = 'mentorher-player-styles';
+      style.id = 'omundu-player-styles';
       style.textContent = [
         '[data-plyr="fullscreen"],',
         'media-fullscreen-button,',
@@ -40,8 +40,8 @@ class BunnyPlayerEmbedHtml {
 
   function post(event, data) {
     var payload = JSON.stringify(Object.assign({ event: event }, data || {}));
-    if (window.MentorHerPlayer && window.MentorHerPlayer.postMessage) {
-      window.MentorHerPlayer.postMessage(payload);
+    if (window.OmunduPlayer && window.OmunduPlayer.postMessage) {
+      window.OmunduPlayer.postMessage(payload);
     }
   }
 
@@ -87,8 +87,8 @@ class BunnyPlayerEmbedHtml {
   }
 
   function attachToVideo(video) {
-    if (!video || video.__mentorherAttached) return;
-    video.__mentorherAttached = true;
+    if (!video || video.__omunduAttached) return;
+    video.__omunduAttached = true;
 
     video.addEventListener('loadedmetadata', function() {
       post('ready');

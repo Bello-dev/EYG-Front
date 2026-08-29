@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl_phone_field/countries.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
-import 'package:mentor_her/features/auth/widgets/country_selector_bottom_sheet.dart';
+import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/features/auth/widgets/country_selector_bottom_sheet.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';

@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 const _downloadsChannel = MethodChannel(
-  'org.educateyounggirls.mentorher/downloads',
+  'org.educateyounggirls.omundu/downloads',
 );
 
 Future<String> downloadCertificate({

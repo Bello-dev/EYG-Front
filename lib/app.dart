@@ -12,18 +12,18 @@ import 'core/services/version_check_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/notifications/providers/notification_provider.dart';
 
-/// MentorHer Application Widget
+/// Omundu Application Widget
 ///
 /// Root widget that configures MaterialApp.router with GoRouter,
 /// Riverpod state management, theme, and global settings.
-class MentorHerApp extends ConsumerStatefulWidget {
-  const MentorHerApp({super.key});
+class OmunduApp extends ConsumerStatefulWidget {
+  const OmunduApp({super.key});
 
   @override
-  ConsumerState<MentorHerApp> createState() => _MentorHerAppState();
+  ConsumerState<OmunduApp> createState() => _OmunduAppState();
 }
 
-class _MentorHerAppState extends ConsumerState<MentorHerApp> {
+class _OmunduAppState extends ConsumerState<OmunduApp> {
   final PushAuthLifecycle _pushAuthLifecycle = PushAuthLifecycle();
   ProviderSubscription<AppAuthState>? _authSubscription;
 

@@ -1,6 +1,6 @@
-import 'package:mentor_her/features/home/models/certification_progress.dart';
-import 'package:mentor_her/features/home/models/info_item.dart';
-import 'package:mentor_her/features/home/models/locked_feature.dart';
+import 'package:omundu/features/home/models/certification_progress.dart';
+import 'package:omundu/features/home/models/info_item.dart';
+import 'package:omundu/features/home/models/locked_feature.dart';
 
 /// Static editorial content for the home screen.
 /// Dynamic course/progress data is loaded from backend providers.

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/trainning/ui/final_exam/exam_sound_service.dart';
+import 'package:omundu/features/trainning/ui/final_exam/exam_sound_service.dart';
 
 void main() {
   group('FakeExamSoundService', () {

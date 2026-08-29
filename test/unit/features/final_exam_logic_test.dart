@@ -1,8 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/trainning/model/training_models.dart';
-import 'package:mentor_her/features/trainning/ui/final_exam/final_exam_logic.dart';
+import 'package:omundu/features/trainning/model/training_models.dart';
+import 'package:omundu/features/trainning/ui/final_exam/final_exam_logic.dart';
 
 void main() {
   group('nextQuestionIndex', () {

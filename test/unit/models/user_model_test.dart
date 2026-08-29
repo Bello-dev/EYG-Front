@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/auth/model/user_model.dart';
+import 'package:omundu/features/auth/model/user_model.dart';
 
 void main() {
   group('UserModel', () {

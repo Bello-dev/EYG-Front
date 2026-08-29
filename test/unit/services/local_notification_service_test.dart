@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/core/services/local_notification_service.dart';
+import 'package:omundu/core/services/local_notification_service.dart';
 
 void main() {
   group('stableLocalNotificationId', () {

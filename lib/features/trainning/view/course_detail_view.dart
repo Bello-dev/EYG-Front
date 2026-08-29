@@ -2,8 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mentor_her/core/config/env_config.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
+import 'package:omundu/core/config/env_config.dart';
+import 'package:omundu/core/layout/responsive.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';

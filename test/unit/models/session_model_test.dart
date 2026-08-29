@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/mentorship/model/session_model.dart';
+import 'package:omundu/features/mentorship/model/session_model.dart';
 
 void main() {
   group('SessionModel', () {

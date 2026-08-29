@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/trainning/ui/text_module/text_module_completion.dart';
+import 'package:omundu/features/trainning/ui/text_module/text_module_completion.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
+import 'package:omundu/core/layout/responsive.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/main_shell_scaffold.dart';

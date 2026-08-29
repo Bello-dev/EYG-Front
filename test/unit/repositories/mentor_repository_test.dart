@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/core/models/paginated_result.dart';
-import 'package:mentor_her/core/network/api_client.dart';
-import 'package:mentor_her/core/network/api_exceptions.dart';
-import 'package:mentor_her/features/mentorship/model/session_model.dart';
-import 'package:mentor_her/repositories/mentor_repository.dart';
+import 'package:omundu/core/models/paginated_result.dart';
+import 'package:omundu/core/network/api_client.dart';
+import 'package:omundu/core/network/api_exceptions.dart';
+import 'package:omundu/features/mentorship/model/session_model.dart';
+import 'package:omundu/repositories/mentor_repository.dart';
 
 // ============================================
 // FAKES

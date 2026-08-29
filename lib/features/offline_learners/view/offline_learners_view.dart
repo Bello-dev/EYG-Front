@@ -2,13 +2,13 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
-import 'package:mentor_her/core/router/app_router.dart';
-import 'package:mentor_her/core/theme/app_colors.dart';
-import 'package:mentor_her/core/theme/app_text_styles.dart';
-import 'package:mentor_her/features/offline_learners/model/offline_learner_model.dart';
-import 'package:mentor_her/features/trainning/providers/training_provider.dart';
-import 'package:mentor_her/repositories/offline_learners_repository.dart';
+import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/router/app_router.dart';
+import 'package:omundu/core/theme/app_colors.dart';
+import 'package:omundu/core/theme/app_text_styles.dart';
+import 'package:omundu/features/offline_learners/model/offline_learner_model.dart';
+import 'package:omundu/features/trainning/providers/training_provider.dart';
+import 'package:omundu/repositories/offline_learners_repository.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class OfflineLearnersView extends ConsumerWidget {

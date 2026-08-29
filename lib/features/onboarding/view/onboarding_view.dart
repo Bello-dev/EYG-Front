@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
-import 'package:mentor_her/core/router/app_router.dart';
-import 'package:mentor_her/core/theme/app_colors.dart';
-import 'package:mentor_her/core/theme/app_text_styles.dart';
-import 'package:mentor_her/core/widgets/auth_page_shell.dart';
-import 'package:mentor_her/features/onboarding/providers/onboarding_provider.dart';
+import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/router/app_router.dart';
+import 'package:omundu/core/theme/app_colors.dart';
+import 'package:omundu/core/theme/app_text_styles.dart';
+import 'package:omundu/core/widgets/auth_page_shell.dart';
+import 'package:omundu/features/onboarding/providers/onboarding_provider.dart';
 
 /// Onboarding View
 ///
@@ -38,26 +38,11 @@ class OnboardingView extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SizedBox(height: context.isCompactHeight ? 16 : 32),
-                  Container(
-                    width: logoSize,
-                    height: logoSize,
-                    padding: EdgeInsets.all(logoSize * 0.1),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(46),
-                      border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.08),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.08),
-                          blurRadius: 34,
-                          offset: const Offset(0, 18),
-                        ),
-                      ],
-                    ),
+                  SizedBox(
+                    width: logoSize * 1.45,
+                    height: logoSize * 0.42,
                     child: SvgPicture.asset(
-                      'assets/images/mentor_her_logo.svg',
+                      'assets/images/omundu_logo_horizontal.svg',
                     ),
                   ),
                   const SizedBox(height: 24),

@@ -15,7 +15,7 @@
         android:maxSdkVersion="28" />
 
     <application
-        android:label="MentorHer"
+        android:label="Omundu"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true">
@@ -50,7 +50,7 @@
         <!-- FCM default notification channel (Android 8+) -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="mentorher_alerts" />
+            android:value="omundu_alerts" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@mipmap/ic_launcher" />

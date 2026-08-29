@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/trainning/ui/text_module/text_article_reader.dart';
-import 'package:mentor_her/features/trainning/ui/training_tokens.dart';
+import 'package:omundu/features/trainning/ui/text_module/text_article_reader.dart';
+import 'package:omundu/features/trainning/ui/training_tokens.dart';
 
 import '../responsive_test_helper.dart';
 

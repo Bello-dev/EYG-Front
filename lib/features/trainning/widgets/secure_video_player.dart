@@ -6,13 +6,13 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:mentor_her/core/config/env_config.dart';
-import 'package:mentor_her/core/logging/app_logger.dart';
-import 'package:mentor_her/core/platform/secure_embed_stub.dart'
-    if (dart.library.html) 'package:mentor_her/core/platform/secure_embed_web.dart';
-import 'package:mentor_her/core/theme/app_colors.dart';
-import 'package:mentor_her/features/trainning/training_completion.dart';
-import 'package:mentor_her/features/trainning/widgets/bunny_player_embed_html.dart';
+import 'package:omundu/core/config/env_config.dart';
+import 'package:omundu/core/logging/app_logger.dart';
+import 'package:omundu/core/platform/secure_embed_stub.dart'
+    if (dart.library.html) 'package:omundu/core/platform/secure_embed_web.dart';
+import 'package:omundu/core/theme/app_colors.dart';
+import 'package:omundu/features/trainning/training_completion.dart';
+import 'package:omundu/features/trainning/widgets/bunny_player_embed_html.dart';
 import 'package:video_player/video_player.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -238,7 +238,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.black)
       ..addJavaScriptChannel(
-        'MentorHerPlayer',
+        'OmunduPlayer',
         onMessageReceived: _handlePlayerMessage,
       )
       ..setNavigationDelegate(

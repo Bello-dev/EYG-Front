@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl_phone_field/countries.dart';
-import 'package:mentor_her/core/router/app_router.dart';
-import 'package:mentor_her/core/theme/app_colors.dart';
-import 'package:mentor_her/features/auth/providers/otp_provider.dart';
-import 'package:mentor_her/features/auth/widgets/auth_identifier_form.dart';
-import 'package:mentor_her/features/auth/widgets/country_selector_bottom_sheet.dart';
-import 'package:mentor_her/features/auth/widgets/responsive_auth_scaffold.dart';
+import 'package:omundu/core/router/app_router.dart';
+import 'package:omundu/core/theme/app_colors.dart';
+import 'package:omundu/features/auth/providers/otp_provider.dart';
+import 'package:omundu/features/auth/widgets/auth_identifier_form.dart';
+import 'package:omundu/features/auth/widgets/country_selector_bottom_sheet.dart';
+import 'package:omundu/features/auth/widgets/responsive_auth_scaffold.dart';
 
 // Login uses OTP flow (backend has no passwords)
 
@@ -31,11 +31,12 @@ class _LoginViewState extends ConsumerState<LoginView> {
   late Country _selectedCountry;
   bool _isValidNumber = false;
   bool _isValidEmail = false;
+  AuthIdentifierChannel _channel = AuthIdentifierChannel.email;
 
-  bool get _hasEmailInput => _emailController.text.trim().isNotEmpty;
   bool get _hasValidEmail => _isValidEmail;
   bool get _hasValidPhone => _isValidNumber;
-  bool get _canSendCode => _hasEmailInput ? _hasValidEmail : _hasValidPhone;
+  bool get _useEmail => _channel == AuthIdentifierChannel.email;
+  bool get _canSendCode => _useEmail ? _hasValidEmail : _hasValidPhone;
 
   bool get _isReviewerEmailEntered =>
       _emailController.text.trim().toLowerCase() == kReviewerTestEmail;
@@ -86,7 +87,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
   Future<void> _login() async {
     ref.read(otpProvider.notifier).reset();
 
-    if (_hasEmailInput) {
+    if (_useEmail) {
       ref
           .read(otpProvider.notifier)
           .setEmail(_emailController.text.trim().toLowerCase());
@@ -122,6 +123,10 @@ class _LoginViewState extends ConsumerState<LoginView> {
       footerActionText: tr('login.sign_up'),
       footerRoute: RoutePaths.register,
       form: AuthIdentifierForm(
+        channel: _channel,
+        onChannelChanged: (channel) {
+          setState(() => _channel = channel);
+        },
         emailController: _emailController,
         phoneController: _phoneController,
         selectedCountry: _selectedCountry,
@@ -134,15 +139,12 @@ class _LoginViewState extends ConsumerState<LoginView> {
         },
         onPhoneChanged: (val) {
           setState(() {
-            _isValidNumber = val.replaceAll(RegExp(r'[^\d]'), '').length >= 7;
+            _isValidNumber = val.replaceAll(RegExp(r'[^\d]'), '').length >= 8;
           });
         },
-        hasEmailInput: _hasEmailInput,
         hasValidEmail: _hasValidEmail,
         isReviewerEmailEntered: _isReviewerEmailEntered,
         reviewerFixedOtp: kReviewerFixedOtp,
-        noEmailFallbackText: tr('login.no_email_fallback'),
-        phoneRequiredHintText: tr('login.phone_required_hint'),
         fieldRadius: 18,
         fieldFillColor: AppColors.surfaceVariant,
       ),

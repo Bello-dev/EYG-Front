@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/trainning/model/training_models.dart';
-import 'package:mentor_her/features/trainning/ui/final_exam/exam_sound_service.dart';
-import 'package:mentor_her/features/trainning/ui/final_exam/final_exam_result_screen.dart';
+import 'package:omundu/features/trainning/model/training_models.dart';
+import 'package:omundu/features/trainning/ui/final_exam/exam_sound_service.dart';
+import 'package:omundu/features/trainning/ui/final_exam/final_exam_result_screen.dart';
 
 void main() {
   testWidgets('plays certificate sound when exam is passed', (tester) async {

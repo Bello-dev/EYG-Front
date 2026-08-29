@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/auth/view/login_view.dart';
+import 'package:omundu/features/auth/view/login_view.dart';
 
 import '../responsive_test_helper.dart';
 

@@ -1,11 +1,11 @@
 {
-    "name": "MentorHer",
-    "short_name": "MentorHer",
-    "description": "Connecting young girls with mentors for education and empowerment",
+    "name": "Omundu",
+    "short_name": "Omundu",
+    "description": "Where mentorship meets your next step. Learn. Grow. Guide.",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
-    "theme_color": "#29ABE2",
+    "theme_color": "#1758A6",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

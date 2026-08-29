@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl_phone_field/countries.dart';
+import 'package:omundu/core/theme/app_colors.dart';
 
 /// A bottom sheet for selecting a country code
 /// Follows KISS principle - simple, focused, no complex navigation
@@ -71,7 +72,7 @@ class _CountrySelectorBottomSheetState
             8,
             14,
           ),
-          color: const Color(0xFF2CB5EA),
+          color: AppColors.primary,
           child: Row(
             children: [
               Expanded(
@@ -137,7 +138,7 @@ class _CountrySelectorBottomSheetState
                         '+${country.dialCode}',
                         style: TextStyle(
                           color: isSelected
-                              ? const Color(0xFF2CB5EA)
+                              ? AppColors.primary
                               : Colors.grey,
                           fontWeight: isSelected
                               ? FontWeight.bold
@@ -145,12 +146,10 @@ class _CountrySelectorBottomSheetState
                         ),
                       )
                     : isSelected
-                    ? const Icon(Icons.check_circle, color: Color(0xFF2CB5EA))
+                    ? const Icon(Icons.check_circle, color: AppColors.primary)
                     : null,
                 selected: isSelected,
-                selectedTileColor: const Color(
-                  0xFF2CB5EA,
-                ).withValues(alpha: 0.1),
+                selectedTileColor: AppColors.primary.withValues(alpha: 0.1),
                 onTap: () {
                   widget.onCountrySelected(country);
                   Navigator.pop(context);

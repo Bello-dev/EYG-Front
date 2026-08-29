@@ -1,4 +1,4 @@
-# MentorHer 🌟
+# Omundu 🌟
 
 A mentorship platform helping young people stay in school, grow in leadership, and excel academically. Built with Flutter, backed by a Django REST API.
 
@@ -23,7 +23,7 @@ A mentorship platform helping young people stay in school, grow in leadership, a
 
 ## 🏗️ Architecture
 
-MentorHer follows a **feature-first clean architecture** with clear separation of concerns:
+Omundu follows a **feature-first clean architecture** with clear separation of concerns:
 
 ```
 ┌─────────────────────────────────────────────┐
@@ -156,8 +156,8 @@ test/                             # Test suite
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/MentorHer-FrontEnd.git
-cd MentorHer-FrontEnd
+git clone https://github.com/your-org/Omundu-FrontEnd.git
+cd Omundu-FrontEnd
 
 # Install dependencies
 flutter pub get

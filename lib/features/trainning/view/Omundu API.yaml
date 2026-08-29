@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
-  title: MentorHer API
+  title: Omundu API
   version: 1.0.0
   description: |-
-    API backend de la plateforme MentorHer — Educate Young Girls.
+    API backend de la plateforme Omundu — Educate Young Girls.
 
     Gestion du mentorat, suivi des mentees, LMS, économie de Germs, reporting terrain, notifications et chat.
   contact:

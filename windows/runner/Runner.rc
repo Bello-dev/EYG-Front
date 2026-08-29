@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "EducateYoungGirls" "\0"
-            VALUE "FileDescription", "mentor_her" "\0"
+            VALUE "FileDescription", "Omundu" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "mentor_her" "\0"
+            VALUE "InternalName", "omundu" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 EducateYoungGirls. All rights reserved." "\0"
-            VALUE "OriginalFilename", "mentor_her.exe" "\0"
-            VALUE "ProductName", "mentor_her" "\0"
+            VALUE "OriginalFilename", "omundu.exe" "\0"
+            VALUE "ProductName", "Omundu" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

@@ -206,7 +206,7 @@ class _AdminCertificatesViewState extends ConsumerState<AdminCertificatesView> {
   String _certificateFilename(AdminIssuedCertificateModel certificate) {
     final number = certificate.certificateNumber.trim();
     final suffix = number.isEmpty ? certificate.id : number;
-    return 'MentorHer_certificate_$suffix.pdf';
+    return 'Omundu_certificate_$suffix.pdf';
   }
 
   Future<String?> _downloadCertificate(

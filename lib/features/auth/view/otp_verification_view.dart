@@ -2,12 +2,12 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mentor_her/core/di/service_locator.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
-import 'package:mentor_her/core/router/app_router.dart';
-import 'package:mentor_her/core/theme/app_colors.dart';
-import 'package:mentor_her/core/widgets/auth_page_shell.dart';
-import 'package:mentor_her/features/auth/providers/otp_provider.dart';
+import 'package:omundu/core/di/service_locator.dart';
+import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/router/app_router.dart';
+import 'package:omundu/core/theme/app_colors.dart';
+import 'package:omundu/core/widgets/auth_page_shell.dart';
+import 'package:omundu/features/auth/providers/otp_provider.dart';
 
 /// OTP Verification View
 ///

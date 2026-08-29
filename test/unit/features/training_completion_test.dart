@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/features/trainning/training_completion.dart';
+import 'package:omundu/features/trainning/training_completion.dart';
 
 void main() {
   group('TrainingCompletion', () {

@@ -2,18 +2,18 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
-import 'package:mentor_her/core/router/app_router.dart';
-import 'package:mentor_her/core/theme/app_colors.dart';
-import 'package:mentor_her/core/theme/app_text_styles.dart';
-import 'package:mentor_her/features/home/widgets/app_header.dart';
-import 'package:mentor_her/features/mentees/model/mentee_model.dart';
-import 'package:mentor_her/features/mentees/widgets/new_mentee_modal.dart';
-import 'package:mentor_her/features/mentorship/providers/mentorship_provider.dart';
-import 'package:mentor_her/features/offline_learners/model/offline_learner_model.dart';
-import 'package:mentor_her/features/reporting/model/report_model.dart';
-import 'package:mentor_her/features/reporting/providers/reporting_provider.dart';
-import 'package:mentor_her/repositories/offline_learners_repository.dart';
+import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/router/app_router.dart';
+import 'package:omundu/core/theme/app_colors.dart';
+import 'package:omundu/core/theme/app_text_styles.dart';
+import 'package:omundu/features/home/widgets/app_header.dart';
+import 'package:omundu/features/mentees/model/mentee_model.dart';
+import 'package:omundu/features/mentees/widgets/new_mentee_modal.dart';
+import 'package:omundu/features/mentorship/providers/mentorship_provider.dart';
+import 'package:omundu/features/offline_learners/model/offline_learner_model.dart';
+import 'package:omundu/features/reporting/model/report_model.dart';
+import 'package:omundu/features/reporting/providers/reporting_provider.dart';
+import 'package:omundu/repositories/offline_learners_repository.dart';
 
 class MenteesView extends StatefulWidget {
   const MenteesView({super.key});
@@ -921,10 +921,10 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
 
   Widget _buildMenteeCard(MenteeModel mentee, bool isExpanded) {
     final statusColor = switch (mentee.schoolStatus) {
-      SchoolStatus.enrolled => const Color(0xFF2E7D32),
-      SchoolStatus.dropoutRisk => const Color(0xFFEF6C00),
-      SchoolStatus.droppedOut => const Color(0xFFC62828),
-      SchoolStatus.graduated => const Color(0xFF1565C0),
+      SchoolStatus.enrolled => AppColors.impactDark,
+      SchoolStatus.dropoutRisk => AppColors.orange,
+      SchoolStatus.droppedOut => AppColors.error,
+      SchoolStatus.graduated => AppColors.primary,
     };
 
     return GestureDetector(
@@ -1058,7 +1058,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                       onPressed: () =>
                           context.push(RoutePaths.menteeDetailPath(mentee.id)),
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: const Color(0xFFEFF6FF),
+                        backgroundColor: AppColors.primaryLight,
                         side: BorderSide.none,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),

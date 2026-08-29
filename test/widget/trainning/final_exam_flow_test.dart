@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/core/theme/app_colors.dart';
-import 'package:mentor_her/features/trainning/model/training_models.dart';
-import 'package:mentor_her/features/trainning/ui/final_exam/exam_sound_service.dart';
-import 'package:mentor_her/features/trainning/ui/final_exam/final_exam_constants.dart';
-import 'package:mentor_her/features/trainning/ui/final_exam/final_exam_onboarding.dart';
-import 'package:mentor_her/features/trainning/ui/final_exam/final_exam_question_screen.dart';
+import 'package:omundu/core/theme/app_colors.dart';
+import 'package:omundu/features/trainning/model/training_models.dart';
+import 'package:omundu/features/trainning/ui/final_exam/exam_sound_service.dart';
+import 'package:omundu/features/trainning/ui/final_exam/final_exam_constants.dart';
+import 'package:omundu/features/trainning/ui/final_exam/final_exam_onboarding.dart';
+import 'package:omundu/features/trainning/ui/final_exam/final_exam_question_screen.dart';
 
 const _sampleQuestions = [
   QuizQuestionModel(

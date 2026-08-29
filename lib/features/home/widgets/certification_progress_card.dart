@@ -1,8 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
-import 'package:mentor_her/core/widgets/local_cached_image.dart';
-import 'package:mentor_her/features/home/models/certification_progress.dart';
+import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/theme/app_colors.dart';
+import 'package:omundu/core/widgets/local_cached_image.dart';
+import 'package:omundu/features/home/models/certification_progress.dart';
 
 /// Displays the user's current certification progress.
 class CertificationProgressCard extends StatelessWidget {
@@ -64,7 +65,7 @@ class CertificationProgressCard extends StatelessWidget {
                   child: Text(
                     tr(progress.badgeText),
                     style: const TextStyle(
-                      color: Color(0xFF2CB5EA),
+                      color: AppColors.primary,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.5,
@@ -106,7 +107,7 @@ class CertificationProgressCard extends StatelessWidget {
                       '${progress.progressPercentage}%',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF2CB5EA),
+                        color: AppColors.primary,
                       ),
                     ),
                   ],
@@ -118,7 +119,7 @@ class CertificationProgressCard extends StatelessWidget {
                     value: progress.progressPercentage / 100,
                     backgroundColor: Colors.grey.shade200,
                     valueColor: const AlwaysStoppedAnimation<Color>(
-                      Color(0xFF2CB5EA),
+                      AppColors.primary,
                     ),
                     minHeight: 6,
                   ),
@@ -169,7 +170,7 @@ class CertificationProgressCard extends StatelessWidget {
                       ElevatedButton(
                         onPressed: onResumeTap,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2CB5EA),
+                          backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
@@ -229,7 +230,7 @@ class CertificationProgressCard extends StatelessWidget {
                         child: ElevatedButton(
                           onPressed: onResumeTap,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2CB5EA),
+                            backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,

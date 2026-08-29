@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:mentor_her/core/layout/responsive.dart';
+import 'package:omundu/core/layout/responsive.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/router/app_router.dart';
@@ -1094,11 +1094,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   Color _moduleColor(String type) {
     switch (type) {
       case 'VIDEO_MP4':
-        return Colors.red.shade600;
+        return AppColors.orange;
       case 'AUDIO_MP3':
-        return Colors.deepPurple.shade500;
+        return AppColors.purple;
       case 'PDF_DOC':
-        return Colors.orange.shade700;
+        return AppColors.equality;
       case 'TEXT_ARTICLE':
         return AppColors.integrity;
       default:

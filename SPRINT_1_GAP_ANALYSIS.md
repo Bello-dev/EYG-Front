@@ -1,4 +1,4 @@
-# MentorHer Sprint 1 – Gap Analysis (Updated)
+# Omundu Sprint 1 – Gap Analysis (Updated)
 
 **Last Updated:** June 10, 2026  
 **Status:** MVP integration complete (Sprint 1 scope)

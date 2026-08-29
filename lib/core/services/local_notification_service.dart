@@ -8,10 +8,10 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../logging/app_logger.dart';
 
 /// Android notification channel used by FCM and local foreground alerts.
-const String kMentorHerNotificationChannelId = 'mentorher_alerts';
-const String kMentorHerNotificationChannelName = 'MentorHer';
+const String kOmunduNotificationChannelId = 'omundu_alerts';
+const String kOmunduNotificationChannelName = 'Omundu';
 
-final FlutterLocalNotificationsPlugin mentorHerLocalNotifications =
+final FlutterLocalNotificationsPlugin omunduLocalNotifications =
     FlutterLocalNotificationsPlugin();
 
 typedef LocalNotificationTapHandler = void Function(String? payload);
@@ -57,7 +57,7 @@ LocalPushContent? localPushContentFromMessage(RemoteMessage message) {
       '${message.sentTime?.millisecondsSinceEpoch ?? 0}|$title|$body';
   return LocalPushContent(
     systemId: stableLocalNotificationId(sourceId),
-    title: title.trim().isEmpty ? kMentorHerNotificationChannelName : title,
+    title: title.trim().isEmpty ? kOmunduNotificationChannelName : title,
     body: body,
     payload: message.data.isNotEmpty ? jsonEncode(message.data) : null,
   );
@@ -93,7 +93,7 @@ class LocalNotificationService {
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidInit);
-    await mentorHerLocalNotifications.initialize(
+    await omunduLocalNotifications.initialize(
       initSettings,
       onDidReceiveNotificationResponse: (response) {
         _handleTap(response.payload);
@@ -102,13 +102,13 @@ class LocalNotificationService {
 
     if (defaultTargetPlatform == TargetPlatform.android) {
       const channel = AndroidNotificationChannel(
-        kMentorHerNotificationChannelId,
-        kMentorHerNotificationChannelName,
+        kOmunduNotificationChannelId,
+        kOmunduNotificationChannelName,
         description: 'Notifications mentorat, formations et alertes',
         importance: Importance.high,
       );
 
-      final androidPlugin = mentorHerLocalNotifications
+      final androidPlugin = omunduLocalNotifications
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
@@ -123,7 +123,7 @@ class LocalNotificationService {
 
     if (!_launchDetailsRead) {
       _launchDetailsRead = true;
-      final launchDetails = await mentorHerLocalNotifications
+      final launchDetails = await omunduLocalNotifications
           .getNotificationAppLaunchDetails();
       final launchResponse = launchDetails?.notificationResponse;
       if (launchDetails?.didNotificationLaunchApp ?? false) {
@@ -156,7 +156,7 @@ class LocalNotificationService {
       return;
     }
     _permissionRequested = true;
-    final androidPlugin = mentorHerLocalNotifications
+    final androidPlugin = omunduLocalNotifications
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
@@ -176,8 +176,8 @@ class LocalNotificationService {
     if (content == null) return;
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
-        kMentorHerNotificationChannelId,
-        kMentorHerNotificationChannelName,
+        kOmunduNotificationChannelId,
+        kOmunduNotificationChannelName,
         channelDescription: 'Notifications mentorat, formations et alertes',
         importance: Importance.high,
         priority: Priority.high,
@@ -186,7 +186,7 @@ class LocalNotificationService {
       ),
     );
 
-    await mentorHerLocalNotifications.show(
+    await omunduLocalNotifications.show(
       content.systemId,
       content.title,
       content.body,

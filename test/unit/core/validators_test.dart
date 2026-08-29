@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mentor_her/utils/validators.dart';
+import 'package:omundu/utils/validators.dart';
 
 void main() {
   group('Validators', () {
