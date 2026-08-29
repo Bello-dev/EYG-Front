@@ -79,6 +79,10 @@ class AuthInterceptor extends Interceptor {
           return handler.resolve(retryResponse);
         }
 
+        // Only an explicit rejected refresh logs the user out. Transient
+        // network errors keep the persisted tokens so reminders stay tied
+        // to this device.
+
         await _storageService.deleteTokens();
         AdminStepUpTokenStore.instance.clear();
         AuthSessionManager.instance.notifySessionExpired();

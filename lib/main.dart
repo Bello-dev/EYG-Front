@@ -14,6 +14,7 @@ import 'core/firebase/firebase_app_init.dart';
 import 'core/logging/app_logger.dart';
 import 'core/platform/exam_screen_guard.dart';
 import 'core/services/crashlytics_service.dart';
+import 'core/services/local_notification_service.dart';
 import 'core/services/version_check_service.dart';
 import 'firebase_messaging_background.dart';
 import 'services/background_sync_service.dart';
@@ -45,6 +46,11 @@ void main() {
       if (await initializeFirebaseApp()) {
         FirebaseMessaging.onBackgroundMessage(
           firebaseMessagingBackgroundHandler,
+        );
+        // Initialize the plugin even while logged out so data-only push taps
+        // can be retained until authentication and navigation are ready.
+        await LocalNotificationService.ensureInitialized(
+          requestPermission: false,
         );
       }
 

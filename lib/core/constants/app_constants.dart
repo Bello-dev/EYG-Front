@@ -7,7 +7,7 @@ abstract class AppConstants {
   // ============================================
 
   static const String appName = 'MentorHer';
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.0.1';
   static const String appDescription =
       'A mentorship platform helping young people stay in school, grow in leadership, and excel academically.';
 

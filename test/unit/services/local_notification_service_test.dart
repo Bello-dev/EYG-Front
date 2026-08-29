@@ -1,0 +1,77 @@
+import 'dart:convert';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mentor_her/core/services/local_notification_service.dart';
+
+void main() {
+  group('stableLocalNotificationId', () {
+    test('is deterministic and keeps distinct notification UUIDs separate', () {
+      const first = '11111111-1111-1111-1111-111111111111';
+      const second = '22222222-2222-2222-2222-222222222222';
+
+      expect(
+        stableLocalNotificationId(first),
+        stableLocalNotificationId(first),
+      );
+      expect(
+        stableLocalNotificationId(first),
+        isNot(stableLocalNotificationId(second)),
+      );
+      expect(stableLocalNotificationId(first), greaterThan(0));
+    });
+  });
+
+  group('localPushContentFromMessage', () {
+    test('maps a protocol v2 data-only push', () {
+      const notificationId = '11111111-1111-1111-1111-111111111111';
+      const message = RemoteMessage(
+        messageId: 'firebase-message-id',
+        data: {
+          'notification_id': notificationId,
+          'type': 'COURSE_REMINDER',
+          'title': 'Reprends ton cours',
+          'body': 'Une nouvelle étape t’attend.',
+        },
+      );
+
+      final content = localPushContentFromMessage(message);
+
+      expect(content, isNotNull);
+      expect(content!.systemId, stableLocalNotificationId(notificationId));
+      expect(content.title, 'Reprends ton cours');
+      expect(content.body, 'Une nouvelle étape t’attend.');
+      expect(jsonDecode(content.payload!)['notification_id'], notificationId);
+    });
+
+    test('keeps protocol v1 notification payload compatibility', () {
+      const message = RemoteMessage(
+        messageId: 'legacy-message',
+        notification: RemoteNotification(
+          title: 'Événement',
+          body: 'Ton inscription est confirmée.',
+        ),
+        data: {'notification_id': 'legacy-notification-id'},
+      );
+
+      final content = localPushContentFromMessage(message);
+
+      expect(content, isNotNull);
+      expect(content!.title, 'Événement');
+      expect(content.body, 'Ton inscription est confirmée.');
+      expect(
+        content.systemId,
+        stableLocalNotificationId('legacy-notification-id'),
+      );
+    });
+
+    test('returns null when no visible content is present', () {
+      const message = RemoteMessage(
+        messageId: 'silent-message',
+        data: {'type': 'SYNC_ONLY'},
+      );
+
+      expect(localPushContentFromMessage(message), isNull);
+    });
+  });
+}

@@ -7,9 +7,16 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Firebase (FCM push) is only enabled once google-services.json is added.
-// The build stays green without it; drop the file in android/app/ to activate push.
-if (file("google-services.json").exists()) {
+val googleServicesFile = file("google-services.json")
+val releaseBuildRequested = gradle.startParameter.taskNames.any {
+    it.contains("release", ignoreCase = true)
+}
+if (releaseBuildRequested && !googleServicesFile.exists()) {
+    throw GradleException(
+        "Release builds require android/app/google-services.json so FCM cannot be omitted."
+    )
+}
+if (googleServicesFile.exists()) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
 }

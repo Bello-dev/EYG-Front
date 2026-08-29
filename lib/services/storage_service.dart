@@ -24,7 +24,6 @@ class StorageService {
   static const String _sessionCreatedAtKey = 'session_created_at';
   static const String _adminUnlockedAtKey = 'admin_unlocked_at';
   static const String _adminBiometricEnabledKey = 'admin_biometric_enabled';
-  static const int _sessionDurationDays = 14;
 
   // ============================================
   // ACCESS TOKEN
@@ -135,7 +134,8 @@ class StorageService {
   // SESSION MANAGEMENT
   // ============================================
 
-  /// Save session creation timestamp (call when user logs in)
+  /// Remember when this device last authenticated. This is informational
+  /// only: login persists until an explicit logout or a rejected refresh.
   Future<void> startSession() async {
     final now = DateTime.now().toIso8601String();
     await _storage.write(key: _sessionCreatedAtKey, value: now);
@@ -145,35 +145,16 @@ class StorageService {
   Future<String?> getSessionCreatedAt() async =>
       _storage.read(key: _sessionCreatedAtKey);
 
-  /// Check if session is still valid (within 14 days)
-  Future<bool> isSessionValid() async {
-    final sessionCreatedAtStr = await getSessionCreatedAt();
-    if (sessionCreatedAtStr == null) return false;
+  /// Persist the JWT session across weeks in the background.
+  ///
+  /// A local timer must not log the user out: daily reminders and return
+  /// pushes need the device to stay associated with the same account.
+  Future<bool> isSessionValid() async => hasTokens();
 
-    try {
-      final sessionCreatedAt = DateTime.parse(sessionCreatedAtStr);
-      final now = DateTime.now();
-      final sessionAge = now.difference(sessionCreatedAt).inDays;
-      return sessionAge < _sessionDurationDays;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  /// Get remaining session days
+  /// Kept for compatibility. Persistent sessions have no client-side expiry.
   Future<int?> getRemainingSessionDays() async {
-    final sessionCreatedAtStr = await getSessionCreatedAt();
-    if (sessionCreatedAtStr == null) return null;
-
-    try {
-      final sessionCreatedAt = DateTime.parse(sessionCreatedAtStr);
-      final now = DateTime.now();
-      final sessionAge = now.difference(sessionCreatedAt).inDays;
-      final remaining = _sessionDurationDays - sessionAge;
-      return remaining > 0 ? remaining : 0;
-    } catch (e) {
-      return null;
-    }
+    if (!await hasTokens()) return null;
+    return null;
   }
 
   /// Clear session timestamp

@@ -23,27 +23,42 @@ class MentorHerApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     final authState = ref.watch(authStateProvider);
+    final pushService = ref.read(pushNotificationServiceProvider);
+
+    ref
+        .read(authStateProvider.notifier)
+        .setBeforeExplicitLogout(pushService.unregister);
 
     // Push notifications follow the auth lifecycle: register the device
-    // after login, unregister it on logout.
+    // after login. Automatic session expiry deliberately retains the token.
     ref
       ..watch(syncServiceProvider)
       ..listen<AppAuthState>(authStateProvider, (previous, next) {
-        final pushService = ref.read(pushNotificationServiceProvider);
-        if (next == AppAuthState.authenticated) {
+        final wasPushEligible =
+            previous == AppAuthState.authenticated ||
+            previous == AppAuthState.needsProfileSetup;
+        final isPushEligible =
+            next == AppAuthState.authenticated ||
+            next == AppAuthState.needsProfileSetup;
+        if (isPushEligible && !wasPushEligible) {
           unawaited(pushService.initialize());
           unawaited(ref.read(notificationProvider.notifier).loadUnreadCount());
-        } else if (previous == AppAuthState.authenticated &&
-            next == AppAuthState.unauthenticated) {
+        } else if (next == AppAuthState.banned) {
           unawaited(pushService.unregister());
+        } else if (wasPushEligible && next == AppAuthState.unauthenticated) {
+          pushService.suspendForExpiredSession();
         }
       });
 
     // The auth provider may already be authenticated before this listener is
     // attached when the session is restored from local storage.
-    if (authState == AppAuthState.authenticated) {
-      unawaited(ref.read(pushNotificationServiceProvider).initialize());
+    if (authState == AppAuthState.authenticated ||
+        authState == AppAuthState.needsProfileSetup) {
+      unawaited(pushService.initialize());
     }
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => pushService.markRouterReady(),
+    );
 
     return MaterialApp.router(
       // App Info

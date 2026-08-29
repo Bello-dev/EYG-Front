@@ -86,13 +86,11 @@ class AuthRepository {
 
       final data = response.data as Map<String, dynamic>;
 
-      // Save JWT tokens
+      // Persist JWT tokens until explicit logout.
       await _storageService.saveTokens(
         accessToken: data['access'] as String,
         refreshToken: data['refresh'] as String,
       );
-
-      // Start session timer (14-day validity period)
       await _storageService.startSession();
 
       // Save phone number for future reference (if it was phone auth)

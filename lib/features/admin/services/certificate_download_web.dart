@@ -1,15 +1,17 @@
-import 'dart:html' as html;
+import 'package:web/web.dart' as web;
 
 Future<String> downloadCertificate({
   required String url,
   required String filename,
   bool forSharing = false,
 }) async {
-  final anchor = html.AnchorElement(href: url)
+  final anchor = web.HTMLAnchorElement()
+    ..href = url
     ..download = filename
     ..style.display = 'none';
-  html.document.body?.children.add(anchor);
-  anchor.click();
-  anchor.remove();
+  web.document.body?.append(anchor);
+  anchor
+    ..click()
+    ..remove();
   return url;
 }

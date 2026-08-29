@@ -124,11 +124,16 @@ class NotificationRepository {
   Future<void> registerDevice({
     required String token,
     String platform = 'ANDROID',
+    required int pushProtocolVersion,
   }) async {
     try {
       await _apiClient.post(
         ApiEndpoints.registerDevice,
-        data: {'token': token, 'platform': platform},
+        data: {
+          'token': token,
+          'platform': platform,
+          'push_protocol_version': pushProtocolVersion,
+        },
       );
     } on DioException catch (e) {
       final apiError = e.error;

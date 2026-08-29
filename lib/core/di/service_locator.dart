@@ -141,6 +141,11 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
   }
   final AuthRepository _authRepository;
   final StorageService _storageService;
+  Future<void> Function()? _beforeExplicitLogout;
+
+  void setBeforeExplicitLogout(Future<void> Function() handler) {
+    _beforeExplicitLogout = handler;
+  }
 
   /// Initialize auth state on app start
   Future<void> initialize() async {
@@ -155,13 +160,6 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
 
       final isAuthenticated = await _authRepository.isAuthenticated();
       if (!isAuthenticated) {
-        state = AppAuthState.unauthenticated;
-        return;
-      }
-
-      final isSessionValid = await _authRepository.isSessionValid();
-      if (!isSessionValid) {
-        await _authRepository.logout();
         state = AppAuthState.unauthenticated;
         return;
       }
@@ -213,6 +211,11 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
 
   /// Logout
   Future<void> logout() async {
+    try {
+      await _beforeExplicitLogout?.call();
+    } catch (_) {
+      // Logout must continue even if best-effort device cleanup fails.
+    }
     await _authRepository.logout();
     state = AppAuthState.unauthenticated;
   }

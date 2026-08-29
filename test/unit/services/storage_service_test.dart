@@ -186,6 +186,39 @@ void main() {
     });
   });
 
+  group('Persistent session', () {
+    test(
+      'isSessionValid stays true weeks after login if tokens exist',
+      () async {
+        await storageService.saveTokens(
+          accessToken: 'access',
+          refreshToken: 'refresh',
+        );
+        await storageService.startSession();
+        await fakeStorage.write(
+          key: 'session_created_at',
+          value: DateTime.now()
+              .subtract(const Duration(days: 60))
+              .toIso8601String(),
+        );
+
+        expect(await storageService.isSessionValid(), isTrue);
+        expect(await storageService.getAccessToken(), 'access');
+        expect(await storageService.getRefreshToken(), 'refresh');
+      },
+    );
+
+    test('isSessionValid is false only when tokens were cleared', () async {
+      await storageService.saveTokens(
+        accessToken: 'access',
+        refreshToken: 'refresh',
+      );
+      await storageService.deleteTokens();
+
+      expect(await storageService.isSessionValid(), isFalse);
+    });
+  });
+
   group('Clear All', () {
     test('clearAll removes all stored data', () async {
       await storageService.saveAccessToken('token');

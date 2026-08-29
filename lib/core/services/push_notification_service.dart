@@ -13,6 +13,35 @@ import '../logging/app_logger.dart';
 import '../router/app_router.dart';
 import 'local_notification_service.dart';
 
+@visibleForTesting
+class PushNavigationBuffer {
+  bool _routerReady = false;
+  Map<String, dynamic>? _pendingData;
+
+  Map<String, dynamic>? accept(
+    Map<String, dynamic> data, {
+    required bool authenticated,
+  }) {
+    final copy = Map<String, dynamic>.from(data);
+    if (!authenticated || !_routerReady) {
+      _pendingData = copy;
+      return null;
+    }
+    return copy;
+  }
+
+  void markRouterReady() {
+    _routerReady = true;
+  }
+
+  Map<String, dynamic>? takePending({required bool authenticated}) {
+    if (!authenticated || !_routerReady || _pendingData == null) return null;
+    final data = _pendingData;
+    _pendingData = null;
+    return data;
+  }
+}
+
 /// Push Notification Service (FCM)
 ///
 /// Registers the device token with the backend after login, refreshes the
@@ -26,7 +55,11 @@ class PushNotificationService with WidgetsBindingObserver {
   bool _initializing = false;
   bool _authenticated = false;
   bool _lifecycleRegistered = false;
+  bool _initialMessageRead = false;
   String? _currentToken;
+  String? _lastBackendRegisteredToken;
+  DateTime? _lastBackendRegistrationAt;
+  final PushNavigationBuffer _navigationBuffer = PushNavigationBuffer();
   StreamSubscription<String>? _tokenRefreshSub;
   StreamSubscription<RemoteMessage>? _foregroundSub;
   StreamSubscription<RemoteMessage>? _openedAppSub;
@@ -34,9 +67,13 @@ class PushNotificationService with WidgetsBindingObserver {
   Future<bool> _ensureFirebase() async => initializeFirebaseApp();
 
   Future<void> initialize() async {
+    final wasAuthenticated = _authenticated;
     _authenticated = true;
     if (_initialized) {
-      await refreshRegistration();
+      if (!wasAuthenticated) {
+        await refreshRegistration(force: true);
+      }
+      _drainPendingOpen();
       return;
     }
     if (_initializing) return;
@@ -53,37 +90,28 @@ class PushNotificationService with WidgetsBindingObserver {
       await LocalNotificationService.ensureInitialized(
         onTap: _handleLocalNotificationTap,
       );
+      _attachMessageListeners(messaging);
 
       final settings = await messaging.requestPermission();
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
         AppLogger.i('Push permission denied by user');
         await _deactivateCurrentToken();
+        _initialized = true;
         return;
       }
 
-      await _registerToken();
+      await _registerToken(force: true);
 
-      _tokenRefreshSub = messaging.onTokenRefresh.listen((token) {
-        _currentToken = token;
-        unawaited(_sendTokenToBackend(token));
-      });
-
-      _foregroundSub = FirebaseMessaging.onMessage.listen((message) {
-        AppLogger.d('Push received (foreground): ${message.messageId}');
-        unawaited(LocalNotificationService.showForegroundMessage(message));
-        unawaited(_ref.read(notificationProvider.notifier).loadUnreadCount());
-      });
-
-      _openedAppSub = FirebaseMessaging.onMessageOpenedApp.listen(
-        (message) => unawaited(_openFromRemoteMessage(message)),
-      );
-
-      final initialMessage = await messaging.getInitialMessage();
-      if (initialMessage != null) {
-        unawaited(_openFromRemoteMessage(initialMessage));
+      if (!_initialMessageRead) {
+        _initialMessageRead = true;
+        final initialMessage = await messaging.getInitialMessage();
+        if (initialMessage != null) {
+          unawaited(_openFromRemoteMessage(initialMessage));
+        }
       }
 
       _initialized = true;
+      _drainPendingOpen();
       AppLogger.i('Push notifications initialized');
     } catch (e) {
       AppLogger.e('Push notification initialization failed', e);
@@ -92,10 +120,35 @@ class PushNotificationService with WidgetsBindingObserver {
     }
   }
 
+  void _attachMessageListeners(FirebaseMessaging messaging) {
+    _tokenRefreshSub ??= messaging.onTokenRefresh.listen((token) {
+      if (_currentToken != token) {
+        _lastBackendRegisteredToken = null;
+        _lastBackendRegistrationAt = null;
+      }
+      _currentToken = token;
+      if (_authenticated) {
+        unawaited(_registerTokenWithRetry(token));
+      }
+    });
+
+    _foregroundSub ??= FirebaseMessaging.onMessage.listen((message) {
+      AppLogger.d('Push received (foreground): ${message.messageId}');
+      unawaited(LocalNotificationService.showForegroundMessage(message));
+      if (_authenticated) {
+        unawaited(_ref.read(notificationProvider.notifier).loadUnreadCount());
+      }
+    });
+
+    _openedAppSub ??= FirebaseMessaging.onMessageOpenedApp.listen(
+      (message) => unawaited(_openFromRemoteMessage(message)),
+    );
+  }
+
   /// Re-registers the current token after an offline period or app resume.
   /// FCM tokens can remain valid while the backend registration expires or is
   /// lost, so initialization must not be the only registration attempt.
-  Future<void> refreshRegistration() async {
+  Future<void> refreshRegistration({bool force = false}) async {
     if (!_authenticated || !await _ensureFirebase()) return;
     try {
       final settings = await FirebaseMessaging.instance
@@ -107,13 +160,13 @@ class PushNotificationService with WidgetsBindingObserver {
         await _deactivateCurrentToken();
         return;
       }
-      await _registerToken();
+      await _registerToken(force: force);
     } catch (e) {
       AppLogger.e('FCM registration refresh failed', e);
     }
   }
 
-  Future<void> _registerToken() async {
+  Future<void> _registerToken({bool force = false}) async {
     try {
       final token = await FirebaseMessaging.instance.getToken();
       if (token == null || token.isEmpty) {
@@ -121,19 +174,33 @@ class PushNotificationService with WidgetsBindingObserver {
         return;
       }
       _currentToken = token;
-      for (var attempt = 1; attempt <= 3; attempt++) {
-        if (await _sendTokenToBackend(token)) return;
-        if (attempt < 3) {
-          await Future<void>.delayed(Duration(seconds: attempt * 2));
-        }
+      final registeredRecently =
+          _lastBackendRegisteredToken == token &&
+          _lastBackendRegistrationAt != null &&
+          DateTime.now().difference(_lastBackendRegistrationAt!) <
+              const Duration(hours: 6);
+      if (!force && registeredRecently) {
+        return;
       }
-      AppLogger.e('FCM token registration exhausted its retries');
+      await _registerTokenWithRetry(token);
     } catch (e) {
       AppLogger.e('FCM token registration failed', e);
     }
   }
 
+  Future<void> _registerTokenWithRetry(String token) async {
+    for (var attempt = 1; attempt <= 4; attempt++) {
+      if (!_authenticated || _currentToken != token) return;
+      if (await _sendTokenToBackend(token)) return;
+      if (attempt < 4) {
+        await Future<void>.delayed(Duration(seconds: attempt * 2));
+      }
+    }
+    AppLogger.e('FCM token registration exhausted its retries');
+  }
+
   Future<bool> _sendTokenToBackend(String token) async {
+    if (!_authenticated) return false;
     try {
       final repo = _ref.read(notificationRepositoryProvider);
       final platform = kIsWeb
@@ -141,7 +208,13 @@ class PushNotificationService with WidgetsBindingObserver {
           : defaultTargetPlatform == TargetPlatform.iOS
           ? 'IOS'
           : 'ANDROID';
-      await repo.registerDevice(token: token, platform: platform);
+      await repo.registerDevice(
+        token: token,
+        platform: platform,
+        pushProtocolVersion: 2,
+      );
+      _lastBackendRegisteredToken = token;
+      _lastBackendRegistrationAt = DateTime.now();
       AppLogger.d('Device token registered with backend');
       return true;
     } catch (e) {
@@ -180,7 +253,7 @@ class PushNotificationService with WidgetsBindingObserver {
 
   void _handleLocalNotificationTap(String? payload) {
     if (payload == null || payload.isEmpty) {
-      _openNotificationsList();
+      unawaited(_openFromPushData(const <String, dynamic>{}));
       return;
     }
     try {
@@ -188,7 +261,7 @@ class PushNotificationService with WidgetsBindingObserver {
       unawaited(_openFromPushData(data));
     } catch (e) {
       AppLogger.e('Failed to parse local notification payload', e);
-      _openNotificationsList();
+      unawaited(_openFromPushData(const <String, dynamic>{}));
     }
   }
 
@@ -197,9 +270,17 @@ class PushNotificationService with WidgetsBindingObserver {
   }
 
   Future<void> _openFromPushData(Map<String, dynamic> data) async {
+    final navigationData = _navigationBuffer.accept(
+      data,
+      authenticated: _authenticated,
+    );
+    if (navigationData == null) {
+      AppLogger.d('Push navigation deferred until app is ready');
+      return;
+    }
     try {
       final notifier = _ref.read(notificationProvider.notifier);
-      final match = await notifier.resolveFromPushData(data);
+      final match = await notifier.resolveFromPushData(navigationData);
       final router = _ref.read(routerProvider);
 
       if (match != null) {
@@ -222,9 +303,52 @@ class PushNotificationService with WidgetsBindingObserver {
     }
   }
 
-  Future<void> unregister() async {
+  /// Called after MaterialApp.router has completed its first frame.
+  void markRouterReady() {
+    _navigationBuffer.markRouterReady();
+    _drainPendingOpen();
+  }
+
+  void _drainPendingOpen() {
+    final data = _navigationBuffer.takePending(authenticated: _authenticated);
+    if (data == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_authenticated) {
+        _navigationBuffer.accept(data, authenticated: false);
+        return;
+      }
+      unawaited(_openFromPushData(data));
+    });
+  }
+
+  /// Pause authenticated operations after an automatic session expiration.
+  /// The FCM token remains associated server-side for return reminders.
+  void suspendForExpiredSession() {
     _authenticated = false;
-    final token = _currentToken;
+    if (_initialized || _currentToken != null) {
+      AppLogger.i('Push registration retained after session expiration');
+    }
+  }
+
+  Future<void> unregister() async {
+    final token =
+        _currentToken ??
+        (await _ensureFirebase()
+            ? await FirebaseMessaging.instance.getToken()
+            : null);
+
+    // This method is invoked before explicit logout clears the JWT.
+    if (token != null && token.isNotEmpty) {
+      try {
+        await _ref
+            .read(notificationRepositoryProvider)
+            .unregisterDevice(token: token);
+      } catch (e) {
+        AppLogger.e('Backend device token unregistration failed', e);
+      }
+    }
+
+    _authenticated = false;
     _initialized = false;
     await _tokenRefreshSub?.cancel();
     await _foregroundSub?.cancel();
@@ -233,19 +357,15 @@ class PushNotificationService with WidgetsBindingObserver {
     _foregroundSub = null;
     _openedAppSub = null;
 
-    if (token == null) return;
     _currentToken = null;
-    try {
-      await _ref
-          .read(notificationRepositoryProvider)
-          .unregisterDevice(token: token);
-    } catch (e) {
-      AppLogger.e('Backend device token unregistration failed', e);
-    }
-    try {
-      await FirebaseMessaging.instance.deleteToken();
-    } catch (e) {
-      AppLogger.e('FCM device token deletion failed', e);
+    _lastBackendRegisteredToken = null;
+    _lastBackendRegistrationAt = null;
+    if (token != null) {
+      try {
+        await FirebaseMessaging.instance.deleteToken();
+      } catch (e) {
+        AppLogger.e('FCM device token deletion failed', e);
+      }
     }
     AppLogger.i('Device token cleanup completed');
   }
