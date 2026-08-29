@@ -57,6 +57,7 @@ class PushNotificationService with WidgetsBindingObserver {
       final settings = await messaging.requestPermission();
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
         AppLogger.i('Push permission denied by user');
+        await _deactivateCurrentToken();
         return;
       }
 
@@ -103,6 +104,7 @@ class PushNotificationService with WidgetsBindingObserver {
         AppLogger.i(
           'Push permission is denied; enable notifications in system settings',
         );
+        await _deactivateCurrentToken();
         return;
       }
       await _registerToken();
@@ -148,10 +150,31 @@ class PushNotificationService with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _deactivateCurrentToken() async {
+    try {
+      final token =
+          _currentToken ?? await FirebaseMessaging.instance.getToken();
+      if (token == null || token.isEmpty) return;
+      await _ref
+          .read(notificationRepositoryProvider)
+          .unregisterDevice(token: token);
+      if (_currentToken == token) {
+        _currentToken = null;
+      }
+      AppLogger.i('Disabled backend push registration for denied permission');
+    } catch (e) {
+      AppLogger.e('Failed to disable denied push registration', e);
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _authenticated) {
-      unawaited(refreshRegistration());
+      if (_initialized) {
+        unawaited(refreshRegistration());
+      } else {
+        unawaited(initialize());
+      }
     }
   }
 
@@ -216,11 +239,15 @@ class PushNotificationService with WidgetsBindingObserver {
       await _ref
           .read(notificationRepositoryProvider)
           .unregisterDevice(token: token);
-      await FirebaseMessaging.instance.deleteToken();
-      AppLogger.i('Device token unregistered');
     } catch (e) {
-      AppLogger.e('Device token unregistration failed', e);
+      AppLogger.e('Backend device token unregistration failed', e);
     }
+    try {
+      await FirebaseMessaging.instance.deleteToken();
+    } catch (e) {
+      AppLogger.e('FCM device token deletion failed', e);
+    }
+    AppLogger.i('Device token cleanup completed');
   }
 
   void dispose() {
