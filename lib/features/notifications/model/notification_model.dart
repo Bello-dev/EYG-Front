@@ -42,6 +42,14 @@ class NotificationModel {
   final bool isRead;
   final DateTime createdAt;
 
+  bool get hasTitle => title.trim().isNotEmpty;
+
+  /// Shade and in-app list use the body when the payload has no title,
+  /// so we do not repeat the app name already shown by Android.
+  String get listTitle => hasTitle ? title : body;
+
+  bool get hasListSubtitle => hasTitle && body.trim().isNotEmpty;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,

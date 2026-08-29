@@ -57,7 +57,7 @@ LocalPushContent? localPushContentFromMessage(RemoteMessage message) {
       '${message.sentTime?.millisecondsSinceEpoch ?? 0}|$title|$body';
   return LocalPushContent(
     systemId: stableLocalNotificationId(sourceId),
-    title: title.trim().isEmpty ? kOmunduNotificationChannelName : title,
+    title: title.trim(),
     body: body,
     payload: message.data.isNotEmpty ? jsonEncode(message.data) : null,
   );
@@ -71,9 +71,10 @@ BigTextStyleInformation bigTextStyleForPush({
   required String body,
 }) {
   final expanded = body.trim().isEmpty ? title : body;
+  final heading = title.trim();
   return BigTextStyleInformation(
     expanded,
-    contentTitle: title,
+    contentTitle: heading.isEmpty ? null : heading,
     htmlFormatBigText: false,
     htmlFormatContentTitle: false,
   );
@@ -212,7 +213,7 @@ class LocalNotificationService {
 
     await omunduLocalNotifications.show(
       content.systemId,
-      content.title,
+      content.title.trim().isEmpty ? null : content.title,
       content.body,
       notificationDetailsForPush(content),
       payload: content.payload,

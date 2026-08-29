@@ -123,14 +123,14 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
                 ),
               ),
               title: Text(
-                notif.title,
+                notif.listTitle,
                 style: TextStyle(
                   color: AppColors.textPrimary,
                   fontWeight: isRead ? FontWeight.w700 : FontWeight.w900,
                   fontSize: 15,
                 ),
               ),
-              subtitle: notif.body.isNotEmpty
+              subtitle: notif.hasListSubtitle
                   ? Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(

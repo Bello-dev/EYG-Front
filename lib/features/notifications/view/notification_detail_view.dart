@@ -135,24 +135,31 @@ class _NotificationDetailViewState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  notification.title,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.textPrimary,
-                    height: 1.25,
+                if (notification.hasTitle) ...[
+                  Text(
+                    notification.title,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.textPrimary,
+                      height: 1.25,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
+                  const SizedBox(height: 12),
+                ],
                 Text(
                   notification.body.isNotEmpty
                       ? notification.body
                       : tr('notifications.no_body'),
-                  style: const TextStyle(
-                    fontSize: 15,
+                  style: TextStyle(
+                    fontSize: notification.hasTitle ? 15 : 20,
+                    fontWeight: notification.hasTitle
+                        ? FontWeight.w400
+                        : FontWeight.w900,
                     height: 1.55,
-                    color: AppColors.textSecondary,
+                    color: notification.hasTitle
+                        ? AppColors.textSecondary
+                        : AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 16),
