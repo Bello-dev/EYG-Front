@@ -61,6 +61,29 @@ void main() {
     });
   });
 
+  group('isIosWebKitUserAgent', () {
+    test('treats iPhone Chrome as WebKit', () {
+      expect(
+        isIosWebKitUserAgent(
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) '
+          'AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/150.0.0.0 '
+          'Mobile/15E148 Safari/604.1',
+        ),
+        isTrue,
+      );
+    });
+
+    test('leaves Android Chrome on the normal web player', () {
+      expect(
+        isIosWebKitUserAgent(
+          'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 '
+          '(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('isAllowedEmbedNavigation', () {
     const embedUrl = 'https://iframe.mediadelivery.net/embed/123/video';
 

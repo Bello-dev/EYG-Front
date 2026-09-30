@@ -53,6 +53,18 @@ bool isAllowedEmbedNavigation({
       host.endsWith('bunnycdn.com');
 }
 
+/// Chrome on iPhone is CriOS, but it still uses WebKit, same as Safari.
+bool isIosWebKitUserAgent(
+  String userAgent, {
+  String platform = '',
+  int maxTouchPoints = 0,
+}) {
+  if (RegExp('iPhone|iPad|iPod', caseSensitive: false).hasMatch(userAgent)) {
+    return true;
+  }
+  return platform == 'MacIntel' && maxTouchPoints > 1;
+}
+
 /// Bunny can omit `ended` on iPhone. Accept a near-end progress event too.
 bool shouldCompleteEmbedVideo({
   required String event,
@@ -108,7 +120,10 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
 
   WebViewController? _webViewController;
   StreamSubscription<Map<String, dynamic>>? _webPlayerEventsSub;
+  Timer? _directEmbedSync;
+  final _directEmbedSlotKey = GlobalKey();
   String? _webIframeViewType;
+  bool _directWebVideo = false;
   DateTime _openedAt = DateTime.now();
   bool _completed = false;
   bool _embedReady = false;
@@ -142,7 +157,12 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   @override
   void dispose() {
     widget.controller?.removeListener(_onVideoChanged);
+    _directEmbedSync?.cancel();
     _webPlayerEventsSub?.cancel();
+    final viewType = _webIframeViewType;
+    if (_directWebVideo && viewType != null) {
+      disposeDirectWebVideo(viewType);
+    }
     if (!kIsWeb) {
       unawaited(_restoreAppOrientations());
     }
@@ -246,16 +266,33 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     _completed = false;
     _embedDuration = Duration.zero;
     if (kIsWeb) {
-      _webIframeViewType = registerSecureIframe(
-        url: BunnyPlayerEmbedHtml.ensurePlayerJsUrl(embedUrl),
-        title: widget.title,
-        // Bunny's signed player already isolates its cross-origin content.
-        // An additional iframe sandbox prevents reliable HLS playback on
-        // iOS WebKit, including Chrome and Safari on iPhone.
-        sandbox: false,
-      );
+      final playerUrl = BunnyPlayerEmbedHtml.ensurePlayerJsUrl(embedUrl);
+      final previousView = _webIframeViewType;
+      if (_directWebVideo && previousView != null) {
+        disposeDirectWebVideo(previousView);
+      }
+      _directWebVideo = usesDirectWebVideoEmbed;
+      _webIframeViewType = _directWebVideo
+          ? mountDirectWebVideo(url: playerUrl, title: widget.title)
+          : registerSecureIframe(
+              url: playerUrl,
+              title: widget.title,
+              // Bunny's signed player already isolates its cross-origin content.
+              // An additional iframe sandbox prevents reliable HLS playback on
+              // iOS WebKit, including Chrome and Safari on iPhone.
+              sandbox: false,
+            );
       _listenForWebEmbedEvents(_webIframeViewType!);
       _embedReady = true;
+      if (_directWebVideo) {
+        _directEmbedSync ??= Timer.periodic(
+          const Duration(milliseconds: 250),
+          (_) => _placeDirectEmbed(),
+        );
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _placeDirectEmbed(),
+        );
+      }
       return;
     }
     late final WebViewController controller;
@@ -410,6 +447,45 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     return elapsed < minimum ? minimum : elapsed;
   }
 
+  void _placeDirectEmbed() {
+    if (!mounted || !_directWebVideo) return;
+    final viewType = _webIframeViewType;
+    final context = _directEmbedSlotKey.currentContext;
+    final box = context?.findRenderObject() as RenderBox?;
+    if (viewType == null || box == null || !box.attached || !box.hasSize) {
+      if (viewType != null) {
+        placeDirectWebVideo(
+          viewType,
+          left: 0,
+          top: 0,
+          width: 0,
+          height: 0,
+          visible: false,
+        );
+      }
+      return;
+    }
+    final topLeft = box.localToGlobal(Offset.zero);
+    final size = box.size;
+    final view = View.of(this.context);
+    final screen = view.physicalSize / view.devicePixelRatio;
+    final visible =
+        size.width >= 8 &&
+        size.height >= 8 &&
+        topLeft.dy < screen.height &&
+        topLeft.dy + size.height > 0 &&
+        topLeft.dx < screen.width &&
+        topLeft.dx + size.width > 0;
+    placeDirectWebVideo(
+      viewType,
+      left: topLeft.dx,
+      top: topLeft.dy,
+      width: size.width,
+      height: size.height,
+      visible: visible,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final body = widget.isEmbed ? _buildEmbedPlayer() : _buildDirectPlayer();
@@ -421,21 +497,20 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
           borderRadius: BorderRadius.zero,
           border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
         ),
-        child: ClipRRect(
-          child: Stack(
-            children: [
-              body,
-              if (_canGoFullscreen)
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: _FullscreenButton(
-                    tooltip: tr('training.module_video_fullscreen'),
-                    onPressed: () => unawaited(_enterFullscreen()),
-                  ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            body,
+            if (_canGoFullscreen)
+              Positioned(
+                top: 6,
+                right: 6,
+                child: _FullscreenButton(
+                  tooltip: tr('training.module_video_fullscreen'),
+                  onPressed: () => unawaited(_enterFullscreen()),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -483,6 +558,13 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
       final viewType = _webIframeViewType;
       if (viewType == null || viewType.isEmpty) {
         return _PlayerMessage(message: tr('training.module_video_init_error'));
+      }
+      if (_directWebVideo) {
+        return AspectRatio(
+          key: _directEmbedSlotKey,
+          aspectRatio: 16 / 9,
+          child: const ColoredBox(color: Colors.black),
+        );
       }
       return AspectRatio(
         aspectRatio: 16 / 9,
