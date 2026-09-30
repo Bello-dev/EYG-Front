@@ -23,6 +23,13 @@ typedef VideoCompletedCallback =
       int? timeSpentSeconds,
     });
 
+typedef VideoProgressCallback =
+    void Function({
+      required int positionSeconds,
+      int? durationSeconds,
+      required int timeSpentSeconds,
+    });
+
 /// Returns true when [requestUrl] is allowed for an embedded Bunny player.
 bool isAllowedEmbedNavigation({
   required String? embedUrl,
@@ -46,20 +53,22 @@ bool isAllowedEmbedNavigation({
       host.endsWith('bunnycdn.com');
 }
 
-/// Bunny embed completion is accepted only on playerjs `ended` with progress.
+/// Bunny can omit `ended` on iPhone. Accept a near-end progress event too.
 bool shouldCompleteEmbedVideo({
   required String event,
   int seconds = 0,
   int duration = 0,
 }) {
-  if (event != 'ended') return false;
-  return seconds > 0 || duration > 0;
+  if (event == 'ended') return seconds > 0 || duration > 0;
+  if (event != 'timeupdate' || seconds <= 0 || duration <= 0) return false;
+  return seconds >= (duration * TrainingCompletion.videoThresholdRatio).ceil();
 }
 
 class SecureVideoPlayer extends StatefulWidget {
   const SecureVideoPlayer({
     required this.title,
     required this.onCompleted,
+    this.onProgress,
     this.controller,
     this.embedUrl,
     super.key,
@@ -72,6 +81,7 @@ class SecureVideoPlayer extends StatefulWidget {
   final VideoPlayerController? controller;
   final String? embedUrl;
   final VideoCompletedCallback onCompleted;
+  final VideoProgressCallback? onProgress;
 
   bool get isEmbed => embedUrl != null;
 
@@ -97,6 +107,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   ];
 
   WebViewController? _webViewController;
+  StreamSubscription<Map<String, dynamic>>? _webPlayerEventsSub;
   String? _webIframeViewType;
   DateTime _openedAt = DateTime.now();
   bool _completed = false;
@@ -131,6 +142,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   @override
   void dispose() {
     widget.controller?.removeListener(_onVideoChanged);
+    _webPlayerEventsSub?.cancel();
     if (!kIsWeb) {
       unawaited(_restoreAppOrientations());
     }
@@ -203,6 +215,14 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     widget.controller?.addListener(_onVideoChanged);
   }
 
+  void _listenForWebEmbedEvents(String viewType) {
+    _webPlayerEventsSub?.cancel();
+    if (!kIsWeb) return;
+    _webPlayerEventsSub = secureEmbedPlayerEvents(
+      viewType,
+    ).listen(_processEmbedPlayerPayload);
+  }
+
   void _onVideoChanged() {
     if (!mounted) return;
     final controller = widget.controller;
@@ -229,7 +249,12 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
       _webIframeViewType = registerSecureIframe(
         url: BunnyPlayerEmbedHtml.ensurePlayerJsUrl(embedUrl),
         title: widget.title,
+        // Bunny's signed player already isolates its cross-origin content.
+        // An additional iframe sandbox prevents reliable HLS playback on
+        // iOS WebKit, including Chrome and Safari on iPhone.
+        sandbox: false,
       );
+      _listenForWebEmbedEvents(_webIframeViewType!);
       _embedReady = true;
       return;
     }
@@ -302,6 +327,25 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
         _embedDuration = Duration(seconds: reportedDuration);
       } else if (seconds > _embedDuration.inSeconds) {
         _embedDuration = Duration(seconds: seconds);
+      }
+      if (seconds > 0) {
+        widget.onProgress?.call(
+          positionSeconds: seconds,
+          durationSeconds: reportedDuration > 0 ? reportedDuration : null,
+          timeSpentSeconds: _elapsedSeconds(),
+        );
+      }
+      if (shouldCompleteEmbedVideo(
+        event: event,
+        seconds: seconds,
+        duration: _embedDuration.inSeconds,
+      )) {
+        unawaited(
+          _complete(
+            positionSeconds: seconds,
+            durationSeconds: _embedDuration.inSeconds,
+          ),
+        );
       }
       return;
     }

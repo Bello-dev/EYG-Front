@@ -23,6 +23,14 @@ abstract class ApiEndpoints {
   /// POST: { "phone": "+237600000001", "otp_code": "123456" }
   static const String verifyOtp = '/auth/verify-otp/';
 
+  /// Request an OTP before irreversible account deletion.
+  static const String accountDeletionRequest =
+      '/auth/account-deletion/request/';
+
+  /// Verify the OTP and permanently delete the account.
+  static const String accountDeletionConfirm =
+      '/auth/account-deletion/confirm/';
+
   /// Refresh JWT token
   /// POST: { "refresh": "..." }
   static const String refreshToken = '/auth/token/refresh/';

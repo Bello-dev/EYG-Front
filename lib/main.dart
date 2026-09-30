@@ -15,7 +15,6 @@ import 'core/logging/app_logger.dart';
 import 'core/platform/exam_screen_guard.dart';
 import 'core/services/crashlytics_service.dart';
 import 'core/services/local_notification_service.dart';
-import 'core/services/version_check_service.dart';
 import 'firebase_messaging_background.dart';
 import 'services/background_sync_service.dart';
 
@@ -54,8 +53,6 @@ void main() {
         );
       }
 
-      // Non-blocking version check (mandatory updates handled in-app)
-      unawaited(VersionCheckService.checkForUpdates());
       unawaited(BackgroundSyncService.initialize());
 
       // Set preferred orientations (portrait only for mobile-first)

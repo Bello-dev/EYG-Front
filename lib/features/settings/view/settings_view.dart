@@ -145,6 +145,28 @@ class SettingsView extends ConsumerWidget {
             const SizedBox(height: 20),
 
             _SettingsGroup(
+              title: tr('settings.privacy_section').toUpperCase(),
+              items: [
+                _SettingsTile(
+                  icon: Icons.privacy_tip_outlined,
+                  title: tr('settings.privacy_policy'),
+                  onTap: () => context.push(RoutePaths.privacyPolicy),
+                ),
+                _SettingsTile(
+                  icon: Icons.description_outlined,
+                  title: tr('settings.terms_of_use'),
+                  onTap: () => context.push(RoutePaths.termsOfUse),
+                ),
+                _SettingsTile(
+                  icon: Icons.person_remove_outlined,
+                  title: tr('settings.delete_account'),
+                  onTap: () => context.push(RoutePaths.deleteAccount),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            _SettingsGroup(
               title: tr('settings.support_section').toUpperCase(),
               items: [
                 _SettingsTile(

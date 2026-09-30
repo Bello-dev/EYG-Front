@@ -27,7 +27,7 @@ void main() {
   });
 
   group('shouldCompleteEmbedVideo', () {
-    test('returns true only for ended with progress', () {
+    test('returns true when the player reports the end', () {
       expect(
         shouldCompleteEmbedVideo(event: 'ended', seconds: 120, duration: 180),
         isTrue,
@@ -36,14 +36,22 @@ void main() {
       expect(shouldCompleteEmbedVideo(event: 'ended', seconds: 60), isTrue);
     });
 
-    test('rejects non-ended events and empty progress', () {
+    test('uses only near-end progress events as an ended fallback', () {
       expect(
         shouldCompleteEmbedVideo(
           event: 'timeupdate',
-          seconds: 179,
+          seconds: 160,
           duration: 180,
         ),
         isFalse,
+      );
+      expect(
+        shouldCompleteEmbedVideo(
+          event: 'timeupdate',
+          seconds: 177,
+          duration: 180,
+        ),
+        isTrue,
       );
       expect(
         shouldCompleteEmbedVideo(event: 'play', seconds: 10, duration: 180),

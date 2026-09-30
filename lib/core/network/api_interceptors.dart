@@ -262,11 +262,14 @@ class ErrorHandlerInterceptor extends Interceptor {
           // Check for non-field errors
           final nonFieldErrors =
               fieldErrors['non_field_errors'] ?? fieldErrors['detail'] ?? [];
+          final firstFieldError = fieldErrors.values
+              .expand((messages) => messages)
+              .firstOrNull;
 
           return ValidationException(
             message: nonFieldErrors.isNotEmpty
                 ? nonFieldErrors.first
-                : 'Validation error',
+                : firstFieldError ?? 'Validation error',
             fieldErrors: fieldErrors,
             data: data,
             statusCode: statusCode,

@@ -5,6 +5,8 @@ Future<String> downloadCertificate({
   required String filename,
   bool forSharing = false,
 }) async {
+  if (forSharing) return url;
+
   final anchor = web.HTMLAnchorElement()
     ..href = url
     ..download = filename

@@ -37,7 +37,10 @@ import '../../features/profile/view/edit_profile_view.dart';
 import '../../features/reporting/view/reports_view.dart';
 import '../../features/reporting/view/risks_view.dart';
 import '../../features/reporting/view/submit_report_view.dart';
+import '../../features/settings/view/delete_account_view.dart';
+import '../../features/settings/view/privacy_policy_view.dart';
 import '../../features/settings/view/settings_view.dart';
+import '../../features/settings/view/terms_of_use_view.dart';
 import '../../features/shop/view/event_detail_view.dart';
 import '../../features/shop/view/events_view.dart';
 import '../../features/shop/view/shop_view.dart';
@@ -103,6 +106,9 @@ abstract class RoutePaths {
 
   // Settings
   static const String settings = '/settings';
+  static const String privacyPolicy = '/settings/privacy';
+  static const String termsOfUse = '/settings/terms';
+  static const String deleteAccount = '/settings/delete-account';
 
   // Admin Dashboard
   static const String adminDashboard = '/admin';
@@ -519,6 +525,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.settings,
         builder: (context, state) => const SettingsView(showMainNav: true),
+      ),
+      GoRoute(
+        path: RoutePaths.privacyPolicy,
+        builder: (context, state) => const PrivacyPolicyView(),
+      ),
+      GoRoute(
+        path: RoutePaths.termsOfUse,
+        builder: (context, state) => const TermsOfUseView(),
+      ),
+      GoRoute(
+        path: RoutePaths.deleteAccount,
+        builder: (context, state) => const DeleteAccountView(),
       ),
 
       // ============================================

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:omundu/features/auth/providers/profile_setup_provider.dart';
 
@@ -57,6 +58,43 @@ void main() {
 
       expect(state.email, 'a@test.com');
       expect(state.phone, '+237655000000');
+    });
+  });
+
+  group('ProfileSetupState autonomous mentee age', () {
+    test('accepts ages from 13 without an upper limit', () {
+      expect(
+        const ProfileSetupState(estimatedAge: 13).isEligibleMenteeAge,
+        isTrue,
+      );
+      expect(
+        const ProfileSetupState(estimatedAge: 30).isEligibleMenteeAge,
+        isTrue,
+      );
+      expect(
+        const ProfileSetupState(estimatedAge: 75).isEligibleMenteeAge,
+        isTrue,
+      );
+    });
+
+    test('rejects missing or underage values', () {
+      expect(const ProfileSetupState().isEligibleMenteeAge, isFalse);
+      expect(
+        const ProfileSetupState(estimatedAge: 12).isEligibleMenteeAge,
+        isFalse,
+      );
+    });
+
+    test('clears a previously entered age', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(profileSetupProvider.notifier);
+
+      notifier.setEstimatedAge(18);
+      notifier.setEstimatedAge(null);
+
+      expect(container.read(profileSetupProvider).estimatedAge, isNull);
+      expect(container.read(profileSetupProvider).isEligibleMenteeAge, isFalse);
     });
   });
 }

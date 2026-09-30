@@ -2,6 +2,35 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:omundu/features/trainning/training_completion.dart';
 
 void main() {
+  group('web video progression bypass', () {
+    test('allows a video to continue on web', () {
+      expect(
+        TrainingCompletion.bypassesVideoProgressOnWeb(
+          isWeb: true,
+          contentType: 'VIDEO_MP4',
+        ),
+        isTrue,
+      );
+    });
+
+    test('keeps strict progress for native video and non-video modules', () {
+      expect(
+        TrainingCompletion.bypassesVideoProgressOnWeb(
+          isWeb: false,
+          contentType: 'VIDEO_MP4',
+        ),
+        isFalse,
+      );
+      expect(
+        TrainingCompletion.bypassesVideoProgressOnWeb(
+          isWeb: true,
+          contentType: 'AUDIO_MP3',
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('TrainingCompletion', () {
     test('requires 98% of duration for video completion', () {
       expect(TrainingCompletion.hasReachedVideoThreshold(97, 100), isFalse);
@@ -35,10 +64,7 @@ void main() {
           ),
           472,
         );
-        expect(
-          TrainingCompletion.resolveMediaDurationSeconds(),
-          isNull,
-        );
+        expect(TrainingCompletion.resolveMediaDurationSeconds(), isNull);
       },
     );
 

@@ -139,6 +139,14 @@ class MediaCacheService {
     return _materializeForPlayback(cached.localPath, _assetCacheId(cacheKey));
   }
 
+  Future<void> clearAllCachedMedia() async {
+    final cacheDir = await _mediaCacheDir();
+    if (cacheDir.existsSync()) {
+      await cacheDir.delete(recursive: true);
+    }
+    await _secureStorage.delete(key: _mediaKeyName);
+  }
+
   Future<Directory> _mediaCacheDir() async {
     final documentsDir = await getApplicationDocumentsDirectory();
     final cacheDir = Directory(p.join(documentsDir.path, '.mh_secure_content'));

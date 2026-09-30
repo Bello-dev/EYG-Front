@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl_phone_field/countries.dart';
 import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/media/profile_image_picker.dart';
 import 'package:omundu/features/auth/widgets/country_selector_bottom_sheet.dart';
 
 import '../../../core/di/current_user_provider.dart';
@@ -266,6 +267,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
                           controller: _bioCtrl,
                           label: tr('profile.bio'),
                           icon: Icons.info_outline_rounded,
+                          maxLength: 1000,
                           maxLines: 3,
                         ),
                         const SizedBox(height: 32),
@@ -327,10 +329,12 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     required IconData icon,
     bool required = false,
     TextInputType? keyboardType,
+    int? maxLength,
     int maxLines = 1,
   }) => TextFormField(
     controller: controller,
     keyboardType: keyboardType,
+    maxLength: maxLength,
     maxLines: maxLines,
     textCapitalization: TextCapitalization.words,
     decoration: InputDecoration(
@@ -360,40 +364,22 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
 
   Future<void> _pickPhoto() async {
     try {
-      final image = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1600,
-        maxHeight: 1600,
-        imageQuality: 88,
-      );
+      final image = await pickProfileImage(_imagePicker);
       if (image == null) return;
 
-      final bytes = await image.readAsBytes();
-      final mimeType = image.mimeType ?? _guessImageMimeType(image.name);
-      if (mimeType == null) {
-        throw UnsupportedError('Unsupported image type');
-      }
-
       setState(() {
-        _selectedPhotoBytes = bytes;
-        _selectedPhotoFilename = image.name;
-        _selectedPhotoMimeType = mimeType;
+        _selectedPhotoBytes = image.bytes;
+        _selectedPhotoFilename = image.filename;
+        _selectedPhotoMimeType = image.mimeType;
         _errorMessage = null;
       });
+    } on UnsupportedProfileImageException {
+      if (!mounted) return;
+      setState(() => _errorMessage = tr('profile.image_format_error'));
     } catch (_) {
       if (!mounted) return;
       setState(() => _errorMessage = tr('profile.image_error'));
     }
-  }
-
-  String? _guessImageMimeType(String filename) {
-    final normalized = filename.toLowerCase();
-    if (normalized.endsWith('.jpg') || normalized.endsWith('.jpeg')) {
-      return 'image/jpeg';
-    }
-    if (normalized.endsWith('.png')) return 'image/png';
-    if (normalized.endsWith('.webp')) return 'image/webp';
-    return null;
   }
 
   Future<void> _save() async {

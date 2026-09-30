@@ -379,6 +379,11 @@ class _QuizViewState extends ConsumerState<QuizView> {
 
     return Column(
       children: [
+        if (state.errorMessage != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: _QuizErrorBanner(message: state.errorMessage!),
+          ),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
@@ -483,6 +488,10 @@ class _QuizViewState extends ConsumerState<QuizView> {
   ) {
     final attempt = state.lastQuizAttempt!;
     final isPending = attempt.pendingSync;
+    final nextSection = _nextSection(course, section.id);
+    final finalQuizReady =
+        state.finalUnlockResult?.canUnlock == true ||
+        state.progress?.finalQuizUnlocked == true;
 
     return SingleChildScrollView(
       padding: EdgeInsets.zero,
@@ -615,6 +624,31 @@ class _QuizViewState extends ConsumerState<QuizView> {
                 ),
               ),
             const SizedBox(height: 10),
+            if (!isPending && attempt.passed)
+              FilledButton.icon(
+                onPressed: () => _continueAfterSection(
+                  course: course,
+                  nextSection: nextSection,
+                  finalQuizReady: finalQuizReady,
+                ),
+                icon: Icon(
+                  nextSection == null && finalQuizReady
+                      ? Icons.workspace_premium_rounded
+                      : Icons.arrow_forward_rounded,
+                ),
+                label: Text(
+                  nextSection != null
+                      ? tr('training.quiz_continue_next_section')
+                      : finalQuizReady
+                      ? tr('training.quiz_start_final_exam')
+                      : tr('training.quiz_back_to_course'),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.success,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+              ),
+            if (!isPending && attempt.passed) const SizedBox(height: 10),
             FilledButton.icon(
               onPressed: () => context.pop(),
               icon: const Icon(Icons.arrow_back_rounded),
@@ -654,9 +688,68 @@ class _QuizViewState extends ConsumerState<QuizView> {
           courseId: widget.courseId,
           sectionId: section.id,
           quizId: quiz.id,
-          answers: _answers,
+          answers: Map<String, String>.from(_answers),
         );
   }
+
+  SectionModel? _nextSection(CourseModel course, String sectionId) {
+    final index = course.sections.indexWhere(
+      (section) => section.id == sectionId,
+    );
+    if (index == -1 || index + 1 >= course.sections.length) return null;
+    return course.sections[index + 1];
+  }
+
+  void _continueAfterSection({
+    required CourseModel course,
+    required SectionModel? nextSection,
+    required bool finalQuizReady,
+  }) {
+    final next = nextSection;
+    if (next != null) {
+      if (next.modules.isNotEmpty) {
+        final module = next.modules.first;
+        context.push(
+          RoutePaths.moduleDetailPath(course.id, module.id, sectionId: next.id),
+        );
+        return;
+      }
+      if (next.quiz != null) {
+        context.push(RoutePaths.quizPath(course.id, sectionId: next.id));
+        return;
+      }
+    }
+
+    if (finalQuizReady) {
+      context.push(RoutePaths.finalQuizPath(course.id));
+      return;
+    }
+    context.pop();
+  }
+}
+
+class _QuizErrorBanner extends StatelessWidget {
+  const _QuizErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: AppColors.error.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: AppColors.error.withValues(alpha: 0.25)),
+    ),
+    child: Text(
+      message,
+      style: const TextStyle(
+        color: AppColors.error,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
 }
 
 class _SummaryCard extends StatelessWidget {

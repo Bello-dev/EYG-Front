@@ -23,13 +23,15 @@ class OmunduApp extends ConsumerStatefulWidget {
   ConsumerState<OmunduApp> createState() => _OmunduAppState();
 }
 
-class _OmunduAppState extends ConsumerState<OmunduApp> {
+class _OmunduAppState extends ConsumerState<OmunduApp>
+    with WidgetsBindingObserver {
   final PushAuthLifecycle _pushAuthLifecycle = PushAuthLifecycle();
   ProviderSubscription<AppAuthState>? _authSubscription;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final pushService = ref.read(pushNotificationServiceProvider);
     ref
         .read(authStateProvider.notifier)
@@ -42,13 +44,18 @@ class _OmunduAppState extends ConsumerState<OmunduApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       pushService.markRouterReady();
+      unawaited(VersionCheckService.checkForUpdates(force: true));
     });
   }
 
-  void _applyPushAuth(
-    AppAuthState next,
-    PushNotificationService pushService,
-  ) {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(VersionCheckService.checkForUpdates());
+    }
+  }
+
+  void _applyPushAuth(AppAuthState next, PushNotificationService pushService) {
     switch (_pushAuthLifecycle.transition(next)) {
       case PushAuthCommand.initialize:
         unawaited(pushService.initialize(newSession: true));
@@ -64,6 +71,7 @@ class _OmunduAppState extends ConsumerState<OmunduApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _authSubscription?.close();
     super.dispose();
   }

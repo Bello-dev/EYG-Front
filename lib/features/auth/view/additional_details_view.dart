@@ -31,6 +31,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
   final TextEditingController _bioController = TextEditingController();
   final TextEditingController _localityController = TextEditingController();
   final TextEditingController _cityController = TextEditingController();
+  final TextEditingController _ageController = TextEditingController();
   final TextEditingController _mentorSearchController = TextEditingController();
   Country? _selectedCountry;
   bool _profileLocationInitialized = false;
@@ -59,6 +60,21 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
           .read(profileSetupProvider.notifier)
           .setCity(_cityController.text.trim());
     });
+    _ageController.addListener(() {
+      ref
+          .read(profileSetupProvider.notifier)
+          .setEstimatedAge(int.tryParse(_ageController.text.trim()));
+    });
+  }
+
+  @override
+  void dispose() {
+    _bioController.dispose();
+    _localityController.dispose();
+    _cityController.dispose();
+    _ageController.dispose();
+    _mentorSearchController.dispose();
+    super.dispose();
   }
 
   Country? _countryByCode(String code) {
@@ -633,9 +649,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                   isSelected
                       ? Icons.check_circle
                       : Icons.radio_button_unchecked,
-                  color: isSelected
-                      ? AppColors.primary
-                      : Colors.grey.shade400,
+                  color: isSelected ? AppColors.primary : Colors.grey.shade400,
                 ),
               ],
             ),
@@ -738,7 +752,9 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
     }
     final canSubmit =
         profileState.isLocationComplete &&
-        (!requiresMentorSelection || profileState.isMentorSelectionComplete);
+        (!requiresMentorSelection ||
+            (profileState.isMentorSelectionComplete &&
+                profileState.isEligibleMenteeAge));
 
     return AuthPageShell(
       appBar: AppBar(
@@ -793,6 +809,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
             const SizedBox(height: 8),
             TextField(
               controller: _bioController,
+              maxLength: 1000,
               maxLines: 3,
               decoration: InputDecoration(
                 hintText: tr('additional_details.bio_hint'),
@@ -815,6 +832,21 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
             const SizedBox(height: 32),
             _buildProfileLocationFields(profileState),
             if (requiresMentorSelection) ...[
+              const SizedBox(height: 24),
+              TextField(
+                controller: _ageController,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: tr('additional_details.age_label'),
+                  hintText: tr('additional_details.age_hint'),
+                  helperText: tr('additional_details.age_help'),
+                  prefixIcon: const Icon(Icons.cake_outlined),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
               const SizedBox(height: 32),
               Text(
                 tr('additional_details.mentor_question'),
@@ -959,9 +991,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
     width: isActive ? 24 : 4,
     height: 4,
     decoration: BoxDecoration(
-      color: isActive
-          ? AppColors.primary
-          : Colors.grey.withValues(alpha: 0.3),
+      color: isActive ? AppColors.primary : Colors.grey.withValues(alpha: 0.3),
       borderRadius: BorderRadius.circular(2),
     ),
   );
@@ -990,15 +1020,6 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
         ),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _bioController.dispose();
-    _localityController.dispose();
-    _cityController.dispose();
-    _mentorSearchController.dispose();
-    super.dispose();
   }
 }
 

@@ -134,13 +134,16 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
   AuthStateNotifier({
     required AuthRepository authRepository,
     required StorageService storageService,
+    required MediaCacheService mediaCacheService,
   }) : _authRepository = authRepository,
        _storageService = storageService,
+       _mediaCacheService = mediaCacheService,
        super(AppAuthState.initial) {
     AuthSessionManager.instance.onSessionExpired = setUnauthenticated;
   }
   final AuthRepository _authRepository;
   final StorageService _storageService;
+  final MediaCacheService _mediaCacheService;
   Future<void> Function()? _beforeExplicitLogout;
 
   void setBeforeExplicitLogout(Future<void> Function() handler) {
@@ -216,6 +219,11 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
     } catch (_) {
       // Logout must continue even if best-effort device cleanup fails.
     }
+    try {
+      await _mediaCacheService.clearAllCachedMedia();
+    } catch (_) {
+      // Credentials and database cleanup must continue if file deletion fails.
+    }
     await _authRepository.logout();
     state = AppAuthState.unauthenticated;
   }
@@ -235,6 +243,7 @@ final authStateProvider =
       final notifier = AuthStateNotifier(
         authRepository: ref.watch(authRepositoryProvider),
         storageService: ref.watch(storageServiceProvider),
+        mediaCacheService: ref.watch(mediaCacheServiceProvider),
       )..initialize();
       return notifier;
     });

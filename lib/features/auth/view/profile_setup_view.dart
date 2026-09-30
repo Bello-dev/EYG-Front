@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl_phone_field/countries.dart';
 import 'package:omundu/core/di/current_user_provider.dart';
 import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/media/profile_image_picker.dart';
 import 'package:omundu/core/router/app_router.dart';
 import 'package:omundu/core/theme/app_colors.dart';
 import 'package:omundu/core/widgets/auth_page_shell.dart';
@@ -81,7 +82,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
     if (national.startsWith(dial)) {
       national = national.substring(dial.length);
     }
-    return national.replaceFirst(RegExp(r'^0+'), '');
+    return national.replaceFirst(RegExp('^0+'), '');
   }
 
   String _composedPhone() {
@@ -148,40 +149,30 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
 
   void _pickImage() async {
     try {
-      final image = await _imagePicker.pickImage(source: ImageSource.gallery);
+      final image = await pickProfileImage(_imagePicker);
       if (image != null) {
-        final bytes = await image.readAsBytes();
-        final mimeType = image.mimeType ?? _guessImageMimeType(image.name);
-        if (mimeType == null) {
-          throw UnsupportedError('Unsupported image type');
-        }
         ref
             .read(profileSetupProvider.notifier)
             .setProfilePhoto(
-              bytes: bytes,
-              filename: image.name,
-              mimeType: mimeType,
+              bytes: image.bytes,
+              filename: image.filename,
+              mimeType: image.mimeType,
             );
         setState(() {
-          _selectedImageBytes = bytes;
+          _selectedImageBytes = image.bytes;
         });
       }
+    } on UnsupportedProfileImageException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('profile_setup.image_format_error'))),
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(tr('profile_setup.image_error'))));
     }
-  }
-
-  String? _guessImageMimeType(String filename) {
-    final normalized = filename.toLowerCase();
-    if (normalized.endsWith('.jpg') || normalized.endsWith('.jpeg')) {
-      return 'image/jpeg';
-    }
-    if (normalized.endsWith('.png')) return 'image/png';
-    if (normalized.endsWith('.webp')) return 'image/webp';
-    return null;
   }
 
   void _continue() {

@@ -87,26 +87,49 @@ class DailyQuotesPayload {
 /// From POST /version/check/
 class VersionCheckResult {
   const VersionCheckResult({
+    this.updateAvailable = false,
     this.updateRequired = false,
+    this.isMandatory = false,
     this.latestVersion,
     this.downloadUrl,
     this.message,
   });
 
-  factory VersionCheckResult.fromJson(Map<String, dynamic> json) =>
-      VersionCheckResult(
-        updateRequired:
-            json['updateRequired'] as bool? ??
-            json['update_required'] as bool? ??
-            false,
-        latestVersion:
-            json['latestVersion'] as String? ??
-            json['latest_version'] as String?,
-        downloadUrl:
-            json['downloadUrl'] as String? ?? json['download_url'] as String?,
-        message: json['message'] as String?,
-      );
+  factory VersionCheckResult.fromJson(Map<String, dynamic> json) {
+    final rawLatest = json['latestVersion'] ?? json['latest_version'];
+    final latest = rawLatest is Map
+        ? Map<String, dynamic>.from(rawLatest)
+        : null;
+    final updateRequired =
+        json['updateRequired'] as bool? ??
+        json['update_required'] as bool? ??
+        latest?['is_mandatory'] as bool? ??
+        latest?['isMandatory'] as bool? ??
+        false;
+
+    return VersionCheckResult(
+      updateAvailable:
+          json['updateAvailable'] as bool? ??
+          json['update_available'] as bool? ??
+          updateRequired || latest != null,
+      updateRequired: updateRequired,
+      isMandatory:
+          json['isMandatory'] as bool? ??
+          json['is_mandatory'] as bool? ??
+          updateRequired,
+      latestVersion: rawLatest is String
+          ? rawLatest
+          : latest?['version_code'] as String? ??
+                latest?['versionCode'] as String?,
+      downloadUrl:
+          json['downloadUrl'] as String? ?? json['download_url'] as String?,
+      message: json['message'] as String?,
+    );
+  }
+
+  final bool updateAvailable;
   final bool updateRequired;
+  final bool isMandatory;
   final String? latestVersion;
   final String? downloadUrl;
   final String? message;

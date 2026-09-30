@@ -10,15 +10,77 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 
 /// Mandatory first-time (or rotate) admin app PIN setup.
-class AdminPinSetupView extends ConsumerWidget {
+class AdminPinSetupView extends ConsumerStatefulWidget {
   const AdminPinSetupView({super.key, this.redirectTo});
 
   final String? redirectTo;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final gate = ref.watch(adminBiometricGateProvider);
-    final requireCurrent = gate.pinSet == true;
+  ConsumerState<AdminPinSetupView> createState() => _AdminPinSetupViewState();
+}
+
+class _AdminPinSetupViewState extends ConsumerState<AdminPinSetupView> {
+  bool _loading = true;
+  bool _pinSet = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStatus();
+  }
+
+  Future<void> _loadStatus() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final status = await ref.read(adminPinServiceProvider).getStatus();
+      if (!mounted) return;
+      _pinSet = status.pinSet;
+      ref.read(adminBiometricGateProvider).setPinSet(status.pinSet);
+    } catch (_) {
+      if (!mounted) return;
+      _error = tr('admin.unlock_pin_status_failed');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_error != null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          title: Text(tr('admin.pin_setup_appbar')),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_error!, textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _loadStatus,
+                  child: Text(tr('common.retry')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -34,17 +96,17 @@ class AdminPinSetupView extends ConsumerWidget {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: AdminPinSetupForm(
-            requireCurrentPin: requireCurrent,
+            requireCurrentPin: _pinSet,
             onSubmit: (pin, {currentPin}) async {
               final service = ref.read(adminPinServiceProvider);
               await service.setupPin(pin: pin, currentPin: currentPin);
               ref.read(adminBiometricGateProvider).setPinSet(true);
               if (!context.mounted) return;
               final dest =
-                  (redirectTo != null &&
-                      redirectTo!.isNotEmpty &&
-                      redirectTo!.startsWith('/admin'))
-                  ? redirectTo!
+                  (widget.redirectTo != null &&
+                      widget.redirectTo!.isNotEmpty &&
+                      widget.redirectTo!.startsWith('/admin'))
+                  ? widget.redirectTo!
                   : RoutePaths.adminDashboard;
               context.go(dest);
             },

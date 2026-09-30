@@ -3,6 +3,13 @@ abstract class TrainingCompletion {
   static const double videoThresholdRatio = 0.98;
   static const double minActiveTimeRatio = 0.7;
 
+  /// Browser media events are not reliable on every mobile browser. Videos
+  /// remain freely navigable on web; native applications keep strict tracking.
+  static bool bypassesVideoProgressOnWeb({
+    required bool isWeb,
+    required String contentType,
+  }) => isWeb && contentType == 'VIDEO_MP4';
+
   static bool hasReachedVideoThreshold(
     int positionSeconds,
     int durationSeconds,

@@ -111,6 +111,8 @@ class _RegistrationViewState extends ConsumerState<RegistrationView> {
       footerText: tr('registration.have_account'),
       footerActionText: tr('registration.log_in'),
       footerRoute: RoutePaths.login,
+      privacyLabel: tr('settings.privacy_policy'),
+      termsLabel: tr('settings.terms_of_use'),
       form: AuthIdentifierForm(
         channel: _channel,
         onChannelChanged: (channel) {

@@ -77,6 +77,8 @@ class ProfileSetupState {
   bool get isLocationComplete =>
       countryCode.trim().length == 2 && city.trim().isNotEmpty;
 
+  bool get isEligibleMenteeAge => estimatedAge != null && estimatedAge! >= 13;
+
   ProfileSetupState copyWith({
     ProfileSetupStep? currentStep,
     bool? isLoading,
@@ -99,6 +101,7 @@ class ProfileSetupState {
     String? profilePhotoFilename,
     String? profilePhotoMimeType,
     bool clearProfilePhoto = false,
+    bool clearEstimatedAge = false,
   }) => ProfileSetupState(
     currentStep: currentStep ?? this.currentStep,
     isLoading: isLoading ?? this.isLoading,
@@ -114,7 +117,7 @@ class ProfileSetupState {
     locality: locality ?? this.locality,
     countryCode: countryCode ?? this.countryCode,
     city: city ?? this.city,
-    estimatedAge: estimatedAge ?? this.estimatedAge,
+    estimatedAge: clearEstimatedAge ? null : estimatedAge ?? this.estimatedAge,
     latitude: latitude ?? this.latitude,
     longitude: longitude ?? this.longitude,
     profilePhotoBytes: clearProfilePhoto
@@ -163,8 +166,10 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
 
   void setCity(String value) => state = state.copyWith(city: value.trim());
 
-  void setEstimatedAge(int? value) =>
-      state = state.copyWith(estimatedAge: value);
+  void setEstimatedAge(int? value) => state = state.copyWith(
+    estimatedAge: value,
+    clearEstimatedAge: value == null,
+  );
 
   void setCoordinates({required double latitude, required double longitude}) {
     state = state.copyWith(latitude: latitude, longitude: longitude);
@@ -217,6 +222,13 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
       return false;
     }
 
+    if (state.bio.length > 1000) {
+      state = state.copyWith(
+        errorMessage: tr('additional_details.bio_too_long'),
+      );
+      return false;
+    }
+
     if (!state.isLocationComplete) {
       state = state.copyWith(
         errorMessage: tr('additional_details.profile_location_required'),
@@ -227,6 +239,13 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
     if (requiresMentorSelection && !state.isMentorSelectionComplete) {
       state = state.copyWith(
         errorMessage: tr('additional_details.mentor_selection_required'),
+      );
+      return false;
+    }
+
+    if (requiresMentorSelection && !state.isEligibleMenteeAge) {
+      state = state.copyWith(
+        errorMessage: tr('additional_details.age_required'),
       );
       return false;
     }

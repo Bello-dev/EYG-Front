@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -61,6 +62,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   int _lastPlaybackPositionSaveSecond = 0;
   bool _isPreparingInlineContent = false;
   bool _completionSubmissionInFlight = false;
+  bool _webVideoAdvanceInFlight = false;
   Timer? _accessPollTimer;
   TextModuleCompletionTracker? _textCompletionTracker;
   double _textReadingProgress = 0;
@@ -182,6 +184,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     _moduleProgress = state.progressByModuleId[activeModule.id];
     final savedProgress = _moduleProgress;
     final canContinue =
+        _bypassesVideoProgressOnWeb(activeModule) ||
         state.completedModuleIds.contains(module.id) ||
         (savedProgress?.isCompleted ?? false);
 
@@ -232,12 +235,14 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
               label: _nextActionGoesToQuiz(state, activeModule, section)
                   ? tr('training.module_take_quiz')
                   : tr('training.module_next'),
-              enabled: canContinue,
-              onPressed: canContinue
-                  ? () => _handleNextAction(
-                      state: state,
-                      activeModule: activeModule,
-                      section: section,
+              enabled: canContinue && !_webVideoAdvanceInFlight,
+              onPressed: canContinue && !_webVideoAdvanceInFlight
+                  ? () => unawaited(
+                      _handleNextAction(
+                        state: state,
+                        activeModule: activeModule,
+                        section: section,
+                      ),
                     )
                   : null,
               leading: _PrevMiniButton(
@@ -282,14 +287,36 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     );
   }
 
-  void _handleNextAction({
+  Future<void> _handleNextAction({
     required TrainingState state,
     required ModuleModel activeModule,
     required SectionModel? section,
-  }) {
-    if (_nextActionGoesToQuiz(state, activeModule, section)) {
-      context.push(
-        RoutePaths.quizPath(widget.courseId, sectionId: section!.id),
+  }) async {
+    var currentState = state;
+    if (_bypassesVideoProgressOnWeb(activeModule)) {
+      if (_webVideoAdvanceInFlight) return;
+      setState(() => _webVideoAdvanceInFlight = true);
+      try {
+        // Browser player events are optional on web, but the explicit Next
+        // action is persisted before opening the following module or quiz.
+        await ref
+            .read(trainingProvider.notifier)
+            .markModuleComplete(
+              courseId: widget.courseId,
+              moduleId: activeModule.id,
+            );
+      } finally {
+        if (mounted) setState(() => _webVideoAdvanceInFlight = false);
+      }
+      if (!mounted) return;
+      currentState = ref.read(trainingProvider);
+    }
+
+    if (_nextActionGoesToQuiz(currentState, activeModule, section)) {
+      unawaited(
+        context.push(
+          RoutePaths.quizPath(widget.courseId, sectionId: section!.id),
+        ),
       );
       return;
     }
@@ -301,14 +328,22 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       context.go(RoutePaths.courseDetailPath(widget.courseId));
       return;
     }
-    context.push(
-      RoutePaths.moduleDetailPath(
-        widget.courseId,
-        next['moduleId']!,
-        sectionId: next['sectionId'],
+    unawaited(
+      context.push(
+        RoutePaths.moduleDetailPath(
+          widget.courseId,
+          next['moduleId']!,
+          sectionId: next['sectionId'],
+        ),
       ),
     );
   }
+
+  bool _bypassesVideoProgressOnWeb(ModuleModel module) =>
+      TrainingCompletion.bypassesVideoProgressOnWeb(
+        isWeb: kIsWeb,
+        contentType: module.type,
+      );
 
   SectionModel? _findSection(
     CourseModel? course,
@@ -563,6 +598,17 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     return SecureVideoPlayer(
       title: module.title,
       controller: controller,
+      onProgress:
+          ({
+            required positionSeconds,
+            durationSeconds,
+            required timeSpentSeconds,
+          }) => _savePlaybackPositionPeriodically(
+            module,
+            position: Duration(seconds: positionSeconds),
+            durationSeconds: durationSeconds,
+            timeSpentSeconds: timeSpentSeconds,
+          ),
       onCompleted: ({durationSeconds, positionSeconds, timeSpentSeconds}) =>
           _onContentCompleted(
             module,
@@ -591,6 +637,17 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         SecureVideoPlayer(
           title: module.title,
           embedUrl: resourceUrl,
+          onProgress:
+              ({
+                required positionSeconds,
+                durationSeconds,
+                required timeSpentSeconds,
+              }) => _savePlaybackPositionPeriodically(
+                module,
+                position: Duration(seconds: positionSeconds),
+                durationSeconds: durationSeconds,
+                timeSpentSeconds: timeSpentSeconds,
+              ),
           onCompleted: ({durationSeconds, positionSeconds, timeSpentSeconds}) =>
               _onContentCompleted(
                 module,
@@ -859,7 +916,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
           setState(() {
             _audioPosition = position;
           });
-          _savePlaybackPositionPeriodically(playableModule, position: position);
+          _savePlaybackPositionPeriodically(
+            playableModule,
+            position: position,
+            durationSeconds: _audioDuration.inSeconds,
+          );
         });
         _audioDurationSub = player.durationStream.listen((duration) {
           if (!mounted) return;
@@ -937,7 +998,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         if (!mounted) return;
         if (!controller.value.isInitialized) return;
         final pos = controller.value.position;
-        _savePlaybackPositionPeriodically(module, position: pos);
+        _savePlaybackPositionPeriodically(
+          module,
+          position: pos,
+          durationSeconds: controller.value.duration.inSeconds,
+        );
       } catch (_) {}
     };
     controller.addListener(_videoListener!);
@@ -1025,6 +1090,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   void _savePlaybackPositionPeriodically(
     ModuleModel module, {
     required Duration position,
+    int? durationSeconds,
+    int? timeSpentSeconds,
   }) {
     final currentSecond = position.inSeconds;
     if (currentSecond <= 0 ||
@@ -1039,7 +1106,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
             courseId: widget.courseId,
             moduleId: module.id,
             positionSeconds: currentSecond,
-            timeSpentSeconds: _elapsedModuleSeconds(),
+            durationSeconds: durationSeconds != null && durationSeconds > 0
+                ? durationSeconds
+                : null,
+            timeSpentSeconds: timeSpentSeconds ?? _elapsedModuleSeconds(),
           ),
     );
   }

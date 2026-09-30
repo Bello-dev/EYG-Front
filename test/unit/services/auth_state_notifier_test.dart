@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:omundu/core/di/service_locator.dart';
 import 'package:omundu/features/auth/model/user_model.dart';
 import 'package:omundu/repositories/auth_repository.dart';
+import 'package:omundu/services/media_cache_service.dart';
 import 'package:omundu/services/storage_service.dart';
 
 class RecordingAuthRepository extends Fake implements AuthRepository {
@@ -18,6 +19,17 @@ class RecordingAuthRepository extends Fake implements AuthRepository {
 class StubStorageService extends Fake implements StorageService {
   @override
   Future<bool> isOnboardingComplete() async => true;
+}
+
+class RecordingMediaCacheService extends Fake implements MediaCacheService {
+  RecordingMediaCacheService(this.calls);
+
+  final List<String> calls;
+
+  @override
+  Future<void> clearAllCachedMedia() async {
+    calls.add('clear-media');
+  }
 }
 
 class PersistentAuthRepository extends Fake implements AuthRepository {
@@ -52,6 +64,7 @@ void main() {
     final notifier = AuthStateNotifier(
       authRepository: RecordingAuthRepository(calls),
       storageService: StubStorageService(),
+      mediaCacheService: RecordingMediaCacheService(calls),
     );
     addTearDown(notifier.dispose);
     notifier.setBeforeExplicitLogout(() async {
@@ -60,7 +73,7 @@ void main() {
 
     await notifier.logout();
 
-    expect(calls, ['unregister-device', 'clear-auth']);
+    expect(calls, ['unregister-device', 'clear-media', 'clear-auth']);
     expect(notifier.state, AppAuthState.unauthenticated);
   });
 
@@ -69,6 +82,7 @@ void main() {
     final notifier = AuthStateNotifier(
       authRepository: RecordingAuthRepository(calls),
       storageService: StubStorageService(),
+      mediaCacheService: RecordingMediaCacheService(calls),
     );
     addTearDown(notifier.dispose);
     notifier.setBeforeExplicitLogout(() async {
@@ -77,7 +91,7 @@ void main() {
 
     await notifier.logout();
 
-    expect(calls, ['clear-auth']);
+    expect(calls, ['clear-media', 'clear-auth']);
     expect(notifier.state, AppAuthState.unauthenticated);
   });
 
@@ -88,6 +102,7 @@ void main() {
       final notifier = AuthStateNotifier(
         authRepository: repo,
         storageService: StubStorageService(),
+        mediaCacheService: RecordingMediaCacheService(<String>[]),
       );
       addTearDown(notifier.dispose);
 

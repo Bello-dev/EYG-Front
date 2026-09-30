@@ -119,6 +119,43 @@ class AuthRepository {
     }
   }
 
+  /// Send the verification code required for permanent account deletion.
+  Future<void> requestAccountDeletion({
+    required String identifier,
+    required bool isEmail,
+  }) async {
+    try {
+      await _apiClient.post<void>(
+        ApiEndpoints.accountDeletionRequest,
+        data: isEmail
+            ? {'email': identifier, 'channel': 'email'}
+            : {'phone': identifier, 'channel': 'sms'},
+      );
+    } on DioException catch (error) {
+      if (error.error is ApiException) throw error.error as ApiException;
+      throw ApiException(message: error.message ?? 'Request failed');
+    }
+  }
+
+  /// Verify the code and irreversibly delete the remote account.
+  Future<void> confirmAccountDeletion({
+    required String identifier,
+    required bool isEmail,
+    required String otpCode,
+  }) async {
+    try {
+      await _apiClient.post<void>(
+        ApiEndpoints.accountDeletionConfirm,
+        data: isEmail
+            ? {'email': identifier, 'otp_code': otpCode}
+            : {'phone': identifier, 'otp_code': otpCode},
+      );
+    } on DioException catch (error) {
+      if (error.error is ApiException) throw error.error as ApiException;
+      throw ApiException(message: error.message ?? 'Request failed');
+    }
+  }
+
   // ============================================
   // PROFILE SETUP
   // ============================================

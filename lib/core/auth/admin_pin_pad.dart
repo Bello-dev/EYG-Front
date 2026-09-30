@@ -1,6 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../theme/app_colors.dart';
 import 'admin_pin_service.dart';
@@ -33,6 +35,39 @@ Future<String?> ensureAdminStepUp(
 }) async {
   final cached = pinService.cachedStepUpToken;
   if (cached != null) return cached;
+
+  // Check only when a sensitive action is requested. This keeps entering the
+  // admin workspace offline-capable without leaving first-time setup hidden.
+  try {
+    final status = await pinService.getStatus();
+    if (!status.pinSet) {
+      final from = Uri.encodeComponent(GoRouterState.of(context).uri.toString());
+      if (context.mounted) {
+        context.go('/admin/pin-setup?from=$from');
+      }
+      return null;
+    }
+  } on DioException {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(tr('common.network_error')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+    return null;
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(tr('admin.unlock_pin_status_failed')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+    return null;
+  }
 
   final pin = await showAdminPinDialog(
     context,

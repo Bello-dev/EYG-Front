@@ -467,47 +467,48 @@ class ProgressTrackingModel {
     required this.lastUpdated,
   });
 
-  factory ProgressTrackingModel.fromJson(
-    Map<String, dynamic> json,
-  ) => ProgressTrackingModel(
-    courseId:
-        json['course'] as String? ??
-        json['course_id'] as String? ??
-        json['courseId'] as String? ??
-        '',
-    totalModules:
-        (json['total_modules'] as num?)?.toInt() ??
-        (json['totalModules'] as num?)?.toInt() ??
-        0,
-    completedModules:
-        (json['completed_modules'] as num?)?.toInt() ??
-        (json['completedModules'] as num?)?.toInt() ??
-        0,
-    progressPercent:
-        (json['progress_percent'] as num?)?.toDouble() ??
-        (json['progressPercent'] as num?)?.toDouble() ??
-        0,
-    sectionProgress: _readIntMap(
-      json['section_progress'] ?? json['sectionProgress'],
-    ),
-    sectionQuizzesPassed: _readBoolMap(
-      json['section_quizzes_passed'] ?? json['sectionQuizzesPassed'],
-    ),
-    sectionNames: _readStringMap(json['section_names'] ?? json['sectionNames']),
-    finalQuizUnlocked:
-        json['final_quiz_unlocked'] as bool? ??
-        json['finalQuizUnlocked'] as bool? ??
-        false,
-    finalQuizPassed:
-        json['final_quiz_passed'] as bool? ??
-        json['finalQuizPassed'] as bool? ??
-        false,
-    lastUpdated: (json['last_updated'] ?? json['lastUpdated']) != null
-        ? DateTime.parse(
-            (json['last_updated'] ?? json['lastUpdated']) as String,
-          )
-        : DateTime.now(),
-  );
+  factory ProgressTrackingModel.fromJson(Map<String, dynamic> json) =>
+      ProgressTrackingModel(
+        courseId:
+            json['course'] as String? ??
+            json['course_id'] as String? ??
+            json['courseId'] as String? ??
+            '',
+        totalModules:
+            (json['total_modules'] as num?)?.toInt() ??
+            (json['totalModules'] as num?)?.toInt() ??
+            0,
+        completedModules:
+            (json['completed_modules'] as num?)?.toInt() ??
+            (json['completedModules'] as num?)?.toInt() ??
+            0,
+        progressPercent:
+            (json['progress_percent'] as num?)?.toDouble() ??
+            (json['progressPercent'] as num?)?.toDouble() ??
+            0,
+        sectionProgress: _readIntMap(
+          json['section_progress'] ?? json['sectionProgress'],
+        ),
+        sectionQuizzesPassed: _readBoolMap(
+          json['section_quizzes_passed'] ?? json['sectionQuizzesPassed'],
+        ),
+        sectionNames: _readStringMap(
+          json['section_names'] ?? json['sectionNames'],
+        ),
+        finalQuizUnlocked:
+            json['final_quiz_unlocked'] as bool? ??
+            json['finalQuizUnlocked'] as bool? ??
+            false,
+        finalQuizPassed:
+            json['final_quiz_passed'] as bool? ??
+            json['finalQuizPassed'] as bool? ??
+            false,
+        lastUpdated: (json['last_updated'] ?? json['lastUpdated']) != null
+            ? DateTime.parse(
+                (json['last_updated'] ?? json['lastUpdated']) as String,
+              )
+            : DateTime.now(),
+      );
   final String courseId;
   final int totalModules;
   final int completedModules;

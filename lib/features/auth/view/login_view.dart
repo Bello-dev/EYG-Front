@@ -112,6 +112,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
       footerText: tr('login.no_account'),
       footerActionText: tr('login.sign_up'),
       footerRoute: RoutePaths.register,
+      privacyLabel: tr('settings.privacy_policy'),
+      termsLabel: tr('settings.terms_of_use'),
       form: AuthIdentifierForm(
         channel: _channel,
         onChannelChanged: (channel) {

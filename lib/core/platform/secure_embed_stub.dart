@@ -1,5 +1,8 @@
 import 'package:flutter/widgets.dart';
 
+Stream<Map<String, dynamic>> secureEmbedPlayerEvents(String viewType) =>
+    const Stream.empty();
+
 String registerSecureIframe({
   required String url,
   required String title,

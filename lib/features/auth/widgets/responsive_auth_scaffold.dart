@@ -17,6 +17,8 @@ class ResponsiveAuthScaffold extends StatelessWidget {
     required this.footerText,
     required this.footerActionText,
     required this.footerRoute,
+    this.privacyLabel,
+    this.termsLabel,
     this.info,
     this.errorMessage,
     this.showProgressDots = false,
@@ -30,6 +32,8 @@ class ResponsiveAuthScaffold extends StatelessWidget {
   final String footerText;
   final String footerActionText;
   final String footerRoute;
+  final String? privacyLabel;
+  final String? termsLabel;
   final String? info;
   final String? errorMessage;
   final bool showProgressDots;
@@ -86,6 +90,8 @@ class ResponsiveAuthScaffold extends StatelessWidget {
                           footerText: footerText,
                           footerActionText: footerActionText,
                           footerRoute: footerRoute,
+                          privacyLabel: privacyLabel,
+                          termsLabel: termsLabel,
                           info: info,
                           errorMessage: errorMessage,
                         ),
@@ -124,6 +130,8 @@ class ResponsiveAuthScaffold extends StatelessWidget {
                       footerText: footerText,
                       footerActionText: footerActionText,
                       footerRoute: footerRoute,
+                      privacyLabel: privacyLabel,
+                      termsLabel: termsLabel,
                       info: info,
                       errorMessage: errorMessage,
                     ),
@@ -253,6 +261,8 @@ class _AuthPanel extends StatelessWidget {
     required this.footerText,
     required this.footerActionText,
     required this.footerRoute,
+    this.privacyLabel,
+    this.termsLabel,
     this.info,
     this.errorMessage,
   });
@@ -262,6 +272,8 @@ class _AuthPanel extends StatelessWidget {
   final String footerText;
   final String footerActionText;
   final String footerRoute;
+  final String? privacyLabel;
+  final String? termsLabel;
   final String? info;
   final String? errorMessage;
 
@@ -356,6 +368,23 @@ class _AuthPanel extends StatelessWidget {
                     ),
                   ],
                 ),
+              if (privacyLabel != null) ...[
+                const SizedBox(height: 4),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: () => context.push(RoutePaths.privacyPolicy),
+                      child: Text(privacyLabel!),
+                    ),
+                    if (termsLabel != null)
+                      TextButton(
+                        onPressed: () => context.push(RoutePaths.termsOfUse),
+                        child: Text(termsLabel!),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

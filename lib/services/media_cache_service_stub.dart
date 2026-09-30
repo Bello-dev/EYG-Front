@@ -26,4 +26,6 @@ class MediaCacheService {
     required String cacheKey,
     String? remoteUrl,
   }) async => null;
+
+  Future<void> clearAllCachedMedia() async {}
 }
