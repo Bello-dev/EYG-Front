@@ -285,6 +285,27 @@ void main() {
       expect(mentee.notes, 'Updated notes');
       expect(fakeApiClient.lastData['notes'], 'Updated notes');
     });
+
+    test('sends a blank school name instead of null', () async {
+      fakeApiClient.setNextResponse(
+        Response(
+          requestOptions: RequestOptions(),
+          statusCode: 200,
+          data: {...sampleMenteeJson, 'estimatedAge': 23, 'schoolName': ''},
+        ),
+      );
+
+      await mentorRepository.updateMentee('mentee-1', {
+        'full_name': 'Awa Ngono',
+        'age': 23,
+        'school_name': null,
+      });
+
+      expect(fakeApiClient.lastData['estimated_age'], 23);
+      expect(fakeApiClient.lastData['first_name'], 'Awa');
+      expect(fakeApiClient.lastData['last_name'], 'Ngono');
+      expect(fakeApiClient.lastData['school_name'], '');
+    });
   });
 
   group('getSupervisionLinks', () {

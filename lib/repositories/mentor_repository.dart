@@ -292,7 +292,10 @@ class MentorRepository {
       }
 
       if (data.containsKey('school_name') || data.containsKey('schoolName')) {
-        payload['school_name'] = data['school_name'] ?? data['schoolName'];
+        // CharField does not accept null. An empty school must be blank, or
+        // the whole update — including name and age — is rejected.
+        payload['school_name'] =
+            (data['school_name'] ?? data['schoolName'] ?? '').toString();
       }
 
       if (data.containsKey('school_status') ||

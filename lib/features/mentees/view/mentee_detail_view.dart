@@ -46,6 +46,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
 
     var selectedStatus = mentee.schoolStatus;
     var isSubmitting = false;
+    String? saveError;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -100,14 +101,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                   TextFormField(
                     controller: ageCtrl,
                     keyboardType: TextInputType.number,
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return null;
-                      final parsed = int.tryParse(v.trim());
-                      if (parsed == null || parsed < 5 || parsed > 25) {
-                        return tr('add_mentee.age_invalid');
-                      }
-                      return null;
-                    },
+                    validator: validateMenteeAgeInput,
                     decoration: InputDecoration(
                       labelText: tr('mentee_detail.age'),
                       prefixIcon: const Icon(Icons.cake_outlined),
@@ -159,6 +153,13 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                         prefixIcon: const Icon(Icons.location_city_outlined),
                       ),
                     ),
+                  if (saveError != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      saveError!,
+                      style: const TextStyle(color: AppColors.error),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   SizedBox(
                     width: double.infinity,
@@ -166,9 +167,15 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                       onPressed: isSubmitting
                           ? null
                           : () async {
-                              if (!formKey.currentState!.validate()) return;
+                              if (!formKey.currentState!.validate()) {
+                                setModalState(() => saveError = null);
+                                return;
+                              }
 
-                              setModalState(() => isSubmitting = true);
+                              setModalState(() {
+                                isSubmitting = true;
+                                saveError = null;
+                              });
 
                               final success = await ref
                                   .read(mentorshipProvider.notifier)
@@ -204,9 +211,7 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                                 final message =
                                     ref.read(mentorshipProvider).errorMessage ??
                                     tr('mentee_detail.update_failed');
-                                ScaffoldMessenger.of(this.context).showSnackBar(
-                                  SnackBar(content: Text(message)),
-                                );
+                                setModalState(() => saveError = message);
                               }
                             },
                       icon: isSubmitting

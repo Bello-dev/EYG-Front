@@ -16,15 +16,16 @@ class NewMenteeModal extends ConsumerStatefulWidget {
 class _NewMenteeModalState extends ConsumerState<NewMenteeModal> {
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
+  final _ageCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _schoolCtrl = TextEditingController();
-  int _selectedAge = 13;
   SchoolStatus _schoolStatus = SchoolStatus.enrolled;
   bool _isSubmitting = false;
 
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _ageCtrl.dispose();
     _phoneCtrl.dispose();
     _schoolCtrl.dispose();
     super.dispose();
@@ -187,75 +188,34 @@ class _NewMenteeModalState extends ConsumerState<NewMenteeModal> {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(height: 12),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children:
-                      [
-                        7,
-                        8,
-                        9,
-                        10,
-                        11,
-                        12,
-                        13,
-                        14,
-                        15,
-                        16,
-                        17,
-                        18,
-                        19,
-                        20,
-                        21,
-                      ].map((age) {
-                        final isSelected = _selectedAge == age;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 12),
-                          child: GestureDetector(
-                            onTap: () => setState(() => _selectedAge = age),
-                            child: Container(
-                              width: 50,
-                              height: 50,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? AppColors.primary
-                                      : Colors.grey.shade200,
-                                ),
-                                boxShadow: isSelected
-                                    ? [
-                                        BoxShadow(
-                                          color: AppColors.primary.withValues(
-                                            alpha: 0.3,
-                                          ),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ]
-                                    : [],
-                              ),
-                              child: Text(
-                                age.toString(),
-                                style: TextStyle(
-                                  color: isSelected
-                                      ? Colors.white
-                                      : Colors.black,
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF9FAFB),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: TextFormField(
+                  controller: _ageCtrl,
+                  keyboardType: TextInputType.number,
+                  validator: validateMenteeAgeInput,
+                  decoration: InputDecoration(
+                    icon: Icon(
+                      Icons.cake_outlined,
+                      color: Colors.grey[400],
+                      size: 20,
+                    ),
+                    hintText: 'add_mentee.age_optional_hint'.tr(),
+                    hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                  ),
                 ),
               ),
 
@@ -386,7 +346,7 @@ class _NewMenteeModalState extends ConsumerState<NewMenteeModal> {
         .read(mentorshipProvider.notifier)
         .addMentee(
           fullName: _nameCtrl.text.trim(),
-          age: _selectedAge,
+          age: int.tryParse(_ageCtrl.text.trim()),
           phone: _phoneCtrl.text.trim().isNotEmpty
               ? _phoneCtrl.text.trim()
               : null,

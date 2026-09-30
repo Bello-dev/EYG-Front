@@ -366,7 +366,8 @@
     "full_name_min_words": "Entrez le prénom et le nom",
     "phone_invalid": "Entrez un numéro de téléphone valide",
     "email_invalid": "Entrez une adresse e-mail valide",
-    "age_invalid": "Entrez un âge valide (5–25)",
+    "age_invalid": "Entrez un âge réel entre 1 et 120 ans",
+    "age_optional_hint": "Optionnel. Exemple : 23",
     "new_profile_title": "Nouveau profil mentee",
     "unable_to_add": "Impossible d'ajouter la mentee."
   },
@@ -587,7 +588,7 @@
     "tooltip_edit": "Modifier la mentee",
     "name_required": "Le nom est obligatoire",
     "full_name_min_words": "Entrez le prénom et le nom",
-    "age_invalid": "Entrez un âge valide (5-25)",
+    "age_invalid": "Entrez un âge réel entre 1 et 120 ans",
     "phone_invalid": "Entrez un numéro de téléphone valide"
   },
   "mentees_screen": {

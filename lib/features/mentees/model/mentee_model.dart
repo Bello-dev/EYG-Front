@@ -6,6 +6,21 @@ library;
 
 import 'package:easy_localization/easy_localization.dart';
 
+/// Inclusive age stored for a mentee. Empty input is allowed.
+const int menteeMinAge = 1;
+const int menteeMaxAge = 120;
+
+/// Returns a translation error when [raw] is not a real age in range.
+String? validateMenteeAgeInput(String? raw) {
+  final text = raw?.trim() ?? '';
+  if (text.isEmpty) return null;
+  final age = int.tryParse(text);
+  if (age == null || age < menteeMinAge || age > menteeMaxAge) {
+    return tr('add_mentee.age_invalid');
+  }
+  return null;
+}
+
 class MenteeModel {
   const MenteeModel({
     required this.id,

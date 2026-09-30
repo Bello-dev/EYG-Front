@@ -140,14 +140,7 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
                         label: 'add_mentee.age'.tr(),
                         icon: Icons.cake_outlined,
                       ),
-                      validator: (v) {
-                        if (v == null || v.trim().isEmpty) return null;
-                        final n = int.tryParse(v.trim());
-                        if (n == null || n < 5 || n > 25) {
-                          return 'add_mentee.age_invalid'.tr();
-                        }
-                        return null;
-                      },
+                      validator: validateMenteeAgeInput,
                     ),
                     const SizedBox(height: 16),
 
