@@ -924,6 +924,8 @@ class RiskFlagModel {
     this.mentorId,
     this.reportId,
     this.notes,
+    this.menteeName,
+    this.menteeCity,
     required this.createdAt,
     this.resolvedAt,
     this.resolution,
@@ -947,6 +949,8 @@ class RiskFlagModel {
     notes: _asString(
       _get(json, ['details', 'notes', 'resolution_notes', 'resolutionNotes']),
     ),
+    menteeName: _asString(_get(json, ['mentee_name', 'menteeName'])),
+    menteeCity: _asString(_get(json, ['mentee_city', 'menteeCity', 'city'])),
     createdAt:
         _asDateTime(_get(json, ['created_at', 'createdAt'])) ?? DateTime.now(),
     resolvedAt: _asDateTime(_get(json, ['resolved_at', 'resolvedAt'])),
@@ -963,6 +967,8 @@ class RiskFlagModel {
   final String? mentorId;
   final String? reportId;
   final String? notes;
+  final String? menteeName;
+  final String? menteeCity;
   final DateTime createdAt;
   final DateTime? resolvedAt;
   final String? resolution;
@@ -976,6 +982,8 @@ class RiskFlagModel {
     'mentor_id': mentorId,
     'report_id': reportId,
     'notes': notes,
+    'mentee_name': menteeName,
+    'mentee_city': menteeCity,
     'created_at': createdAt.toIso8601String(),
     'resolved_at': resolvedAt?.toIso8601String(),
     'resolution': resolution,

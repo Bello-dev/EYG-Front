@@ -66,6 +66,42 @@ class AuthRepository {
     }
   }
 
+  /// Sign in with phone or email and a password. No OTP.
+  Future<AuthResult> loginWithPassword({
+    required String identifier,
+    required String password,
+    required bool isEmail,
+  }) async {
+    try {
+      final response = await _apiClient.post(
+        ApiEndpoints.passwordLogin,
+        data: {
+          'password': password,
+          if (isEmail) 'email': identifier else 'phone': identifier,
+        },
+      );
+      final data = response.data as Map<String, dynamic>;
+      await _storageService.saveTokens(
+        accessToken: data['access'] as String,
+        refreshToken: data['refresh'] as String,
+      );
+      await _storageService.startSession();
+      UserModel? user;
+      if (data['user'] != null) {
+        user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
+        await _cacheUser(user);
+      }
+      return AuthResult(isNewUser: false, user: user);
+    } on DioException catch (e) {
+      final body = e.response?.data;
+      if (body is Map && body['code'] == 'password_not_set') {
+        throw const ApiException(message: 'password_not_set');
+      }
+      if (e.error is ApiException) throw e.error as ApiException;
+      throw ApiException(message: e.message ?? 'Login failed');
+    }
+  }
+
   /// Verify OTP code and obtain JWT tokens.
   ///
   /// Backend expects `otp_code` and either `phone` or `email` field.

@@ -13,6 +13,7 @@ import 'core/config/env_config.dart';
 import 'core/firebase/firebase_app_init.dart';
 import 'core/logging/app_logger.dart';
 import 'core/platform/exam_screen_guard.dart';
+import 'core/platform/system_bars.dart';
 import 'core/services/crashlytics_service.dart';
 import 'core/services/local_notification_service.dart';
 import 'firebase_messaging_background.dart';
@@ -57,14 +58,8 @@ void main() {
 
       // Phones, tablets and foldables keep the orientation the device allows.
       // Android 16 ignores a forced portrait lock on large screens.
-      SystemChrome.setSystemUIOverlayStyle(
-        const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          systemNavigationBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
-        ),
-      );
+      await enableAppEdgeToEdge();
+      SystemChrome.setSystemUIOverlayStyle(systemBarsOnLight);
 
       AppLogger.i('Starting Omundu [${EnvConfig.flavor}]');
 

@@ -46,6 +46,17 @@ class QuoteModel {
   final DateTime? expiresAt;
   final bool isActive;
   final bool isDefault;
+
+  String displayText(String languageCode) {
+    if (languageCode == 'fr') {
+      final french = textFr?.trim();
+      if (french != null && french.isNotEmpty) return french;
+    } else {
+      final english = textEn?.trim();
+      if (english != null && english.isNotEmpty) return english;
+    }
+    return text.trim();
+  }
 }
 
 class DailyQuotesPayload {

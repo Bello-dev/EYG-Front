@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:omundu/core/config/env_config.dart';
 import 'package:omundu/core/logging/app_logger.dart';
+import 'package:omundu/core/platform/system_bars.dart';
 import 'package:omundu/core/platform/secure_embed_stub.dart'
     if (dart.library.html) 'package:omundu/core/platform/secure_embed_web.dart';
 import 'package:omundu/core/theme/app_colors.dart';
@@ -216,12 +217,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
         ),
       );
     } finally {
-      unawaited(
-        SystemChrome.setEnabledSystemUIMode(
-          SystemUiMode.manual,
-          overlays: SystemUiOverlay.values,
-        ),
-      );
+      unawaited(enableAppEdgeToEdge());
       if (mounted) {
         setState(() => _isFullscreen = false);
         // Back on the module page: keep the existing "rotation allowed"

@@ -13,7 +13,9 @@ import '../widgets/report_review_layout.dart';
 
 /// Reports View — lists user's submitted reports
 class ReportsView extends ConsumerStatefulWidget {
-  const ReportsView({super.key});
+  const ReportsView({super.key, this.showShell = true});
+
+  final bool showShell;
 
   @override
   ConsumerState<ReportsView> createState() => _ReportsViewState();
@@ -32,19 +34,18 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
   Widget build(BuildContext context) {
     final state = ref.watch(reportingProvider);
 
-    return MainShellScaffold(
-      appBar: AppBar(
-        title: Text(tr('reporting.reports_title')),
-        backgroundColor: AppColors.background,
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('${RoutePaths.home}?tab=mentees'),
-        icon: const Icon(Icons.groups_outlined),
-        label: Text(tr('reporting.log_session')),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-      ),
-      body: DecoratedBox(
+    final appBar = AppBar(
+      title: Text(tr('reporting.reports_title')),
+      backgroundColor: AppColors.background,
+    );
+    final fab = FloatingActionButton.extended(
+      onPressed: () => context.go('${RoutePaths.home}?tab=2'),
+      icon: const Icon(Icons.groups_outlined),
+      label: Text(tr('reporting.log_session')),
+      backgroundColor: AppColors.primary,
+      foregroundColor: Colors.white,
+    );
+    final body = DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             colors: [
@@ -57,8 +58,11 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
           ),
         ),
         child: _buildBody(state),
-      ),
-    );
+      );
+    if (!widget.showShell) {
+      return Scaffold(backgroundColor: AppColors.background, appBar: appBar, floatingActionButton: fab, body: body);
+    }
+    return MainShellScaffold(appBar: appBar, floatingActionButton: fab, body: body, bottomNavIndex: 1);
   }
 
   Widget _buildBody(ReportingState state) {

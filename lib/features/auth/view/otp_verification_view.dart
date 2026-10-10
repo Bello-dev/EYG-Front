@@ -47,7 +47,10 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
       final otpState = ref.read(otpProvider);
       final profileComplete = otpState.user?.profileComplete ?? false;
 
-      if (otpState.isNewUser || !profileComplete) {
+      if (otpState.user?.passwordIsSet == false) {
+        ref.read(authStateProvider.notifier).setNeedsProfileSetup();
+        context.go(RoutePaths.setPassword);
+      } else if (otpState.isNewUser || !profileComplete) {
         ref.read(authStateProvider.notifier).setNeedsProfileSetup();
         context.go(RoutePaths.profile);
       } else {

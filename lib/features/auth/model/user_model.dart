@@ -25,6 +25,9 @@ class UserModel {
     required this.updatedAt,
     this.profileComplete = false,
     this.isBanned = false,
+    this.passwordIsSet = false,
+    this.passwordPinSet = false,
+    this.germsBalance = 0,
   });
 
   /// Creates an empty user model (for initial state)
@@ -97,6 +100,14 @@ class UserModel {
       updatedAt: updatedAt,
       profileComplete: profileComplete,
       isBanned: isBanned,
+      passwordIsSet:
+          json['passwordIsSet'] == true || json['password_is_set'] == true,
+      passwordPinSet:
+          json['passwordPinSet'] == true || json['password_pin_set'] == true,
+      germsBalance:
+          (json['germsBalance'] as num?)?.toInt() ??
+          (json['germs_balance'] as num?)?.toInt() ??
+          0,
     );
   }
 
@@ -147,6 +158,15 @@ class UserModel {
 
   /// Whether the account is banned
   final bool isBanned;
+
+  /// True after the post-OTP password has been saved.
+  final bool passwordIsSet;
+
+  /// True after the settings PIN that guards password changes exists.
+  final bool passwordPinSet;
+
+  /// Germs balance from the signed-in profile.
+  final int germsBalance;
 
   /// Converts user to JSON map
   Map<String, dynamic> toJson() => {
@@ -264,6 +284,7 @@ enum UserRole {
   mentee('MENTEE'),
   mentor('MENTOR'),
   sectorChief('SECTOR_CHIEF'),
+  regionalDirector('REGIONAL_DIRECTOR'),
   adminHq('ADMIN_HQ'),
   superAdmin('SUPER_ADMIN');
 
@@ -280,6 +301,8 @@ enum UserRole {
         return 'auth.role_mentor';
       case UserRole.sectorChief:
         return 'auth.role_sector_chief';
+      case UserRole.regionalDirector:
+        return 'auth.role_regional_director';
       case UserRole.adminHq:
         return 'auth.role_admin_hq';
       case UserRole.superAdmin:

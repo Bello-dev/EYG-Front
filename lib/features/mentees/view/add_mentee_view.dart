@@ -21,6 +21,7 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
   final _nameCtrl = TextEditingController();
   final _ageCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
   final _schoolCtrl = TextEditingController();
   SchoolStatus _schoolStatus = SchoolStatus.enrolled;
 
@@ -29,6 +30,7 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
     _nameCtrl.dispose();
     _ageCtrl.dispose();
     _phoneCtrl.dispose();
+    _emailCtrl.dispose();
     _schoolCtrl.dispose();
     super.dispose();
   }
@@ -153,11 +155,35 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
                         icon: Icons.phone_outlined,
                       ),
                       validator: (v) {
-                        if (v == null || v.trim().isEmpty) return null;
-                        final digits = v.replaceAll(RegExp(r'\D'), '');
+                        final phone = v?.trim() ?? '';
+                        final email = _emailCtrl.text.trim();
+                        if (phone.isEmpty && email.isEmpty) {
+                          return 'v2.mentee_contact_required'.tr();
+                        }
+                        if (phone.isEmpty) return null;
+                        final digits = phone.replaceAll(RegExp(r'\D'), '');
                         if (digits.length < 7) {
                           return 'add_mentee.phone_invalid'.tr();
                         }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: _inputDecoration(
+                        label: 'v2.mentee_email'.tr(),
+                        icon: Icons.email_outlined,
+                      ),
+                      validator: (v) {
+                        final email = v?.trim() ?? '';
+                        final phone = _phoneCtrl.text.trim();
+                        if (phone.isEmpty && email.isEmpty) {
+                          return 'v2.mentee_contact_required'.tr();
+                        }
+                        if (email.isEmpty) return null;
+                        if (!email.contains('@')) return 'v2.email_invalid'.tr();
                         return null;
                       },
                     ),
@@ -271,6 +297,9 @@ class _AddMenteeViewState extends ConsumerState<AddMenteeView> {
           age: int.tryParse(_ageCtrl.text.trim()),
           phone: _phoneCtrl.text.trim().isNotEmpty
               ? _phoneCtrl.text.trim()
+              : null,
+          email: _emailCtrl.text.trim().isNotEmpty
+              ? _emailCtrl.text.trim()
               : null,
           schoolStatus: _schoolStatus.value,
           schoolName: _schoolCtrl.text.trim().isNotEmpty

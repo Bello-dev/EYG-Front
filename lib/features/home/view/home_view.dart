@@ -1,19 +1,27 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/auth/access_control.dart';
 import '../../../core/di/current_user_provider.dart';
+import '../../../core/di/service_locator.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/platform/ios_webkit.dart';
+import '../../../core/platform/system_bars.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/access_restricted_card.dart';
+import '../../auth/model/user_model.dart';
+import '../../admin/view/admin_analytics_view.dart';
+import '../../admin/view/admin_mentors_view.dart';
+import '../../admin/view/admin_users_view.dart';
 import '../../mentees/view/mentees_view.dart';
+import '../../reporting/view/reports_view.dart';
+import '../../reporting/view/risks_view.dart';
 import '../../mentorship/model/mentor_status_model.dart';
 import '../../notifications/providers/notification_provider.dart';
-import '../../settings/view/settings_view.dart';
+import '../../trainning/model/training_models.dart';
 import '../../trainning/providers/training_provider.dart';
 import '../../trainning/ui/course_catalog_cards.dart';
 import '../../trainning/view/trainning_center_view.dart';
@@ -21,11 +29,14 @@ import '../data/static_home_data.dart';
 import '../models/certification_progress.dart';
 import '../models/locked_feature.dart';
 import '../providers/home_provider.dart';
-import '../widgets/app_header.dart';
+import '../widgets/become_mentor_home.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/certification_progress_card.dart';
 import '../widgets/daily_quote_card.dart';
-import '../widgets/greeting_section.dart';
+import '../widgets/home_neo_styles.dart';
+import '../widgets/learner_home.dart';
+import '../widgets/role_homes.dart';
+import '../../settings/view/settings_view.dart';
 import '../widgets/info_card.dart';
 import '../widgets/locked_feature_card.dart';
 
@@ -43,11 +54,12 @@ class HomeView extends ConsumerStatefulWidget {
 
 class _HomeViewState extends ConsumerState<HomeView> {
   late int _currentNavIndex;
+  var _refreshToken = 0;
 
   @override
   void initState() {
     super.initState();
-    _currentNavIndex = widget.initialNavIndex;
+    _currentNavIndex = widget.initialNavIndex.clamp(0, 3);
     Future.microtask(_loadHomeData);
   }
 
@@ -60,12 +72,14 @@ class _HomeViewState extends ConsumerState<HomeView> {
   Future<void> _loadHomeData() async {
     final trainingNotifier = ref.read(trainingProvider.notifier);
     final homeNotifier = ref.read(homeDashboardProvider.notifier);
+    if (mounted) setState(() => _refreshToken++);
     await Future.wait([
       homeNotifier.loadDashboard(),
       trainingNotifier.loadCourses(),
       ref.read(notificationProvider.notifier).loadUnreadCount(),
     ]);
     if (!mounted) return;
+    ref.invalidate(offlineCacheReadyProvider);
 
     final trainingState = ref.read(trainingProvider);
     if (trainingState.courses.isEmpty) return;
@@ -83,68 +97,185 @@ class _HomeViewState extends ConsumerState<HomeView> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: systemBarsOnDarkNav,
+    child: Scaffold(
     backgroundColor: AppColors.background,
-    resizeToAvoidBottomInset: false,
+    resizeToAvoidBottomInset: true,
     body: DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        gradient: isIosWebKitBrowser
-            ? null
-            : const LinearGradient(
-                colors: [
-                  AppColors.background,
-                  AppColors.surfaceTint,
-                  AppColors.backgroundWarm,
-                ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-      ),
+      decoration: _currentNavIndex == 0
+          ? const BoxDecoration(color: Color(0xFFF2F5FA))
+          : BoxDecoration(
+              color: AppColors.background,
+              gradient: isIosWebKitBrowser
+                  ? null
+                  : const LinearGradient(
+                      colors: [
+                        AppColors.background,
+                        AppColors.surfaceTint,
+                        AppColors.backgroundWarm,
+                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+            ),
       child: Column(
         children: [
-          Expanded(child: SafeArea(bottom: false, child: _buildBody())),
-          BottomNavBar(currentIndex: _currentNavIndex, onTap: _onNavTap),
+          Expanded(
+            child: SafeArea(
+              bottom: false,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: _currentNavIndex == 0 ? 480 : context.pageMaxWidth),
+                  child: _buildBody(),
+                ),
+              ),
+            ),
+          ),
+          BottomNavBar(
+            currentIndex: _currentNavIndex,
+            items: homeNavItems(ref.watch(currentUserProvider).valueOrNull?.role),
+            onTap: _onNavTap,
+          ),
         ],
       ),
     ),
+    ),
   );
 
-  Widget _buildBody() {
-    switch (_currentNavIndex) {
-      case 0:
-        return _buildHomeContent();
-      case 1:
-        return const TrainingCenterView();
-      case 2:
-        final currentUser = ref.watch(currentUserProvider);
-        return currentUser.when(
-          data: (user) {
-            if (user != null && AccessControl.hasMentorWorkspace(user)) {
-              return const MenteesView();
-            }
-            return const AccessRestrictedCard();
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => const AccessRestrictedCard(),
-        );
-      case 3:
-        return const SettingsView();
-      default:
-        return _buildHomeContent();
+  String _roleBadge(UserRole? role, {required bool certified}) {
+    return switch (role) {
+      UserRole.mentor => certified ? 'Mentore certifiée' : 'Mentore',
+      UserRole.sectorChief => 'Chef Secteur',
+      UserRole.regionalDirector => 'Directeur régional',
+      UserRole.adminHq || UserRole.superAdmin => 'Admin HQ',
+      _ => 'Mentorée',
+    };
+  }
+
+  bool _showsGerms(UserRole? role) => role == UserRole.mentee || role == UserRole.mentor || role == null;
+
+  CourseModel? _visibleCourse(TrainingState trainingState, HomeState homeState) {
+    final selected = trainingState.selectedCourse;
+    if (selected != null && selected.sections.isNotEmpty) return selected;
+    if (trainingState.courses.isEmpty) return selected;
+    final preferred = homeState.mentorStatus?.certificationCourseId;
+    final listed = preferred == null
+        ? trainingState.courses.first
+        : trainingState.courses.firstWhere(
+            (course) => course.id == preferred,
+            orElse: () => trainingState.courses.first,
+          );
+    if (selected != null && selected.id == listed.id) return selected;
+    return listed;
+  }
+
+  Widget _roleHome(BuildContext context, TrainingState trainingState, HomeState homeState) {
+    final user = ref.watch(currentUserProvider).valueOrNull;
+    final currentQuote = homeState.currentQuote;
+    final quote = currentQuote?.displayText(context.locale.languageCode);
+    final author = currentQuote?.author;
+    final role = user?.role;
+    final course = _visibleCourse(trainingState, homeState);
+    final modules = course == null ? 0 : (course.moduleCount > 0 ? course.moduleCount : course.sections.length);
+    if (role == UserRole.adminHq || role == UserRole.superAdmin) {
+      return AdminHome(
+        moduleCount: modules,
+        refreshToken: _refreshToken,
+        quote: quote,
+        quoteAuthor: author,
+      );
     }
+    if (role == UserRole.sectorChief || role == UserRole.regionalDirector) {
+      return ChiefHome(refreshToken: _refreshToken, quote: quote, quoteAuthor: author);
+    }
+    if (role == UserRole.mentor && homeState.mentorStatus?.isCertified == true) {
+      return MentorCertifiedHome(quote: quote, quoteAuthor: author, refreshToken: _refreshToken);
+    }
+    return LearnerHome(
+      course: course,
+      completedModuleIds: trainingState.completedModuleIds,
+      quote: quote,
+      quoteAuthor: author,
+      progressPercent: (trainingState.progress?.progressPercent ?? 0).round(),
+      refreshToken: _refreshToken,
+    );
+  }
+
+  Widget _buildBody() {
+    final role = ref.watch(currentUserProvider).valueOrNull?.role;
+    return switch (_currentNavIndex) {
+      1 => _secondTab(role),
+      2 => _thirdTab(role),
+      3 => const SettingsView(showMainNav: false),
+      _ => _buildHomeContent(),
+    };
+  }
+
+  Widget _secondTab(UserRole? role) {
+    return switch (role) {
+      UserRole.adminHq || UserRole.superAdmin => const AdminAnalyticsView(),
+      UserRole.sectorChief || UserRole.regionalDirector => const AdminMentorsView(),
+      UserRole.mentor => const ReportsView(showShell: false),
+      _ => const TrainingCenterView(),
+    };
+  }
+
+  Widget _thirdTab(UserRole? role) {
+    return switch (role) {
+      UserRole.adminHq || UserRole.superAdmin => const AdminUsersView(),
+      UserRole.sectorChief || UserRole.regionalDirector => const RisksView(showShell: false),
+      UserRole.mentor => const MenteesView(),
+      _ => _becomeMentorTab(),
+    };
+  }
+
+  Widget _becomeMentorTab() {
+    final trainingState = ref.watch(trainingProvider);
+    final homeState = ref.watch(homeDashboardProvider);
+    final course = _visibleCourse(trainingState, homeState);
+    final sections = [...?course?.sections];
+    final completed = sections.where((section) => section.modules.isNotEmpty && section.modules.every((module) => trainingState.completedModuleIds.contains(module.id))).length;
+    final total = sections.isNotEmpty ? sections.length : (course?.moduleCount ?? course?.sectionCount ?? 0);
+    return BecomeMentorHome(courseId: course?.id, completed: completed, total: total);
+  }
+
+  String _helloName(UserModel? user) {
+    final first = user?.firstName?.trim() ?? '';
+    if (first.isNotEmpty) return first;
+    final display = user?.displayName.trim() ?? '';
+    if (display.isEmpty) return '';
+    return display.split(RegExp(r'\s+')).first;
+  }
+
+  String _initials(UserModel? user) {
+    final source = _helloName(user);
+    if (source.isEmpty) return '';
+    final parts = (user?.displayName ?? source).trim().split(RegExp(r'\s+')).where((part) => part.isNotEmpty).toList();
+    final letters = parts.map((part) => part[0]).join();
+    if (letters.isEmpty) return source[0].toUpperCase();
+    return letters.length > 2 ? letters.substring(0, 2).toUpperCase() : letters.toUpperCase();
   }
 
   Widget _buildHomeContent() {
     final trainingState = ref.watch(trainingProvider);
     final homeState = ref.watch(homeDashboardProvider);
-    final mentorStatus = homeState.mentorStatus;
-    final lockedFeatures = _visibleLockedFeatures(mentorStatus);
-    final certProgress = _buildCertificationProgress(homeState, trainingState);
+    final user = ref.watch(currentUserProvider).valueOrNull;
 
     return Column(
       children: [
-        const AppHeader(),
+        HomeTopBar(
+          germs: _showsGerms(user?.role) ? user?.germsBalance : null,
+          onNotifications: () async {
+            await context.push(RoutePaths.notifications);
+            if (mounted) {
+              await ref.read(notificationProvider.notifier).loadUnreadCount();
+            }
+          },
+          onProfile: () => _onNavTap(3),
+          onGerms: () => showGermsSheet(context, onShop: () => context.push(RoutePaths.shop)),
+        ),
 
         Expanded(
           child: RefreshIndicator(
@@ -156,104 +287,20 @@ class _HomeViewState extends ConsumerState<HomeView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 6),
-                  const GreetingSection(),
-
-                  if (homeState.currentQuote != null)
-                    DailyQuoteCard(
-                      quote: homeState.currentQuote!.text,
-                      author: homeState.currentQuote!.author,
-                      currentIndex: homeState.currentQuoteIndex,
-                      quoteCount: homeState.quotes.length,
-                      onPrevious: homeState.quotes.length > 1
-                          ? ref
-                                .read(homeDashboardProvider.notifier)
-                                .showPreviousQuote
-                          : null,
-                      onNext: homeState.quotes.length > 1
-                          ? ref
-                                .read(homeDashboardProvider.notifier)
-                                .showNextQuote
-                          : null,
-                    ),
-
-                  if (certProgress != null) ...[
-                    const SizedBox(height: 1),
-                    CertificationProgressCard(
-                      progress: certProgress,
-                      onResumeTap: () => setState(() => _currentNavIndex = 1),
-                    ),
-                  ],
-
-                  const SizedBox(height: 28),
-
-                  // Available Courses Section
+                  const SizedBox(height: 12),
                   Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.pageHorizontalPadding,
-                    ),
-                    child: _SectionTitle(
-                      eyebrow: tr('home.learning_path_eyebrow'),
-                      title: tr('home.available_courses'),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: DemoHomeHeader(
+                      name: _helloName(user),
+                      badge: _roleBadge(user?.role, certified: homeState.mentorStatus?.isCertified == true),
+                      offlineReady: ref.watch(offlineCacheReadyProvider).valueOrNull == true,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  _buildCoursesSection(trainingState, context),
-
-                  const SizedBox(height: 28),
-
-                  // Locked Features
+                  const SizedBox(height: 14),
                   Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.pageHorizontalPadding,
-                    ),
-                    child: _SectionTitle(
-                      eyebrow: tr('home.unlock_eyebrow'),
-                      title: tr('home.features'),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: _roleHome(context, trainingState, homeState),
                   ),
-                  const SizedBox(height: 16),
-                  ...lockedFeatures.map(
-                    (feature) => Padding(
-                      padding: const EdgeInsets.only(bottom: 1),
-                      child: LockedFeatureCard(feature: feature),
-                    ),
-                  ),
-
-                  if (lockedFeatures.isEmpty) ...[
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: context.pageHorizontalPadding,
-                      ),
-                      child: Text(
-                        tr('home.all_features_unlocked'),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-
-                  const SizedBox(height: 28),
-
-                  // Info Cards
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.pageHorizontalPadding,
-                    ),
-                    child: _SectionTitle(
-                      eyebrow: tr('home.field_guidance_eyebrow'),
-                      title: tr('home.tips_resources'),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  ...StaticHomeData.infoItems.map(
-                    (info) => Padding(
-                      padding: const EdgeInsets.only(bottom: 1),
-                      child: InfoCard(info: info),
-                    ),
-                  ),
-
                   const SizedBox(height: 24),
                 ],
               ),

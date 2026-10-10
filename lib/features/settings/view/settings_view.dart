@@ -154,6 +154,11 @@ class SettingsView extends ConsumerWidget {
               title: tr('settings.app_section').toUpperCase(),
               items: [
                 _SettingsTile(
+                  icon: Icons.password_rounded,
+                  title: tr('v2.password_settings'),
+                  onTap: () => context.push(RoutePaths.passwordSettings),
+                ),
+                _SettingsTile(
                   icon: Icons.language_rounded,
                   title: tr('settings.language'),
                   trailing: currentLanguage,

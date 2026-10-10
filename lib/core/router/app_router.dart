@@ -26,6 +26,7 @@ import '../../features/admin/widgets/admin_navigation_shell.dart';
 import '../../features/auth/view/additional_details_view.dart';
 import '../../features/auth/view/login_view.dart';
 import '../../features/auth/view/otp_verification_view.dart';
+import '../../features/auth/view/password_views.dart';
 import '../../features/auth/view/profile_setup_view.dart';
 import '../../features/auth/view/registration_view.dart';
 import '../../features/home/view/home_view.dart';
@@ -68,6 +69,7 @@ abstract class RoutePaths {
   static const String login = '/login';
   static const String register = '/register';
   static const String verifyPhone = '/verify-phone';
+  static const String setPassword = '/set-password';
   static const String profile = '/profile-setup';
   static const String additionalDetails = '/additional-details';
 
@@ -114,6 +116,7 @@ abstract class RoutePaths {
   static const String privacyPolicy = '/settings/privacy';
   static const String termsOfUse = '/settings/terms';
   static const String deleteAccount = '/settings/delete-account';
+  static const String passwordSettings = '/settings/password';
 
   // Admin Dashboard
   static const String adminDashboard = '/admin';
@@ -237,7 +240,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           state.matchedLocation == RoutePaths.onboarding;
       final isProfileRoute =
           state.matchedLocation == RoutePaths.profile ||
-          state.matchedLocation == RoutePaths.additionalDetails;
+          state.matchedLocation == RoutePaths.additionalDetails ||
+          state.matchedLocation == RoutePaths.setPassword;
       final needsProfileSetup = authState == AppAuthState.needsProfileSetup;
       final isSplash = state.matchedLocation == RoutePaths.splash;
       final isRoleProtectedRoute =
@@ -352,6 +356,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const OTPVerificationView(),
       ),
       GoRoute(
+        path: RoutePaths.setPassword,
+        builder: (context, state) => const SetPasswordView(),
+      ),
+      GoRoute(
         path: RoutePaths.profile,
         builder: (context, state) => const ProfileSetupView(),
       ),
@@ -400,9 +408,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final tab = state.uri.queryParameters['tab'];
           final initialNavIndex = switch (tab) {
-            'training' => 1,
-            'mentees' => 2,
-            'settings' => 3,
+            'training' || '1' => 1,
+            'mentees' || '2' => 2,
+            'settings' || '3' => 3,
             _ => 0,
           };
           return HomeView(initialNavIndex: initialNavIndex);
@@ -571,6 +579,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.deleteAccount,
         builder: (context, state) => const DeleteAccountView(),
+      ),
+      GoRoute(
+        path: RoutePaths.passwordSettings,
+        builder: (context, state) => const PasswordSettingsView(),
       ),
 
       // ============================================

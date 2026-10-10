@@ -28,6 +28,13 @@ final storageServiceProvider = Provider<StorageService>(
 );
 
 /// Local app database provider (singleton)
+final offlineCacheReadyProvider = FutureProvider<bool>((ref) async {
+  final database = ref.watch(appDatabaseProvider);
+  if (database == null) return false;
+  final courses = await database.getCachedCourses();
+  return courses.isNotEmpty;
+});
+
 final appDatabaseProvider = Provider<AppDatabase?>((ref) {
   if (kIsWeb) return null;
   final database = AppDatabase();

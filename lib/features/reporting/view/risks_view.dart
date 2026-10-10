@@ -11,7 +11,9 @@ import '../providers/reporting_provider.dart';
 
 /// Pending Risks View — for SECTOR_CHIEF+ to review risk flags
 class RisksView extends ConsumerStatefulWidget {
-  const RisksView({super.key});
+  const RisksView({super.key, this.showShell = true});
+
+  final bool showShell;
 
   @override
   ConsumerState<RisksView> createState() => _RisksViewState();
@@ -30,12 +32,11 @@ class _RisksViewState extends ConsumerState<RisksView> {
   Widget build(BuildContext context) {
     final state = ref.watch(reportingProvider);
 
-    return MainShellScaffold(
-      appBar: AppBar(
-        title: Text(tr('reporting.risks_title')),
-        backgroundColor: AppColors.background,
-      ),
-      body: DecoratedBox(
+    final appBar = AppBar(
+      title: Text(tr('reporting.risks_title')),
+      backgroundColor: AppColors.background,
+    );
+    final body = DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             colors: [
@@ -48,8 +49,11 @@ class _RisksViewState extends ConsumerState<RisksView> {
           ),
         ),
         child: _buildBody(context, state),
-      ),
-    );
+      );
+    if (!widget.showShell) {
+      return Scaffold(backgroundColor: AppColors.background, appBar: appBar, body: body);
+    }
+    return MainShellScaffold(appBar: appBar, body: body, bottomNavIndex: 2);
   }
 
   Widget _buildBody(BuildContext context, ReportingState state) {

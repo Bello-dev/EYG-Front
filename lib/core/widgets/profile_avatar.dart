@@ -55,9 +55,14 @@ class ProfileAvatar extends StatelessWidget {
             fallback: _AvatarInitials(
               initials: initials ?? '',
               fontSize: size * 0.28,
+              color: useGradientBackground ? Colors.white : AppColors.primary,
             ),
           )
-        : _AvatarInitials(initials: initials ?? '', fontSize: size * 0.28);
+        : _AvatarInitials(
+            initials: initials ?? '',
+            fontSize: size * 0.28,
+            color: useGradientBackground ? Colors.white : AppColors.primary,
+          );
 
     final avatar = Container(
       width: size,
@@ -70,9 +75,7 @@ class ProfileAvatar extends StatelessWidget {
                 end: Alignment.bottomRight,
               )
             : null,
-        color: useGradientBackground
-            ? null
-            : AppColors.primary.withValues(alpha: 0.12),
+        color: useGradientBackground ? null : const Color(0xFFE2E8F0),
         shape: BoxShape.circle,
         boxShadow: useGradientBackground
             ? [
@@ -159,18 +162,24 @@ class ProfileAvatar extends StatelessWidget {
 }
 
 class _AvatarInitials extends StatelessWidget {
-  const _AvatarInitials({required this.initials, required this.fontSize});
+  const _AvatarInitials({
+    required this.initials,
+    required this.fontSize,
+    this.color = Colors.white,
+  });
 
   final String initials;
   final double fontSize;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Text(
     initials,
     style: TextStyle(
-      color: Colors.white,
+      color: color,
       fontSize: fontSize,
-      fontWeight: FontWeight.bold,
+      fontWeight: FontWeight.w800,
+      fontFamily: 'Outfit',
     ),
   );
 }

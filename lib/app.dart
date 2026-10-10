@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/di/service_locator.dart';
+import 'core/platform/system_bars.dart';
 import 'core/router/app_router.dart';
 import 'core/services/push_notification_service.dart';
 import 'core/services/version_check_service.dart';
@@ -100,7 +102,9 @@ class _OmunduAppState extends ConsumerState<OmunduApp>
       routerConfig: router,
 
       // Builder for global configurations
-      builder: (context, child) => VersionUpdateGate(
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: systemBarsOnLight,
+        child: VersionUpdateGate(
         child: MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(
@@ -108,6 +112,7 @@ class _OmunduAppState extends ConsumerState<OmunduApp>
             ),
           ),
           child: child ?? const SizedBox.shrink(),
+        ),
         ),
       ),
     );

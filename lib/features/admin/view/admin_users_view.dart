@@ -849,6 +849,8 @@ Color _roleColor(UserRole role) {
       return AppColors.primary;
     case UserRole.sectorChief:
       return AppColors.orange;
+    case UserRole.regionalDirector:
+      return AppColors.primaryDeep;
     case UserRole.mentor:
       return AppColors.info;
     case UserRole.mentee:

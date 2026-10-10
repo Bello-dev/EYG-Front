@@ -10,6 +10,7 @@ abstract final class AccessControl {
 
   static bool hasSupervisorWorkspace(UserModel user) =>
       user.role == UserRole.sectorChief ||
+      user.role == UserRole.regionalDirector ||
       user.role == UserRole.adminHq ||
       user.role == UserRole.superAdmin;
 

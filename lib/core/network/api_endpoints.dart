@@ -23,6 +23,16 @@ abstract class ApiEndpoints {
   /// POST: { "phone": "+237600000001", "otp_code": "123456" }
   static const String verifyOtp = '/auth/verify-otp/';
 
+  /// Phone or email plus password. No OTP.
+  static const String passwordLogin = '/auth/login/';
+  static const String passwordSetup = '/auth/password/setup/';
+  static const String passwordStatus = '/auth/password/status/';
+  static const String passwordPin = '/auth/password/pin/';
+  static const String passwordChange = '/auth/password/change/';
+  static const String v2Today = '/v2/today/';
+  static const String v2Home = '/v2/home/';
+  static const String v2TodayCredit = '/v2/today/credit/';
+
   /// Request an OTP before irreversible account deletion.
   static const String accountDeletionRequest =
       '/auth/account-deletion/request/';
