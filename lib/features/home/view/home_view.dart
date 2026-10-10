@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/auth/access_control.dart';
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/layout/responsive.dart';
+import '../../../core/platform/ios_webkit.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/access_restricted_card.dart';
@@ -77,6 +78,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
             (course) => course.id == preferredCourseId,
             orElse: () => trainingState.courses.first,
           );
+    if (isIosWebKitBrowser) return;
     await trainingNotifier.loadCourseDetail(course.id);
   }
 
@@ -85,16 +87,19 @@ class _HomeViewState extends ConsumerState<HomeView> {
     backgroundColor: AppColors.background,
     resizeToAvoidBottomInset: false,
     body: DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.background,
-            AppColors.surfaceTint,
-            AppColors.backgroundWarm,
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        gradient: isIosWebKitBrowser
+            ? null
+            : const LinearGradient(
+                colors: [
+                  AppColors.background,
+                  AppColors.surfaceTint,
+                  AppColors.backgroundWarm,
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
       ),
       child: Column(
         children: [

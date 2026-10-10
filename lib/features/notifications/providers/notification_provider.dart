@@ -38,9 +38,11 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
   NotificationNotifier(this._ref) : super(const NotificationState());
   final Ref _ref;
 
-  /// Load notifications
-  Future<void> loadNotifications() async {
-    state = state.copyWith(isLoading: true);
+  /// Load notifications. A silent refresh keeps the current list on screen.
+  Future<void> loadNotifications({bool silent = false}) async {
+    if (!silent) {
+      state = state.copyWith(isLoading: true);
+    }
 
     try {
       final repo = _ref.read(notificationRepositoryProvider);

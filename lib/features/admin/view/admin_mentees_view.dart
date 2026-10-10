@@ -16,6 +16,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../reporting/widgets/flag_risk_dialog.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
 import '../widgets/admin_back_button.dart';
@@ -173,12 +174,12 @@ class _OfflineMenteesEntryCard extends StatelessWidget {
   );
 }
 
-class MenteeCard extends StatelessWidget {
+class MenteeCard extends ConsumerWidget {
   const MenteeCard({super.key, required this.mentee});
   final MenteeStatsModel mentee;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context, WidgetRef ref) => Container(
     margin: const EdgeInsets.only(bottom: 14),
     decoration: BoxDecoration(
       color: AppColors.surface,
@@ -430,6 +431,29 @@ class MenteeCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () async {
+                final saved = await showFlagRiskDialog(
+                  context: context,
+                  ref: ref,
+                  menteeId: mentee.menteeId,
+                  menteeName: mentee.name,
+                );
+                if (saved && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(tr('admin.flag_risk_success'))),
+                  );
+                  ref.invalidate(adminMenteesProvider);
+                }
+              },
+              icon: const Icon(Icons.flag_outlined),
+              label: Text(tr('admin.flag_risk')),
+            ),
           ),
 
           // Overdue warning

@@ -12,6 +12,8 @@ import '../firebase/firebase_app_init.dart';
 import '../logging/app_logger.dart';
 import '../router/app_router.dart';
 import 'local_notification_service.dart';
+import 'play_in_app_update.dart';
+import 'version_check_service.dart';
 
 enum PushAuthCommand { initialize, unregister, suspend }
 
@@ -210,8 +212,13 @@ class PushNotificationService with WidgetsBindingObserver {
     _foregroundSub ??= FirebaseMessaging.onMessage.listen((message) {
       AppLogger.d('Push received (foreground): ${message.messageId}');
       unawaited(LocalNotificationService.showForegroundMessage(message));
+      if (isAppUpdatePush(message.data)) {
+        unawaited(_startAppUpdateFromPush());
+      }
       if (_authenticated) {
-        unawaited(_ref.read(notificationProvider.notifier).loadUnreadCount());
+        final notifier = _ref.read(notificationProvider.notifier);
+        unawaited(notifier.loadNotifications(silent: true));
+        unawaited(notifier.loadUnreadCount());
       }
     });
 
@@ -346,7 +353,18 @@ class PushNotificationService with WidgetsBindingObserver {
     await _openFromPushData(message.data);
   }
 
+  Future<void> _startAppUpdateFromPush() async {
+    final started = await PlayInAppUpdate.promptIfAvailable();
+    if (!started) {
+      await VersionCheckService.checkForUpdates(force: true);
+    }
+  }
+
   Future<void> _openFromPushData(Map<String, dynamic> data) async {
+    if (isAppUpdatePush(data)) {
+      await _startAppUpdateFromPush();
+      return;
+    }
     final navigationData = _navigationBuffer.accept(
       data,
       authenticated: _authenticated,

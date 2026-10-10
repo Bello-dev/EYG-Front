@@ -58,6 +58,7 @@ abstract class ApiEndpoints {
   /// Admin user management
   /// GET/POST (auth, ADMIN_HQ+)
   static const String adminUsers = '/auth/admin/users/';
+  static const String adminUserCities = '/auth/admin/users/cities/';
 
   /// Admin user detail
   /// GET/PATCH/DELETE /auth/admin/users/{userId}/
@@ -369,9 +370,16 @@ abstract class ApiEndpoints {
   /// GET (auth, MENTOR+)
   static const String myReports = '/reports/mine/';
 
+  /// One of my reports, including the supervisor reply
+  /// GET /reports/mine/{reportId}/
+  static String myReport(String reportId) => '/reports/mine/$reportId/';
+
   /// Submit weekly report
   /// POST (auth, MENTOR+)
   static const String submitReport = '/reports/submit/';
+
+  /// Optional session photo. POST multipart field `file`.
+  static const String uploadReportProof = '/reports/proofs/';
 
   /// Submit proxy report (SECTOR_CHIEF+)
   /// POST
@@ -380,6 +388,10 @@ abstract class ApiEndpoints {
   /// Pending risk flags (SECTOR_CHIEF+)
   /// GET
   static const String pendingRisks = '/reports/risks/pending/';
+
+  /// Create a manual risk flag (MENTOR+)
+  /// POST
+  static const String createRisk = '/reports/risks/';
 
   /// Resolve a risk flag (SECTOR_CHIEF+)
   /// POST /reports/risks/{riskId}/resolve/
@@ -468,6 +480,14 @@ abstract class ApiEndpoints {
 
   /// Reports overview
   static const String dashboardReports = '/dashboard/reports/';
+  static String dashboardReport(String reportId) =>
+      '/dashboard/reports/$reportId/';
+  static String dashboardReportReview(String reportId) =>
+      '/dashboard/reports/$reportId/review/';
+  static String dashboardMentorMentees(String mentorId) =>
+      '/dashboard/mentors/$mentorId/mentees/';
+  static String dashboardMentorProgress(String mentorId) =>
+      '/dashboard/mentors/$mentorId/progress/';
 
   /// Risks overview
   static const String dashboardRisks = '/dashboard/risks/';

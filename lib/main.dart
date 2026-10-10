@@ -55,16 +55,12 @@ void main() {
 
       unawaited(BackgroundSyncService.initialize());
 
-      // Set preferred orientations (portrait only for mobile-first)
-      await SystemChrome.setPreferredOrientations([
-        DeviceOrientation.portraitUp,
-        DeviceOrientation.portraitDown,
-      ]);
-
-      // Set system UI overlay style
+      // Phones, tablets and foldables keep the orientation the device allows.
+      // Android 16 ignores a forced portrait lock on large screens.
       SystemChrome.setSystemUIOverlayStyle(
         const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.dark,
           statusBarBrightness: Brightness.light,
         ),

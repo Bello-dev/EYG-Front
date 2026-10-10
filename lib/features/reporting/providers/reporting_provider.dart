@@ -69,6 +69,7 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
     String? notes,
     double? gpsLat,
     double? gpsLong,
+    List<String> proofKeys = const [],
   }) async {
     state = state.copyWith(isLoading: true);
 
@@ -80,6 +81,7 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
         notes: notes,
         gpsLat: gpsLat,
         gpsLong: gpsLong,
+        proofKeys: proofKeys,
       );
       await loadMyReports();
       state = state.copyWith(isLoading: false);
@@ -119,6 +121,7 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
     required DateTime weekStartDate,
     required List<ReportSessionInputModel> sessions,
     String? notes,
+    List<String> proofKeys = const [],
   }) async {
     state = state.copyWith(isLoading: true);
 
@@ -129,6 +132,7 @@ class ReportingNotifier extends StateNotifier<ReportingState> {
         weekStartDate: weekStartDate,
         sessions: sessions,
         notes: notes,
+        proofKeys: proofKeys,
       );
       state = state.copyWith(isLoading: false);
       return true;

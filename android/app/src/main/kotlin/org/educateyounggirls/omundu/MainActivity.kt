@@ -7,10 +7,13 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.net.Uri
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.view.WindowManager
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -23,8 +26,14 @@ class MainActivity : FlutterFragmentActivity() {
     private val downloadsChannel = "org.educateyounggirls.omundu/downloads"
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        createNotificationChannel()
         super.onCreate(savedInstanceState)
+        // Android 15 forces edge-to-edge. This same call keeps Android 10–14 aligned,
+        // with transparent bars so Flutter insets stay correct.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+        )
+        createNotificationChannel()
     }
 
     private fun createNotificationChannel() {
@@ -36,20 +45,17 @@ class MainActivity : FlutterFragmentActivity() {
             "omundu_alerts",
             "Omundu",
             NotificationManager.IMPORTANCE_HIGH,
-        ).apply {
-            description = "Notifications mentorat, formations et alertes"
-            enableVibration(true)
-            enableLights(true)
-            setShowBadge(true)
-            val soundUri = android.provider.Settings.System.DEFAULT_NOTIFICATION_URI
-            setSound(
-                soundUri,
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build(),
-            )
-        }
+        )
+        channel.description = "Notifications mentorat, formations et alertes"
+        channel.enableVibration(true)
+        channel.enableLights(true)
+        channel.setShowBadge(true)
+        val soundUri = android.provider.Settings.System.DEFAULT_NOTIFICATION_URI
+        val audio = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        channel.setSound(soundUri, audio)
 
         val manager = getSystemService(NotificationManager::class.java)
         manager?.createNotificationChannel(channel)

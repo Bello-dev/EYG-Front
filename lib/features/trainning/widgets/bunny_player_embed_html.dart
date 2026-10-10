@@ -1,12 +1,35 @@
+import 'dart:convert';
+
 /// Shared Bunny Stream embed URL + in-page script helpers for WebView.
 class BunnyPlayerEmbedHtml {
+  static const playerJsEvents = <String>[
+    'ready',
+    'play',
+    'pause',
+    'timeupdate',
+    'ended',
+  ];
+
   static String ensurePlayerJsUrl(String rawUrl) {
     final uri = Uri.tryParse(rawUrl);
     if (uri == null) return rawUrl;
     final updated = Map<String, String>.from(uri.queryParameters)
       ..['playerjs'] = 'true'
+      // iOS WebKit will not play inline without this, including Chrome.
+      ..['playsinline'] = 'true'
       ..['_om'] = DateTime.now().millisecondsSinceEpoch.toString();
     return uri.replace(queryParameters: updated).toString();
+  }
+
+  /// player.js command posted into the Bunny iframe.
+  static String playerJsCommand({required String method, String? value}) {
+    final payload = <String, Object?>{
+      'context': 'player.js',
+      'version': '0.0.11',
+      'method': method,
+    };
+    if (value != null) payload['value'] = value;
+    return jsonEncode(payload);
   }
 
   /// Injected on the Bunny player page after load (same origin as the embed).
@@ -149,4 +172,75 @@ class BunnyPlayerEmbedHtml {
   }, 2500);
 })();
 ''';
+}
+
+/// Turns Bunny / player.js postMessage payloads into seconds + duration.
+///
+/// The iframe is cross-origin on web, so this is the only progress signal.
+Map<String, dynamic>? normalizeBunnyPlayerPayload(Object? raw) {
+  final decoded = _decodePlayerRaw(raw);
+  if (decoded is! Map) return null;
+
+  final payload = Map<String, dynamic>.from(decoded);
+  final originalEvent = payload['event']?.toString().trim().toLowerCase() ?? '';
+  _mergePlayerValue(payload, payload['data'], originalEvent);
+  _mergePlayerValue(payload, payload['value'], originalEvent);
+
+  var event = originalEvent;
+  if (event == 'getcurrenttime' || event == 'seeked') {
+    event = 'timeupdate';
+  } else if (event == 'getduration' || event == 'durationchange') {
+    event = 'duration';
+  }
+  if (event.isEmpty) return null;
+
+  final seconds = _asWholeSeconds(
+    payload['seconds'] ?? payload['currentTime'] ?? payload['current_time'],
+  );
+  final duration = _asWholeSeconds(payload['duration']);
+  payload['event'] = event;
+  if (seconds != null) payload['seconds'] = seconds;
+  if (duration != null) payload['duration'] = duration;
+  return payload;
+}
+
+Object? _decodePlayerRaw(Object? raw) {
+  if (raw is String) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    try {
+      return _decodePlayerRaw(jsonDecode(trimmed));
+    } catch (_) {
+      return null;
+    }
+  }
+  if (raw is Map) return raw;
+  return null;
+}
+
+void _mergePlayerValue(
+  Map<String, dynamic> payload,
+  Object? nested,
+  String event,
+) {
+  if (nested is Map) {
+    payload.addAll(Map<String, dynamic>.from(nested));
+    return;
+  }
+  if (nested is! num) return;
+  if (event == 'timeupdate' ||
+      event == 'getcurrenttime' ||
+      event == 'seeked' ||
+      event == 'ended') {
+    payload.putIfAbsent('seconds', () => nested);
+    return;
+  }
+  if (event == 'getduration' || event == 'durationchange') {
+    payload.putIfAbsent('duration', () => nested);
+  }
+}
+
+int? _asWholeSeconds(Object? value) {
+  if (value is! num || value <= 0) return null;
+  return value.round();
 }

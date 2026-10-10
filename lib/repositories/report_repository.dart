@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../core/models/paginated_result.dart';
@@ -16,6 +18,25 @@ class ReportRepository {
   // ============================================
   // MY REPORTS
   // ============================================
+
+  /// One of my reports (GET /reports/mine/{id}/)
+  Future<ReportModel> getMyReport(String reportId) async {
+    try {
+      final response = await _apiClient.get(ApiEndpoints.myReport(reportId));
+      return ReportModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
 
   /// List my reports (GET /reports/mine/)
   Future<PaginatedResult<ReportModel>> getMyReports({
@@ -71,6 +92,44 @@ class ReportRepository {
     }
   }
 
+  /// Upload one optional session photo. Returns the storage key.
+  Future<String> uploadSessionProof({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+  }) async {
+    try {
+      final response = await _apiClient.post(
+        ApiEndpoints.uploadReportProof,
+        data: FormData.fromMap({
+          'file': MultipartFile.fromBytes(
+            bytes,
+            filename: filename,
+            contentType: DioMediaType.parse(mimeType),
+          ),
+        }),
+        options: Options(contentType: 'multipart/form-data'),
+      );
+      final data = response.data as Map<String, dynamic>;
+      final key = data['object_key'] as String? ?? data['objectKey'] as String?;
+      if (key == null || key.isEmpty) {
+        throw const ApiException(message: 'Photo upload failed.');
+      }
+      return key;
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
+
   /// Submit a backend-ready mentoring session report.
   Future<ReportModel> submitSessionReport({
     required DateTime weekStartDate,
@@ -78,6 +137,7 @@ class ReportRepository {
     String? notes,
     double? gpsLat,
     double? gpsLong,
+    List<String> proofKeys = const [],
   }) async {
     try {
       final body = <String, dynamic>{
@@ -94,6 +154,7 @@ class ReportRepository {
       }
       if (gpsLat != null) body['gps_lat'] = gpsLat;
       if (gpsLong != null) body['gps_long'] = gpsLong;
+      if (proofKeys.isNotEmpty) body['proofs'] = proofKeys;
 
       final response = await _apiClient.post(
         ApiEndpoints.submitReport,
@@ -123,6 +184,7 @@ class ReportRepository {
     String? notes,
     double? gpsLat,
     double? gpsLong,
+    List<String> proofKeys = const [],
   }) async {
     try {
       final body = <String, dynamic>{
@@ -140,6 +202,7 @@ class ReportRepository {
       }
       if (gpsLat != null) body['gps_lat'] = gpsLat;
       if (gpsLong != null) body['gps_long'] = gpsLong;
+      if (proofKeys.isNotEmpty) body['proofs'] = proofKeys;
 
       final response = await _apiClient.post(
         ApiEndpoints.submitProxyReport,
@@ -164,6 +227,38 @@ class ReportRepository {
   // ============================================
   // RISK FLAGS
   // ============================================
+
+  /// Flag a mentee manually (POST /reports/risks/).
+  Future<RiskFlagModel> flagRisk({
+    required String menteeId,
+    required String riskType,
+    String severity = 'MEDIUM',
+    String details = '',
+  }) async {
+    try {
+      final response = await _apiClient.post(
+        ApiEndpoints.createRisk,
+        data: {
+          'mentee_id': menteeId,
+          'risk_type': riskType,
+          'severity': severity,
+          'details': details.trim(),
+        },
+      );
+      return RiskFlagModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final apiError = e.error;
+      if (apiError is ApiException) throw apiError;
+      throw ApiException(
+        message: e.message ?? 'Network error',
+        statusCode: e.response?.statusCode,
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(message: e.toString());
+    }
+  }
 
   /// List pending risk flags (GET /reports/risks/pending/)
   /// Requires SECTOR_CHIEF+ role.

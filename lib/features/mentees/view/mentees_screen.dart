@@ -141,6 +141,7 @@ class _MenteesScreenState extends ConsumerState<MenteesScreen> {
                   school: mentee.schoolName ?? tr('mentees_screen.no_school'),
                   grade: mentee.grade,
                   age: mentee.age,
+                  mentorName: mentee.isOwn ? null : mentee.mentorName,
                   onTap: () =>
                       context.push(RoutePaths.menteeDetailPath(mentee.id)),
                 );
@@ -159,12 +160,14 @@ class _MenteeCard extends StatelessWidget {
     required this.school,
     this.grade,
     this.age,
+    this.mentorName,
     required this.onTap,
   });
   final String name;
   final String school;
   final String? grade;
   final int? age;
+  final String? mentorName;
   final VoidCallback onTap;
 
   @override
@@ -199,6 +202,8 @@ class _MenteeCard extends StatelessWidget {
         ),
         subtitle: Text(
           [
+            if ((mentorName ?? '').isNotEmpty)
+              tr('mentees.followed_by', namedArgs: {'name': mentorName!}),
             school,
             if (grade != null)
               tr('mentees_screen.grade', namedArgs: {'grade': grade!}),

@@ -106,12 +106,22 @@ abstract final class NotificationNavigation {
           );
         }
         return null;
+      case 'NEW_REPORT':
       case 'REPORT_APPROVED':
+      case 'REPORT_REJECTED':
+      case 'REPORT_MENTION':
       case 'REPORT_FLAGGED':
+        if (user != null && AccessControl.hasSupervisorWorkspace(user)) {
+          return NotificationAction(
+            labelKey: 'notifications.action_open_report',
+            route: RoutePaths.adminReportDetail.replaceFirst(':reportId', refId),
+            icon: NotificationActionIcon.report,
+          );
+        }
         if (user != null && AccessControl.hasMentorWorkspace(user)) {
-          return const NotificationAction(
-            labelKey: 'notifications.action_view_reports',
-            route: RoutePaths.reports,
+          return NotificationAction(
+            labelKey: 'notifications.action_open_report',
+            route: RoutePaths.reportDetailPath(refId),
             icon: NotificationActionIcon.report,
           );
         }

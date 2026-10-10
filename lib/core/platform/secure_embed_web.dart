@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/widgets.dart';
+import 'package:omundu/features/trainning/widgets/bunny_player_embed_html.dart';
 import 'package:web/web.dart' as web;
 
 /// Chrome on iPhone reports CriOS, but the engine is still WebKit.
@@ -22,6 +22,7 @@ class _EmbedFrameBinding {
   web.HTMLIFrameElement? iframe;
   web.HTMLDivElement? host;
   final String origin;
+  Timer? poll;
   // Process-wide bridge: closed only when the browser page is unloaded.
   // ignore: close_sinks
   final StreamController<Map<String, dynamic>> events =
@@ -56,19 +57,43 @@ void _installMessageBridge() {
 Map<String, dynamic>? _decodePlayerMessage(JSAny? raw) {
   if (raw == null) return null;
   try {
-    final value = raw.dartify();
-    final Object? decoded = value is String ? jsonDecode(value) : value;
-    if (decoded is! Map) return null;
-
-    final payload = Map<String, dynamic>.from(decoded);
-    final eventData = payload['data'];
-    if (eventData is Map) {
-      payload.addAll(Map<String, dynamic>.from(eventData));
-    }
-    return payload['event'] is String ? payload : null;
+    return normalizeBunnyPlayerPayload(raw.dartify());
   } catch (_) {
     return null;
   }
+}
+
+void _postPlayerCommand(
+  web.HTMLIFrameElement iframe, {
+  required String method,
+  String? value,
+}) {
+  final window = iframe.contentWindow;
+  if (window == null) return;
+  window.postMessage(
+    BunnyPlayerEmbedHtml.playerJsCommand(method: method, value: value).toJS,
+    '*'.toJS,
+  );
+}
+
+void _armPlayerBridge(
+  web.HTMLIFrameElement iframe,
+  _EmbedFrameBinding binding,
+) {
+  void subscribe() {
+    for (final event in BunnyPlayerEmbedHtml.playerJsEvents) {
+      _postPlayerCommand(iframe, method: 'addEventListener', value: event);
+    }
+    _postPlayerCommand(iframe, method: 'getDuration');
+    _postPlayerCommand(iframe, method: 'getCurrentTime');
+  }
+
+  iframe.onLoad.listen((_) => subscribe());
+  binding.poll?.cancel();
+  binding.poll = Timer.periodic(const Duration(seconds: 1), (_) {
+    _postPlayerCommand(iframe, method: 'getCurrentTime');
+    _postPlayerCommand(iframe, method: 'getDuration');
+  });
 }
 
 web.HTMLIFrameElement _createPlayerIframe({
@@ -83,7 +108,8 @@ web.HTMLIFrameElement _createPlayerIframe({
     ..allow =
         'autoplay; encrypted-media; fullscreen; picture-in-picture; web-share'
     ..setAttribute('allowfullscreen', 'true')
-    ..setAttribute('webkitallowfullscreen', 'true');
+    ..setAttribute('webkitallowfullscreen', 'true')
+    ..setAttribute('playsinline', 'true');
   // Set the referrer policy before src so the Bunny request is not sent
   // with the page's stricter policy.
   iframe.style
@@ -100,6 +126,14 @@ web.HTMLIFrameElement _createPlayerIframe({
   }
   iframe.src = url;
   return iframe;
+}
+
+void _bindCreatedIframe(
+  web.HTMLIFrameElement iframe,
+  _EmbedFrameBinding binding,
+) {
+  binding.iframe = iframe;
+  _armPlayerBridge(iframe, binding);
 }
 
 String registerSecureIframe({
@@ -120,7 +154,7 @@ String registerSecureIframe({
       backgroundColor: backgroundColor,
       sandbox: sandbox,
     );
-    binding.iframe = iframe;
+    _bindCreatedIframe(iframe, binding);
     return iframe;
   });
   return viewType;
@@ -154,9 +188,8 @@ String mountDirectWebVideo({required String url, required String title}) {
   );
   host.append(iframe);
   web.document.body?.append(host);
-  binding
-    ..host = host
-    ..iframe = iframe;
+  binding.host = host;
+  _bindCreatedIframe(iframe, binding);
   _embedFrames[viewType] = binding;
   return viewType;
 }
@@ -176,16 +209,20 @@ void placeDirectWebVideo(
     return;
   }
   web.document.body?.append(host);
+  final viewport = web.window.visualViewport;
+  final offsetLeft = viewport?.offsetLeft ?? 0;
+  final offsetTop = viewport?.offsetTop ?? 0;
   host.style
     ..display = 'block'
-    ..left = '${left.round()}px'
-    ..top = '${top.round()}px'
+    ..left = '${(left + offsetLeft).round()}px'
+    ..top = '${(top + offsetTop).round()}px'
     ..width = '${width.round()}px'
     ..height = '${height.round()}px';
 }
 
 void disposeDirectWebVideo(String viewType) {
   final binding = _embedFrames.remove(viewType);
+  binding?.poll?.cancel();
   binding?.host?.remove();
   binding?.iframe?.remove();
   binding?.events.close();

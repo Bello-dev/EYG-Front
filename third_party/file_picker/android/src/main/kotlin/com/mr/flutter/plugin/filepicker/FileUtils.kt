@@ -435,21 +435,61 @@ object FileUtils {
     fun compressImage(originalImageUri: Uri, compressionQuality: Int, context: Context): Uri {
         val compressedUri: Uri
         try {
-            context.contentResolver.openInputStream(originalImageUri).use { imageStream ->
-                val compressFormat = getCompressFormat(context, originalImageUri)
-                val compressedFile = createImageFile(context, compressFormat)
-                val originalBitmap = BitmapFactory.decodeStream(imageStream)
-                // Compress and save the image
-                val fileOutputStream = FileOutputStream(compressedFile)
-                originalBitmap.compress(compressFormat, compressionQuality, fileOutputStream)
-                fileOutputStream.flush()
-                fileOutputStream.close()
-                compressedUri = Uri.fromFile(compressedFile)
+            val compressFormat = getCompressFormat(context, originalImageUri)
+            val compressedFile = createImageFile(context, compressFormat)
+            val originalBitmap = decodeSampledBitmap(context, originalImageUri, 1920, 1920)
+                ?: throw IOException("Unable to decode image")
+            try {
+                FileOutputStream(compressedFile).use { fileOutputStream ->
+                    originalBitmap.compress(compressFormat, compressionQuality, fileOutputStream)
+                }
+            } finally {
+                if (!originalBitmap.isRecycled) originalBitmap.recycle()
             }
+            compressedUri = Uri.fromFile(compressedFile)
         } catch (e: IOException) {
             throw RuntimeException(e)
         }
         return compressedUri
+    }
+
+    private fun decodeSampledBitmap(
+        context: Context,
+        uri: Uri,
+        reqWidth: Int,
+        reqHeight: Int,
+    ): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, bounds)
+        }
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = calculateInSampleSize(
+                bounds.outWidth,
+                bounds.outHeight,
+                reqWidth,
+                reqHeight,
+            )
+        }
+        return context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, options)
+        }
+    }
+
+    private fun calculateInSampleSize(
+        width: Int,
+        height: Int,
+        reqWidth: Int,
+        reqHeight: Int,
+    ): Int {
+        var sampleSize = 1
+        if (width <= 0 || height <= 0) return sampleSize
+        var halfWidth = width / 2
+        var halfHeight = height / 2
+        while (halfWidth / sampleSize >= reqWidth && halfHeight / sampleSize >= reqHeight) {
+            sampleSize *= 2
+        }
+        return sampleSize
     }
 
     @Throws(IOException::class)

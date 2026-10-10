@@ -52,12 +52,16 @@ abstract final class AccessControl {
     if (path == '/reports/risks' || path.startsWith('/reports/risks/')) {
       return true;
     }
-    return path == '/admin/risks' ||
-        path == '/admin/mentors' ||
-        path == '/admin/mentees' ||
-        path == '/admin/sessions' ||
-        path == '/admin/analytics' ||
-        path == '/admin/proxy-report';
+    const prefixes = [
+      '/admin/risks',
+      '/admin/mentors',
+      '/admin/mentees',
+      '/admin/reports',
+      '/admin/sessions',
+      '/admin/analytics',
+      '/admin/proxy-report',
+    ];
+    return prefixes.any((prefix) => path == prefix || path.startsWith('$prefix/'));
   }
 
   static bool _isMentorRoute(String path) {
@@ -67,6 +71,7 @@ abstract final class AccessControl {
     if (path == '/offline-learners' || path.startsWith('/offline-learners/')) {
       return true;
     }
-    return path == '/reports' || path == '/reports/submit';
+    if (path == '/reports' || path == '/reports/submit') return true;
+    return path.startsWith('/reports/') && !path.startsWith('/reports/risks');
   }
 }

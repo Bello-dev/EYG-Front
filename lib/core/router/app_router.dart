@@ -12,9 +12,12 @@ import '../../features/admin/view/admin_certificates_view.dart';
 import '../../features/admin/view/admin_courses_view.dart';
 import '../../features/admin/view/admin_dashboard_view.dart';
 import '../../features/admin/view/admin_mentees_view.dart';
+import '../../features/admin/view/admin_mentor_detail_view.dart';
 import '../../features/admin/view/admin_mentors_view.dart';
 import '../../features/admin/view/admin_pin_setup_view.dart';
 import '../../features/admin/view/admin_proxy_report_view.dart';
+import '../../features/admin/view/admin_report_detail_view.dart';
+import '../../features/admin/view/admin_reports_view.dart';
 import '../../features/admin/view/admin_risks_view.dart';
 import '../../features/admin/view/admin_sessions_view.dart';
 import '../../features/admin/view/admin_unlock_view.dart';
@@ -34,6 +37,7 @@ import '../../features/notifications/view/notifications_view.dart';
 import '../../features/offline_learners/view/offline_learners_view.dart';
 import '../../features/onboarding/view/onboarding_view.dart';
 import '../../features/profile/view/edit_profile_view.dart';
+import '../../features/reporting/view/my_report_detail_view.dart';
 import '../../features/reporting/view/reports_view.dart';
 import '../../features/reporting/view/risks_view.dart';
 import '../../features/reporting/view/submit_report_view.dart';
@@ -92,6 +96,7 @@ abstract class RoutePaths {
 
   // Reporting
   static const String reports = '/reports';
+  static const String reportDetail = '/reports/:reportId';
   static const String submitReport = '/reports/submit';
   static const String risks = '/reports/risks';
 
@@ -115,6 +120,9 @@ abstract class RoutePaths {
   static const String adminUnlock = '/admin/unlock';
   static const String adminPinSetup = '/admin/pin-setup';
   static const String adminMentors = '/admin/mentors';
+  static const String adminMentorDetail = '/admin/mentors/:mentorId';
+  static const String adminReports = '/admin/reports';
+  static const String adminReportDetail = '/admin/reports/:reportId';
   static const String adminMentees = '/admin/mentees';
   static const String adminRisks = '/admin/risks';
   static const String adminSessions = '/admin/sessions';
@@ -169,6 +177,8 @@ abstract class RoutePaths {
 
   static String notificationDetailPath(String id) => '/notifications/$id';
 
+  static String reportDetailPath(String id) => '/reports/$id';
+
   static String adminCourseDetailPath(String courseId, {bool edit = false}) {
     final base = '/admin/courses/$courseId';
     if (edit) return '$base?edit=true';
@@ -195,14 +205,25 @@ abstract class RoutePaths {
 
 /// GoRouter provider
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authStateProvider);
-  final currentUserAsync = ref.watch(currentUserProvider);
-  final adminGate = ref.watch(adminBiometricGateProvider);
+  // Recreating GoRouter resets navigation to the splash route. Auth and the
+  // admin unlock gate must refresh the same router, or a successful biometric
+  // check dumps the admin back on the home page.
+  final refresh = ValueNotifier<int>(0);
+  void bump() => refresh.value++;
+  ref
+    ..listen(authStateProvider, (_, _) => bump())
+    ..listen(currentUserProvider, (_, _) => bump())
+    ..listen(adminBiometricGateProvider, (_, _) => bump())
+    ..onDispose(refresh.dispose);
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: RoutePaths.splash,
     debugLogDiagnostics: true,
+    refreshListenable: refresh,
     redirect: (context, state) {
+      final authState = ref.read(authStateProvider);
+      final currentUserAsync = ref.read(currentUserProvider);
+      final adminGate = ref.read(adminBiometricGateProvider);
       final isAuthenticated = authState == AppAuthState.authenticated;
       final isBanned = authState == AppAuthState.banned;
       final needsOnboarding = authState == AppAuthState.needsOnboarding;
@@ -226,7 +247,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           state.matchedLocation.startsWith('/reports');
 
       if (isRoleProtectedRoute) {
-        if (isLoading || currentUserAsync.isLoading) {
+        final stayingOnUnlock = state.matchedLocation.startsWith(
+          RoutePaths.adminUnlock,
+        );
+        if (!stayingOnUnlock && (isLoading || currentUserAsync.isLoading)) {
           return RoutePaths.splash;
         }
 
@@ -259,7 +283,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       if (isLoading) {
-        return isSplash ? null : RoutePaths.splash;
+        if (isSplash ||
+            state.matchedLocation.startsWith(RoutePaths.adminUnlock)) {
+          return null;
+        }
+        return RoutePaths.splash;
       }
 
       if (needsOnboarding) {
@@ -482,6 +510,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.risks,
         builder: (context, state) => const RisksView(),
       ),
+      GoRoute(
+        path: RoutePaths.reportDetail,
+        builder: (context, state) => MyReportDetailView(
+          reportId: state.pathParameters['reportId']!,
+        ),
+      ),
 
       // ============================================
       // SHOP / ECONOMY ROUTES
@@ -562,6 +596,24 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: RoutePaths.adminMentors,
             builder: (context, state) => const AdminMentorsView(),
+          ),
+          GoRoute(
+            path: RoutePaths.adminMentorDetail,
+            builder: (context, state) => AdminMentorDetailView(
+              mentorId: state.pathParameters['mentorId']!,
+            ),
+          ),
+          GoRoute(
+            path: RoutePaths.adminReports,
+            builder: (context, state) => AdminReportsView(
+              mentorId: state.uri.queryParameters['mentorId'],
+            ),
+          ),
+          GoRoute(
+            path: RoutePaths.adminReportDetail,
+            builder: (context, state) => AdminReportDetailView(
+              reportId: state.pathParameters['reportId']!,
+            ),
           ),
           GoRoute(
             path: RoutePaths.adminMentees,
@@ -690,4 +742,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ),
   );
+  ref.onDispose(router.dispose);
+  return router;
 });

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/auth/admin_pin_pad.dart';
+import '../../../core/network/api_exceptions.dart';
 import '../../../core/auth/admin_pin_service.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
@@ -29,6 +30,7 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
   UserRole? _roleFilter;
   String? _statusFilter;
   bool? _offlineManagedFilter;
+  String? _cityFilter;
   bool _isSaving = false;
 
   AdminUsersQuery get _query => (
@@ -36,6 +38,7 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
     role: _roleFilter,
     status: _statusFilter,
     offlineManaged: _offlineManagedFilter,
+    city: _cityFilter,
   );
 
   @override
@@ -47,6 +50,7 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
   @override
   Widget build(BuildContext context) {
     final usersAsync = ref.watch(adminUsersProvider(_query));
+    final cities = ref.watch(adminUserCitiesProvider).value ?? const <String>[];
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -86,7 +90,9 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
           ),
           data: (users) => RefreshIndicator(
             onRefresh: () async {
-              ref.invalidate(adminUsersProvider(_query));
+              ref
+                ..invalidate(adminUserCitiesProvider)
+                ..invalidate(adminUsersProvider(_query));
               await ref.read(adminUsersProvider(_query).future);
             },
             child: ResponsivePageScroll(
@@ -100,12 +106,15 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
                     roleFilter: _roleFilter,
                     statusFilter: _statusFilter,
                     offlineManagedFilter: _offlineManagedFilter,
+                    cityFilter: _cityFilter,
+                    cities: cities,
                     onSearchChanged: (_) => setState(() {}),
                     onRoleChanged: (role) => setState(() => _roleFilter = role),
                     onStatusChanged: (status) =>
                         setState(() => _statusFilter = status),
                     onOfflineManagedChanged: (value) =>
                         setState(() => _offlineManagedFilter = value),
+                    onCityChanged: (city) => setState(() => _cityFilter = city),
                   ),
                   const SizedBox(height: 16),
                   if (users.isEmpty)
@@ -181,6 +190,9 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
         ref.invalidate(adminUsersProvider(_query));
         if (!mounted) return;
         _showActionToast(tr('admin.users_saved'), color: AppColors.success);
+      } on ApiException catch (error) {
+        if (!mounted) return;
+        _showActionToast(error.message, color: AppColors.error);
       } catch (_) {
         if (!mounted) return;
         _showActionToast(
@@ -445,20 +457,26 @@ class _UsersFilters extends StatelessWidget {
     required this.roleFilter,
     required this.statusFilter,
     required this.offlineManagedFilter,
+    required this.cityFilter,
+    required this.cities,
     required this.onSearchChanged,
     required this.onRoleChanged,
     required this.onStatusChanged,
     required this.onOfflineManagedChanged,
+    required this.onCityChanged,
   });
 
   final TextEditingController searchController;
   final UserRole? roleFilter;
   final String? statusFilter;
   final bool? offlineManagedFilter;
+  final String? cityFilter;
+  final List<String> cities;
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<UserRole?> onRoleChanged;
   final ValueChanged<String?> onStatusChanged;
   final ValueChanged<bool?> onOfflineManagedChanged;
+  final ValueChanged<String?> onCityChanged;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -545,6 +563,27 @@ class _UsersFilters extends StatelessWidget {
               ),
             ],
             onChanged: onOfflineManagedChanged,
+          ),
+          DropdownButtonFormField<String?>(
+            key: ValueKey('city-${cityFilter ?? ''}-${cities.length}'),
+            initialValue: cities.contains(cityFilter) ? cityFilter : null,
+            decoration: InputDecoration(
+              labelText: tr('admin.users_filter_city'),
+              filled: true,
+              fillColor: AppColors.surface,
+            ),
+            items: [
+              DropdownMenuItem<String?>(
+                child: Text(tr('admin.users_filter_all_cities')),
+              ),
+              ...cities.map(
+                (city) => DropdownMenuItem<String?>(
+                  value: city,
+                  child: Text(city),
+                ),
+              ),
+            ],
+            onChanged: onCityChanged,
           ),
         ],
       ),
@@ -947,10 +986,27 @@ class _AdminUserDialogState extends ConsumerState<_AdminUserDialog> {
     super.dispose();
   }
 
+  bool _isAssignableMentor(MentorStatsModel mentor) {
+    final role = mentor.role.trim().toUpperCase();
+    if (role.isNotEmpty && role != 'MENTOR') return false;
+    final email = mentor.email.trim().toLowerCase();
+    if (email == 'reviewer@test.com' || email == 'review@test.com') {
+      return false;
+    }
+    final selfId = widget.user?.id;
+    if (selfId != null && selfId.isNotEmpty && mentor.userId == selfId) {
+      return false;
+    }
+    return true;
+  }
+
   Future<void> _selectSupervisedMentors() async {
     List<MentorStatsModel> mentors;
     try {
-      mentors = await ref.read(adminMentorsProvider.future);
+      mentors = await ref
+          .read(adminRepositoryProvider)
+          .getMentorsStats(excludeUserId: widget.user?.id);
+      mentors = mentors.where(_isAssignableMentor).toList();
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -963,15 +1019,28 @@ class _AdminUserDialogState extends ConsumerState<_AdminUserDialog> {
     final draft = <String>{..._selectedMentorIds};
     final searchController = TextEditingController();
     var query = '';
+    String? placeFilter;
     final selected = await showDialog<Set<String>>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
+          final places =
+              mentors
+                  .map((mentor) => mentor.placeLabel)
+                  .where((place) => place.isNotEmpty)
+                  .toSet()
+                  .toList()
+                ..sort();
           final filtered = mentors.where((mentor) {
+            if (placeFilter != null &&
+                mentor.placeLabel.toLowerCase() != placeFilter!.toLowerCase()) {
+              return false;
+            }
             final normalized = query.toLowerCase();
             return normalized.isEmpty ||
                 mentor.name.toLowerCase().contains(normalized) ||
-                (mentor.phone ?? '').toLowerCase().contains(normalized);
+                (mentor.phone ?? '').toLowerCase().contains(normalized) ||
+                mentor.placeLabel.toLowerCase().contains(normalized);
           }).toList();
           return AlertDialog(
             title: Text(tr('admin.users_assign_mentors')),
@@ -989,6 +1058,31 @@ class _AdminUserDialogState extends ConsumerState<_AdminUserDialog> {
                     onChanged: (value) =>
                         setDialogState(() => query = value.trim()),
                   ),
+                  if (places.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String?>(
+                      key: ValueKey(placeFilter),
+                      initialValue: places.contains(placeFilter)
+                          ? placeFilter
+                          : null,
+                      decoration: InputDecoration(
+                        labelText: tr('admin.users_filter_city'),
+                      ),
+                      items: [
+                        DropdownMenuItem<String?>(
+                          child: Text(tr('admin.users_filter_all_cities')),
+                        ),
+                        ...places.map(
+                          (place) => DropdownMenuItem<String?>(
+                            value: place,
+                            child: Text(place),
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) =>
+                          setDialogState(() => placeFilter = value),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   Expanded(
                     child: filtered.isEmpty
@@ -1000,12 +1094,18 @@ class _AdminUserDialogState extends ConsumerState<_AdminUserDialog> {
                             itemBuilder: (context, index) {
                               final mentor = filtered[index];
                               final checked = draft.contains(mentor.mentorId);
+                              final subtitle = [
+                                if (mentor.phone?.isNotEmpty == true)
+                                  mentor.phone!,
+                                if (mentor.placeLabel.isNotEmpty)
+                                  mentor.placeLabel,
+                              ].join(' · ');
                               return CheckboxListTile(
                                 value: checked,
                                 title: Text(mentor.name),
-                                subtitle: mentor.phone?.isNotEmpty == true
-                                    ? Text(mentor.phone!)
-                                    : null,
+                                subtitle: subtitle.isEmpty
+                                    ? null
+                                    : Text(subtitle),
                                 onChanged: (value) {
                                   setDialogState(() {
                                     if (value == true) {

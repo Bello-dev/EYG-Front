@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/platform/ios_webkit.dart';
 import 'package:omundu/core/theme/app_colors.dart';
 import 'package:omundu/core/widgets/local_cached_image.dart';
 import 'package:omundu/features/home/models/certification_progress.dart';
@@ -24,6 +25,7 @@ class CertificationProgressCard extends StatelessWidget {
       expanded: 210.0,
     );
     final stackActions = context.screenWidth < 420;
+    final lite = isIosWebKitBrowser;
 
     return Container(
       width: double.infinity,
@@ -38,18 +40,29 @@ class CertificationProgressCard extends StatelessWidget {
         children: [
           Stack(
             children: [
-              LocalCachedImage(
-                url: progress.imageUrl,
-                cacheKey: 'home-certification-${progress.id}',
-                height: imageHeight,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                fallback: Container(
+              if (lite)
+                Container(
+                  height: 72,
+                  width: double.infinity,
+                  color: AppColors.primary,
+                )
+              else
+                LocalCachedImage(
+                  url: progress.imageUrl,
+                  cacheKey: 'home-certification-${progress.id}',
                   height: imageHeight,
-                  color: Colors.grey.shade200,
-                  child: const Icon(Icons.image, size: 48, color: Colors.grey),
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  fallback: Container(
+                    height: imageHeight,
+                    color: Colors.grey.shade200,
+                    child: const Icon(
+                      Icons.image,
+                      size: 48,
+                      color: Colors.grey,
+                    ),
+                  ),
                 ),
-              ),
               Positioned(
                 left: 16,
                 bottom: 16,

@@ -1,11 +1,15 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
+import '../../../core/di/service_locator.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../reporting/model/report_model.dart';
 import '../../reporting/providers/reporting_provider.dart';
+import '../../reporting/widgets/report_review_layout.dart';
+import '../../reporting/widgets/session_proofs.dart';
 import '../provider/admin_provider.dart';
 import '../widgets/admin_back_button.dart';
 
@@ -24,6 +28,7 @@ class _AdminProxyReportViewState extends ConsumerState<AdminProxyReportView> {
   String _sessionStatus = 'PRESENT';
   final _notesController = TextEditingController();
   final DateTime _weekStart = DateTime.now();
+  final List<XFile> _proofs = [];
 
   @override
   void dispose() {
@@ -36,6 +41,25 @@ class _AdminProxyReportViewState extends ConsumerState<AdminProxyReportView> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(tr('admin.proxy_select_required'))),
       );
+      return;
+    }
+
+    var proofKeys = <String>[];
+    try {
+      final repo = ref.read(reportRepositoryProvider);
+      proofKeys = [
+        for (final file in _proofs)
+          await repo.uploadSessionProof(
+            bytes: await file.readAsBytes(),
+            filename: file.name,
+            mimeType: sessionProofMimeType(file.name),
+          ),
+      ];
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
       return;
     }
 
@@ -53,6 +77,7 @@ class _AdminProxyReportViewState extends ConsumerState<AdminProxyReportView> {
           notes: _notesController.text.trim().isEmpty
               ? null
               : _notesController.text.trim(),
+          proofKeys: proofKeys,
         );
 
     if (!mounted) return;
@@ -97,6 +122,7 @@ class _AdminProxyReportViewState extends ConsumerState<AdminProxyReportView> {
               error: (_, _) => Text(tr('admin.proxy_mentors_error')),
               data: (mentors) => DropdownButtonFormField<String>(
                 initialValue: _selectedMentorId,
+                isExpanded: true,
                 decoration: InputDecoration(
                   labelText: tr('admin.proxy_select_mentor'),
                   border: OutlineInputBorder(
@@ -120,6 +146,7 @@ class _AdminProxyReportViewState extends ConsumerState<AdminProxyReportView> {
               error: (_, _) => Text(tr('admin.proxy_mentees_error')),
               data: (mentees) => DropdownButtonFormField<String>(
                 initialValue: _selectedMenteeId,
+                isExpanded: true,
                 decoration: InputDecoration(
                   labelText: tr('admin.proxy_select_mentee'),
                   border: OutlineInputBorder(
@@ -146,10 +173,20 @@ class _AdminProxyReportViewState extends ConsumerState<AdminProxyReportView> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              items: const [
-                DropdownMenuItem(value: 'PRESENT', child: Text('PRESENT')),
-                DropdownMenuItem(value: 'ABSENT', child: Text('ABSENT')),
-                DropdownMenuItem(value: 'EXCUSED', child: Text('EXCUSED')),
+              isExpanded: true,
+              items: [
+                DropdownMenuItem(
+                  value: 'PRESENT',
+                  child: Text(sessionStatusLabel('PRESENT')),
+                ),
+                DropdownMenuItem(
+                  value: 'ABSENT',
+                  child: Text(sessionStatusLabel('ABSENT')),
+                ),
+                DropdownMenuItem(
+                  value: 'EXCUSED',
+                  child: Text(sessionStatusLabel('EXCUSED')),
+                ),
               ],
               onChanged: (value) {
                 if (value != null) setState(() => _sessionStatus = value);
@@ -165,6 +202,21 @@ class _AdminProxyReportViewState extends ConsumerState<AdminProxyReportView> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
+            ),
+            const SizedBox(height: 16),
+            SessionProofPicker(
+              files: _proofs,
+              onAdd: () async {
+                final picked = await ImagePicker().pickMultiImage(limit: 6);
+                if (!mounted || picked.isEmpty) return;
+                setState(() {
+                  _proofs.addAll(picked);
+                  if (_proofs.length > 6) {
+                    _proofs.removeRange(6, _proofs.length);
+                  }
+                });
+              },
+              onRemove: (index) => setState(() => _proofs.removeAt(index)),
             ),
             const SizedBox(height: 24),
             FilledButton(

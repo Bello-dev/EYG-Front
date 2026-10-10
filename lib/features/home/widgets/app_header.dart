@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/layout/responsive.dart';
+import '../../../core/platform/ios_webkit.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/local_cached_image.dart';
@@ -221,13 +222,15 @@ class _ProfileAvatarButton extends StatelessWidget {
             end: Alignment.bottomRight,
           ),
           shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.24),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          boxShadow: isIosWebKitBrowser
+              ? null
+              : [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.24),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
         ),
         clipBehavior: Clip.antiAlias,
         alignment: Alignment.center,

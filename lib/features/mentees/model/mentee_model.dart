@@ -34,6 +34,8 @@ class MenteeModel {
     this.email,
     this.userId,
     this.isOfflineManaged = false,
+    this.isOwn = true,
+    this.mentorName,
     required this.mentorId,
     required this.createdAt,
     required this.updatedAt,
@@ -74,6 +76,8 @@ class MenteeModel {
       email: json['email']?.toString(),
       userId: (userId == null || userId.isEmpty) ? null : userId,
       isOfflineManaged: isOfflineManaged,
+      isOwn: json['is_own'] == true || json['isOwn'] == true || json['is_own'] == null && json['isOwn'] == null,
+      mentorName: (json['mentor_name'] ?? json['mentorName'])?.toString(),
       mentorId:
           (json['mentorId'] ??
                   json['mentor'] ??
@@ -122,6 +126,12 @@ class MenteeModel {
 
   /// True when the linked user is managed offline (no smartphone)
   final bool isOfflineManaged;
+
+  /// True when this girl is the signed-in mentor's own mentee.
+  final bool isOwn;
+
+  /// Name of her mentor, when she belongs to someone the chief supervises.
+  final String? mentorName;
 
   /// ID of the assigned mentor
   final String mentorId;

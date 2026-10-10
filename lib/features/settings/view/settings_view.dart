@@ -84,13 +84,38 @@ class SettingsView extends ConsumerWidget {
                       trailing: tr('settings.admin_badge'),
                       onTap: () => context.push(RoutePaths.adminDashboard),
                     ),
-                  if (canAccessSupervisor)
+                  if (canAccessSupervisor) ...[
+                    _SettingsTile(
+                      icon: Icons.school_outlined,
+                      title: tr('settings.open_my_mentors'),
+                      trailing: tr('settings.supervisor_badge'),
+                      onTap: () => context.push(RoutePaths.adminMentors),
+                    ),
+                    _SettingsTile(
+                      icon: Icons.groups_outlined,
+                      title: tr('settings.open_their_mentees'),
+                      trailing: tr('settings.supervisor_badge'),
+                      onTap: () => context.push(RoutePaths.adminMentees),
+                    ),
+                    _SettingsTile(
+                      icon: Icons.assignment_outlined,
+                      title: tr('settings.open_their_reports'),
+                      trailing: tr('settings.supervisor_badge'),
+                      onTap: () => context.push(RoutePaths.adminReports),
+                    ),
+                    _SettingsTile(
+                      icon: Icons.edit_note_outlined,
+                      title: tr('settings.open_proxy_report'),
+                      trailing: tr('settings.supervisor_badge'),
+                      onTap: () => context.push(RoutePaths.adminProxyReport),
+                    ),
                     _SettingsTile(
                       icon: Icons.flag_outlined,
                       title: tr('settings.open_risk_flags'),
                       trailing: tr('settings.supervisor_badge'),
                       onTap: () => context.push(RoutePaths.adminRisks),
                     ),
+                  ],
                 ],
               ),
               const SizedBox(height: 20),

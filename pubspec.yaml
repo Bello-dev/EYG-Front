@@ -1,7 +1,7 @@
 name: omundu
 description: "Omundu - Where mentorship meets your next step."
 publish_to: 'none'
-version: 1.0.8+14
+version: 1.1.4+20
 
 environment:
   sdk: ^3.10.4
@@ -71,9 +71,12 @@ dependencies:
   # Network image caching
   cached_network_image: ^3.4.1
 
+  # Play Store update sheet that stays inside the Android app
+  in_app_update: ^5.0.0
+
   # External links for LMS module resources
   url_launcher: ^6.3.1
-  share_plus: ^11.0.0
+  share_plus: ^13.3.1
 
   # Inline module media
   video_player: ^2.9.6

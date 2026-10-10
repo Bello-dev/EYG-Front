@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +8,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:omundu/core/layout/responsive.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../core/platform/ios_webkit.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
@@ -62,7 +62,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   int _lastPlaybackPositionSaveSecond = 0;
   bool _isPreparingInlineContent = false;
   bool _completionSubmissionInFlight = false;
-  bool _webVideoAdvanceInFlight = false;
   Timer? _accessPollTimer;
   TextModuleCompletionTracker? _textCompletionTracker;
   double _textReadingProgress = 0;
@@ -184,7 +183,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     _moduleProgress = state.progressByModuleId[activeModule.id];
     final savedProgress = _moduleProgress;
     final canContinue =
-        _bypassesVideoProgressOnWeb(activeModule) ||
         state.completedModuleIds.contains(module.id) ||
         (savedProgress?.isCompleted ?? false);
 
@@ -200,16 +198,19 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         ),
       ),
       body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.background,
-              AppColors.surfaceTint,
-              AppColors.backgroundWarm,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          gradient: isIosWebKitBrowser
+              ? null
+              : const LinearGradient(
+                  colors: [
+                    AppColors.background,
+                    AppColors.surfaceTint,
+                    AppColors.backgroundWarm,
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
         ),
         child: Column(
           children: [
@@ -235,8 +236,8 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
               label: _nextActionGoesToQuiz(state, activeModule, section)
                   ? tr('training.module_take_quiz')
                   : tr('training.module_next'),
-              enabled: canContinue && !_webVideoAdvanceInFlight,
-              onPressed: canContinue && !_webVideoAdvanceInFlight
+              enabled: canContinue,
+              onPressed: canContinue
                   ? () => unawaited(
                       _handleNextAction(
                         state: state,
@@ -292,27 +293,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     required ModuleModel activeModule,
     required SectionModel? section,
   }) async {
-    var currentState = state;
-    if (_bypassesVideoProgressOnWeb(activeModule)) {
-      if (_webVideoAdvanceInFlight) return;
-      setState(() => _webVideoAdvanceInFlight = true);
-      try {
-        // Browser player events are optional on web, but the explicit Next
-        // action is persisted before opening the following module or quiz.
-        await ref
-            .read(trainingProvider.notifier)
-            .markModuleComplete(
-              courseId: widget.courseId,
-              moduleId: activeModule.id,
-            );
-      } finally {
-        if (mounted) setState(() => _webVideoAdvanceInFlight = false);
-      }
-      if (!mounted) return;
-      currentState = ref.read(trainingProvider);
-    }
-
-    if (_nextActionGoesToQuiz(currentState, activeModule, section)) {
+    if (_nextActionGoesToQuiz(state, activeModule, section)) {
       unawaited(
         context.push(
           RoutePaths.quizPath(widget.courseId, sectionId: section!.id),
@@ -338,12 +319,6 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
       ),
     );
   }
-
-  bool _bypassesVideoProgressOnWeb(ModuleModel module) =>
-      TrainingCompletion.bypassesVideoProgressOnWeb(
-        isWeb: kIsWeb,
-        contentType: module.type,
-      );
 
   SectionModel? _findSection(
     CourseModel? course,

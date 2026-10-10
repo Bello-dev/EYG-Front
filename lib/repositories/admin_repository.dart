@@ -103,11 +103,15 @@ class AdminRepository {
     String? searchQuery,
     String? certificationFilter,
     String? sortBy,
+    String? excludeUserId,
   }) async {
     final params = <String, dynamic>{};
     if (searchQuery != null) params['search'] = searchQuery;
     if (certificationFilter != null) params['certified'] = certificationFilter;
     if (sortBy != null) params['sort_by'] = sortBy;
+    if (excludeUserId != null && excludeUserId.isNotEmpty) {
+      params['exclude_user_id'] = excludeUserId;
+    }
 
     final response = await _dio.get(
       ApiEndpoints.dashboardMentors,
@@ -116,6 +120,49 @@ class AdminRepository {
 
     final list = response.data as List<dynamic>;
     return list.map((m) => MentorStatsModel.fromJson(m)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getSectorReports({String? mentorId}) async {
+    final response = await _dio.get(
+      ApiEndpoints.dashboardReports,
+      queryParameters: mentorId == null ? null : {'mentor_id': mentorId},
+    );
+    return (response.data as List<dynamic>)
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> getSectorReport(String reportId) async {
+    final response = await _dio.get(ApiEndpoints.dashboardReport(reportId));
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> reviewSectorReport(
+    String reportId, {
+    required String status,
+    required String responseText,
+  }) async {
+    final response = await _dio.post(
+      ApiEndpoints.dashboardReportReview(reportId),
+      data: {'status': status, 'response': responseText},
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> getMentorMentees(String mentorId) async {
+    final response = await _dio.get(
+      ApiEndpoints.dashboardMentorMentees(mentorId),
+    );
+    return (response.data as List<dynamic>)
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> getMentorProgress(String mentorId) async {
+    final response = await _dio.get(
+      ApiEndpoints.dashboardMentorProgress(mentorId),
+    );
+    return Map<String, dynamic>.from(response.data as Map);
   }
 
   Future<MentorStatsModel> getMentorDetail(String mentorId) async {
@@ -201,13 +248,24 @@ class AdminRepository {
     return AdminAnalyticsModel.fromJson(response.data as Map<String, dynamic>);
   }
 
+  Future<List<String>> getAdminUserCities() async {
+    final response = await _dio.get(ApiEndpoints.adminUserCities);
+    final data = response.data;
+    if (data is! List) return const [];
+    return data
+        .map((entry) => entry.toString().trim())
+        .where((city) => city.isNotEmpty)
+        .toList();
+  }
+
   Future<List<AdminUserModel>> getAdminUsers({
     String? search,
     UserRole? role,
     String? status,
     bool? offlineManaged,
+    String? city,
   }) async {
-    final params = <String, dynamic>{};
+    final params = <String, dynamic>{'page_size': 100};
     if (search != null && search.trim().isNotEmpty) {
       params['search'] = search.trim();
     }
@@ -216,18 +274,32 @@ class AdminRepository {
     if (offlineManaged != null) {
       params['offline_managed'] = offlineManaged ? 'true' : 'false';
     }
+    if (city != null && city.trim().isNotEmpty) {
+      params['city'] = city.trim();
+    }
 
-    final response = await _dio.get(
-      ApiEndpoints.adminUsers,
-      queryParameters: params,
-    );
-    final data = response.data;
-    final list = data is Map<String, dynamic>
-        ? (data['results'] as List<dynamic>? ?? <dynamic>[])
-        : (data as List<dynamic>? ?? <dynamic>[]);
-    return list
-        .map((entry) => AdminUserModel.fromJson(entry as Map<String, dynamic>))
-        .toList();
+    final users = <AdminUserModel>[];
+    var page = 1;
+    while (page <= 40) {
+      params['page'] = page;
+      final response = await _dio.get(
+        ApiEndpoints.adminUsers,
+        queryParameters: params,
+      );
+      final data = response.data;
+      final list = data is Map<String, dynamic>
+          ? (data['results'] as List<dynamic>? ?? <dynamic>[])
+          : (data as List<dynamic>? ?? <dynamic>[]);
+      users.addAll(
+        list.map(
+          (entry) => AdminUserModel.fromJson(entry as Map<String, dynamic>),
+        ),
+      );
+      final hasNext = data is Map<String, dynamic> && data['next'] != null;
+      if (!hasNext || list.isEmpty) break;
+      page += 1;
+    }
+    return users;
   }
 
   Future<AdminUserModel> createAdminUser({

@@ -333,6 +333,7 @@ class _AdminCertificatesViewState extends ConsumerState<AdminCertificatesView> {
         role: null,
         status: 'active',
         offlineManaged: null,
+        city: null,
       )),
     );
     final listAsync = ref.watch(adminCertificatesProvider(_listQuery));

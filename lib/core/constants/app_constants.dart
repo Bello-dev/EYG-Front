@@ -5,7 +5,7 @@ abstract class AppConstants {
   // ============================================
 
   static const String appName = 'Omundu';
-  static const String appVersion = '1.0.8';
+  static const String appVersion = '1.1.4';
   static const String playStoreUrl =
       'https://play.google.com/store/apps/details?id=org.educateyounggirls.omundu';
   static const String appDescription =

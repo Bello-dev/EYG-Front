@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/main_shell_scaffold.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../providers/reporting_provider.dart';
+import '../widgets/report_review_layout.dart';
 
 /// Reports View — lists user's submitted reports
 class ReportsView extends ConsumerStatefulWidget {
@@ -100,67 +101,99 @@ class _ReportsViewState extends ConsumerState<ReportsView> {
                 ),
               ),
             ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: context.pageHorizontalPadding,
-                vertical: 16,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ResponsiveMetaWrap(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.impact.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          report.sessionsCount == 1
-                              ? tr('reporting.sessions_badge_one')
-                              : tr(
-                                  'reporting.sessions_badge_many',
-                                  namedArgs: {
-                                    'count': '${report.sessionsCount}',
-                                  },
-                                ),
-                          style: const TextStyle(
-                            color: AppColors.impact,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
+            child: InkWell(
+              onTap: () => context.push(RoutePaths.reportDetailPath(report.id)),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: context.pageHorizontalPadding,
+                  vertical: 16,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ResponsiveMetaWrap(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.impact.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            report.sessionsCount == 1
+                                ? tr('reporting.sessions_badge_one')
+                                : tr(
+                                    'reporting.sessions_badge_many',
+                                    namedArgs: {
+                                      'count': '${report.sessionsCount}',
+                                    },
+                                  ),
+                            style: const TextStyle(
+                              color: AppColors.impact,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
-                      ),
+                        Text(
+                          _formatDate(report.createdAt),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (report.summary != null &&
+                        report.summary!.isNotEmpty) ...[
+                      const SizedBox(height: 10),
                       Text(
-                        _formatDate(report.createdAt),
-                        maxLines: 1,
+                        report.summary!,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.textSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          height: 1.4,
                         ),
                       ),
                     ],
-                  ),
-                  if (report.summary != null && report.summary!.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      report.summary!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 14,
-                        height: 1.4,
+                    if ((report.reviewNotes ?? '').trim().isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        tr('reporting.review_title'),
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
+                      const SizedBox(height: 4),
+                      Text(
+                        report.reviewNotes!,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 14,
+                          height: 1.4,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    ReportStatusChip(
+                      label: reportStatusLabel(report.status),
+                      status: report.status,
                     ),
                   ],
-                ],
+                ),
               ),
             ),
           );

@@ -108,88 +108,82 @@ class FilePickerWindows extends FilePicker {
   }
 
   String? _getDirectoryPathIsolate(Map<String, Object?> args) {
-    String? dialogTitle = args['dialogTitle'] as String?;
-    String? initialDirectory = args['initialDirectory'] as String?;
-    bool lockParentWindow = args['lockParentWindow'] as bool? ?? false;
+    final dialogTitle = args['dialogTitle'] as String?;
+    final initialDirectory = args['initialDirectory'] as String?;
+    final lockParentWindow = args['lockParentWindow'] as bool? ?? false;
 
-    int hr = CoInitializeEx(
-      nullptr,
-      COINIT.COINIT_APARTMENTTHREADED | COINIT.COINIT_DISABLE_OLE1DDE,
+    final hr = CoInitializeEx(
+      COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE,
     );
-
     if (!SUCCEEDED(hr)) {
       throw WindowsException(hr);
     }
 
+    // {DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7}
+    final clsid = GUID('{DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7}').toNative();
     try {
-      final fileDialog = FileOpenDialog.createInstance();
-
-      final optionsPointer = calloc<Uint32>();
+      final fileDialog = CoCreateInstance<IFileOpenDialog>(
+        clsid,
+        null,
+        CLSCTX_ALL,
+      );
       try {
-        hr = fileDialog.getOptions(optionsPointer);
-        if (!SUCCEEDED(hr)) throw WindowsException(hr);
+        fileDialog.setOptions(
+          fileDialog.getOptions() |
+              FOS_PICKFOLDERS |
+              FOS_FORCEFILESYSTEM |
+              FOS_NOCHANGEDIR,
+        );
 
-        final options = optionsPointer.value |
-            FILEOPENDIALOGOPTIONS.FOS_PICKFOLDERS |
-            FILEOPENDIALOGOPTIONS.FOS_FORCEFILESYSTEM |
-            FILEOPENDIALOGOPTIONS.FOS_NOCHANGEDIR;
-        hr = fileDialog.setOptions(options);
-        if (!SUCCEEDED(hr)) throw WindowsException(hr);
-      } finally {
-        free(optionsPointer);
-      }
-
-      final title = TEXT(dialogTitle ?? defaultDialogTitle);
-      try {
-        hr = fileDialog.setTitle(title);
-        if (!SUCCEEDED(hr)) throw WindowsException(hr);
-      } finally {
-        free(title);
-      }
-
-      if (initialDirectory != null) {
-        final folder = TEXT(initialDirectory);
-        final riid = convertToIID(IID_IShellItem);
-        final ppv = calloc<Pointer>();
-
+        final title = (dialogTitle ?? defaultDialogTitle).toPcwstr();
         try {
-          hr = SHCreateItemFromParsingName(folder, nullptr, riid, ppv);
-          if (!SUCCEEDED(hr) || ppv.value == nullptr) {
-            throw WindowsException(hr);
-          }
-
-          final item = IShellItem(ppv.cast());
-          hr = fileDialog.setFolder(item.ptr.cast<Pointer<COMObject>>().value);
-          if (!SUCCEEDED(hr)) throw WindowsException(hr);
+          fileDialog.setTitle(title);
         } finally {
-          free(folder);
-          free(riid);
-          free(ppv);
+          free(title);
         }
-      }
 
-      final hwndOwner = lockParentWindow ? GetForegroundWindow() : NULL;
-      hr = fileDialog.show(hwndOwner);
-      if (!SUCCEEDED(hr)) return null;
-
-      final ppv = calloc<Pointer<COMObject>>();
-      String? selectedPath;
-      try {
-        hr = fileDialog.getResult(ppv);
-        if (!SUCCEEDED(hr)) throw WindowsException(hr);
-
-        final item = IShellItem(ppv.cast());
-        final pathPtr = calloc<Pointer<Utf16>>();
-        hr = item.getDisplayName(SIGDN.SIGDN_FILESYSPATH, pathPtr);
-        if (SUCCEEDED(hr)) {
-          selectedPath = pathPtr.value.toDartString();
+        if (initialDirectory != null) {
+          final folder = initialDirectory.toPcwstr();
+          try {
+            final item = SHCreateItemFromParsingName<IShellItem>(folder, null);
+            try {
+              fileDialog.setFolder(item);
+            } finally {
+              item.release();
+            }
+          } finally {
+            free(folder);
+          }
         }
-        free(pathPtr);
+
+        final hwndOwner = lockParentWindow ? GetForegroundWindow() : null;
+        try {
+          fileDialog.show(hwndOwner);
+        } on WindowsException {
+          return null;
+        }
+
+        final item = fileDialog.getResult();
+        if (item == null) return null;
+        try {
+          try {
+            final path = item.getDisplayName(SIGDN_FILESYSPATH);
+            try {
+              return path.toDartString();
+            } finally {
+              CoTaskMemFree(path);
+            }
+          } on WindowsException {
+            return null;
+          }
+        } finally {
+          item.release();
+        }
       } finally {
-        free(ppv);
+        fileDialog.release();
       }
-      return selectedPath;
     } finally {
+      free(clsid);
       CoUninitialize();
     }
   }

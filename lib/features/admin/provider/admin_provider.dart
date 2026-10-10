@@ -106,8 +106,16 @@ typedef AdminUsersQuery = ({
   UserRole? role,
   String? status,
   bool? offlineManaged,
+  String? city,
 });
 typedef AdminCoursesQuery = ({String search, String? status});
+
+final adminUserCitiesProvider = FutureProvider.autoDispose<List<String>>((
+  ref,
+) async {
+  final repository = ref.watch(adminRepositoryProvider);
+  return repository.getAdminUserCities();
+});
 
 final adminUsersProvider = FutureProvider.autoDispose
     .family<List<AdminUserModel>, AdminUsersQuery>((ref, query) async {
@@ -117,6 +125,7 @@ final adminUsersProvider = FutureProvider.autoDispose
         role: query.role,
         status: query.status,
         offlineManaged: query.offlineManaged,
+        city: query.city,
       );
     });
 

@@ -1,12 +1,15 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/auth/access_control.dart';
+import '../../../core/di/current_user_provider.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 
 /// Shared bottom navigation for every admin workspace page.
-class AdminNavigationShell extends StatelessWidget {
+class AdminNavigationShell extends ConsumerWidget {
   const AdminNavigationShell({required this.child, super.key});
 
   final Widget child;
@@ -53,7 +56,24 @@ class AdminNavigationShell extends StatelessWidget {
     }
   }
 
-  Widget _navigationBar(BuildContext context) {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider).value;
+    final items = _items.where((item) {
+      if (user == null) return false;
+      return AccessControl.canAccessPath(user, item.path);
+    }).toList();
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: child,
+      bottomNavigationBar: _navigationBar(context, items),
+    );
+  }
+
+  Widget _navigationBar(
+    BuildContext context,
+    List<_AdminNavigationItem> items,
+  ) {
     final location = GoRouterState.of(context).uri.path;
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 410;
@@ -66,7 +86,7 @@ class AdminNavigationShell extends StatelessWidget {
         color: AppColors.primaryDeep,
         child: Row(
           children: [
-            for (final item in _items)
+            for (final item in items)
               Expanded(
                 child: InkWell(
                   onTap: () => _onTap(context, item.path),
@@ -89,12 +109,6 @@ class AdminNavigationShell extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.background,
-    body: child,
-    bottomNavigationBar: _navigationBar(context),
-  );
 }
 
 class _AdminNavigationBarItem extends StatelessWidget {

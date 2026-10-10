@@ -680,9 +680,13 @@ class RisksStatsModel {
 class MentorStatsModel {
   MentorStatsModel({
     required this.mentorId,
+    this.userId = '',
+    this.role = '',
     required this.name,
     required this.email,
     this.phone,
+    this.villageName = '',
+    this.city = '',
     required this.isCertified,
     required this.totalReports,
     required this.reportsThisWeek,
@@ -698,9 +702,11 @@ class MentorStatsModel {
   factory MentorStatsModel.fromJson(Map<String, dynamic> json) =>
       MentorStatsModel(
         mentorId: _asString(
-          _get(json, ['mentor_id', 'id', 'userId']),
+          _get(json, ['mentor_id', 'id']),
           fallback: 'unknown',
         ),
+        userId: _asString(_get(json, ['user_id', 'userId'])),
+        role: _asString(json['role']),
         name: _asString(
           _get(json, [
             'name',
@@ -713,6 +719,10 @@ class MentorStatsModel {
         ),
         email: _asString(_get(json, ['email', 'phone_number', 'phoneNumber'])),
         phone: _asString(_get(json, ['phone', 'phone_number', 'phoneNumber'])),
+        villageName: _asString(
+          _get(json, ['village_name', 'villageName']),
+        ),
+        city: _asString(_get(json, ['city'])),
         isCertified: _asBool(
           _get(json, ['is_certified_active', 'isCertifiedActive']),
         ),
@@ -765,10 +775,20 @@ class MentorStatsModel {
             [],
       );
   final String mentorId;
+  final String userId;
+  final String role;
   final String name;
   final String email;
   final String? phone;
+  final String villageName;
+  final String city;
   final bool isCertified;
+
+  String get placeLabel {
+    final village = villageName.trim();
+    if (village.isNotEmpty) return village;
+    return city.trim();
+  }
   final int totalReports;
   final int reportsThisWeek;
   final int totalMentees;
@@ -925,7 +945,7 @@ class RiskFlagModel {
     mentorId: _asString(_get(json, ['mentor_id', 'mentorId'])),
     reportId: _asString(_get(json, ['report_id', 'report', 'reportId'])),
     notes: _asString(
-      _get(json, ['notes', 'resolution_notes', 'resolutionNotes']),
+      _get(json, ['details', 'notes', 'resolution_notes', 'resolutionNotes']),
     ),
     createdAt:
         _asDateTime(_get(json, ['created_at', 'createdAt'])) ?? DateTime.now(),

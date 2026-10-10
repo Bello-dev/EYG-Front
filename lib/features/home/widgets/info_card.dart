@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/platform/ios_webkit.dart';
 import 'package:omundu/core/theme/app_colors.dart';
 import 'package:omundu/features/home/models/info_item.dart';
 
@@ -12,21 +13,26 @@ class InfoCard extends StatelessWidget {
   final InfoItem info;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final lite = isIosWebKitBrowser;
+    return Container(
     width: double.infinity,
     padding: EdgeInsets.symmetric(
       horizontal: context.pageHorizontalPadding,
       vertical: context.responsiveValue(compact: 18.0, medium: 22.0),
     ),
     decoration: BoxDecoration(
-      gradient: LinearGradient(
-        colors: [
-          AppColors.surface,
-          AppColors.primaryLight.withValues(alpha: 0.46),
-        ],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
+      color: lite ? AppColors.surface : null,
+      gradient: lite
+          ? null
+          : LinearGradient(
+              colors: [
+                AppColors.surface,
+                AppColors.primaryLight.withValues(alpha: 0.46),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
       border: Border.symmetric(
         horizontal: BorderSide(
           color: AppColors.primary.withValues(alpha: 0.07),
@@ -35,6 +41,7 @@ class InfoCard extends StatelessWidget {
     ),
     child: Stack(
       children: [
+        if (!lite)
         Positioned(
           right: -20,
           bottom: -20,
@@ -93,5 +100,6 @@ class InfoCard extends StatelessWidget {
         ),
       ],
     ),
-  );
+    );
+  }
 }

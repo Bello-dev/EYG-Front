@@ -105,6 +105,8 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   static const _appOrientations = <DeviceOrientation>[
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
   ];
 
   static const _videoOrientations = <DeviceOrientation>[
@@ -343,6 +345,13 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     final event = payload['event'] as String? ?? '';
     if (EnvConfig.enableLogging && event != 'timeupdate') {
       AppLogger.d('Bunny embed event: $payload');
+    }
+    if (event == 'duration') {
+      final reportedDuration = (payload['duration'] as num?)?.round() ?? 0;
+      if (reportedDuration > 0) {
+        _embedDuration = Duration(seconds: reportedDuration);
+      }
+      return;
     }
     if (event == 'ready') {
       setState(() => _embedReady = true);

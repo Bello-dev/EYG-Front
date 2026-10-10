@@ -11,6 +11,7 @@ import '../constants/app_constants.dart';
 import '../logging/app_logger.dart';
 import '../models/core_models.dart';
 import '../network/api_client.dart';
+import 'play_in_app_update.dart';
 
 /// Checks for available app updates via POST /version/check/.
 class VersionCheckService {
@@ -44,6 +45,8 @@ class VersionCheckService {
 
   static Future<void> _checkForUpdates(String currentVersion) async {
     _lastCheckAt = DateTime.now();
+    final playStarted = await PlayInAppUpdate.promptIfAvailable();
+    if (playStarted) return;
     final connectivity = await Connectivity().checkConnectivity();
     if (connectivity.every((result) => result == ConnectivityResult.none)) {
       return;
@@ -78,6 +81,8 @@ class VersionCheckService {
   }
 
   static Future<bool> openPlayStore(VersionCheckResult update) async {
+    final started = await PlayInAppUpdate.promptIfAvailable();
+    if (started) return true;
     final uri = Uri.tryParse(update.downloadUrl ?? AppConstants.playStoreUrl);
     if (uri == null) return false;
     return launchUrl(uri, mode: LaunchMode.externalApplication);

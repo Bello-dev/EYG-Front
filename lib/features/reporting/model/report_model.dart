@@ -15,6 +15,20 @@ class ReportSessionInputModel {
   Map<String, dynamic> toJson() => {'mentee_id': menteeId, 'status': status};
 }
 
+class ReportProofModel {
+  const ReportProofModel({required this.id, required this.imageUrl});
+
+  factory ReportProofModel.fromJson(Map<String, dynamic> json) =>
+      ReportProofModel(
+        id: json['id']?.toString() ?? '',
+        imageUrl:
+            json['image_url'] as String? ?? json['imageUrl'] as String? ?? '',
+      );
+
+  final String id;
+  final String imageUrl;
+}
+
 class ReportSessionModel {
   const ReportSessionModel({
     required this.id,
@@ -51,6 +65,10 @@ class ReportModel {
     this.challenges,
     this.highlights,
     this.notes,
+    this.status = '',
+    this.reviewNotes,
+    this.reviewerName,
+    this.proofs = const [],
     this.hasRisk = false,
     this.riskFlag,
     required this.createdAt,
@@ -86,6 +104,21 @@ class ReportModel {
     challenges: json['challenges'] as String?,
     highlights: json['highlights'] as String?,
     notes: json['notes'] as String?,
+    status: json['status'] as String? ?? '',
+    reviewNotes:
+        json['review_notes'] as String? ?? json['reviewNotes'] as String?,
+    reviewerName:
+        json['reviewer_name'] as String? ?? json['reviewerName'] as String?,
+    proofs:
+        (json['proofs'] as List<dynamic>?)
+            ?.whereType<Map>()
+            .map(
+              (item) =>
+                  ReportProofModel.fromJson(item.cast<String, dynamic>()),
+            )
+            .where((proof) => proof.imageUrl.isNotEmpty)
+            .toList() ??
+        const [],
     hasRisk: json['hasRisk'] as bool? ?? false,
     riskFlag: (json['riskFlag'] ?? json['risk_flag']) != null
         ? RiskFlagModel.fromJson(
@@ -127,6 +160,18 @@ class ReportModel {
 
   /// Backend notes field.
   final String? notes;
+
+  /// APPROVED, REJECTED, PROCESSING, FLAGGED_AUTO, …
+  final String status;
+
+  /// Reply or mention written by a sector chief or an administrator.
+  final String? reviewNotes;
+
+  /// Name of the person who answered.
+  final String? reviewerName;
+
+  /// Optional session photos.
+  final List<ReportProofModel> proofs;
 
   /// Whether a risk flag was auto-raised
   final bool hasRisk;

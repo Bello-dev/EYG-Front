@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:omundu/core/di/current_user_provider.dart';
 import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/platform/ios_webkit.dart';
 import 'package:omundu/core/theme/app_colors.dart';
 
 /// Greeting Section Widget
@@ -94,6 +95,7 @@ class _GreetingHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final primaryBubble = context.screenWidth < 380 ? 88.0 : 128.0;
     final secondaryBubble = context.screenWidth < 380 ? 74.0 : 108.0;
+    final lite = isIosWebKitBrowser;
 
     return Container(
       width: double.infinity,
@@ -101,19 +103,23 @@ class _GreetingHero extends StatelessWidget {
         horizontal: context.pageHorizontalPadding,
         vertical: context.screenWidth < 380 ? 22 : 26,
       ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.primaryDeep,
-            AppColors.primaryDark,
-            AppColors.primary,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+      decoration: BoxDecoration(
+        color: lite ? AppColors.primaryDeep : null,
+        gradient: lite
+            ? null
+            : const LinearGradient(
+                colors: [
+                  AppColors.primaryDeep,
+                  AppColors.primaryDark,
+                  AppColors.primary,
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
       ),
       child: Stack(
         children: [
+          if (!lite)
           Positioned(
             right: -28,
             top: -36,
@@ -126,6 +132,7 @@ class _GreetingHero extends StatelessWidget {
               ),
             ),
           ),
+          if (!lite)
           Positioned(
             right: context.screenWidth < 380 ? 18 : 36,
             bottom: -48,

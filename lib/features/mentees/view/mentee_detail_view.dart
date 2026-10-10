@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_loading.dart';
 import '../../mentees/model/mentee_model.dart';
 import '../../mentorship/providers/mentorship_provider.dart';
+import '../../reporting/widgets/flag_risk_dialog.dart';
 
 /// Mentee Detail View — shows full info about a single mentee
 class MenteeDetailView extends ConsumerStatefulWidget {
@@ -353,6 +354,23 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
           expandedHeight: 220,
           pinned: true,
           actions: [
+            IconButton(
+              tooltip: tr('admin.flag_risk'),
+              onPressed: () async {
+                final saved = await showFlagRiskDialog(
+                  context: context,
+                  ref: ref,
+                  menteeId: mentee.id,
+                  menteeName: mentee.fullName,
+                );
+                if (saved && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(tr('admin.flag_risk_success'))),
+                  );
+                }
+              },
+              icon: const Icon(Icons.flag_outlined),
+            ),
             IconButton(
               tooltip: tr('mentee_detail.tooltip_edit'),
               onPressed: () => _openEditMenteeSheet(mentee),

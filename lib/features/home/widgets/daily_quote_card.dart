@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/layout/responsive.dart';
+import '../../../core/platform/ios_webkit.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 
@@ -29,6 +30,7 @@ class DailyQuoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final horizontal = context.pageHorizontalPadding;
+    final lite = isIosWebKitBrowser;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(horizontal, 14, horizontal, 6),
@@ -46,40 +48,46 @@ class DailyQuoteCard extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
-            gradient: LinearGradient(
-              colors: [
-                AppColors.integrity.withValues(alpha: 0.10),
-                AppColors.surface,
-                AppColors.backgroundWarm,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              stops: const [0, 0.55, 1],
-            ),
+            color: lite ? AppColors.surface : null,
+            gradient: lite
+                ? null
+                : LinearGradient(
+                    colors: [
+                      AppColors.integrity.withValues(alpha: 0.10),
+                      AppColors.surface,
+                      AppColors.backgroundWarm,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    stops: const [0, 0.55, 1],
+                  ),
             border: Border.all(
               color: AppColors.integrity.withValues(alpha: 0.18),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primaryDeep.withValues(alpha: 0.06),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
+            boxShadow: lite
+                ? null
+                : [
+                    BoxShadow(
+                      color: AppColors.primaryDeep.withValues(alpha: 0.06),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(24),
             child: Stack(
               children: [
-                Positioned(
-                  left: -18,
-                  top: -28,
-                  child: Icon(
-                    Icons.format_quote_rounded,
-                    size: 120,
-                    color: AppColors.equality.withValues(alpha: 0.10),
+                if (!lite)
+                  Positioned(
+                    left: -18,
+                    top: -28,
+                    child: Icon(
+                      Icons.format_quote_rounded,
+                      size: 120,
+                      color: AppColors.equality.withValues(alpha: 0.10),
+                    ),
                   ),
-                ),
                 Positioned(
                   right: 0,
                   top: 0,

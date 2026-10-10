@@ -4,13 +4,24 @@ import 'package:omundu/features/trainning/widgets/secure_video_player.dart';
 
 void main() {
   group('BunnyPlayerEmbedHtml', () {
-    test('ensurePlayerJsUrl adds playerjs and cache buster', () {
+    test('ensurePlayerJsUrl adds playerjs, playsinline and cache buster', () {
       final url = BunnyPlayerEmbedHtml.ensurePlayerJsUrl(
         'https://iframe.mediadelivery.net/embed/123/video',
       );
 
       expect(url, contains('playerjs=true'));
+      expect(url, contains('playsinline=true'));
       expect(url, contains('_om='));
+    });
+
+    test('playerJsCommand asks the iframe to emit timeupdate', () {
+      final command = BunnyPlayerEmbedHtml.playerJsCommand(
+        method: 'addEventListener',
+        value: 'timeupdate',
+      );
+      expect(command, contains('"context":"player.js"'));
+      expect(command, contains('"method":"addEventListener"'));
+      expect(command, contains('"value":"timeupdate"'));
     });
 
     test('injectScript hides native fullscreen only and bridges events', () {
@@ -23,6 +34,44 @@ void main() {
       expect(script, isNot(contains('plyr__volume')));
       expect(script, contains("post('ended'"));
       expect(script, contains('isAtStreamEnd'));
+    });
+  });
+
+  group('normalizeBunnyPlayerPayload', () {
+    test('reads seconds nested under player.js value', () {
+      final payload = normalizeBunnyPlayerPayload({
+        'context': 'player.js',
+        'event': 'timeupdate',
+        'value': {'seconds': 12.4, 'duration': 180.2},
+      });
+
+      expect(payload?['event'], 'timeupdate');
+      expect(payload?['seconds'], 12);
+      expect(payload?['duration'], 180);
+    });
+
+    test('treats getCurrentTime numbers as progress', () {
+      final payload = normalizeBunnyPlayerPayload(
+        '{"context":"player.js","event":"getCurrentTime","value":44.2}',
+      );
+
+      expect(payload?['event'], 'timeupdate');
+      expect(payload?['seconds'], 44);
+    });
+
+    test('treats getDuration as a duration event', () {
+      final payload = normalizeBunnyPlayerPayload({
+        'event': 'getDuration',
+        'value': 90,
+      });
+
+      expect(payload?['event'], 'duration');
+      expect(payload?['duration'], 90);
+    });
+
+    test('ignores messages without an event', () {
+      expect(normalizeBunnyPlayerPayload({'seconds': 3}), isNull);
+      expect(normalizeBunnyPlayerPayload('not-json'), isNull);
     });
   });
 

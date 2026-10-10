@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:omundu/core/di/service_locator.dart';
 import 'package:omundu/core/layout/responsive.dart';
 import 'package:omundu/core/router/app_router.dart';
 import 'package:omundu/core/theme/app_colors.dart';
@@ -13,6 +15,7 @@ import 'package:omundu/features/mentorship/providers/mentorship_provider.dart';
 import 'package:omundu/features/offline_learners/model/offline_learner_model.dart';
 import 'package:omundu/features/reporting/model/report_model.dart';
 import 'package:omundu/features/reporting/providers/reporting_provider.dart';
+import 'package:omundu/features/reporting/widgets/session_proofs.dart';
 import 'package:omundu/repositories/offline_learners_repository.dart';
 
 class MenteesView extends StatefulWidget {
@@ -128,6 +131,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
   bool _isOnline = false;
   bool _isSavingProgress = false;
   final TextEditingController _notesController = TextEditingController();
+  final List<XFile> _proofs = [];
 
   @override
   void initState() {
@@ -229,13 +233,37 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
         .toList();
     final offlinePresent = _selectedOfflineMentees(selectedMentees);
     final reportDate = _selectedDate ?? DateTime.now();
+    setState(() => _isSavingProgress = true);
+    var proofKeys = <String>[];
+    try {
+      final repo = ref.read(reportRepositoryProvider);
+      proofKeys = [
+        for (final file in _proofs)
+          await repo.uploadSessionProof(
+            bytes: await file.readAsBytes(),
+            filename: file.name,
+            mimeType: sessionProofMimeType(file.name),
+          ),
+      ];
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSavingProgress = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString()),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+      return;
+    }
+
+    if (!mounted) return;
     final sessionNotes = _notesController.text.trim();
     final sessionLabel = _isOnline
         ? tr('mentees.online')
         : tr('mentees.in_person');
     final timeLabel = _selectedTime?.format(context);
 
-    setState(() => _isSavingProgress = true);
     try {
       final repo = ref.read(offlineLearnersRepositoryProvider);
       for (final mentee in offlinePresent) {
@@ -292,6 +320,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                 namedArgs: {'count': '${offlinePresent.length}'},
               ),
           ].join(' • '),
+          proofKeys: proofKeys,
         );
 
     if (!mounted) {
@@ -308,6 +337,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
         _selectedTime = null;
         _isOnline = false;
         _notesController.clear();
+        _proofs.clear();
       });
       ref.invalidate(offlineLearnersProvider);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -347,6 +377,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     final reportingState = ref.watch(reportingProvider);
     final offlineAsync = ref.watch(offlineLearnersProvider);
     final mentees = state.mentees;
+    final ownMentees = mentees.where((mentee) => mentee.isOwn).toList();
     final offlineLearners =
         offlineAsync.valueOrNull ?? const <OfflineLearnerModel>[];
 
@@ -361,7 +392,7 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
         physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           children: [
-            _buildReportSection(mentees, reportingState, offlineLearners),
+            _buildReportSection(ownMentees, reportingState, offlineLearners),
             const SizedBox(height: 24),
             _buildMenteesSection(state, mentees),
             const SizedBox(height: 24),
@@ -719,6 +750,21 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
               ),
             ),
           ),
+          const SizedBox(height: 16),
+          SessionProofPicker(
+            files: _proofs,
+            onAdd: () async {
+              final picked = await ImagePicker().pickMultiImage(limit: 6);
+              if (!mounted || picked.isEmpty) return;
+              setState(() {
+                _proofs.addAll(picked);
+                if (_proofs.length > 6) {
+                  _proofs.removeRange(6, _proofs.length);
+                }
+              });
+            },
+            onRemove: (index) => setState(() => _proofs.removeAt(index)),
+          ),
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
@@ -758,12 +804,25 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
     );
   }
 
+  List<({String? title, List<MenteeModel> mentees})> _menteeGroups(
+    List<MenteeModel> mentees,
+  ) {
+    final shared = mentees.where((mentee) => !mentee.isOwn).toList();
+    if (shared.isEmpty) {
+      return [(title: null, mentees: mentees)];
+    }
+    final mine = mentees.where((mentee) => mentee.isOwn).toList();
+    return [
+      if (mine.isNotEmpty)
+        (title: tr('mentees.mine_title'), mentees: mine),
+      (title: tr('mentees.of_mentors_title'), mentees: shared),
+    ];
+  }
+
   Widget _buildMenteesSection(
     MentorshipState state,
     List<MenteeModel> mentees,
   ) {
-    final preview = mentees.take(3).toList();
-
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
@@ -850,9 +909,29 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
               ),
             )
           else ...[
-            ...preview.map((mentee) {
-              final isExpanded = _expandedMenteeId == mentee.id;
-              return _buildMenteeCard(mentee, isExpanded);
+            ..._menteeGroups(mentees).expand((group) sync* {
+              if (group.title != null) {
+                yield Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      group.title!,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                );
+              }
+              final shown = group.mentees.take(group.title == null ? 3 : 8);
+              yield* shown.map(
+                (mentee) => _buildMenteeCard(
+                  mentee,
+                  _expandedMenteeId == mentee.id,
+                ),
+              );
             }),
             if (mentees.length > 3)
               Align(
@@ -970,6 +1049,18 @@ class _MenteesManagementTabState extends ConsumerState<MenteesManagementTab> {
                           color: AppColors.textPrimary,
                         ),
                       ),
+                      if (!mentee.isOwn && (mentee.mentorName ?? '').isNotEmpty)
+                        Text(
+                          tr(
+                            'mentees.followed_by',
+                            namedArgs: {'name': mentee.mentorName!},
+                          ),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       Text(
                         tr(
                           'mentees.mentee_since',
