@@ -2,13 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'courses_view.dart';
 
-/// Consolidated training entry point.
-///
-/// The old demo-based screen has been replaced by the backend-driven
-/// courses experience to keep a single training flow.
+/// Point d’entrée formation : parcours cours unique, données LMS backend.
 class TrainingCenterView extends StatelessWidget {
   const TrainingCenterView({super.key});
 
   @override
-  Widget build(BuildContext context) => const CoursesView();
+  Widget build(BuildContext context) => const CoursesView(embeddedInHomeShell: true);
 }

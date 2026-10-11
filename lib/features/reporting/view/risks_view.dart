@@ -36,23 +36,49 @@ class _RisksViewState extends ConsumerState<RisksView> {
       title: Text(tr('reporting.risks_title')),
       backgroundColor: AppColors.background,
     );
-    final body = DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.background,
-              AppColors.surfaceTint,
-              AppColors.backgroundWarm,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: _buildBody(context, state),
-      );
+    final shellBody = DecoratedBox(
+      decoration: BoxDecoration(
+        color: widget.showShell ? null : const Color(0xFFF2F5FA),
+        gradient: widget.showShell
+            ? const LinearGradient(
+                colors: [
+                  AppColors.background,
+                  AppColors.surfaceTint,
+                  AppColors.backgroundWarm,
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              )
+            : null,
+      ),
+      child: widget.showShell
+          ? _buildBody(context, state)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+                  child: Text(
+                    tr('reporting.risks_title'),
+                    style: const TextStyle(
+                      fontFamily: 'Outfit',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: Color(0xFF0A2540),
+                    ),
+                  ),
+                ),
+                Expanded(child: _buildBody(context, state)),
+              ],
+            ),
+    );
     if (!widget.showShell) {
-      return Scaffold(backgroundColor: AppColors.background, appBar: appBar, body: body);
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F5FA),
+        body: shellBody,
+      );
     }
+    final body = shellBody;
     return MainShellScaffold(appBar: appBar, body: body, bottomNavIndex: 2);
   }
 

@@ -649,7 +649,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: RoutePaths.adminUsers,
-            builder: (context, state) => const AdminUsersView(),
+            builder: (context, state) {
+              final city = state.uri.queryParameters['city']?.trim();
+              return AdminUsersView(
+                initialCity: city != null && city.isNotEmpty ? city : null,
+              );
+            },
           ),
           GoRoute(
             path: RoutePaths.adminCertificates,

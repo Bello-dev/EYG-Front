@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -10,10 +11,12 @@ import '../../../core/di/current_user_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/profile_avatar.dart';
 import '../../notifications/providers/notification_provider.dart';
+import 'maquette_layout.dart';
+import 'maquette_motion.dart';
 
 /// Cartes, pastilles, jours, barre et bouton Continuer de l’accueil.
-class DemoCard extends StatelessWidget {
-  const DemoCard({
+class NeoCard extends StatelessWidget {
+  const NeoCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(14),
@@ -34,7 +37,7 @@ class DemoCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: gradient == null ? Colors.white : null,
         gradient: gradient,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: borderColor, width: 2),
         boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 4))],
       ),
@@ -43,8 +46,8 @@ class DemoCard extends StatelessWidget {
   }
 }
 
-class DemoChip extends StatefulWidget {
-  const DemoChip({
+class NeoChip extends StatefulWidget {
+  const NeoChip({
     super.key,
     required this.label,
     this.icon,
@@ -52,6 +55,7 @@ class DemoChip extends StatefulWidget {
     this.locked = false,
     this.alert = false,
     this.signal = false,
+    this.primary = false,
     this.wide = false,
     this.compact = false,
     this.iconSize = 16,
@@ -70,28 +74,33 @@ class DemoChip extends StatefulWidget {
   final bool locked;
   final bool alert;
   final bool signal;
+  final bool primary;
   final bool wide;
   final bool compact;
   final double iconSize;
   final VoidCallback? onTap;
 
   @override
-  State<DemoChip> createState() => _DemoChipState();
+  State<NeoChip> createState() => _NeoChipState();
 }
 
-class _DemoChipState extends State<DemoChip> {
+class _NeoChipState extends State<NeoChip> {
   var _down = false;
 
   @override
   Widget build(BuildContext context) {
-    final bg = widget.signal || widget.alert
+    final bg = widget.primary
+        ? const Color(0xFF1758A6)
+        : widget.signal || widget.alert
         ? const Color(0xFFFFF7ED)
         : widget.done
         ? const Color(0xFFF0FDF4)
         : widget.locked
         ? const Color(0xFFF8FAFC)
         : Colors.white;
-    final edge = widget.signal
+    final edge = widget.primary
+        ? const Color(0xFF1758A6)
+        : widget.signal
         ? const Color(0xFFFED7AA)
         : widget.alert
         ? const Color(0xFFFFEDD5)
@@ -100,7 +109,9 @@ class _DemoChipState extends State<DemoChip> {
         : widget.locked
         ? const Color(0xFFE2E8F0)
         : const Color(0xFFE5EAF2);
-    final shadow = widget.signal
+    final shadow = widget.primary
+        ? const Color(0xFFC5D0E0)
+        : widget.signal
         ? const Color(0xFFC5D0E0)
         : widget.alert
         ? const Color(0xFFFED7AA)
@@ -109,13 +120,15 @@ class _DemoChipState extends State<DemoChip> {
         : widget.locked
         ? const Color(0xFFCBD5E1)
         : const Color(0xFFC5D0E0);
-    final ink = widget.signal || widget.alert
+    final ink = widget.primary
+        ? Colors.white
+        : widget.signal || widget.alert
         ? const Color(0xFFEC5B27)
         : widget.done
         ? const Color(0xFF259F4A)
         : widget.locked
         ? const Color(0xFF94A3B8)
-        : const Color(0xFF0A2540);
+        : const Color(0xFF1758A6);
     final restShadow = widget.done || widget.locked || widget.alert ? 2.0 : 2.5;
     return GestureDetector(
       onTapDown: widget.onTap == null ? null : (_) => setState(() => _down = true),
@@ -156,8 +169,8 @@ class _DemoChipState extends State<DemoChip> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: widget.labelFamily ?? (widget.compact ? 'Outfit' : 'Inter'),
-                  fontSize: widget.labelSize ?? (widget.wide ? 12 : (widget.compact ? 10 : 11)),
-                  fontWeight: widget.wide ? FontWeight.w800 : FontWeight.w700,
+                  fontSize: widget.labelSize ?? (widget.wide ? 12 : (widget.compact ? (widget.primary ? 9 : 10) : 11)),
+                  fontWeight: widget.wide || widget.primary ? FontWeight.w800 : FontWeight.w700,
                   color: ink,
                 ),
               ),
@@ -169,8 +182,8 @@ class _DemoChipState extends State<DemoChip> {
   }
 }
 
-class DemoDay extends StatelessWidget {
-  const DemoDay({
+class NeoDay extends StatelessWidget {
+  const NeoDay({
     super.key,
     required this.label,
     required this.value,
@@ -238,8 +251,8 @@ class DemoDay extends StatelessWidget {
   }
 }
 
-class DemoProgress extends StatelessWidget {
-  const DemoProgress({super.key, required this.value});
+class NeoProgress extends StatelessWidget {
+  const NeoProgress({super.key, required this.value});
 
   final double value;
 
@@ -254,19 +267,26 @@ class DemoProgress extends StatelessWidget {
         boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 2))],
       ),
       alignment: Alignment.centerLeft,
-      child: value <= 0
-          ? const SizedBox.shrink()
-          : FractionallySizedBox(
-        alignment: Alignment.centerLeft,
-        widthFactor: value.clamp(0.001, 1),
-        heightFactor: 1,
-        child: const DecoratedBox(
-          decoration: BoxDecoration(
-            color: Color(0xFF1758A6),
-            borderRadius: BorderRadius.all(Radius.circular(999)),
-            boxShadow: [BoxShadow(color: Color(0xFF0A3A6E), offset: Offset(0, 2))],
-          ),
-        ),
+      clipBehavior: Clip.none,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: value.clamp(0, 1)),
+        duration: const Duration(milliseconds: 600),
+        curve: const Cubic(0.34, 1.56, 0.64, 1),
+        builder: (context, widthFactor, _) {
+          if (widthFactor <= 0) return const SizedBox.shrink();
+          return FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: widthFactor.clamp(0.001, 1),
+            heightFactor: 1,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                color: Color(0xFF1758A6),
+                borderRadius: BorderRadius.all(Radius.circular(999)),
+                boxShadow: [BoxShadow(color: Color(0xFF0A3A6E), offset: Offset(0, 2))],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -291,9 +311,10 @@ class _StreakFlameMarkState extends State<StreakFlameMark> with SingleTickerProv
 
   @override
   Widget build(BuildContext context) {
+    final shell = MaquetteLayout.iconNeoSize(MediaQuery.sizeOf(context).width);
     return Container(
-      width: 32,
-      height: 32,
+      width: shell,
+      height: shell,
       alignment: Alignment.center,
       clipBehavior: Clip.none,
       decoration: BoxDecoration(
@@ -303,8 +324,8 @@ class _StreakFlameMarkState extends State<StreakFlameMark> with SingleTickerProv
         boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 2.5))],
       ),
       child: SizedBox(
-        width: 24,
-        height: 30,
+        width: shell * 0.75,
+        height: shell * 0.94,
         child: CustomPaint(painter: _FlamePainter(_elapsed.inMilliseconds)),
       ),
     );
@@ -482,10 +503,19 @@ double _stops(double t, List<double> stops, List<double> values) {
   return values.last;
 }
 
+enum _ContinueMotion { hop, squash, surge }
+
 class ContinueButton extends StatefulWidget {
-  const ContinueButton({super.key, required this.onPressed});
+  const ContinueButton({
+    super.key,
+    required this.onPressed,
+    this.maquetteCinematic = false,
+    this.onAfterCinematic,
+  });
 
   final VoidCallback onPressed;
+  final bool maquetteCinematic;
+  final VoidCallback? onAfterCinematic;
 
   @override
   State<ContinueButton> createState() => _ContinueButtonState();
@@ -494,6 +524,8 @@ class ContinueButton extends StatefulWidget {
 class _ContinueButtonState extends State<ContinueButton> with TickerProviderStateMixin {
   late final AnimationController _hop = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800))..repeat();
   late final AnimationController _burst = AnimationController(vsync: this, duration: const Duration(milliseconds: 650));
+  _ContinueMotion _motion = _ContinueMotion.hop;
+  final _key = GlobalKey();
 
   @override
   void dispose() {
@@ -502,7 +534,30 @@ class _ContinueButtonState extends State<ContinueButton> with TickerProviderStat
     super.dispose();
   }
 
-  void _press() {
+  Future<void> _press() async {
+    if (widget.maquetteCinematic && _motion == _ContinueMotion.hop) {
+      _hop.stop();
+      setState(() => _motion = _ContinueMotion.squash);
+      await Future<void>.delayed(const Duration(milliseconds: 380));
+      if (!mounted) return;
+      final box = _key.currentContext?.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize) {
+        final rect = box.localToGlobal(Offset.zero) & box.size;
+        maquetteShockwave(context, rect.center);
+        MaquetteBurst.launch(context, rect.center);
+      }
+      setState(() => _motion = _ContinueMotion.surge);
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      if (!mounted) return;
+      setState(() => _motion = _ContinueMotion.hop);
+      _hop.repeat();
+      if (widget.onAfterCinematic != null) {
+        widget.onAfterCinematic!();
+      } else {
+        widget.onPressed();
+      }
+      return;
+    }
     _burst.forward(from: 0);
     widget.onPressed();
   }
@@ -512,8 +567,15 @@ class _ContinueButtonState extends State<ContinueButton> with TickerProviderStat
     return AnimatedBuilder(
       animation: Listenable.merge([_hop, _burst]),
       builder: (context, child) {
-        final pose = _pose(_hop.value);
+        final pose = _motion == _ContinueMotion.hop
+            ? _pose(_hop.value)
+            : _motion == _ContinueMotion.squash
+            ? const _Hop(4.5, 1.06, 0)
+            : const _Hop(-5, 1.12, 7);
         final ring = _burst.value;
+        final scale = _motion == _ContinueMotion.surge ? 1.12 : (_motion == _ContinueMotion.squash ? 1.06 : pose.scale);
+        final dy = _motion == _ContinueMotion.surge ? -5.0 : pose.dy;
+        final shadow = _motion == _ContinueMotion.surge ? 7.0 : pose.shadow;
         return Stack(
           alignment: Alignment.center,
           clipBehavior: Clip.none,
@@ -531,10 +593,11 @@ class _ContinueButtonState extends State<ContinueButton> with TickerProviderStat
                 ),
               ),
             Transform.translate(
-              offset: Offset(0, pose.dy),
+              offset: Offset(0, dy),
               child: Transform.scale(
-                scale: pose.scale,
-                child: _ContinueFace(shadow: pose.shadow, onTap: _press),
+                scale: scale,
+                scaleY: _motion == _ContinueMotion.squash ? 0.86 : scale,
+                child: _ContinueFace(key: _key, shadow: shadow, onTap: _press, bright: _motion == _ContinueMotion.surge),
               ),
             ),
           ],
@@ -545,10 +608,11 @@ class _ContinueButtonState extends State<ContinueButton> with TickerProviderStat
 }
 
 class _ContinueFace extends StatelessWidget {
-  const _ContinueFace({required this.shadow, required this.onTap});
+  const _ContinueFace({super.key, required this.shadow, required this.onTap, this.bright = false});
 
   final double shadow;
   final VoidCallback onTap;
+  final bool bright;
 
   @override
   Widget build(BuildContext context) {
@@ -570,9 +634,10 @@ class _ContinueFace extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xFF1758A6),
+                color: bright ? const Color(0xFF2563EB) : const Color(0xFF1758A6),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.5),
+                boxShadow: bright ? [BoxShadow(color: const Color(0xFF1758A6).withValues(alpha: 0.6), blurRadius: 16)] : null,
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
@@ -606,18 +671,18 @@ class _Hop {
   final double shadow;
 }
 
-class DemoHomeHeader extends StatefulWidget {
-  const DemoHomeHeader({super.key, required this.name, required this.badge, this.offlineReady = false});
+class NeoHomeHeader extends StatefulWidget {
+  const NeoHomeHeader({super.key, required this.name, required this.badge, this.offlineReady = false});
 
   final String name;
   final String badge;
   final bool offlineReady;
 
   @override
-  State<DemoHomeHeader> createState() => _DemoHomeHeaderState();
+  State<NeoHomeHeader> createState() => _NeoHomeHeaderState();
 }
 
-class _DemoHomeHeaderState extends State<DemoHomeHeader> with SingleTickerProviderStateMixin {
+class _NeoHomeHeaderState extends State<NeoHomeHeader> with SingleTickerProviderStateMixin {
   late final AnimationController _wave = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
 
   @override
@@ -634,6 +699,7 @@ class _DemoHomeHeaderState extends State<DemoHomeHeader> with SingleTickerProvid
     final label = '${_capital(weekdays[now.weekday - 1])} ${now.day} ${_capital(months[now.month - 1])}';
     final week = _isoWeek(now);
     final hello = widget.name.trim().isEmpty ? 'Bonjour' : 'Bonjour ${widget.name.trim()}';
+    final titleSize = MaquetteLayout.greetingTitleSize(MediaQuery.sizeOf(context).width);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -647,7 +713,7 @@ class _DemoHomeHeaderState extends State<DemoHomeHeader> with SingleTickerProvid
                       hello,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 21, letterSpacing: -0.4, color: Color(0xFF0A2540), height: 1.15),
+                      style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: titleSize, letterSpacing: -0.4, color: Color(0xFF0A2540), height: 1.15),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -738,7 +804,7 @@ class HomeTopBar extends ConsumerWidget {
   final VoidCallback onProfile;
   final VoidCallback? onGerms;
 
-  static const _avatarSize = 40.0;
+  static const _avatarSize = MaquetteLayout.avatarSize;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -746,12 +812,17 @@ class HomeTopBar extends ConsumerWidget {
     final unreadCount = ref.watch(notificationProvider).unreadCount;
     final width = MediaQuery.sizeOf(context).width;
     final logoWidth = width < 360 ? 96.0 : 118.0;
+    final horizontal = MaquetteLayout.horizontalFor(width);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF2F5FA),
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 2)),
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+        child: Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 10),
+      decoration: BoxDecoration(
+        color: MaquetteLayout.shellBackground.withValues(alpha: 0.95),
+        border: const Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 2)),
       ),
       child: Row(
         children: [
@@ -767,7 +838,7 @@ class HomeTopBar extends ConsumerWidget {
           const SizedBox(width: 8),
           if (germs != null) ...[
             Flexible(
-              child: DemoChip(
+              child: NeoChip(
                 icon: Icons.eco,
                 iconSize: 15,
                 iconColor: const Color(0xFF259F4A),
@@ -825,6 +896,8 @@ class HomeTopBar extends ConsumerWidget {
           ),
         ],
       ),
+        ),
+      ),
     );
   }
 }
@@ -853,8 +926,8 @@ class _IconNeoState extends State<_IconNeo> {
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 80),
-        width: 32,
-        height: 32,
+        width: MaquetteLayout.iconNeoSize(MediaQuery.sizeOf(context).width),
+        height: MaquetteLayout.iconNeoSize(MediaQuery.sizeOf(context).width),
         transform: Matrix4.translationValues(0, _down ? 2 : 0, 0),
         alignment: Alignment.center,
         decoration: BoxDecoration(
@@ -932,6 +1005,7 @@ class LedgeButton extends StatefulWidget {
     this.color = const Color(0xFFEC5B27),
     this.ledge = const Color(0xFFB23B10),
     this.expand = false,
+    this.compact = false,
   });
 
   final String label;
@@ -939,6 +1013,7 @@ class LedgeButton extends StatefulWidget {
   final Color color;
   final Color ledge;
   final bool expand;
+  final bool compact;
   final VoidCallback onPressed;
 
   @override
@@ -963,7 +1038,10 @@ class _LedgeButtonState extends State<LedgeButton> {
         duration: const Duration(milliseconds: 80),
         width: widget.expand ? double.infinity : null,
         transform: Matrix4.translationValues(0, sink, 0),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: EdgeInsets.symmetric(
+          horizontal: widget.compact ? 8 : 14,
+          vertical: widget.compact ? 4 : 10,
+        ),
         decoration: BoxDecoration(
           color: widget.color,
           borderRadius: BorderRadius.circular(12),
@@ -975,14 +1053,20 @@ class _LedgeButtonState extends State<LedgeButton> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (widget.icon != null) ...[
-              Icon(widget.icon, color: Colors.white, size: 16),
+              Icon(widget.icon, color: Colors.white, size: widget.compact ? 14 : 16),
               const SizedBox(width: 4),
             ],
             Flexible(
               child: Text(
                 widget.label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 0.44, color: Colors.white),
+                style: TextStyle(
+                  fontFamily: 'Outfit',
+                  fontWeight: FontWeight.w800,
+                  fontSize: widget.compact ? 10 : 11,
+                  letterSpacing: 0.44,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
@@ -993,9 +1077,10 @@ class _LedgeButtonState extends State<LedgeButton> {
 }
 
 class WhatsAppButton extends StatefulWidget {
-  const WhatsAppButton({super.key, required this.onPressed});
+  const WhatsAppButton({super.key, required this.onPressed, this.compact = false});
 
   final VoidCallback onPressed;
+  final bool compact;
 
   @override
   State<WhatsAppButton> createState() => _WhatsAppButtonState();
@@ -1016,19 +1101,28 @@ class _WhatsAppButtonState extends State<WhatsAppButton> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 80),
         transform: Matrix4.translationValues(0, _down ? 2.5 : 0, 0),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: EdgeInsets.symmetric(horizontal: widget.compact ? 10 : 12, vertical: widget.compact ? 5 : 6),
         decoration: BoxDecoration(
           color: const Color(0xFF25D366),
           borderRadius: BorderRadius.circular(11),
           border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.5),
           boxShadow: [BoxShadow(color: const Color(0xFF1B8A44), offset: Offset(0, _down ? 0.5 : 3))],
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.chat_bubble, color: Colors.white, size: 13),
-            SizedBox(width: 5),
-            Text('WhatsApp', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 0.3, color: Colors.white)),
+            Icon(Icons.chat_bubble, color: Colors.white, size: widget.compact ? 12 : 13),
+            const SizedBox(width: 5),
+            Text(
+              'WhatsApp',
+              style: TextStyle(
+                fontFamily: 'Outfit',
+                fontWeight: FontWeight.w800,
+                fontSize: widget.compact ? 10 : 11,
+                letterSpacing: 0.3,
+                color: Colors.white,
+              ),
+            ),
           ],
         ),
       ),
@@ -1044,7 +1138,7 @@ class HomeQuote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DemoCard(
+    return NeoCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Column(
         children: [
@@ -1088,31 +1182,236 @@ class HomeQuoteFooter extends StatelessWidget {
   }
 }
 
+/// Barre de progression « bar3d » (piste inset + fill 3D) style maquette neo.
+class NeoBar3DTrack extends StatelessWidget {
+  const NeoBar3DTrack({
+    super.key,
+    required this.progress,
+    required this.color,
+    this.height = 12,
+  });
+
+  final double progress;
+  final Color color;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = progress.clamp(0.0, 1.0);
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: const Color(0xFFEEF2F7),
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: const [
+          BoxShadow(color: Color(0x14000000), offset: Offset(0, 2)),
+          BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 2)),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.center,
+                  colors: [Colors.black.withValues(alpha: 0.06), Colors.transparent],
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: clamped <= 0 ? 0.001 : clamped,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color.lerp(color, Colors.white, 0.12)!, color],
+                    ),
+                  ),
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Container(
+                      height: 3,
+                      color: Colors.black.withValues(alpha: 0.18),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Colonne « col3d » pour graphiques analytiques style maquette neo.
+class NeoCol3D extends StatelessWidget {
+  const NeoCol3D({super.key, required this.height, required this.color});
+
+  final double height;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = height.clamp(6.0, 999.0);
+    return Container(
+      height: h,
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(8), bottom: Radius.circular(3)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(color, Colors.white, 0.08)!, color],
+        ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x38102840), offset: Offset(0, 3)),
+        ],
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(8), bottom: Radius.circular(3)),
+        gradient: LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.center,
+          colors: [Colors.black.withValues(alpha: 0.14), Colors.transparent],
+          stops: const [0, 0.35],
+        ),
+      ),
+    );
+  }
+}
+
+/// Graphique 6 semaines en % (chef de secteur, maquette page 7).
+class PercentWeekChart extends StatelessWidget {
+  const PercentWeekChart({super.key, required this.percents, this.labels});
+
+  final List<int> percents;
+  final List<String>? labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxValue = percents.fold<int>(1, (max, value) => value > max ? value : max);
+    return Column(
+      children: [
+        SizedBox(
+          height: 72,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var index = 0; index < percents.length; index++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${percents[index]}%',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 8,
+                            fontWeight: FontWeight.w800,
+                            color: index == percents.length - 1 ? const Color(0xFF259F4A) : const Color(0xFF0A2540),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Container(
+                          height: 8 + 56 * (percents[index] / maxValue),
+                          decoration: BoxDecoration(
+                            color: index == percents.length - 1 ? const Color(0xFF259F4A) : const Color(0xFF7FA8D6),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (labels != null && labels!.length == percents.length) ...[
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              for (final label in labels!)
+                Expanded(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontFamily: 'Inter', fontSize: 8, fontWeight: FontWeight.w600, color: Color(0xFF5B6A70)),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class WeekBars extends StatelessWidget {
-  const WeekBars({super.key, required this.totals});
+  const WeekBars({super.key, required this.totals, this.labels, this.barColor = const Color(0xFF1758A6)});
 
   final List<int> totals;
+  final List<String>? labels;
+  final Color barColor;
 
   @override
   Widget build(BuildContext context) {
     final maxValue = totals.fold<int>(1, (max, value) => value > max ? value : max);
-    return SizedBox(
-      height: 72,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final total in totals)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: Container(
-                  height: 8 + 56 * (total / maxValue),
-                  decoration: BoxDecoration(color: const Color(0xFF1758A6), borderRadius: BorderRadius.circular(6)),
+    return Column(
+      children: [
+        SizedBox(
+          height: 72,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var index = 0; index < totals.length; index++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${totals[index]}',
+                          style: const TextStyle(fontFamily: 'Inter', fontSize: 8, fontWeight: FontWeight.w800, color: Color(0xFF0A2540)),
+                        ),
+                        const SizedBox(height: 2),
+                        Container(
+                          height: 8 + 56 * (totals[index] / maxValue),
+                          decoration: BoxDecoration(color: barColor, borderRadius: BorderRadius.circular(6)),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
+            ],
+          ),
+        ),
+        if (labels != null && labels!.length == totals.length) ...[
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              for (final label in labels!)
+                Expanded(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontFamily: 'Inter', fontSize: 8, fontWeight: FontWeight.w600, color: Color(0xFF5B6A70)),
+                  ),
+                ),
+            ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }

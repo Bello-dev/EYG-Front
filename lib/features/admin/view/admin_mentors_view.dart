@@ -20,11 +20,75 @@ import '../provider/admin_provider.dart';
 import '../widgets/admin_back_button.dart';
 
 class AdminMentorsView extends ConsumerWidget {
-  const AdminMentorsView({super.key});
+  const AdminMentorsView({super.key, this.embeddedInHomeShell = false});
+
+  final bool embeddedInHomeShell;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mentorsAsync = ref.watch(adminMentorsProvider);
+
+    final list = mentorsAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, stack) => Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error, size: 48, color: Colors.red),
+            const SizedBox(height: 16),
+            Text(tr('admin.mentors_error', namedArgs: {'error': '$err'})),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => ref.refresh(adminMentorsProvider),
+              child: Text(tr('common.retry')),
+            ),
+          ],
+        ),
+      ),
+      data: (mentors) => RefreshIndicator(
+        onRefresh: () async => ref.refresh(adminMentorsProvider),
+        child: mentors.isEmpty
+            ? Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.people_outline, size: 48, color: Colors.grey),
+                    const SizedBox(height: 16),
+                    Text(tr('admin.mentors_empty'), style: Theme.of(context).textTheme.titleMedium),
+                  ],
+                ),
+              )
+            : ListView.builder(
+                padding: embeddedInHomeShell ? const EdgeInsets.fromLTRB(14, 0, 14, 24) : context.listPagePadding,
+                itemCount: mentors.length,
+                itemBuilder: (context, index) => MentorCard(mentor: mentors[index]),
+              ),
+      ),
+    );
+
+    if (embeddedInHomeShell) {
+      return ColoredBox(
+        color: const Color(0xFFF2F5FA),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+              child: Text(
+                tr('admin.mentors_title'),
+                style: const TextStyle(
+                  fontFamily: 'Outfit',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  color: Color(0xFF0A2540),
+                ),
+              ),
+            ),
+            Expanded(child: list),
+          ],
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -36,62 +100,12 @@ class AdminMentorsView extends ConsumerWidget {
       body: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              AppColors.background,
-              AppColors.surfaceTint,
-              AppColors.backgroundWarm,
-            ],
+            colors: [AppColors.background, AppColors.surfaceTint, AppColors.backgroundWarm],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
         ),
-        child: mentorsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, stack) => Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error, size: 48, color: Colors.red),
-                const SizedBox(height: 16),
-                Text(tr('admin.mentors_error', namedArgs: {'error': '$err'})),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => ref.refresh(adminMentorsProvider),
-                  child: Text(tr('common.retry')),
-                ),
-              ],
-            ),
-          ),
-          data: (mentors) => RefreshIndicator(
-            onRefresh: () async => ref.refresh(adminMentorsProvider),
-            child: mentors.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.people_outline,
-                          size: 48,
-                          color: Colors.grey,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          tr('admin.mentors_empty'),
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    padding: context.listPagePadding,
-                    itemCount: mentors.length,
-                    itemBuilder: (context, index) {
-                      final mentor = mentors[index];
-                      return MentorCard(mentor: mentor);
-                    },
-                  ),
-          ),
-        ),
+        child: list,
       ),
     );
   }

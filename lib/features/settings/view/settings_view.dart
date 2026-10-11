@@ -17,10 +17,11 @@ import '../../auth/model/user_model.dart';
 
 /// Settings View — user profile + app settings
 class SettingsView extends ConsumerWidget {
-  const SettingsView({super.key, this.showMainNav = false});
+  const SettingsView({super.key, this.showMainNav = false, this.embeddedInHomeShell = false});
 
   /// When true, wraps content with the main bottom navigation (standalone route).
   final bool showMainNav;
+  final bool embeddedInHomeShell;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,16 +48,19 @@ class SettingsView extends ConsumerWidget {
       backgroundColor: AppColors.background,
     );
     final body = DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.background,
-            AppColors.surfaceTint,
-            AppColors.backgroundWarm,
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
+      decoration: BoxDecoration(
+        color: embeddedInHomeShell ? const Color(0xFFF2F5FA) : null,
+        gradient: embeddedInHomeShell
+            ? null
+            : const LinearGradient(
+                colors: [
+                  AppColors.background,
+                  AppColors.surfaceTint,
+                  AppColors.backgroundWarm,
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -274,6 +278,10 @@ class SettingsView extends ConsumerWidget {
         ),
       ),
     );
+
+    if (embeddedInHomeShell) {
+      return body;
+    }
 
     if (showMainNav) {
       return MainShellScaffold(appBar: appBar, body: body, bottomNavIndex: 3);

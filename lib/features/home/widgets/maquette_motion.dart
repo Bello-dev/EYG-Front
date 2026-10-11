@@ -1,0 +1,468 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:material_symbols_icons/material_symbols_icons.dart';
+
+/// Explosion de particules (`launchScreenExplosion` — Demo.html).
+abstract final class MaquetteBurst {
+  static void launch(BuildContext context, Offset origin) {
+    final overlay = Overlay.of(context);
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (ctx) => _BurstLayer(
+        origin: origin,
+        onDone: () {
+          entry.remove();
+        },
+      ),
+    );
+    overlay.insert(entry);
+  }
+}
+
+class _BurstLayer extends StatefulWidget {
+  const _BurstLayer({required this.origin, required this.onDone});
+
+  final Offset origin;
+  final VoidCallback onDone;
+
+  @override
+  State<_BurstLayer> createState() => _BurstLayerState();
+}
+
+class _BurstParticle {
+  _BurstParticle({
+    required this.x,
+    required this.y,
+    required this.vx,
+    required this.vy,
+    required this.size,
+    required this.color,
+    required this.rotation,
+    required this.rotSpeed,
+    required this.rect,
+    required this.alpha,
+  });
+
+  double x;
+  double y;
+  double vx;
+  double vy;
+  final double size;
+  final Color color;
+  double alpha;
+  double rotation;
+  final double rotSpeed;
+  final bool rect;
+}
+
+class _BurstLayerState extends State<_BurstLayer> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+  final _particles = <_BurstParticle>[];
+  static const _colors = [
+    Color(0xFF1758A6),
+    Color(0xFF073D77),
+    Color(0xFF60A5FA),
+    Color(0xFFFFB804),
+    Color(0xFFEC5B27),
+    Color(0xFF259F4A),
+    Color(0xFFFFFFFF),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final rnd = math.Random();
+    for (var i = 0; i < 65; i++) {
+      final angle = rnd.nextDouble() * math.pi * 2;
+      final speed = 4 + rnd.nextDouble() * 9.5;
+      _particles.add(
+        _BurstParticle(
+          x: widget.origin.dx,
+          y: widget.origin.dy,
+          vx: math.cos(angle) * speed,
+          vy: math.sin(angle) * speed - 2.5,
+          size: 3 + rnd.nextDouble() * 5,
+          color: _colors[rnd.nextInt(_colors.length)],
+          rotation: rnd.nextDouble() * math.pi * 2,
+          rotSpeed: (rnd.nextDouble() - 0.5) * 0.25,
+          rect: rnd.nextDouble() > 0.4,
+          alpha: 1,
+        ),
+      );
+    }
+    _ticker = createTicker(_tick)..start();
+  }
+
+  void _tick(Duration elapsed) {
+    var alive = 0;
+    for (final p in _particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.28;
+      p.vx *= 0.98;
+      p.alpha -= 0.016;
+      p.rotation += p.rotSpeed;
+      if (p.alpha > 0) alive++;
+    }
+    if (alive <= 0) {
+      _ticker.stop();
+      widget.onDone();
+      return;
+    }
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: CustomPaint(
+        painter: _BurstPainter(_particles),
+        size: MediaQuery.sizeOf(context),
+      ),
+    );
+  }
+}
+
+class _BurstPainter extends CustomPainter {
+  _BurstPainter(this.particles);
+  final List<_BurstParticle> particles;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final p in particles) {
+      if (p.alpha <= 0) continue;
+      canvas.save();
+      canvas.translate(p.x, p.y);
+      canvas.rotate(p.rotation);
+      final paint = Paint()..color = p.color.withValues(alpha: p.alpha.clamp(0, 1));
+      if (p.rect) {
+        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: p.size, height: p.size * 0.8), paint);
+      } else {
+        canvas.drawCircle(Offset.zero, p.size / 2, paint);
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BurstPainter oldDelegate) => true;
+}
+
+/// Onde de choc (`shockwave-burst` — Demo.html).
+void maquetteShockwave(BuildContext context, Offset origin) {
+  final overlay = Overlay.of(context);
+  late OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => Stack(
+      fit: StackFit.expand,
+      children: [_Shockwave(origin: origin, onDone: () => entry.remove())],
+    ),
+  );
+  overlay.insert(entry);
+}
+
+class _Shockwave extends StatefulWidget {
+  const _Shockwave({required this.origin, required this.onDone});
+
+  final Offset origin;
+  final VoidCallback onDone;
+
+  @override
+  State<_Shockwave> createState() => _ShockwaveState();
+}
+
+class _ShockwaveState extends State<_Shockwave> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 650))
+    ..forward().whenComplete(widget.onDone);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final t = Curves.easeOut.transform(_c.value);
+        return Positioned(
+          left: widget.origin.dx - 10,
+          top: widget.origin.dy - 10,
+          child: IgnorePointer(
+            child: Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFF60A5FA).withValues(alpha: 1 - t), width: 3 - t * 2),
+              ),
+              transform: Matrix4.identity()..scale(0.8 + t * 7.2),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Tiroir leçon (`#lesson-drawer` — Demo.html).
+Future<void> showMaquetteLessonDrawer(
+  BuildContext context, {
+  required String moduleLabel,
+  required String title,
+  required String subtitle,
+  required VoidCallback onOpenLesson,
+  int durationSeconds = 300,
+}) {
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Fermer',
+    barrierColor: const Color(0xFF0A2540).withValues(alpha: 0.55),
+    transitionDuration: const Duration(milliseconds: 280),
+    pageBuilder: (ctx, anim1, anim2) => const SizedBox.shrink(),
+    transitionBuilder: (ctx, anim, _, __) {
+      final slide = CurvedAnimation(parent: anim, curve: const Cubic(0.2, 0.9, 0.3, 1));
+      return Align(
+        alignment: Alignment.bottomCenter,
+        child: SlideTransition(
+          position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(slide),
+          child: _LessonDrawerBody(
+            moduleLabel: moduleLabel,
+            title: title,
+            subtitle: subtitle,
+            durationSeconds: durationSeconds,
+            onOpenLesson: () {
+              Navigator.of(ctx).pop();
+              onOpenLesson();
+            },
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _LessonDrawerBody extends StatefulWidget {
+  const _LessonDrawerBody({
+    required this.moduleLabel,
+    required this.title,
+    required this.subtitle,
+    required this.durationSeconds,
+    required this.onOpenLesson,
+  });
+
+  final String moduleLabel;
+  final String title;
+  final String subtitle;
+  final int durationSeconds;
+  final VoidCallback onOpenLesson;
+
+  @override
+  State<_LessonDrawerBody> createState() => _LessonDrawerBodyState();
+}
+
+class _LessonDrawerBodyState extends State<_LessonDrawerBody> with SingleTickerProviderStateMixin {
+  var _playing = false;
+  var _secondsLeft = 0;
+  late final AnimationController _bars;
+
+  @override
+  void initState() {
+    super.initState();
+    _secondsLeft = widget.durationSeconds;
+    _bars = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _playing = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _bars.dispose();
+    super.dispose();
+  }
+
+  String get _timer {
+    final m = (_secondsLeft ~/ 60).toString().padLeft(2, '0');
+    final s = (_secondsLeft % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(maxWidth: 448),
+        padding: EdgeInsets.fromLTRB(14, 14, 14, 16 + bottom),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border.fromBorderSide(BorderSide(color: Color(0xFFE5EAF2), width: 2)),
+          boxShadow: [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, -4))],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(999)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.moduleLabel.toUpperCase(),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.4,
+                      color: Color(0xFF1758A6),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Symbols.close, size: 15),
+                ),
+              ],
+            ),
+            Text(
+              widget.title,
+              style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, height: 1.25, color: Color(0xFF0A2540)),
+            ),
+            Text(widget.subtitle, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, height: 1.4, color: Color(0xFF5B6A70))),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1758A6),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
+                    ),
+                    child: Icon(_playing ? Symbols.pause : Symbols.play_arrow, color: Colors.white, size: 22),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: _AudioBars(animation: _bars)),
+                  Text(_timer, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF5B6A70))),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: widget.onOpenLesson,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1758A6),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.5),
+                  boxShadow: const [BoxShadow(color: Color(0xFF0A3A6E), offset: Offset(0, 3.5))],
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Symbols.verified, color: Colors.white, size: 17),
+                    SizedBox(width: 6),
+                    Text(
+                      'Ouvrir la leçon',
+                      style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 12, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AudioBars extends StatelessWidget {
+  const _AudioBars({required this.animation});
+
+  final Animation<double> animation;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, _) {
+        final t = animation.value;
+        double h(int i) {
+          final phase = (t + i * 0.15) % 1;
+          return 8 + 12 * math.sin(phase * math.pi * 2).abs();
+        }
+
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _bar(h(0), const Color(0xFF1758A6)),
+            _bar(h(1), const Color(0xFF1758A6)),
+            _bar(h(2), const Color(0xFF1758A6)),
+            _bar(h(3), const Color(0xFF1758A6)),
+            _bar(6, const Color(0xFFCBD5E1)),
+            _bar(10, const Color(0xFFCBD5E1)),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _bar(double height, Color color) {
+    return Container(
+      width: 4,
+      height: height,
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(999)),
+    );
+  }
+}
+
+/// Séquence `triggerCinematicStart()` — squash → surge → shockwave + burst → callback.
+Future<void> runMaquetteContinueCinematic(
+  BuildContext context, {
+  required Rect buttonRect,
+  required VoidCallback onComplete,
+}) async {
+  await Future<void>.delayed(const Duration(milliseconds: 380));
+  if (!context.mounted) return;
+  final center = buttonRect.center;
+  maquetteShockwave(context, center);
+  MaquetteBurst.launch(context, center);
+  await Future<void>.delayed(const Duration(milliseconds: 450));
+  if (!context.mounted) return;
+  onComplete();
+}

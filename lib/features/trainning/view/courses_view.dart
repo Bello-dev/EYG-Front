@@ -14,9 +14,10 @@ import '../ui/course_catalog_cards.dart';
 
 /// Courses View — lists all published courses from GET /training/courses/
 class CoursesView extends ConsumerStatefulWidget {
-  const CoursesView({super.key, this.showMainNav = false});
+  const CoursesView({super.key, this.showMainNav = false, this.embeddedInHomeShell = false});
 
   final bool showMainNav;
+  final bool embeddedInHomeShell;
 
   @override
   ConsumerState<CoursesView> createState() => _CoursesViewState();
@@ -42,19 +43,25 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
       backgroundColor: AppColors.background,
     );
     final body = DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.background,
-            AppColors.surfaceTint,
-            AppColors.backgroundWarm,
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
+      decoration: widget.embeddedInHomeShell
+          ? const BoxDecoration(color: Color(0xFFF2F5FA))
+          : const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.background,
+                  AppColors.surfaceTint,
+                  AppColors.backgroundWarm,
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
       child: _buildBody(state),
     );
+
+    if (widget.embeddedInHomeShell) {
+      return body;
+    }
 
     if (widget.showMainNav) {
       return MainShellScaffold(appBar: appBar, body: body, bottomNavIndex: 1);

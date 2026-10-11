@@ -64,6 +64,8 @@ class ReportModel {
     this.summary,
     this.challenges,
     this.highlights,
+    this.sessionModeLabel,
+    this.sessionDurationLabel,
     this.notes,
     this.status = '',
     this.reviewNotes,
@@ -103,6 +105,8 @@ class ReportModel {
     summary: json['summary'] as String? ?? json['notes'] as String?,
     challenges: json['challenges'] as String?,
     highlights: json['highlights'] as String?,
+    sessionModeLabel: json['sessionModeLabel'] as String? ?? json['session_mode_label'] as String?,
+    sessionDurationLabel: json['sessionDurationLabel'] as String? ?? json['session_duration_label'] as String?,
     notes: json['notes'] as String?,
     status: json['status'] as String? ?? '',
     reviewNotes:
@@ -157,6 +161,12 @@ class ReportModel {
 
   /// Highlights / achievements
   final String? highlights;
+
+  /// Présentiel / En ligne (API agrégé).
+  final String? sessionModeLabel;
+
+  /// Durée affichée (ex. 2h, 1h30).
+  final String? sessionDurationLabel;
 
   /// Backend notes field.
   final String? notes;
@@ -231,6 +241,7 @@ class RiskFlagModel {
     this.resolvedBy,
     this.resolutionNote,
     this.resolvedAt,
+    this.details,
     required this.createdAt,
   });
 
@@ -253,6 +264,7 @@ class RiskFlagModel {
     resolvedAt: (json['resolvedAt'] ?? json['resolved_at']) != null
         ? DateTime.parse((json['resolvedAt'] ?? json['resolved_at']) as String)
         : null,
+    details: json['details'] as String?,
     createdAt: _readDate(json['createdAt'] ?? json['created_at']),
   );
   final String id;
@@ -265,6 +277,7 @@ class RiskFlagModel {
   final String? resolvedBy;
   final String? resolutionNote;
   final DateTime? resolvedAt;
+  final String? details;
   final DateTime createdAt;
 
   Map<String, dynamic> toJson() => {

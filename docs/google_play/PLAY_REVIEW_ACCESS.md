@@ -8,7 +8,7 @@ Google doit pouvoir se connecter sans attendre qu'un membre de l'equipe transmet
 
 1. Creer normalement un compte dedie, par exemple `play-review@...`.
 2. Completer son profil comme un compte MENTEE.
-3. Lui attribuer un mentor de demonstration et des donnees non personnelles.
+3. Lui attribuer un mentor et des donnees fictives non personnelles.
 4. Verifier que le compte n'est ni administrateur, ni suspendu, ni gere hors ligne.
 5. Generer un code numerique aleatoire a six chiffres uniquement pour la periode de revue.
 6. Configurer en production :
@@ -27,7 +27,7 @@ La date doit etre dans le futur et a moins de 45 jours. Le backend refuse sinon 
 ```text
 Choose Sign in, select Email, and enter the review email provided below.
 On the verification screen, enter the six-digit review code. The account is a
-dedicated learner profile containing demonstration data only. No SMS, external
+dedicated learner profile containing sample data only. No SMS, external
 device, QR code, payment, or administrator access is required.
 ```
 
@@ -35,4 +35,4 @@ Saisir l'adresse et le code dans les champs proteges de Play Console, jamais dan
 
 ## Apres la revue
 
-Remettre `REVIEWER_OTP_BYPASS_ENABLED=False`, redeployer et conserver le compte de demonstration pour les mises a jour futures. Reactiver un nouveau code et une nouvelle expiration uniquement lors d'une revue.
+Remettre `REVIEWER_OTP_BYPASS_ENABLED=False`, redeployer et conserver le compte de revue pour les mises a jour futures. Reactiver un nouveau code et une nouvelle expiration uniquement lors d'une revue.

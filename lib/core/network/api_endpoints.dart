@@ -31,6 +31,7 @@ abstract class ApiEndpoints {
   static const String passwordChange = '/auth/password/change/';
   static const String v2Today = '/v2/today/';
   static const String v2Home = '/v2/home/';
+  static const String v2Analytics = '/v2/analytics/';
   static const String v2TodayCredit = '/v2/today/credit/';
 
   /// Request an OTP before irreversible account deletion.

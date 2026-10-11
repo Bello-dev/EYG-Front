@@ -248,6 +248,11 @@ class AdminRepository {
     return AdminAnalyticsModel.fromJson(response.data as Map<String, dynamic>);
   }
 
+  Future<Map<String, dynamic>> getHqV2Analytics() async {
+    final response = await _dio.get(ApiEndpoints.v2Analytics);
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
   Future<List<String>> getAdminUserCities() async {
     final response = await _dio.get(ApiEndpoints.adminUserCities);
     final data = response.data;

@@ -7,6 +7,8 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/app_router.dart';
 import '../../trainning/model/training_models.dart';
 import 'home_neo_styles.dart';
+import 'maquette_layout.dart';
+import 'maquette_motion.dart';
 
 class LearnerHome extends ConsumerStatefulWidget {
   const LearnerHome({
@@ -79,17 +81,20 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
     final currentIndex = sections.isEmpty ? 0 : (current < 0 ? sections.length - 1 : current);
     final doneCount = sections.where((section) => section.modules.isNotEmpty && section.modules.every((module) => widget.completedModuleIds.contains(module.id))).length;
     final total = sections.isNotEmpty ? sections.length : (widget.course?.moduleCount ?? widget.course?.sectionCount ?? 0);
-    final percent = sections.isEmpty ? widget.progressPercent.clamp(0, 100) : ((doneCount / sections.length) * 100).round();
+    final computed = sections.isEmpty ? 0 : ((doneCount / sections.length) * 100).round();
+    final percent = widget.progressPercent > 0 ? widget.progressPercent.clamp(0, 100) : computed;
     final moduleLabel = total == 0 ? (widget.course?.title ?? '') : 'Module ${sections.isEmpty ? 1 : currentIndex + 1} sur $total';
 
+    final dayDiameter = MaquetteLayout.neoDayDiameter(MediaQuery.sizeOf(context).width);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DemoCard(
+        NeoCard(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final daysWidth = (constraints.maxWidth - 32 - 24 - 52).clamp(0.0, constraints.maxWidth);
-              final diameter = week.isEmpty ? 22.0 : (daysWidth / week.length).clamp(16.0, 27.0);
+              final diameter = week.isEmpty ? dayDiameter : (daysWidth / week.length).clamp(16.0, dayDiameter);
               return Row(
             children: [
               GestureDetector(
@@ -107,7 +112,7 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       for (final day in week)
-                        DemoDay(
+                        NeoDay(
                           label: '${day['label'] ?? ''}',
                           value: '${day['day'] ?? ''}',
                           done: day['done'] == true,
@@ -119,7 +124,7 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
                 ),
               ),
               const SizedBox(width: 12),
-              DemoChip(
+              NeoChip(
                 icon: Icons.shield,
                 iconSize: 13,
                 iconColor: const Color(0xFF1758A6),
@@ -152,9 +157,9 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: MaquetteLayout.sectionGap),
         if (widget.course != null)
-          DemoCard(
+          NeoCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -165,8 +170,8 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            'CERTIFICATION MENTORE',
-                            style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: Color(0xFF1758A6)),
+                            'Certification Mentore',
+                            style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: Color(0xFF1758A6)),
                           ),
                           Text(
                             moduleLabel,
@@ -175,11 +180,11 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
                         ],
                       ),
                     ),
-                    DemoChip(label: '$percent%', compact: true),
+                    NeoChip(label: '$percent%', compact: true),
                   ],
                 ),
                 const SizedBox(height: 12),
-                DemoProgress(value: percent / 100),
+                NeoProgress(value: percent / 100),
                 if (sections.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 ConstrainedBox(
@@ -190,25 +195,40 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
                     padding: const EdgeInsets.only(right: 3, bottom: 4),
                     itemCount: sections.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (context, i) => _LessonLine(
-                          index: i + 1,
-                          title: sections[i].title,
-                          done: i < currentIndex || (current < 0 && i < sections.length),
-                          current: i == currentIndex && current >= 0,
-                          last: i == sections.length - 1,
-                          germs: widget.course?.rewardGerms ?? 0,
-                          onLocked: () => _toast(i < currentIndex ? 'Leçon déjà validée.' : 'Complète la leçon en cours pour débloquer celle-ci.'),
-                          onContinue: () => _openCurrent(sections[currentIndex]),
-                          onGerms: () => showGermsSheet(context),
-                        ),
+                    itemBuilder: (context, i) {
+                      final section = sections[i];
+                      ModuleModel? activeModule;
+                      if (i == currentIndex && current >= 0) {
+                        for (final item in section.modules) {
+                          if (!widget.completedModuleIds.contains(item.id)) {
+                            activeModule = item;
+                            break;
+                          }
+                        }
+                        activeModule ??= section.modules.isEmpty ? null : section.modules.first;
+                      }
+                      return _LessonLine(
+                        index: i + 1,
+                        title: section.title,
+                        done: i < currentIndex || (current < 0 && i < sections.length),
+                        current: i == currentIndex && current >= 0,
+                        last: i == sections.length - 1,
+                        germs: (widget.course?.rewardGerms ?? 0) > 0 ? widget.course!.rewardGerms : 25,
+                        onLocked: () => _toast(i < currentIndex ? 'Leçon déjà validée.' : 'Complète la leçon en cours pour débloquer celle-ci.'),
+                        onAfterCinematic: activeModule == null || widget.course == null
+                            ? null
+                            : () => _openLessonDrawer(section: section, module: activeModule!, sectionIndex: i + 1),
+                        onGerms: () => showGermsSheet(context),
+                      );
+                    },
                   ),
                 ),
                 ],
               ],
             ),
           ),
-        const SizedBox(height: 14),
-        DemoChip(
+        const SizedBox(height: MaquetteLayout.sectionGap),
+        NeoChip(
           wide: true,
           signal: true,
           icon: Icons.warning_amber_rounded,
@@ -221,17 +241,20 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
     );
   }
 
-  void _openCurrent(SectionModel section) {
-    ModuleModel? module;
-    for (final item in section.modules) {
-      if (!widget.completedModuleIds.contains(item.id)) {
-        module = item;
-        break;
-      }
-    }
-    module ??= section.modules.isEmpty ? null : section.modules.first;
-    if (module == null || widget.course == null) return;
-    context.push(RoutePaths.moduleDetailPath(widget.course!.id, module.id, sectionId: section.id));
+  void _openLessonDrawer({
+    required SectionModel section,
+    required ModuleModel module,
+    required int sectionIndex,
+  }) {
+    final course = widget.course!;
+    showMaquetteLessonDrawer(
+      context,
+      moduleLabel: 'Module $sectionIndex · ${section.title}',
+      title: module.title,
+      subtitle: 'Découvrez le contenu de cette leçon.',
+      durationSeconds: module.durationMinutes != null && module.durationMinutes! > 0 ? module.durationMinutes! * 60 : 300,
+      onOpenLesson: () => context.push(RoutePaths.moduleDetailPath(course.id, module.id, sectionId: section.id)),
+    );
   }
 }
 
@@ -244,7 +267,7 @@ class _LessonLine extends StatelessWidget {
     required this.last,
     required this.germs,
     required this.onLocked,
-    required this.onContinue,
+    this.onAfterCinematic,
     required this.onGerms,
   });
 
@@ -255,13 +278,23 @@ class _LessonLine extends StatelessWidget {
   final bool last;
   final int germs;
   final VoidCallback onLocked;
-  final VoidCallback onContinue;
+  final VoidCallback? onAfterCinematic;
   final VoidCallback onGerms;
 
   @override
   Widget build(BuildContext context) {
     if (current) {
-      return Container(
+      return GestureDetector(
+        onTap: onAfterCinematic == null
+            ? null
+            : () async {
+                final box = context.findRenderObject() as RenderBox?;
+                final rect = box != null && box.hasSize
+                    ? box.localToGlobal(Offset.zero) & box.size
+                    : Rect.fromCenter(center: MediaQuery.sizeOf(context).center(Offset.zero), width: 140, height: 48);
+                await runMaquetteContinueCinematic(context, buttonRect: rect, onComplete: onAfterCinematic!);
+              },
+        child: Container(
         padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
         decoration: BoxDecoration(
           color: const Color(0xFFF5F9FF),
@@ -274,7 +307,7 @@ class _LessonLine extends StatelessWidget {
           children: [
             Row(
               children: [
-                DemoDay(label: '', value: '$index', today: true, showLabel: false, diameter: 22),
+                NeoDay(label: '', value: '$index', today: true, showLabel: false, diameter: 22),
                 const SizedBox(width: 8),
                 Expanded(child: Text('$index. $title', style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 13, height: 1.25, color: Color(0xFF0A2540)))),
               ],
@@ -296,11 +329,16 @@ class _LessonLine extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                ContinueButton(onPressed: onContinue),
+                ContinueButton(
+                  maquetteCinematic: onAfterCinematic != null,
+                  onAfterCinematic: onAfterCinematic,
+                  onPressed: () {},
+                ),
               ],
             ),
           ],
         ),
+      ),
       );
     }
     return InkWell(
@@ -311,7 +349,7 @@ class _LessonLine extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Row(
           children: [
-            DemoDay(
+            NeoDay(
               label: '',
               value: '$index',
               done: done,
@@ -335,7 +373,7 @@ class _LessonLine extends StatelessWidget {
                 ),
               ),
             ),
-            DemoChip(label: done ? 'Validé' : 'À venir', done: done, locked: !done, compact: true),
+            NeoChip(label: done ? 'Validé' : 'À venir', done: done, locked: !done, compact: true),
           ],
         ),
         ),

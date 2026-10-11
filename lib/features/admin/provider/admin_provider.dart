@@ -101,6 +101,13 @@ final adminAnalyticsProvider = FutureProvider.autoDispose<AdminAnalyticsModel>((
   return repository.getAnalytics();
 });
 
+final hqV2AnalyticsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((
+  ref,
+) async {
+  final repository = ref.watch(adminRepositoryProvider);
+  return repository.getHqV2Analytics();
+});
+
 typedef AdminUsersQuery = ({
   String search,
   UserRole? role,

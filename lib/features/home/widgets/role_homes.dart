@@ -61,6 +61,13 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
     final score = Map<String, dynamic>.from(_home?['scorecard'] as Map? ?? {});
     final reportDue = '${today['actionCode'] ?? today['action_code'] ?? ''}' == 'report';
     final mentees = (score['mentees'] as num?)?.toInt() ?? _names.length;
+    final panel = Map<String, dynamic>.from(_home?['mentor_home'] as Map? ?? _home?['mentorHome'] as Map? ?? {});
+    final touched = (score['menteesTouched'] as num?)?.toInt() ?? (score['mentees_touched'] as num?)?.toInt() ?? mentees;
+    final assiduity = (panel['assiduity_percent'] as num?)?.toInt() ??
+        (panel['assiduityPercent'] as num?)?.toInt() ??
+        (mentees <= 0 ? 100 : ((touched / mentees) * 100).round().clamp(0, 100));
+    final presencesReady = panel['presences_ready'] == true || panel['presencesReady'] == true;
+    final nextSession = (panel['next_session_hint'] ?? panel['nextSessionHint'])?.toString() ?? '';
     final names = _names.isEmpty ? '' : _names.join(', ');
     final prompt = today['prompt']?.toString() ?? '';
     final reward = (today['reportRewardGerms'] as num?)?.toInt() ?? (today['report_reward_germs'] as num?)?.toInt() ?? 100;
@@ -68,7 +75,7 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
     return Column(
       children: [
         if (reportDue)
-          DemoCard(
+          NeoCard(
             borderColor: const Color(0xFFEC5B27).withValues(alpha: 0.4),
             gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF6F1), Colors.white]),
             child: Column(
@@ -76,7 +83,7 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
               children: [
                 Row(
                   children: [
-                    const DemoChip(label: 'Priorité 1 · Rapport dû', alert: true, compact: true),
+                    const NeoChip(label: 'Priorité 1 · Rapport dû', alert: true, compact: true),
                     const Spacer(),
                     if (deadline != null)
                       Text(deadline, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFEC5B27))),
@@ -102,6 +109,7 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
                         const Icon(Icons.groups, color: Color(0xFF1758A6), size: 18),
                         const SizedBox(width: 8),
                         Expanded(child: Text(names, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF0A2540)))),
+                        if (presencesReady) const NeoChip(label: 'Présences prêtes', done: true, compact: true),
                       ],
                     ),
                   ),
@@ -117,24 +125,40 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
             ),
           ),
         if (reportDue) const SizedBox(height: 14),
-        DemoCard(
-          child: Row(
+        NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  mentees == 0
-                      ? 'Aucune bénéficiaire active pour l’instant.'
-                      : mentees == 1
-                      ? 'Ma bénéficiaire active'
-                      : 'Mes $mentees bénéficiaires actifs',
-                  style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540)),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      mentees == 0
+                          ? 'Aucune bénéficiaire active pour l’instant.'
+                          : mentees == 1
+                          ? 'Ma bénéficiaire active'
+                          : 'Mes $mentees Bénéficiaires actifs',
+                      style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540)),
+                    ),
+                  ),
+                  if (mentees > 0) NeoChip(label: '$assiduity% Assiduité', done: assiduity >= 80, compact: true),
+                ],
               ),
+              if (nextSession.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(nextSession, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70))),
+              ] else if (mentees > 0 && names.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Bénéficiaires suivies : $names',
+                  style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70)),
+                ),
+              ],
             ],
           ),
         ),
         const SizedBox(height: 14),
-        DemoChip(
+        NeoChip(
           wide: true,
           signal: true,
           icon: Icons.warning_amber_rounded,
@@ -189,10 +213,10 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
     final city = ref.watch(currentUserProvider).valueOrNull?.city.trim() ?? '';
     final active = score['active7d'] ?? score['active_7d'] ?? 0;
     final mentors = score['mentors'] ?? 0;
-    final weeks = _weekTotals(score['reportsByWeek'] ?? score['reports_by_week']);
+    final weekPercents = _weekPercents(score['reportsByWeek'] ?? score['reports_by_week']);
     return Column(
       children: [
-        DemoCard(
+        NeoCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -202,16 +226,16 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('SCORECARD ÉQUIPE', style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: Color(0xFF1758A6))),
+                        const Text('Scorecard Équipe', style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: Color(0xFF1758A6))),
                         const SizedBox(height: 2),
                         Text(
-                          city.isEmpty ? 'Mon secteur' : 'Secteur $city',
-                          style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF0A2540)),
+                          _chiefSectorTitle(city, score),
+                          style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, height: 1.15, color: Color(0xFF0A2540)),
                         ),
                       ],
                     ),
                   ),
-                  DemoChip(label: '${score['activePercent'] ?? score['active_percent'] ?? 0}% Actives', done: true, compact: true),
+                  NeoChip(label: '${score['activePercent'] ?? score['active_percent'] ?? 0}% Actives', done: true, compact: true),
                 ],
               ),
               const SizedBox(height: 12),
@@ -227,21 +251,31 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
             ],
           ),
         ),
-        if (weeks.isNotEmpty) ...[
+        if (weekPercents.isNotEmpty) ...[
           const SizedBox(height: 14),
-          DemoCard(
+          NeoCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Rapports remis à l’heure (6 semaines)', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14)),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Rapports remis à l’heure (6 semaines)',
+                        style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14),
+                      ),
+                    ),
+                    if (_weekTrendLabel(weekPercents) != null) NeoChip(label: _weekTrendLabel(weekPercents)!, done: true, compact: true),
+                  ],
+                ),
                 const SizedBox(height: 12),
-                WeekBars(totals: weeks),
+                PercentWeekChart(percents: weekPercents),
               ],
             ),
           ),
         ],
         const SizedBox(height: 14),
-        DemoCard(
+        NeoCard(
           borderColor: const Color(0xFFEC5B27).withValues(alpha: 0.4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -252,7 +286,7 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      '${calls.length} Mentores à relancer',
+                      '${calls.length} Mentores à relancer (Critères du Dashboard)',
                       style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFFEC5B27)),
                     ),
                   ),
@@ -310,13 +344,24 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${row['name'] ?? ''}', style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w800, fontSize: 12)),
-                Text('${row['reason'] ?? ''}', style: const TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFFEC5B27))),
+                Text('${row['name'] ?? ''}', style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF0A2540))),
+                Text(
+                  'Motif : ${row['reason'] ?? ''}',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: (row['reason'] ?? '').toString().toLowerCase().contains('inactive')
+                        ? const Color(0xFF64748B)
+                        : const Color(0xFFEC5B27),
+                  ),
+                ),
               ],
             ),
           ),
           if (phone.isNotEmpty)
             WhatsAppButton(
+              compact: true,
               onPressed: () {
                 final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
                 launchUrl(Uri.parse('https://wa.me/$digits'), mode: LaunchMode.externalApplication);
@@ -412,7 +457,7 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
     final modules = (score['level1Modules'] ?? score['level1_modules'] ?? widget.moduleCount).toString();
     return Column(
       children: [
-        DemoCard(
+        NeoCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -424,8 +469,8 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          "VUE D'ENSEMBLE TERRAIN",
-                          style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: Color(0xFF1758A6)),
+                          "Vue d'ensemble terrain",
+                          style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: Color(0xFF1758A6)),
                         ),
                         SizedBox(height: 2),
                         Text(
@@ -461,7 +506,7 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
           ),
         ),
         const SizedBox(height: 14),
-        DemoCard(
+        NeoCard(
           borderColor: const Color(0xFFEC5B27).withValues(alpha: 0.4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -476,7 +521,7 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
                       style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFFEC5B27)),
                     ),
                   ),
-                  if (openRisks > 0) const DemoChip(label: 'Urgent', alert: true, compact: true),
+                  if (openRisks > 0) const NeoChip(label: 'Urgent', alert: true, compact: true),
                 ],
               ),
               if (shown.isEmpty)
@@ -601,4 +646,40 @@ List<int> _weekTotals(Object? raw) {
     for (final row in raw)
       if (row is Map) ((row['total'] as num?)?.toInt() ?? 0),
   ];
+}
+
+String _chiefSectorTitle(String city, Map<String, dynamic> score) {
+  final region = (score['regionLabel'] ?? score['region_label'] ?? score['region'] ?? '').toString().trim();
+  final place = _chiefCityLabel(city);
+  if (region.isNotEmpty && place.isNotEmpty) return 'Secteur $region ($place)';
+  if (place.isNotEmpty) return 'Secteur $place';
+  return 'Mon secteur';
+}
+
+String _chiefCityLabel(String city) {
+  final trimmed = city.trim();
+  if (trimmed.isEmpty) return '';
+  final lower = trimmed.toLowerCase();
+  if (lower.contains('yaound')) return 'Ydé';
+  if (lower.contains('douala')) return 'Dla';
+  return trimmed;
+}
+
+List<int> _weekPercents(Object? raw) {
+  if (raw is! List) return const [];
+  return [
+    for (final row in raw)
+      if (row is Map)
+        ((row['percent'] as num?)?.toInt() ??
+            (row['percent_on_time'] as num?)?.toInt() ??
+            0),
+  ];
+}
+
+String? _weekTrendLabel(List<int> weeks) {
+  if (weeks.length < 2) return null;
+  final delta = weeks.last - weeks[weeks.length - 2];
+  if (delta == 0) return null;
+  final sign = delta > 0 ? '+' : '';
+  return '$sign$delta pts';
 }

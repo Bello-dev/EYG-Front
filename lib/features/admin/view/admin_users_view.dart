@@ -19,7 +19,10 @@ import '../provider/admin_provider.dart';
 import '../widgets/admin_back_button.dart';
 
 class AdminUsersView extends ConsumerStatefulWidget {
-  const AdminUsersView({super.key});
+  const AdminUsersView({super.key, this.initialCity});
+
+  /// Pré-sélection du filtre ville (ex. clic sur un secteur depuis Réseau HQ).
+  final String? initialCity;
 
   @override
   ConsumerState<AdminUsersView> createState() => _AdminUsersViewState();
@@ -30,8 +33,15 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
   UserRole? _roleFilter;
   String? _statusFilter;
   bool? _offlineManagedFilter;
-  String? _cityFilter;
+  late String? _cityFilter;
   bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final seed = widget.initialCity?.trim();
+    _cityFilter = seed != null && seed.isNotEmpty ? seed : null;
+  }
 
   AdminUsersQuery get _query => (
     search: _searchController.text.trim(),
@@ -51,6 +61,13 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
   Widget build(BuildContext context) {
     final usersAsync = ref.watch(adminUsersProvider(_query));
     final cities = ref.watch(adminUserCitiesProvider).value ?? const <String>[];
+    final cityOptions = [
+      if (_cityFilter != null &&
+          _cityFilter!.isNotEmpty &&
+          !cities.contains(_cityFilter))
+        _cityFilter!,
+      ...cities,
+    ];
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -107,7 +124,7 @@ class _AdminUsersViewState extends ConsumerState<AdminUsersView> {
                     statusFilter: _statusFilter,
                     offlineManagedFilter: _offlineManagedFilter,
                     cityFilter: _cityFilter,
-                    cities: cities,
+                    cities: cityOptions,
                     onSearchChanged: (_) => setState(() {}),
                     onRoleChanged: (role) => setState(() => _roleFilter = role),
                     onStatusChanged: (status) =>

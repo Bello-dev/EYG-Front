@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// 3D cards, pressable chips and the Duolingo-style motions from the demo.
+/// Cartes 3D, pastilles tactiles et animations style accueil neo.
 class NeoCard extends StatelessWidget {
   const NeoCard({
     super.key,

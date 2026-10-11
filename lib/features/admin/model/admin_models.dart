@@ -925,6 +925,7 @@ class RiskFlagModel {
     this.reportId,
     this.notes,
     this.menteeName,
+    this.reporterName,
     this.menteeCity,
     required this.createdAt,
     this.resolvedAt,
@@ -950,6 +951,7 @@ class RiskFlagModel {
       _get(json, ['details', 'notes', 'resolution_notes', 'resolutionNotes']),
     ),
     menteeName: _asString(_get(json, ['mentee_name', 'menteeName'])),
+    reporterName: _asString(_get(json, ['reporter_name', 'reporterName'])),
     menteeCity: _asString(_get(json, ['mentee_city', 'menteeCity', 'city'])),
     createdAt:
         _asDateTime(_get(json, ['created_at', 'createdAt'])) ?? DateTime.now(),
@@ -968,6 +970,7 @@ class RiskFlagModel {
   final String? reportId;
   final String? notes;
   final String? menteeName;
+  final String? reporterName;
   final String? menteeCity;
   final DateTime createdAt;
   final DateTime? resolvedAt;
