@@ -135,6 +135,8 @@ class ReportRepository {
     required DateTime weekStartDate,
     required List<ReportSessionInputModel> sessions,
     String? notes,
+    String? sessionType,
+    int? durationMinutes,
     double? gpsLat,
     double? gpsLong,
     List<String> proofKeys = const [],
@@ -152,6 +154,8 @@ class ReportRepository {
       if (notes != null && notes.trim().isNotEmpty) {
         body['notes'] = notes.trim();
       }
+      if (sessionType != null && sessionType.isNotEmpty) body['session_type'] = sessionType;
+      if (durationMinutes != null) body['duration_minutes'] = durationMinutes;
       if (gpsLat != null) body['gps_lat'] = gpsLat;
       if (gpsLong != null) body['gps_long'] = gpsLong;
       if (proofKeys.isNotEmpty) body['proofs'] = proofKeys;

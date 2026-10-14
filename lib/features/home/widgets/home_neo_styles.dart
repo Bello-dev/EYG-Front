@@ -1170,9 +1170,10 @@ class HomeQuoteFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolvedQuote = (quote ?? '').trim().isNotEmpty ? quote!.trim() : tr('home.quote_of_the_day');
+    final hasQuote = (quote ?? '').trim().isNotEmpty;
+    final resolvedQuote = hasQuote ? quote!.trim() : tr('home.quote_of_the_day');
     final authorTrim = (author ?? '').trim();
-    final caption = authorTrim.isNotEmpty ? authorTrim : tr('home.quote_for_mentors');
+    final caption = authorTrim.isNotEmpty ? authorTrim : (hasQuote ? tr('home.quote_label') : 'Malcolm X');
     return Column(
       children: [
         const SizedBox(height: 14),
@@ -1322,12 +1323,9 @@ class PercentWeekChart extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Container(
-                          height: 8 + 56 * (percents[index] / maxValue),
-                          decoration: BoxDecoration(
-                            color: index == percents.length - 1 ? const Color(0xFF259F4A) : const Color(0xFF7FA8D6),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
+                        NeoCol3D(
+                          height: 8 + 48 * (percents[index] / maxValue),
+                          color: index == percents.length - 1 ? const Color(0xFF259F4A) : const Color(0xFF7FA8D6),
                         ),
                       ],
                     ),
@@ -1416,92 +1414,3 @@ class WeekBars extends StatelessWidget {
   }
 }
 
-Future<void> showGermsSheet(BuildContext context, {VoidCallback? onShop}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-    builder: (context) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(99)))),
-            const SizedBox(height: 12),
-            const Text('Les Germs Omundu', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF0A2540))),
-            const Text("Votre monnaie d'impact", style: TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1758A6))),
-            const SizedBox(height: 12),
-            const Text('Comment en gagnez-vous ?', style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w800, fontSize: 12)),
-            const SizedBox(height: 4),
-            const Text(
-              'Leçons quotidiennes, ouverture des coffres de module et rapports hebdomadaires validés.',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70), height: 1.4),
-            ),
-            const SizedBox(height: 10),
-            const Text('Financement solidaire', style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w800, fontSize: 12)),
-            const SizedBox(height: 4),
-            const Text(
-              "Grâce aux partenaires d'EYG, les points Germs accumulés débloquent des kits scolaires réels pour les bénéficiaires et des bourses d'urgence.",
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70), height: 1.4),
-            ),
-            const SizedBox(height: 14),
-            LedgeButton(label: 'FERMER', icon: Icons.check, color: const Color(0xFF1758A6), ledge: const Color(0xFF0A3A6E), expand: true, onPressed: () => Navigator.pop(context)),
-            if (onShop != null) ...[
-              const SizedBox(height: 8),
-              Center(
-                child: TextButton(onPressed: onShop, child: const Text('Voir la boutique')),
-              ),
-            ],
-          ],
-        ),
-      );
-    },
-  );
-}
-
-Future<void> showJokerSheet(BuildContext context, {required bool available, required VoidCallback onUse}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-    builder: (context) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(99)))),
-            const SizedBox(height: 12),
-            const Text('Bouclier de Série (Joker)', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16)),
-            Text(
-              available ? '1 joker actif pour ce mois' : 'Le joker de ce mois est déjà utilisé.',
-              style: const TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF259F4A)),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              '1 joker gratuit par mois pour couvrir les coupures de réseau ou de téléphone au Cameroun sans briser la régularité.',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF5B6A70), height: 1.4),
-            ),
-            const SizedBox(height: 14),
-            if (available)
-              LedgeButton(
-                label: 'UTILISER LE JOKER',
-                expand: true,
-                color: const Color(0xFF1758A6),
-                ledge: const Color(0xFF0A3A6E),
-                onPressed: () {
-                  Navigator.pop(context);
-                  onUse();
-                },
-              )
-            else
-              LedgeButton(label: "J'AI COMPRIS", expand: true, color: const Color(0xFF1758A6), ledge: const Color(0xFF0A3A6E), onPressed: () => Navigator.pop(context)),
-          ],
-        ),
-      );
-    },
-  );
-}

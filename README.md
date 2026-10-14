@@ -205,10 +205,16 @@ flutter build apk --release \
   --target-platform android-arm64 \
   --obfuscate \
   --split-debug-info=build/debug-info \
+  --no-tree-shake-icons \
   --dart-define=FLAVOR=prod
 ```
 
 The output is `build/app/outputs/flutter-apk/app-release.apk` (~29 MB measured with arm64 + R8 + no PDFium).
+
+**Build notes**
+
+- **`--no-tree-shake-icons`** — Omundu uses `material_symbols_icons` (dynamic glyph names). Tree-shaking icon fonts can drop symbols used at runtime; this flag keeps the full symbol font (slightly larger APK, correct icons).
+- **DWARF warning** (`The generated ELF library contains unobfuscated DWARF…`) — Shown when `--obfuscate` runs without stripping debug sections from `libapp.so`. You already pass `--split-debug-info=…`, which stores Dart symbols for Crashlytics/stack traces. The log line is informational on recent Flutter SDKs; it is not a failed build. To verify the shipped APK: `readelf -S libapp.so | grep debug` inside the APK should show no `.debug_*` sections, or only what you intentionally ship. There is no public `flutter build --strip` flag (strip is internal to `gen_snapshot`).
 
 Optional TLS pinning: pass `--dart-define=API_TLS_PIN_SHA256=<base64-cert-der>` when a pin is configured.
 

@@ -10,8 +10,8 @@ import '../../../core/di/current_user_provider.dart';
 import '../../../core/router/app_router.dart';
 import '../../trainning/model/training_models.dart';
 import 'home_neo_styles.dart';
+import 'maquette_drawer.dart';
 import 'maquette_layout.dart';
-import 'maquette_motion.dart';
 
 /// Carte zigzag — reproduction fidèle du `duo-world-map` (Demo.html).
 class FormationWindingMap extends ConsumerStatefulWidget {
@@ -261,10 +261,16 @@ class _FormationWindingMapState extends ConsumerState<FormationWindingMap> with 
                               return;
                             }
                             if (!progress.canOpenSectionQuiz(section)) {
-                              _toast(context, 'Passez le Quiz pour ouvrir ce coffre !');
+                              _toast(context, 'Terminez les leçons du module d’abord.');
                               return;
                             }
-                            context.push(RoutePaths.quizPath(widget.course.id, sectionId: section.id));
+                            showMaquetteSectionQuizDrawer(
+                              context,
+                              sectionNum: sectionNum,
+                              section: section,
+                              rewardGerms: 0,
+                              onStartQuiz: () => context.push(RoutePaths.quizPath(widget.course.id, sectionId: section.id)),
+                            );
                           },
                         ),
                       ),
@@ -279,7 +285,7 @@ class _FormationWindingMapState extends ConsumerState<FormationWindingMap> with 
                             boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 2.5))],
                           ),
                           child: Text(
-                            'Quiz du Module $sectionNum (+${widget.course.rewardGerms > 0 ? widget.course.rewardGerms : 50} Germs)',
+                            'Quiz du Module $sectionNum',
                             style: const TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 9.5,
@@ -538,7 +544,7 @@ class _MapTopBar extends StatelessWidget {
           ),
           const Expanded(
             child: Text(
-              'Niveau 1 · Route des Modules',
+              'Route des modules',
               textAlign: TextAlign.center,
               style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF1758A6)),
             ),
@@ -1448,5 +1454,5 @@ String _moduleSubtitle(ModuleModel module, _NodeState state) {
     if (module.type.toUpperCase().contains('AUDIO')) return 'Audio · $dur';
     if (module.type.toUpperCase().contains('VIDEO')) return 'Vidéo · $dur';
   }
-  return '+25 Germs';
+  return '';
 }

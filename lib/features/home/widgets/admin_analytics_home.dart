@@ -11,6 +11,7 @@ import '../../admin/provider/admin_provider.dart';
 import 'neo_material_symbols.dart';
 import 'home_neo_styles.dart';
 import 'maquette_layout.dart';
+import 'mentor_ranking_card.dart';
 
 class AdminHqAnalyticsHome extends ConsumerStatefulWidget {
   const AdminHqAnalyticsHome({super.key, this.refreshToken = 0});
@@ -26,7 +27,9 @@ class _AdminHqAnalyticsHomeState extends ConsumerState<AdminHqAnalyticsHome> {
   void didUpdateWidget(covariant AdminHqAnalyticsHome oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.refreshToken != widget.refreshToken) {
-      ref.invalidate(hqV2AnalyticsProvider);
+      ref
+        ..invalidate(hqV2AnalyticsProvider)
+        ..invalidate(mentorRankingProvider);
     }
   }
 
@@ -40,7 +43,9 @@ class _AdminHqAnalyticsHomeState extends ConsumerState<AdminHqAnalyticsHome> {
         child: Text('Impossible de charger l’analytique.', style: TextStyle(fontFamily: 'Inter', color: Color(0xFF5B6A70))),
       ),
       data: (data) => RefreshIndicator(
-        onRefresh: () async => ref.invalidate(hqV2AnalyticsProvider),
+        onRefresh: () async => ref
+          ..invalidate(hqV2AnalyticsProvider)
+          ..invalidate(mentorRankingProvider),
         child: _AnalyticsBody(data: data),
       ),
     );
@@ -56,13 +61,19 @@ class _AnalyticsBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final kpis = (data['kpis'] as List?)?.cast<Map>() ?? const [];
     final pipeline = (data['pipeline'] as List?)?.cast<Map>() ?? const [];
-    final modules = (data['modules'] as List?)?.cast<Map>() ?? const [];
-    final weeks = (data['weeks'] as List?)?.cast<Map>() ?? const [];
+    final modules = (data['modules'] as List?)?.map((row) => Map<String, dynamic>.from(row as Map)).toList() ?? const [];
+    final weeks = (data['weeks'] as List?)?.map((row) => Map<String, dynamic>.from(row as Map)).toList() ?? const [];
     final school = Map<String, dynamic>.from(data['mentee_school'] as Map? ?? {});
     final modes = Map<String, dynamic>.from(data['session_modes'] as Map? ?? {});
     final protection = Map<String, dynamic>.from(data['protection'] as Map? ?? {});
     final sectors = (data['sectors'] as List?)?.cast<Map>() ?? const [];
-    final streaks = (data['streak_buckets'] as List?)?.cast<Map>() ?? const [];
+    final streaks = (data['streak_buckets'] as List?)?.map((row) => Map<String, dynamic>.from(row as Map)).toList() ?? const [];
+    final sessionsSummary = Map<String, dynamic>.from(data['sessions_summary'] as Map? ?? {});
+    final avgMentees = Map<String, dynamic>.from(data['avg_mentees_per_mentor'] as Map? ?? {});
+    final engagement = Map<String, dynamic>.from(data['mentor_engagement'] as Map? ?? {});
+    final regionsAtRisk = Map<String, dynamic>.from(data['regions_at_risk'] as Map? ?? {});
+    final temporal = Map<String, dynamic>.from(data['temporal'] as Map? ?? {});
+    final protectionTypes = _effectiveProtectionTypes(protection);
     final weekNumber = data['week_number'] ?? data['weekNumber'] ?? '';
     final updated = _updatedLabel(data['generated_at']?.toString());
     final menteeTotal = _int(school['total']);
@@ -87,7 +98,7 @@ class _AnalyticsBody extends StatelessWidget {
     final dropoutAvoided = _int(data['dropout_avoided_month'] ?? _kpiValue(kpis, 'Décrochages évités'));
     final resolutionHours = protection['avg_resolution_hours'];
     final moduleWeakIndex = _weakestModuleIndex(modules);
-    final protectionMax = _protectionBarMax(protection);
+    final protectionMax = _protectionBarMaxFromRows(protectionTypes);
 
     return ListView(
       padding: MaquetteLayout.scrollPaddingFor(context),
@@ -124,12 +135,14 @@ class _AnalyticsBody extends StatelessWidget {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 8, mainAxisSpacing: 8, childAspectRatio: 1.28),
-                itemCount: kpis.length.clamp(0, 6),
+                itemCount: kpis.length,
                 itemBuilder: (context, index) => _KpiTile(map: Map<String, dynamic>.from(kpis[index])),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 14),
+        const MentorRankingCard(),
         const SizedBox(height: 14),
         NeoCard(
           child: Column(
@@ -155,14 +168,19 @@ class _AnalyticsBody extends StatelessWidget {
             ],
           ),
         ),
-        if (modules.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          NeoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Réussite par module (% des inscrites)', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540))),
-                const SizedBox(height: 10),
+        const SizedBox(height: 14),
+        NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Réussite par module (% des inscrites)', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540))),
+              const SizedBox(height: 10),
+              if (modules.isEmpty)
+                const Text(
+                  'Aucune progression enregistrée sur le cursus de certification.',
+                  style: TextStyle(fontFamily: 'Inter', fontSize: 11, height: 1.35, color: Color(0xFF5B6A70)),
+                )
+              else ...[
                 _NeoColumnChart(
                   values: [for (final row in modules) _int(row['percent'])],
                   labels: [for (final row in modules) '${row['label'] ?? ''}'],
@@ -194,17 +212,22 @@ class _AnalyticsBody extends StatelessWidget {
                   ),
                 ],
               ],
-            ),
+            ],
           ),
-        ],
-        if (weeks.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          NeoCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Croissance du réseau (6 semaines)', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540))),
-                const SizedBox(height: 8),
+        ),
+        const SizedBox(height: 14),
+        NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Croissance du réseau (6 semaines)', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540))),
+              const SizedBox(height: 8),
+              if (weeks.isEmpty)
+                const Text(
+                  'Pas encore d’historique hebdomadaire.',
+                  style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70)),
+                )
+              else ...[
                 const Text('Mentores certifiées (cumul)', style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF5B6A70))),
                 _NeoLineChart(
                   values: [for (final row in weeks) _int(row['certified_total'])],
@@ -212,7 +235,7 @@ class _AnalyticsBody extends StatelessWidget {
                   color: const Color(0xFF1758A6),
                 ),
                 const SizedBox(height: 12),
-                const Text('Rapports reçus par semaine', style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF5B6A70))),
+                const Text('Rapports hebdo reçus (1 par mentore et par semaine)', style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF5B6A70))),
                 _NeoColumnChart(
                   values: [for (final row in weeks) _int(row['reports'])],
                   labels: [for (final row in weeks) '${row['week_label'] ?? ''}'],
@@ -221,9 +244,9 @@ class _AnalyticsBody extends StatelessWidget {
                   barHeight: 64,
                 ),
               ],
-            ),
+            ],
           ),
-        ],
+        ),
         const SizedBox(height: 14),
         NeoCard(
           child: Column(
@@ -256,16 +279,18 @@ class _AnalyticsBody extends StatelessWidget {
                     ? 'Scolarisés maintenus dans $distinctSchools établissements · non-scolarisés en réinsertion ou formation.'
                     : 'Scolarisés en cours de suivi · non-scolarisés en réinsertion ou formation.',
               ),
-              const SizedBox(height: 10),
-              _NeoHighlightBanner(
-                icon: Icons.verified,
-                iconColor: Color(0xFF259F4A),
-                title: '$dropoutAvoided Décrochages évités ce mois-ci',
-                subtitle: 'Interventions réussies',
-                background: Color(0xFFECFDF5),
-                border: Color(0xFFBBF7D0),
-                trailingSubtitle: true,
-              ),
+              if (dropoutAvoided > 0) ...[
+                const SizedBox(height: 10),
+                _NeoHighlightBanner(
+                  icon: Icons.verified,
+                  iconColor: const Color(0xFF259F4A),
+                  title: '$dropoutAvoided Décrochages évités ce mois-ci',
+                  subtitle: 'Interventions réussies',
+                  background: const Color(0xFFECFDF5),
+                  border: const Color(0xFFBBF7D0),
+                  trailingSubtitle: true,
+                ),
+              ],
             ],
           ),
         ),
@@ -298,6 +323,34 @@ class _AnalyticsBody extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Assiduité aux séances (par semaine)', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540))),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  _ProtectionStat(value: '${sessionsSummary['attendance_rate_percent'] ?? 0}%', label: 'Taux présence'),
+                  const SizedBox(width: 8),
+                  _ProtectionStat(value: '${sessionsSummary['total_sessions'] ?? 0}', label: 'Séances tenues'),
+                  const SizedBox(width: 8),
+                  _ProtectionStat(
+                    value: '${sessionsSummary['mentees_present_distinct'] ?? 0}',
+                    label: 'Jeunes vus',
+                    color: const Color(0xFF1758A6),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${sessionsSummary['sessions_last_6_weeks'] ?? 0} séances sur 6 sem. · ${avgMentees['followed_month'] ?? 0} jeunes / mentore (30 j) · ${avgMentees['assigned_per_mentor'] ?? 0} assignés en moyenne',
+                style: const TextStyle(fontFamily: 'Inter', fontSize: 9.5, height: 1.35, color: Color(0xFF5B6A70)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        NeoCard(
           borderColor: const Color(0xFFEC5B27).withValues(alpha: 0.4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,57 +365,189 @@ class _AnalyticsBody extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  _ProtectionStat(value: '${protection['total'] ?? _int(protection['pending']) + _int(protection['resolved'])}', label: 'Signalements'),
-                  const SizedBox(width: 8),
-                  _ProtectionStat(value: '${protection['resolved'] ?? 0}', label: 'Résolus', color: const Color(0xFF259F4A)),
-                  const SizedBox(width: 8),
-                  _ProtectionStat(
-                    value: resolutionHours != null ? '${resolutionHours} h' : '${_int(protection['pending'])}',
-                    label: resolutionHours != null ? 'Prise en charge' : 'En attente',
-                    color: const Color(0xFFF97316),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              const Text('Répartition par motif', style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF5B6A70))),
-              const SizedBox(height: 6),
-              for (var i = 0; i < ((protection['by_type'] as List?)?.cast<Map>() ?? const []).length; i++)
-                _RiskBar(
-                  label: _riskLabel('${((protection['by_type'] as List).cast<Map>()[i]['type'])}'),
-                  value: _int((protection['by_type'] as List).cast<Map>()[i]['total']),
-                  max: protectionMax,
-                  color: _riskBarColor(i),
+              if (_int(protection['total']) == 0)
+                const Text(
+                  'Aucun signalement ce mois-ci.',
+                  style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70)),
+                )
+              else ...[
+                Row(
+                  children: [
+                    _ProtectionStat(value: '${protection['total'] ?? _int(protection['pending']) + _int(protection['resolved'])}', label: 'Signalements'),
+                    const SizedBox(width: 8),
+                    _ProtectionStat(value: '${protection['resolved'] ?? 0}', label: 'Résolus', color: const Color(0xFF259F4A)),
+                    const SizedBox(width: 8),
+                    _ProtectionStat(
+                      value: resolutionHours != null ? '${resolutionHours} h' : '${_int(protection['pending'])}',
+                      label: resolutionHours != null ? 'Prise en charge' : 'En attente',
+                      color: const Color(0xFFF97316),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 10),
+                const Text('Répartition par motif', style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF5B6A70))),
+                const SizedBox(height: 6),
+                for (var i = 0; i < protectionTypes.length; i++)
+                  _RiskBar(
+                    label: _riskLabel('${protectionTypes[i]['type']}'),
+                    value: _int(protectionTypes[i]['total']),
+                    max: protectionMax,
+                    color: _riskBarColor(i),
+                  ),
+              ],
             ],
           ),
         ),
-        if (sectors.isNotEmpty) ...[
+        if (_int(regionsAtRisk['count']) > 0) ...[
           const SizedBox(height: 14),
           NeoCard(
+            borderColor: const Color(0xFFEC5B27).withValues(alpha: 0.35),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Performance par secteur (rapports à l’heure)', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540))),
-                const SizedBox(height: 10),
-                for (final sector in sectors)
-                  _SectorRow(
-                    map: Map<String, dynamic>.from(sector),
-                    compactMetrics: true,
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Secteurs à surveiller',
+                        style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 14, color: Color(0xFF0A2540)),
+                      ),
+                    ),
+                    NeoChip(label: '${regionsAtRisk['count']} alerte(s)', alert: true, compact: true),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Rapports < ${regionsAtRisk['report_percent_threshold'] ?? 80}% ou risques ≥ ${regionsAtRisk['risk_percent_threshold'] ?? 5}% des bénéficiaires.',
+                  style: const TextStyle(fontFamily: 'Inter', fontSize: 10, color: Color(0xFF5B6A70)),
+                ),
+                const SizedBox(height: 8),
+                for (final region in (regionsAtRisk['regions'] as List?)?.cast<Map>() ?? const [])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(
+                      '• ${region['name']} — ${region['report_rate']}% rapports · ${region['risk_percent']}% risques',
+                      style: const TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF0A2540)),
+                    ),
                   ),
               ],
             ),
           ),
         ],
-        if (streaks.isNotEmpty) ...[
+        const SizedBox(height: 14),
+        NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Performance par secteur (rapports à l’heure)', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540))),
+              const SizedBox(height: 10),
+              if (sectors.isEmpty)
+                const Text(
+                  'Aucun chef de secteur actif — les lignes apparaîtront dès que le réseau EYG est découpé par secteur.',
+                  style: TextStyle(fontFamily: 'Inter', fontSize: 11, height: 1.35, color: Color(0xFF5B6A70)),
+                )
+              else
+                for (final sector in sectors)
+                  _SectorRow(
+                    map: Map<String, dynamic>.from(sector),
+                    compactMetrics: true,
+                  ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Engagement des mentores (4 sem.)',
+                      style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540)),
+                    ),
+                  ),
+                  if (_int(engagement['below_threshold_count']) > 0)
+                    NeoChip(label: '${engagement['below_threshold_count']} sous ${engagement['threshold_percent'] ?? 60}%', alert: true, compact: true),
+                ],
+              ),
+              const SizedBox(height: 8),
+              for (final row in _lowEngagementMentors(engagement))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${row['name']}',
+                          style: const TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF0A2540)),
+                        ),
+                      ),
+                      Text(
+                        '${row['engagement_percent']}%',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: _int(row['engagement_percent']) < _int(engagement['threshold_percent']) ? const Color(0xFFEC5B27) : const Color(0xFF259F4A),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (_lowEngagementMentors(engagement).isEmpty)
+                const Text(
+                  'Toutes les mentores certifiées suivies dépassent le seuil d’engagement.',
+                  style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70)),
+                ),
+            ],
+          ),
+        ),
+        if (temporal['best_month'] != null || temporal['worst_month'] != null) ...[
           const SizedBox(height: 14),
           NeoCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Régularité des Séries (Habitude)', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540))),
-                const SizedBox(height: 10),
+                const Text('Tendances d’activité', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540))),
+                const SizedBox(height: 8),
+                if (temporal['best_month'] != null)
+                  Text(
+                    'Meilleur mois : ${(temporal['best_month'] as Map)['label']} (${(temporal['best_month'] as Map)['sessions']} séances)',
+                    style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF259F4A), fontWeight: FontWeight.w700),
+                  ),
+                if (temporal['worst_month'] != null)
+                  Text(
+                    'Mois le plus faible : ${(temporal['worst_month'] as Map)['label']} (${(temporal['worst_month'] as Map)['sessions']} séances)',
+                    style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFFEC5B27), fontWeight: FontWeight.w600),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 14),
+        NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Régularité des Séries (Habitude)', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540))),
+              if (streaks.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  data['streak_basis'] == 'streak'
+                      ? 'Série quotidienne en cours des mentores certifiées'
+                      : 'Jours avec rapport sur les 14 derniers jours (mentores certifiées)',
+                  style: const TextStyle(fontFamily: 'Inter', fontSize: 10, color: Color(0xFF5B6A70)),
+                ),
+              ],
+              const SizedBox(height: 10),
+              if (streaks.isEmpty)
+                const Text(
+                  'Aucune mentore certifiée pour le moment.',
+                  style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70)),
+                )
+              else
                 _NeoColumnChart(
                   values: [for (final row in streaks) _int(row['percent'])],
                   labels: [for (final row in streaks) '${row['label']}'],
@@ -376,36 +561,35 @@ class _AnalyticsBody extends StatelessWidget {
                   ],
                   barHeight: 70,
                 ),
-                const SizedBox(height: 10),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
-                  ),
-                  child: Text.rich(
-                    TextSpan(
-                      style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70)),
-                      children: [
-                        const TextSpan(text: 'Impact solidaire : '),
-                        TextSpan(
-                          text: solidarityShop > 0
-                              ? '$solidarityShop kits scolaires débloqués'
-                              : 'aucun kit scolaire débloqué',
-                          style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF0A2540)),
-                        ),
-                        const TextSpan(text: ' ce mois-ci via les fonds partenaires EYG sur validation des Germs d’impact !'),
-                      ],
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
                 ),
-              ],
-            ),
+                child: Text.rich(
+                  TextSpan(
+                    style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70)),
+                    children: [
+                      const TextSpan(text: 'Impact solidaire : '),
+                      TextSpan(
+                        text: solidarityShop > 0
+                            ? '$solidarityShop kits scolaires débloqués'
+                            : 'aucun kit scolaire débloqué',
+                        style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF0A2540)),
+                      ),
+                      const TextSpan(text: ' ce mois-ci via les fonds partenaires EYG sur validation des Germs d’impact !'),
+                    ],
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ],
     );
   }
@@ -615,8 +799,6 @@ class _MultiSegmentDonutPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final total = items.fold<int>(0, (sum, item) => sum + item.value);
-    if (total <= 0) return;
-
     final center = Offset(size.width / 2, size.height / 2);
     const stroke = 13.0;
     final radius = (size.shortestSide - stroke) / 2 - 2;
@@ -626,6 +808,7 @@ class _MultiSegmentDonutPainter extends CustomPainter {
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.butt;
     canvas.drawCircle(center, radius, track);
+    if (total <= 0) return;
 
     var start = -math.pi / 2;
     for (final item in items) {
@@ -1018,10 +1201,33 @@ int _weakestModuleIndex(List<Map> modules) {
   return minIndex;
 }
 
-int _protectionBarMax(Map<String, dynamic> protection) {
-  final rows = (protection['by_type'] as List?)?.cast<Map>() ?? const [];
+int _protectionBarMaxFromRows(List<Map<String, dynamic>> rows) {
   if (rows.isEmpty) return 1;
   return rows.map((row) => _int(row['total'])).fold<int>(1, (max, v) => v > max ? v : max);
+}
+
+List<Map<String, dynamic>> _effectiveProtectionTypes(Map<String, dynamic> protection) {
+  final rows = (protection['by_type'] as List?)?.cast<Map>() ?? const [];
+  final totals = {for (final row in rows) '${row['type']}': _int(row['total'])};
+  const types = ['DROPOUT', 'ABSENTEEISM', 'FAMILY'];
+  final mapped = [
+    for (final type in types)
+      {'type': type, 'total': totals[type] ?? 0},
+  ];
+  final other = rows.fold<int>(0, (sum, row) {
+    final type = '${row['type']}';
+    return types.contains(type) ? sum : sum + _int(row['total']);
+  });
+  mapped.add({'type': 'OTHER', 'total': other});
+  return mapped;
+}
+
+List<Map<String, dynamic>> _lowEngagementMentors(Map<String, dynamic> engagement) {
+  final mentors = (engagement['mentors'] as List?)?.cast<Map>() ?? const [];
+  if (mentors.isEmpty) return const [];
+  final sorted = mentors.map((m) => Map<String, dynamic>.from(m)).toList()
+    ..sort((a, b) => _int(a['engagement_percent']).compareTo(_int(b['engagement_percent'])));
+  return sorted.take(5).toList();
 }
 
 int _kpiValue(List<Map> kpis, String labelContains) {
@@ -1074,8 +1280,10 @@ String? _moduleInsight(List<Map> modules) {
 }
 
 String _riskLabel(String type) => switch (type) {
-  'DROPOUT' => 'Abandon scolaire',
+  'DROPOUT' => 'Abandon scolaire (frais)',
   'ABSENTEEISM' => 'Absence prolongée',
+  'FAMILY' => 'Urgence familiale',
   'GPS_MISMATCH' => 'Anomalie GPS',
+  'OTHER' => 'Autre difficulté',
   _ => type.replaceAll('_', ' '),
 };

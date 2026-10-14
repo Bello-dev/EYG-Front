@@ -65,7 +65,9 @@ class _BecomeMentorHomeState extends ConsumerState<BecomeMentorHome> {
               ),
               const SizedBox(height: 12),
               _step(
-                '1. Compléter les 6 modules certifiants',
+                widget.total > 0
+                    ? '1. Compléter les ${widget.total} modules certifiants'
+                    : '1. Compléter les modules certifiants',
                 widget.total == 0 ? 'Modules à ouvrir' : 'Module ${widget.completed.clamp(0, widget.total)}/${widget.total}',
                 locked: false,
               ),

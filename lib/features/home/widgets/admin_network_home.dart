@@ -103,7 +103,7 @@ class _NetworkBody extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               const Text(
-                'Intégration des examens papier (journée Yaoundé 100-300 compos - Doc 3 §6).',
+                'Importez les résultats des examens papier avec le modèle Excel.',
                 style: TextStyle(fontFamily: 'Inter', fontSize: 11, height: 1.35, color: Color(0xFF5B6A70)),
               ),
               const SizedBox(height: 10),
@@ -124,9 +124,9 @@ class _NetworkBody extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Gestion des 4 Secteurs',
-                style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540)),
+              Text(
+                sectors.isEmpty ? 'Gestion des secteurs' : 'Gestion des ${sectors.length} secteurs',
+                style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540)),
               ),
               const SizedBox(height: 10),
               if (sectors.isEmpty)
@@ -204,7 +204,12 @@ class _NetworkSectorRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                const NeoChip(label: 'Actif', done: true, compact: true),
+                NeoChip(
+                  label: map['at_risk'] == true || map['atRisk'] == true ? 'À risque' : 'Actif',
+                  done: map['at_risk'] != true && map['atRisk'] != true,
+                  alert: map['at_risk'] == true || map['atRisk'] == true,
+                  compact: true,
+                ),
               ],
             ),
           ),

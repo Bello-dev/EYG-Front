@@ -43,8 +43,8 @@ List<HomeNavItem> homeNavItems(UserRole? role, {int? teamCount}) {
     ...roleTabs,
     HomeNavItem(
       label: tr('nav.settings'),
-      icon: Symbols.lock,
-      activeIcon: Symbols.lock,
+      icon: Symbols.settings,
+      activeIcon: Symbols.settings,
     ),
   ];
 }
@@ -91,9 +91,8 @@ class BottomNavBar extends StatelessWidget {
     required String label,
     required int index,
   }) {
-    final isLockedSettings = index == items.length - 1;
-    final isActive = !isLockedSettings && currentIndex == index;
-    final color = Colors.white.withValues(alpha: isLockedSettings ? 0.35 : (isActive ? 1 : 0.64));
+    final isActive = currentIndex == index;
+    final color = Colors.white.withValues(alpha: isActive ? 1 : 0.64);
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 430 || items.length > 3;
 
@@ -140,17 +139,7 @@ class BottomNavBar extends StatelessWidget {
     return Expanded(
       child: InkWell(
         onTap: () => onTap(index),
-        child: isLockedSettings
-            ? ColorFiltered(
-                colorFilter: const ColorFilter.matrix(<double>[
-                  0.2126, 0.7152, 0.0722, 0, 0,
-                  0.2126, 0.7152, 0.0722, 0, 0,
-                  0.2126, 0.7152, 0.0722, 0, 0,
-                  0, 0, 0, 1, 0,
-                ]),
-                child: navChild,
-              )
-            : navChild,
+        child: navChild,
       ),
     );
   }

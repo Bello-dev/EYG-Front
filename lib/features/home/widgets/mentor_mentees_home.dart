@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../mentees/model/mentee_model.dart';
-import '../../mentees/widgets/new_mentee_modal.dart';
 import '../../mentorship/providers/mentorship_provider.dart';
 import 'home_neo_styles.dart';
 import 'maquette_layout.dart';
+import 'maquette_role_drawers.dart';
 
 /// Mentore certifiée — onglet Bénéficiaires (maquette page 6).
 class MentorMenteesHome extends ConsumerStatefulWidget {
@@ -34,11 +34,10 @@ class _MentorMenteesHomeState extends ConsumerState<MentorMenteesHome> {
   }
 
   Future<void> _openAddMentee() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => const NewMenteeModal(),
+    await showMaquetteAddMenteeDrawer(
+      context,
+      ref,
+      onAdded: () => ref.read(mentorshipProvider.notifier).loadMentees(),
     );
     if (mounted) await ref.read(mentorshipProvider.notifier).loadMentees();
   }

@@ -250,7 +250,13 @@ class AdminRepository {
 
   Future<Map<String, dynamic>> getHqV2Analytics() async {
     final response = await _dio.get(ApiEndpoints.v2Analytics);
-    return Map<String, dynamic>.from(response.data as Map);
+    return _snakeizeMap(response.data as Map);
+  }
+
+  /// Classement des mentores (`month`, `quarter` ou `year`), limité au périmètre du compte.
+  Future<Map<String, dynamic>> getMentorRanking(String period) async {
+    final response = await _dio.get(ApiEndpoints.v2Ranking, queryParameters: {'period': period});
+    return _snakeizeMap(response.data as Map);
   }
 
   Future<List<String>> getAdminUserCities() async {
@@ -1039,15 +1045,15 @@ class AdminRepository {
   }) async {
     await _dio.post(
       ApiEndpoints.resolveRisk(riskId),
-      data: {'resolution_notes': notes ?? 'Marked as $status'},
+      data: {'resolution_notes': notes ?? 'Signalement traité'},
     );
   }
 
   Future<void> markRiskNeedsFollowUp(String riskId) async =>
-      resolveRisk(riskId, status: 'FLAGGED', notes: 'Marked for follow-up');
+      resolveRisk(riskId, status: 'FLAGGED', notes: 'Suivi demandé');
 
   Future<void> markRiskInterventionStarted(String riskId) async =>
-      resolveRisk(riskId, status: 'FLAGGED', notes: 'Intervention started');
+      resolveRisk(riskId, status: 'FLAGGED', notes: 'Intervention démarrée');
 
   Future<void> markRiskResolved(String riskId, {String? notes}) async =>
       resolveRisk(riskId, status: 'RESOLVED', notes: notes);
@@ -1121,4 +1127,28 @@ class AdminRepository {
     );
     return Map<String, dynamic>.from(response.data as Map);
   }
+}
+
+/// L’API prod renvoie du camelCase (`menteeSchool`, `sessionModes`, `reportRate`).
+/// L’analytique HQ lit du snake_case. On normalise une fois à la réception.
+Map<String, dynamic> _snakeizeMap(Map input) {
+  final out = <String, dynamic>{};
+  input.forEach((key, value) {
+    out[_toSnake('$key')] = _snakeizeValue(value);
+  });
+  return out;
+}
+
+Object? _snakeizeValue(Object? value) {
+  if (value is Map) return _snakeizeMap(value);
+  if (value is List) return [for (final item in value) _snakeizeValue(item)];
+  return value;
+}
+
+String _toSnake(String input) {
+  if (input.contains('_')) return input;
+  return input.replaceAllMapped(
+    RegExp('[A-Z]'),
+    (match) => '_${match.group(0)!.toLowerCase()}',
+  );
 }

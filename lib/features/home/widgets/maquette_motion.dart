@@ -1,9 +1,9 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
+
+import 'maquette_drawer.dart';
 
 /// Explosion de particules (`launchScreenExplosion` — Demo.html).
 abstract final class MaquetteBurst {
@@ -223,34 +223,30 @@ Future<void> showMaquetteLessonDrawer(
   required String title,
   required String subtitle,
   required VoidCallback onOpenLesson,
+  Future<bool> Function()? onValidateLesson,
+  int germsReward = 25,
   int durationSeconds = 300,
 }) {
-  return showGeneralDialog<void>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: 'Fermer',
-    barrierColor: const Color(0xFF0A2540).withValues(alpha: 0.55),
-    transitionDuration: const Duration(milliseconds: 280),
-    pageBuilder: (ctx, anim1, anim2) => const SizedBox.shrink(),
-    transitionBuilder: (ctx, anim, _, __) {
-      final slide = CurvedAnimation(parent: anim, curve: const Cubic(0.2, 0.9, 0.3, 1));
-      return Align(
-        alignment: Alignment.bottomCenter,
-        child: SlideTransition(
-          position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(slide),
-          child: _LessonDrawerBody(
-            moduleLabel: moduleLabel,
-            title: title,
-            subtitle: subtitle,
-            durationSeconds: durationSeconds,
-            onOpenLesson: () {
-              Navigator.of(ctx).pop();
-              onOpenLesson();
+  return showMaquetteDrawer<void>(
+    context,
+    builder: (ctx) => _LessonDrawerBody(
+      moduleLabel: moduleLabel,
+      title: title,
+      subtitle: subtitle,
+      durationSeconds: durationSeconds,
+      germsReward: germsReward,
+      onOpenLesson: () {
+        Navigator.of(ctx).pop();
+        onOpenLesson();
+      },
+      onValidateLesson: onValidateLesson == null
+          ? null
+          : () async {
+              final ok = await onValidateLesson();
+              if (ok && ctx.mounted) Navigator.of(ctx).pop();
+              return ok;
             },
-          ),
-        ),
-      );
-    },
+    ),
   );
 }
 
@@ -261,6 +257,8 @@ class _LessonDrawerBody extends StatefulWidget {
     required this.subtitle,
     required this.durationSeconds,
     required this.onOpenLesson,
+    this.onValidateLesson,
+    this.germsReward = 25,
   });
 
   final String moduleLabel;
@@ -268,24 +266,21 @@ class _LessonDrawerBody extends StatefulWidget {
   final String subtitle;
   final int durationSeconds;
   final VoidCallback onOpenLesson;
+  final Future<bool> Function()? onValidateLesson;
+  final int germsReward;
 
   @override
   State<_LessonDrawerBody> createState() => _LessonDrawerBodyState();
 }
 
 class _LessonDrawerBodyState extends State<_LessonDrawerBody> with SingleTickerProviderStateMixin {
-  var _playing = false;
-  var _secondsLeft = 0;
+  var _validating = false;
   late final AnimationController _bars;
 
   @override
   void initState() {
     super.initState();
-    _secondsLeft = widget.durationSeconds;
     _bars = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _playing = true);
-    });
   }
 
   @override
@@ -295,38 +290,30 @@ class _LessonDrawerBodyState extends State<_LessonDrawerBody> with SingleTickerP
   }
 
   String get _timer {
-    final m = (_secondsLeft ~/ 60).toString().padLeft(2, '0');
-    final s = (_secondsLeft % 60).toString().padLeft(2, '0');
+    final m = (widget.durationSeconds ~/ 60).toString().padLeft(2, '0');
+    final s = (widget.durationSeconds % 60).toString().padLeft(2, '0');
     return '$m:$s';
+  }
+
+  Future<void> _validate() async {
+    final validate = widget.onValidateLesson;
+    if (validate == null || _validating) return;
+    setState(() => _validating = true);
+    try {
+      await validate();
+    } finally {
+      if (mounted) setState(() => _validating = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    return Material(
-      color: Colors.transparent,
-      child: Container(
-        width: double.infinity,
-        constraints: const BoxConstraints(maxWidth: 448),
-        padding: EdgeInsets.fromLTRB(14, 14, 14, 16 + bottom),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border.fromBorderSide(BorderSide(color: Color(0xFFE5EAF2), width: 2)),
-          boxShadow: [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, -4))],
-        ),
-        child: Column(
+    return MaquetteDrawerCard(
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(999)),
-              ),
-            ),
-            const SizedBox(height: 12),
+            const MaquetteDrawerHandle(),
             Row(
               children: [
                 Expanded(
@@ -341,11 +328,7 @@ class _LessonDrawerBodyState extends State<_LessonDrawerBody> with SingleTickerP
                     ),
                   ),
                 ),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Symbols.close, size: 15),
-                ),
+                const MaquetteDrawerIconClose(),
               ],
             ),
             Text(
@@ -363,49 +346,44 @@ class _LessonDrawerBodyState extends State<_LessonDrawerBody> with SingleTickerP
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1758A6),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
+                  GestureDetector(
+                    onTap: widget.onOpenLesson,
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1758A6),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
+                      ),
+                      child: const Icon(Symbols.play_arrow, color: Colors.white, size: 22, fill: 1),
                     ),
-                    child: Icon(_playing ? Symbols.pause : Symbols.play_arrow, color: Colors.white, size: 22),
                   ),
                   const SizedBox(width: 8),
                   Expanded(child: _AudioBars(animation: _bars)),
-                  Text(_timer, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF5B6A70))),
+                  if (widget.durationSeconds > 0)
+                    Text(_timer, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF5B6A70))),
                 ],
               ),
             ),
             const SizedBox(height: 12),
-            GestureDetector(
-              onTap: widget.onOpenLesson,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1758A6),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.5),
-                  boxShadow: const [BoxShadow(color: Color(0xFF0A3A6E), offset: Offset(0, 3.5))],
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Symbols.verified, color: Colors.white, size: 17),
-                    SizedBox(width: 6),
-                    Text(
-                      'Ouvrir la leçon',
-                      style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 12, color: Colors.white),
-                    ),
-                  ],
-                ),
-              ),
+            _MaquetteDrawerCta(
+              label: widget.onValidateLesson != null
+                  ? (_validating
+                      ? 'VALIDATION…'
+                      : (widget.germsReward > 0 ? 'Valider la leçon (+${widget.germsReward} Germs)' : 'Valider la leçon'))
+                  : 'Ouvrir la leçon',
+              icon: widget.onValidateLesson != null ? Icons.verified : Icons.play_arrow,
+              onPressed: _validating ? null : (widget.onValidateLesson != null ? _validate : widget.onOpenLesson),
             ),
+            if (widget.onValidateLesson != null) ...[
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton(onPressed: widget.onOpenLesson, child: const Text('Ouvrir le contenu complet')),
+              ),
+            ],
           ],
         ),
-      ),
     );
   }
 }
@@ -447,6 +425,48 @@ class _AudioBars extends StatelessWidget {
       height: height,
       margin: const EdgeInsets.symmetric(horizontal: 2),
       decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(999)),
+    );
+  }
+}
+
+class _MaquetteDrawerCta extends StatelessWidget {
+  const _MaquetteDrawerCta({required this.label, required this.icon, required this.onPressed});
+
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: onPressed == null ? 0.65 : 1,
+      child: GestureDetector(
+        onTap: onPressed,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1758A6),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.5),
+            boxShadow: const [BoxShadow(color: Color(0xFF0A3A6E), offset: Offset(0, 3.5))],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: Colors.white, size: 17),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 12, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

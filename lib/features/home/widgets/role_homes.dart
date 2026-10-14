@@ -12,6 +12,8 @@ import '../../admin/model/admin_models.dart';
 import '../../admin/provider/admin_provider.dart';
 import '../../admin/utils/export_saver.dart';
 import 'home_neo_styles.dart';
+import 'maquette_role_drawers.dart';
+import 'mentor_ranking_card.dart';
 
 class MentorCertifiedHome extends ConsumerStatefulWidget {
   const MentorCertifiedHome({super.key, this.quote, this.quoteAuthor, this.refreshToken = 0});
@@ -37,7 +39,10 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
   @override
   void didUpdateWidget(covariant MentorCertifiedHome oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.refreshToken != widget.refreshToken) _load();
+    if (oldWidget.refreshToken != widget.refreshToken) {
+      ref.invalidate(mentorRankingProvider);
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -62,15 +67,13 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
     final reportDue = '${today['actionCode'] ?? today['action_code'] ?? ''}' == 'report';
     final mentees = (score['mentees'] as num?)?.toInt() ?? _names.length;
     final panel = Map<String, dynamic>.from(_home?['mentor_home'] as Map? ?? _home?['mentorHome'] as Map? ?? {});
-    final touched = (score['menteesTouched'] as num?)?.toInt() ?? (score['mentees_touched'] as num?)?.toInt() ?? mentees;
-    final assiduity = (panel['assiduity_percent'] as num?)?.toInt() ??
-        (panel['assiduityPercent'] as num?)?.toInt() ??
-        (mentees <= 0 ? 100 : ((touched / mentees) * 100).round().clamp(0, 100));
+    final rawAssiduity = panel['assiduity_percent'] ?? panel['assiduityPercent'];
+    final assiduity = rawAssiduity is num ? rawAssiduity.toInt() : null;
     final presencesReady = panel['presences_ready'] == true || panel['presencesReady'] == true;
     final nextSession = (panel['next_session_hint'] ?? panel['nextSessionHint'])?.toString() ?? '';
     final names = _names.isEmpty ? '' : _names.join(', ');
     final prompt = today['prompt']?.toString() ?? '';
-    final reward = (today['reportRewardGerms'] as num?)?.toInt() ?? (today['report_reward_germs'] as num?)?.toInt() ?? 100;
+    final reward = (today['reportRewardGerms'] as num?)?.toInt() ?? (today['report_reward_germs'] as num?)?.toInt() ?? 0;
     final deadline = _sundayLabel(today['date']?.toString());
     return Column(
       children: [
@@ -118,8 +121,13 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
                 LedgeButton(
                   expand: true,
                   icon: Icons.assignment_turned_in,
-                  label: 'REMPLIR LE RAPPORT (+$reward GERMS)',
-                  onPressed: () => context.push(RoutePaths.submitReport),
+                  label: reward > 0 ? 'REMPLIR LE RAPPORT (+$reward GERMS)' : 'REMPLIR LE RAPPORT',
+                  onPressed: () => showMaquetteReportDrawer(
+                    context,
+                    ref,
+                    rewardGerms: reward,
+                    onSubmitted: _load,
+                  ),
                 ),
               ],
             ),
@@ -141,7 +149,8 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
                       style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540)),
                     ),
                   ),
-                  if (mentees > 0) NeoChip(label: '$assiduity% Assiduité', done: assiduity >= 80, compact: true),
+                  if (mentees > 0 && assiduity != null)
+                    NeoChip(label: '$assiduity% Assiduité', done: assiduity >= 80, compact: true),
                 ],
               ),
               if (nextSession.isNotEmpty) ...[
@@ -154,17 +163,31 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
                   style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70)),
                 ),
               ],
+              if (mentees == 0) ...[
+                const SizedBox(height: 10),
+                LedgeButton(
+                  compact: true,
+                  label: 'AJOUTER UNE BÉNÉFICIAIRE',
+                  icon: Icons.person_add,
+                  color: const Color(0xFF1758A6),
+                  ledge: const Color(0xFF0A3A6E),
+                  expand: true,
+                  onPressed: () => showMaquetteAddMenteeDrawer(context, ref, onAdded: _load),
+                ),
+              ],
             ],
           ),
         ),
         const SizedBox(height: 14),
+        const MentorOwnRankChip(),
+        const SizedBox(height: 10),
         NeoChip(
           wide: true,
           signal: true,
           icon: Icons.warning_amber_rounded,
           iconSize: 16,
           label: 'Signaler une situation à risque pour un jeune',
-          onTap: () => context.push(RoutePaths.risks),
+          onTap: () => showMaquetteRiskDrawer(context, ref),
         ),
         HomeQuoteFooter(quote: widget.quote, author: widget.quoteAuthor),
       ],
@@ -195,7 +218,10 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
   @override
   void didUpdateWidget(covariant ChiefHome oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.refreshToken != widget.refreshToken) _load();
+    if (oldWidget.refreshToken != widget.refreshToken) {
+      ref.invalidate(mentorRankingProvider);
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -214,6 +240,7 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
     final active = score['active7d'] ?? score['active_7d'] ?? 0;
     final mentors = score['mentors'] ?? 0;
     final weekPercents = _weekPercents(score['reportsByWeek'] ?? score['reports_by_week']);
+    final weekLabels = _weekLabels(score['reportsByWeek'] ?? score['reports_by_week']);
     return Column(
       children: [
         NeoCard(
@@ -269,11 +296,13 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                PercentWeekChart(percents: weekPercents),
+                PercentWeekChart(percents: weekPercents, labels: weekLabels),
               ],
             ),
           ),
         ],
+        const SizedBox(height: 14),
+        const MentorRankingCard(title: 'Meilleures mentores du secteur', showPeriods: false, maxRows: 3),
         const SizedBox(height: 14),
         NeoCard(
           borderColor: const Color(0xFFEC5B27).withValues(alpha: 0.4),
@@ -448,9 +477,9 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
     final openRisks = (score['openRisks'] as num?)?.toInt() ?? (score['open_risks'] as num?)?.toInt() ?? _risks.length;
     final shown = _risks.take(3).toList();
     final enrolled = score['menteesEnrolled'] ?? score['mentees_enrolled'];
-    final reintegrated = score['menteesReintegrated'] ?? score['mentees_reintegrated'];
-    final menteesDetail = enrolled != null && reintegrated != null
-        ? '$enrolled scolarisés · $reintegrated réinsérés'
+    final graduated = score['menteesGraduated'] ?? score['mentees_graduated'] ?? score['menteesReintegrated'] ?? score['mentees_reintegrated'];
+    final menteesDetail = enrolled != null && graduated != null
+        ? '$enrolled scolarisés · $graduated diplômées'
         : '${score['menteesTouched'] ?? score['mentees_touched'] ?? 0} touchées';
     final chiefCities = (score['sectorChiefCities'] ?? score['sector_chief_cities'] ?? '').toString().trim();
     final chiefDetail = chiefCities.isNotEmpty ? chiefCities : 'Chefs actifs';
@@ -499,7 +528,7 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
                 children: [
                   _pillar(Icons.map, const Color(0xFFEC5B27), '${score['sectorChiefs'] ?? score['sector_chiefs'] ?? 0}', 'Chefs de Secteur', chiefDetail, const Color(0xFF5B6A70)),
                   const SizedBox(width: 8),
-                  _pillar(Icons.menu_book, const Color(0xFF1758A6), modules, 'Modules Niveau 1', 'Cursus certifiant officiel', const Color(0xFF5B6A70)),
+                  _pillar(Icons.menu_book, const Color(0xFF1758A6), modules, 'Modules du cursus', 'Parcours de certification', const Color(0xFF5B6A70)),
                 ],
               ),
             ],
@@ -640,12 +669,20 @@ String? _sundayLabel(String? iso) {
   return 'Avant dimanche ${sunday.day} ${months[sunday.month - 1]}';
 }
 
-List<int> _weekTotals(Object? raw) {
+List<String> _weekLabels(Object? raw) {
   if (raw is! List) return const [];
   return [
     for (final row in raw)
-      if (row is Map) ((row['total'] as num?)?.toInt() ?? 0),
+      if (row is Map) _isoWeekLabel(DateTime.tryParse('${row['week'] ?? ''}')),
   ];
+}
+
+String _isoWeekLabel(DateTime? date) {
+  if (date == null) return '';
+  final thursday = date.add(Duration(days: DateTime.thursday - date.weekday));
+  final firstThursday = DateTime(thursday.year, 1, 4);
+  final firstMonday = firstThursday.subtract(Duration(days: firstThursday.weekday - DateTime.monday));
+  return 'S${1 + thursday.difference(firstMonday).inDays ~/ 7}';
 }
 
 String _chiefSectorTitle(String city, Map<String, dynamic> score) {

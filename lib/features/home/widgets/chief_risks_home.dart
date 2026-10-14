@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../core/router/app_router.dart';
 import '../../admin/model/admin_models.dart';
 import '../../admin/provider/admin_provider.dart';
 import 'home_neo_styles.dart';
+import 'maquette_drawer.dart';
 import 'maquette_layout.dart';
+import 'maquette_role_drawers.dart';
 
 final chiefSectorRisksProvider = FutureProvider.autoDispose<List<RiskFlagModel>>((ref) async {
   final repository = ref.watch(adminRepositoryProvider);
@@ -34,18 +34,14 @@ class _ChiefRisksHomeState extends ConsumerState<ChiefRisksHome> {
 
   Future<void> _startIntervention(String riskId) async {
     try {
-      await ref.read(adminRepositoryProvider).markRiskInterventionStarted(riskId);
+      await ref.read(adminRepositoryProvider).markRiskResolved(riskId, notes: 'Traité par le chef de secteur');
       ref.invalidate(chiefSectorRisksProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Intervention confirmée pour demain')),
-        );
+        showMaquetteToast(context, 'Signalement marqué comme traité');
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Action impossible pour le moment.')),
-        );
+        showMaquetteToast(context, 'Action impossible pour le moment.', icon: Icons.error_outline);
       }
     }
   }
@@ -93,7 +89,11 @@ class _ChiefRisksHomeState extends ConsumerState<ChiefRisksHome> {
                           color: const Color(0xFFEC5B27),
                           ledge: const Color(0xFFB23B10),
                           label: '+ Nouveau signalement',
-                          onPressed: () => context.push(RoutePaths.adminMentees),
+                          onPressed: () => showMaquetteRiskDrawer(
+                            context,
+                            ref,
+                            onSubmitted: () => ref.invalidate(chiefSectorRisksProvider),
+                          ),
                         ),
                       ],
                     ),
@@ -175,7 +175,7 @@ class _OpenRiskTile extends StatelessWidget {
             Text(body, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, height: 1.35, color: Color(0xFF475569))),
           ],
           const SizedBox(height: 4),
-          _MaquetteFlatActionChip(label: 'Marquer : Intervention démarrée', onTap: onIntervention),
+          _MaquetteFlatActionChip(label: 'Marquer comme traité', onTap: onIntervention),
         ],
       ),
     );

@@ -85,13 +85,13 @@ class _LearnerFormationHomeState extends ConsumerState<LearnerFormationHome> {
               ),
               const SizedBox(height: 4),
               Text(
-                course?.title ?? 'Cursus Fondamental Mentorat — Niveau 1',
+                course?.title ?? 'Aucun cursus publié pour le moment',
                 style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, height: 1.25, color: Color(0xFF0A2540)),
               ),
               if (currentTitle.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
-                  'Module $moduleNum : $currentTitle · $total modules avec examens de validation, coffres aux Germs et certificat officiel (Doc 1 §3.3).',
+                  'Module $moduleNum : $currentTitle · $total modules avec examens de validation et certificat.',
                   style: const TextStyle(fontFamily: 'Inter', fontSize: 12, height: 1.4, color: Color(0xFF5B6A70)),
                 ),
               ],
@@ -114,7 +114,7 @@ class _LearnerFormationHomeState extends ConsumerState<LearnerFormationHome> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Formations Spécialisées (Doc 2 §8)',
+                      'Formations spécialisées',
                       style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540)),
                     ),
                   ),
@@ -147,8 +147,7 @@ class _SpecializedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final germs = course.rewardGerms;
-    final chipLabel = germs > 0 ? '$germs Germs' : 'Verrouillé';
+    const chipLabel = 'Voir';
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -170,12 +169,12 @@ class _SpecializedRow extends StatelessWidget {
                 Text(
                   course.description?.trim().isNotEmpty == true
                       ? course.description!.trim()
-                      : 'Requis : Être mentore certifiée Niveau 1',
-                  style: TextStyle(
+                      : course.title,
+                  style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 10,
-                    fontWeight: germs > 0 ? FontWeight.w700 : FontWeight.w500,
-                    color: germs > 0 ? const Color(0xFF1758A6) : const Color(0xFF5B6A70),
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF5B6A70),
                   ),
                 ),
               ],

@@ -196,23 +196,18 @@ class _SubtitleLine {
 _SubtitleLine _subtitle(MentorStatsModel mentor, _TeamRowStyle style) {
   final mentees = mentor.activeMentees > 0 ? mentor.activeMentees : mentor.totalMentees;
   return switch (style) {
-    _TeamRowStyle.late => const _SubtitleLine('Rapport en retard · 0j de série', Color(0xFFEC5B27), FontWeight.w600),
+    _TeamRowStyle.late => _SubtitleLine('Rapport non soumis cette semaine · $mentees bénéficiaires', const Color(0xFFEC5B27), FontWeight.w600),
     _TeamRowStyle.inactive => _SubtitleLine(
-        'Inactive depuis ${_daysSinceActive(mentor)} jours · Coupure signalée',
+        'Sans activité depuis ${_daysSinceActive(mentor)} jours · $mentees bénéficiaires',
         const Color(0xFF64748B),
         FontWeight.w500,
       ),
     _TeamRowStyle.ok => _SubtitleLine(
-        'Série ${_streakDays(mentor)}j · $mentees bénéficiaires · ${mentor.reportsThisWeek > 0 ? 'Rapport prêt' : 'En règle'}',
+        '$mentees bénéficiaires · ${mentor.reportsThisWeek > 0 ? 'Rapport envoyé' : 'À jour'}',
         const Color(0xFF259F4A),
         FontWeight.w500,
       ),
   };
-}
-
-int _streakDays(MentorStatsModel mentor) {
-  if (mentor.xpBalance <= 0) return mentor.reportsThisWeek > 0 ? 1 : 0;
-  return (mentor.xpBalance / 25).round().clamp(1, 30);
 }
 
 int _daysSinceActive(MentorStatsModel mentor) {

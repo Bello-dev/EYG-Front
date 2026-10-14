@@ -6,9 +6,13 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/app_router.dart';
 import '../../trainning/model/training_models.dart';
+import '../../trainning/providers/training_provider.dart';
+import '../../../core/di/current_user_provider.dart';
 import 'home_neo_styles.dart';
+import 'maquette_drawer.dart';
 import 'maquette_layout.dart';
 import 'maquette_motion.dart';
+import 'maquette_role_drawers.dart';
 
 class LearnerHome extends ConsumerStatefulWidget {
   const LearnerHome({
@@ -19,6 +23,7 @@ class LearnerHome extends ConsumerStatefulWidget {
     this.quoteAuthor,
     this.progressPercent = 0,
     this.refreshToken = 0,
+    this.onLessonValidated,
   });
 
   final CourseModel? course;
@@ -27,6 +32,7 @@ class LearnerHome extends ConsumerStatefulWidget {
   final String? quoteAuthor;
   final int progressPercent;
   final int refreshToken;
+  final VoidCallback? onLessonValidated;
 
   @override
   ConsumerState<LearnerHome> createState() => _LearnerHomeState();
@@ -60,10 +66,60 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
     try {
       await ref.read(apiClientProvider).post(ApiEndpoints.v2TodayCredit, data: {'action_code': code, 'use_joker': true});
       await _load();
+      if (!mounted) return;
+      showMaquetteToast(context, 'Joker appliqué — votre série est protégée.', icon: Icons.shield);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
     }
+  }
+
+  Future<bool> _validateLesson({
+    required SectionModel section,
+    required ModuleModel module,
+    required int sectionIndex,
+    required int germsReward,
+  }) async {
+    final course = widget.course;
+    if (course == null) return false;
+
+    if (widget.completedModuleIds.contains(module.id)) {
+      showMaquetteToast(context, 'Leçon déjà validée.', icon: Icons.verified);
+      return true;
+    }
+
+    final trainingState = ref.read(trainingProvider);
+    final progress = trainingState.moduleProgresses.where((item) => item.moduleId == module.id).firstOrNull;
+    final ready = progress != null && (progress.isCompleted || progress.scrollPercent >= 85);
+
+    if (!ready) {
+      showMaquetteToast(context, 'Ouvrez la leçon et progressez avant de valider.', icon: Icons.info_outline);
+      context.push(RoutePaths.moduleDetailPath(course.id, module.id, sectionId: section.id));
+      return false;
+    }
+
+    final ok = await ref.read(trainingProvider.notifier).completeModule(courseId: course.id, moduleId: module.id);
+    if (!ok) {
+      if (!mounted) return false;
+      final message = ref.read(trainingProvider).errorMessage;
+      showMaquetteToast(context, message ?? 'Validation impossible pour le moment.', icon: Icons.error_outline);
+      context.push(RoutePaths.moduleDetailPath(course.id, module.id, sectionId: section.id));
+      return false;
+    }
+
+    final action = '${_today?['actionCode'] ?? _today?['action_code'] ?? ''}';
+    if (action == 'lesson') {
+      try {
+        await ref.read(apiClientProvider).post(ApiEndpoints.v2TodayCredit, data: {'action_code': 'lesson'});
+        await _load();
+      } catch (_) {}
+    }
+
+    ref.invalidate(currentUserProvider);
+    widget.onLessonValidated?.call();
+    if (!mounted) return true;
+    showMaquetteToast(context, 'Leçon validée.', icon: Icons.verified);
+    return true;
   }
 
   void _toast(String message) {
@@ -213,12 +269,12 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
                         done: i < currentIndex || (current < 0 && i < sections.length),
                         current: i == currentIndex && current >= 0,
                         last: i == sections.length - 1,
-                        germs: (widget.course?.rewardGerms ?? 0) > 0 ? widget.course!.rewardGerms : 25,
+                        germs: 0,
                         onLocked: () => _toast(i < currentIndex ? 'Leçon déjà validée.' : 'Complète la leçon en cours pour débloquer celle-ci.'),
                         onAfterCinematic: activeModule == null || widget.course == null
                             ? null
                             : () => _openLessonDrawer(section: section, module: activeModule!, sectionIndex: i + 1),
-                        onGerms: () => showGermsSheet(context),
+                        onGerms: () => showGermsSheet(context, ref),
                       );
                     },
                   ),
@@ -234,7 +290,7 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
           icon: Icons.warning_amber_rounded,
           iconSize: 16,
           label: 'Signaler un problème ou une difficulté',
-          onTap: () => context.push(RoutePaths.risks),
+          onTap: () => showMaquetteLearnerHelpDrawer(context),
         ),
         HomeQuoteFooter(quote: widget.quote, author: widget.quoteAuthor),
       ],
@@ -252,8 +308,15 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
       moduleLabel: 'Module $sectionIndex · ${section.title}',
       title: module.title,
       subtitle: 'Découvrez le contenu de cette leçon.',
-      durationSeconds: module.durationMinutes != null && module.durationMinutes! > 0 ? module.durationMinutes! * 60 : 300,
+      durationSeconds: module.durationMinutes != null && module.durationMinutes! > 0 ? module.durationMinutes! * 60 : 0,
+      germsReward: 0,
       onOpenLesson: () => context.push(RoutePaths.moduleDetailPath(course.id, module.id, sectionId: section.id)),
+      onValidateLesson: () => _validateLesson(
+        section: section,
+        module: module,
+        sectionIndex: sectionIndex,
+        germsReward: 0,
+      ),
     );
   }
 }
@@ -320,11 +383,11 @@ class _LessonLine extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.add_circle, size: 13, color: Color(0xFFFFB804)),
-                      SizedBox(width: 4),
-                      Text('+$germs Germs', style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF1758A6))),
-                      SizedBox(width: 2),
-                      Icon(Icons.help_outline, size: 12, color: Color(0xFF5B6A70)),
+                      const Icon(Icons.add_circle, size: 13, color: Color(0xFFFFB804)),
+                      const SizedBox(width: 4),
+                      Text(germs > 0 ? '+$germs Germs' : 'Germs', style: const TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF1758A6))),
+                      const SizedBox(width: 2),
+                      const Icon(Icons.help_outline, size: 12, color: Color(0xFF5B6A70)),
                     ],
                   ),
                 ),

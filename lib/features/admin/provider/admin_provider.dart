@@ -108,6 +108,14 @@ final hqV2AnalyticsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((
   return repository.getHqV2Analytics();
 });
 
+final mentorRankingProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((
+  ref,
+  period,
+) async {
+  final repository = ref.watch(adminRepositoryProvider);
+  return repository.getMentorRanking(period);
+});
+
 typedef AdminUsersQuery = ({
   String search,
   UserRole? role,

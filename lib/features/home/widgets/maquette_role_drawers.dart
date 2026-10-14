@@ -1,0 +1,873 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/material_symbols_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/di/current_user_provider.dart';
+import '../../../core/di/service_locator.dart';
+import '../../../core/network/api_endpoints.dart';
+import '../../auth/model/user_model.dart';
+import '../../mentees/model/mentee_model.dart';
+import '../../mentorship/providers/mentorship_provider.dart';
+import '../../reporting/model/report_model.dart';
+import '../../reporting/providers/reporting_provider.dart';
+import 'home_neo_styles.dart';
+import 'maquette_drawer.dart';
+
+DateTime maquetteWeekStart(DateTime date) {
+  final local = DateTime(date.year, date.month, date.day);
+  return local.subtract(Duration(days: local.weekday - DateTime.monday));
+}
+
+int maquetteIsoWeekNumber(DateTime date) {
+  final thursday = date.add(Duration(days: DateTime.thursday - date.weekday));
+  final firstThursday = DateTime(thursday.year, 1, 4);
+  return 1 + ((thursday.difference(maquetteWeekStart(firstThursday)).inDays) / 7).floor();
+}
+
+Future<void> showMaquetteReportDrawer(
+  BuildContext context,
+  WidgetRef ref, {
+  int rewardGerms = 0,
+  VoidCallback? onSubmitted,
+}) {
+  return showMaquetteDrawer<void>(
+    context,
+    builder: (ctx) => _ReportDrawerBody(rewardGerms: rewardGerms, onSubmitted: onSubmitted),
+  );
+}
+
+Future<void> showMaquetteRiskDrawer(
+  BuildContext context,
+  WidgetRef ref, {
+  VoidCallback? onSubmitted,
+}) {
+  return showMaquetteDrawer<void>(
+    context,
+    builder: (ctx) => _RiskDrawerBody(onSubmitted: onSubmitted),
+  );
+}
+
+Future<void> showMaquetteAddMenteeDrawer(
+  BuildContext context,
+  WidgetRef ref, {
+  VoidCallback? onAdded,
+}) {
+  return showMaquetteDrawer<void>(
+    context,
+    builder: (ctx) => _AddMenteeDrawerBody(onAdded: onAdded),
+  );
+}
+
+/// Mentorée en formation — signalement difficulté (pas d’API mentee_id dédiée).
+Future<void> showMaquetteLearnerHelpDrawer(BuildContext context) {
+  return showMaquetteDrawer<void>(
+    context,
+    builder: (ctx) => const _LearnerHelpDrawerBody(),
+  );
+}
+
+class _ReportDrawerBody extends ConsumerStatefulWidget {
+  const _ReportDrawerBody({required this.rewardGerms, this.onSubmitted});
+
+  final int rewardGerms;
+  final VoidCallback? onSubmitted;
+
+  @override
+  ConsumerState<_ReportDrawerBody> createState() => _ReportDrawerBodyState();
+}
+
+class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
+  var _online = false;
+  var _duration = '2h';
+  final _notes = TextEditingController();
+  final _present = <String, bool>{};
+  var _submitting = false;
+  late var _reward = widget.rewardGerms;
+  var _weekMeetings = 0;
+
+  static const _durations = ['1h', '1h30', '2h', '2h30 et plus'];
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() async {
+      final today = await _loadToday();
+      if (mounted && today != null) {
+        setState(() {
+          _reward = _int(today['reportRewardGerms'] ?? today['report_reward_germs']);
+          _weekMeetings = _int(today['weekMeetings'] ?? today['week_meetings']);
+        });
+      }
+      await ref.read(mentorshipProvider.notifier).loadMentees();
+      if (!mounted) return;
+      final mentees = ref.read(mentorshipProvider).mentees.where((m) => m.isOwn).toList();
+      setState(() {
+        for (final m in mentees) {
+          _present.putIfAbsent(m.id, () => false);
+        }
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+
+  Future<Map<String, dynamic>?> _loadToday() async {
+    try {
+      final response = await ref.read(apiClientProvider).get(ApiEndpoints.v2Today);
+      return Map<String, dynamic>.from(response.data as Map);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  int _int(Object? value) => value is num ? value.toInt() : int.tryParse('$value') ?? 0;
+
+  int get _durationMinutes => switch (_duration) {
+        '1h' => 60,
+        '1h30' => 90,
+        '2h' => 120,
+        _ => 150,
+      };
+
+  Future<void> _submit(List<MenteeModel> mentees) async {
+    if (_submitting) return;
+    if (mentees.isEmpty) {
+      showMaquetteToast(context, 'Ajoutez d’abord une bénéficiaire à votre suivi.', icon: Symbols.info);
+      return;
+    }
+    if (_notes.text.trim().isEmpty) {
+      showMaquetteToast(context, 'Racontez le déroulement de la séance.', icon: Symbols.info);
+      return;
+    }
+    setState(() => _submitting = true);
+    final sessions = [
+      for (final mentee in mentees)
+        ReportSessionInputModel(
+          menteeId: mentee.id,
+          status: _present[mentee.id] == true ? 'PRESENT' : 'ABSENT',
+        ),
+    ];
+
+    final ok = await ref.read(reportingProvider.notifier).submitSessionReport(
+          weekStartDate: DateTime.now(),
+          sessions: sessions,
+          notes: _notes.text.trim(),
+          sessionType: _online ? 'REMOTE' : 'ONE_ON_ONE',
+          durationMinutes: _durationMinutes,
+        );
+
+    if (ok) {
+      final rewardBefore = _reward;
+      var paidNow = false;
+      final today = await _loadToday();
+      if (today != null) {
+        final action = '${today['actionCode'] ?? today['action_code'] ?? ''}';
+        if (action == 'report') {
+          try {
+            await ref.read(apiClientProvider).post(ApiEndpoints.v2TodayCredit, data: {'action_code': 'report'});
+          } catch (_) {}
+        }
+        paidNow = rewardBefore > 0 && _int(today['reportRewardGerms'] ?? today['report_reward_germs']) == 0;
+      }
+      ref.invalidate(currentUserProvider);
+      widget.onSubmitted?.call();
+      if (mounted) {
+        Navigator.pop(context);
+        showMaquetteToast(
+          context,
+          paidNow
+              ? 'Rapport de la semaine envoyé (+$rewardBefore Germs)'
+              : (_weekMeetings > 0 ? 'Séance ajoutée au rapport de la semaine' : 'Rapport envoyé'),
+          icon: Symbols.task_alt,
+        );
+      }
+    } else if (mounted) {
+      final err = ref.read(reportingProvider).errorMessage ?? 'Envoi impossible.';
+      showMaquetteToast(context, err, icon: Symbols.error_outline);
+    }
+    if (mounted) setState(() => _submitting = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mentees = ref.watch(mentorshipProvider).mentees.where((m) => m.isOwn).toList()
+      ..sort((a, b) => a.fullName.compareTo(b.fullName));
+    final week = maquetteIsoWeekNumber(DateTime.now());
+
+    return MaquetteDrawerCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MaquetteDrawerHandle(),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Priorité 1 · Rapport Hebdomadaire',
+                  style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: Color(0xFFEC5B27)),
+                ),
+              ),
+              const MaquetteDrawerIconClose(),
+            ],
+          ),
+          Text('Rapport de séance · Semaine $week', style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, height: 1.25, color: Color(0xFF0A2540))),
+          const Text(
+            'Renseignez les présences et racontez le déroulement de la session.',
+            style: TextStyle(fontFamily: 'Inter', fontSize: 12, height: 1.4, color: Color(0xFF5B6A70)),
+          ),
+          if (_weekMeetings > 0) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFBFDBFE), width: 2),
+              ),
+              child: Text(
+                _weekMeetings == 1
+                    ? 'Une séance est déjà envoyée cette semaine : celle-ci s’ajoute au même rapport hebdo.'
+                    : '$_weekMeetings séances sont déjà envoyées cette semaine : celle-ci s’ajoute au même rapport hebdo.',
+                style: const TextStyle(fontFamily: 'Inter', fontSize: 11, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF1758A6)),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          const _FieldLabel('1. Format de la séance :'),
+          Row(
+            children: [
+              Expanded(child: _RadioTile(label: 'Présentiel', selected: !_online, onTap: () => setState(() => _online = false))),
+              const SizedBox(width: 8),
+              Expanded(child: _RadioTile(label: 'En ligne / WhatsApp', selected: _online, onTap: () => setState(() => _online = true))),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const _FieldLabel('2. Durée de la séance :'),
+          _MaquetteSelect<String>(
+            value: _duration,
+            items: _durations,
+            onChanged: (v) => setState(() => _duration = v ?? _duration),
+          ),
+          const SizedBox(height: 10),
+          const _FieldLabel('3. Présences des bénéficiaires suivis :'),
+          if (mentees.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text('Ajoutez d’abord une bénéficiaire à votre suivi.', style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70))),
+            )
+          else
+            for (final mentee in mentees)
+              _PresenceTile(
+                label: mentee.fullName,
+                value: _present[mentee.id] ?? false,
+                onChanged: (v) => setState(() => _present[mentee.id] = v),
+              ),
+          const SizedBox(height: 10),
+          const _FieldLabel('4. Récit & Notes de la journée :'),
+          _MaquetteTextArea(controller: _notes, hint: 'Racontez comment s\'est passée la séance…'),
+          const SizedBox(height: 14),
+          LedgeButton(
+            expand: true,
+            color: const Color(0xFFEC5B27),
+            ledge: const Color(0xFFB23B10),
+            icon: Icons.send,
+            label: _submitting
+                ? 'ENVOI…'
+                : (_reward > 0
+                    ? 'Envoyer le rapport (+$_reward Germs)'
+                    : (_weekMeetings > 0 ? 'Ajouter la séance au rapport' : 'Envoyer le rapport')),
+            onPressed: _submitting ? () {} : () => _submit(mentees),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RiskDrawerBody extends ConsumerStatefulWidget {
+  const _RiskDrawerBody({this.onSubmitted});
+
+  final VoidCallback? onSubmitted;
+
+  @override
+  ConsumerState<_RiskDrawerBody> createState() => _RiskDrawerBodyState();
+}
+
+class _RiskDrawerBodyState extends ConsumerState<_RiskDrawerBody> {
+  String? _menteeId;
+  var _reason = 'DROPOUT';
+  var _severity = 'Normale';
+  final _details = TextEditingController();
+  var _submitting = false;
+
+  static const _reasons = <String, String>{
+    'DROPOUT': "Risque d'abandon scolaire (frais / pression)",
+    'ABSENTEEISM': 'Absence prolongée inexpliquée',
+    'FAMILY': 'Urgence familiale / protection',
+    'OTHER': 'Autre difficulté',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() => ref.read(mentorshipProvider.notifier).loadMentees());
+  }
+
+  @override
+  void dispose() {
+    _details.dispose();
+    super.dispose();
+  }
+
+  String get _apiRiskType => switch (_reason) {
+        'FAMILY' || 'OTHER' => 'DROPOUT',
+        _ => _reason,
+      };
+
+  String get _apiSeverity => switch (_severity) {
+        'Élevée' => 'HIGH',
+        'Immédiate' => 'CRITICAL',
+        _ => 'MEDIUM',
+      };
+
+  Future<void> _submit(List<MenteeModel> mentees) async {
+    if (_submitting || _menteeId == null) {
+      showMaquetteToast(context, 'Choisissez la personne concernée.', icon: Symbols.info);
+      return;
+    }
+    if (_details.text.trim().length < 10) {
+      showMaquetteToast(context, 'Décrivez la situation (au moins 10 caractères).', icon: Symbols.info);
+      return;
+    }
+    setState(() => _submitting = true);
+    final motif = _reasons[_reason] ?? _reason;
+    try {
+      await ref.read(reportRepositoryProvider).flagRisk(
+            menteeId: _menteeId!,
+            riskType: _apiRiskType,
+            severity: _apiSeverity,
+            details: '[$motif] ${_details.text.trim()}',
+          );
+      widget.onSubmitted?.call();
+      if (mounted) {
+        Navigator.pop(context);
+        showMaquetteToast(context, 'Alerte transmise à la cellule protection.', icon: Symbols.warning);
+      }
+    } catch (e) {
+      if (mounted) showMaquetteToast(context, '$e', icon: Symbols.error_outline);
+    }
+    if (mounted) setState(() => _submitting = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isMentor = ref.watch(currentUserProvider).valueOrNull?.role == UserRole.mentor;
+    final mentees = ref.watch(mentorshipProvider).mentees.where((m) => !isMentor || m.isOwn).toList()
+      ..sort((a, b) => a.fullName.compareTo(b.fullName));
+
+    return MaquetteDrawerCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MaquetteDrawerHandle(),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Protection & Veille',
+                  style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: Color(0xFFEC5B27)),
+                ),
+              ),
+              const MaquetteDrawerIconClose(),
+            ],
+          ),
+          const Text(
+            'Émettre un signalement d\'alerte',
+            style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, height: 1.25, color: Color(0xFF0A2540)),
+          ),
+          const Text(
+            'Visible en temps réel par la mentore, le Chef de Secteur et l\'administration HQ.',
+            style: TextStyle(fontFamily: 'Inter', fontSize: 12, height: 1.4, color: Color(0xFF5B6A70)),
+          ),
+          const SizedBox(height: 12),
+          const _FieldLabel('Personne concernée :'),
+          if (mentees.isEmpty)
+            const Text('Aucune bénéficiaire — ajoutez-en une depuis l\'onglet Bénéficiaires.', style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70)))
+          else
+            _MaquetteSelect<String>(
+              value: mentees.any((m) => m.id == _menteeId) ? _menteeId : null,
+              items: mentees.map((m) => m.id).toList(),
+              labelBuilder: (id) => mentees.firstWhere((m) => m.id == id).fullName,
+              hint: 'Nom du bénéficiaire…',
+              onChanged: (v) => setState(() => _menteeId = v),
+            ),
+          const SizedBox(height: 10),
+          const _FieldLabel('Motif d\'urgence :'),
+          _MaquetteSelect<String>(
+            value: _reason,
+            items: _reasons.keys.toList(),
+            labelBuilder: (k) => _reasons[k]!,
+            onChanged: (v) => setState(() => _reason = v ?? _reason),
+          ),
+          const SizedBox(height: 10),
+          const _FieldLabel('Niveau d\'urgence :'),
+          Row(
+            children: [
+              for (final level in ['Normale', 'Élevée', 'Immédiate'])
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: level != 'Immédiate' ? 6 : 0),
+                    child: _RadioTile(label: level, selected: _severity == level, compact: true, onTap: () => setState(() => _severity = level)),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const _FieldLabel('Détails de la situation :'),
+          _MaquetteTextArea(controller: _details, hint: 'Précisez la situation pour déclencher une visite ou un appel…'),
+          const SizedBox(height: 14),
+          LedgeButton(
+            expand: true,
+            color: const Color(0xFFEC5B27),
+            ledge: const Color(0xFFB23B10),
+            icon: Icons.warning_amber_rounded,
+            label: _submitting ? 'TRANSMISSION…' : 'Transmettre l\'alerte d\'intervention',
+            onPressed: _submitting ? () {} : () => _submit(mentees),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LearnerHelpDrawerBody extends StatefulWidget {
+  const _LearnerHelpDrawerBody();
+
+  @override
+  State<_LearnerHelpDrawerBody> createState() => _LearnerHelpDrawerBodyState();
+}
+
+class _LearnerHelpDrawerBodyState extends State<_LearnerHelpDrawerBody> {
+  var _topic = 'Formation / modules';
+  final _details = TextEditingController();
+  var _sending = false;
+
+  static const _topics = [
+    'Formation / modules',
+    'Connexion ou application',
+    'Harcèlement ou malaise',
+    'Autre difficulté',
+  ];
+
+  @override
+  void dispose() {
+    _details.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    if (_sending) return;
+    final body = _details.text.trim();
+    if (body.length < 12) {
+      showMaquetteToast(context, 'Décrivez la situation en quelques phrases.', icon: Symbols.info);
+      return;
+    }
+    setState(() => _sending = true);
+    final uri = Uri(
+      scheme: 'mailto',
+      path: 'contact@educateyounggirls.org',
+      query: _encodeQuery({
+        'subject': 'Omundu · Signalement mentorée · $_topic',
+        'body': body,
+      }),
+    );
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!mounted) return;
+    setState(() => _sending = false);
+    if (launched) {
+      Navigator.pop(context);
+      showMaquetteToast(context, 'Votre application mail s’ouvre pour envoyer le message.', icon: Symbols.send);
+    } else {
+      showMaquetteToast(context, 'Configurez une app mail pour contacter le support.', icon: Symbols.error_outline);
+    }
+  }
+
+  String _encodeQuery(Map<String, String> params) {
+    return params.entries.map((e) => '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}').join('&');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaquetteDrawerCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MaquetteDrawerHandle(),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Protection & écoute',
+                  style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: Color(0xFFEC5B27)),
+                ),
+              ),
+              const MaquetteDrawerIconClose(),
+            ],
+          ),
+          const Text(
+            'Signaler un problème ou une difficulté',
+            style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, height: 1.25, color: Color(0xFF0A2540)),
+          ),
+          const Text(
+            'Ouvre votre application mail vers l’équipe Educate Young Girls.',
+            style: TextStyle(fontFamily: 'Inter', fontSize: 12, height: 1.4, color: Color(0xFF5B6A70)),
+          ),
+          const SizedBox(height: 12),
+          const _FieldLabel('Type de difficulté :'),
+          _MaquetteSelect<String>(
+            value: _topic,
+            items: _topics,
+            onChanged: (v) => setState(() => _topic = v ?? _topic),
+          ),
+          const SizedBox(height: 10),
+          const _FieldLabel('Détails :'),
+          _MaquetteTextArea(controller: _details, hint: 'Expliquez ce qui se passe et ce dont vous avez besoin…'),
+          const SizedBox(height: 14),
+          LedgeButton(
+            expand: true,
+            color: const Color(0xFFEC5B27),
+            ledge: const Color(0xFFB23B10),
+            icon: Icons.send,
+            label: _sending ? 'PRÉPARATION…' : 'Contacter la cellule support',
+            onPressed: _sending ? () {} : _send,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddMenteeDrawerBody extends ConsumerStatefulWidget {
+  const _AddMenteeDrawerBody({this.onAdded});
+
+  final VoidCallback? onAdded;
+
+  @override
+  ConsumerState<_AddMenteeDrawerBody> createState() => _AddMenteeDrawerBodyState();
+}
+
+class _AddMenteeDrawerBodyState extends ConsumerState<_AddMenteeDrawerBody> {
+  final _name = TextEditingController();
+  final _school = TextEditingController();
+  final _phone = TextEditingController();
+  var _age = 15;
+  var _enrolled = true;
+  var _submitting = false;
+
+  static const _ages = [12, 13, 14, 15, 16, 17, 18, 19, 20];
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _school.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final fullName = _name.text.trim();
+    if (fullName.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).length < 2) {
+      showMaquetteToast(context, 'Indiquez le prénom et le nom.', icon: Symbols.info);
+      return;
+    }
+    final phoneDigits = _phone.text.replaceAll(RegExp(r'\D'), '');
+    if (phoneDigits.length < 9) {
+      showMaquetteToast(context, 'Indiquez un numéro WhatsApp à 9 chiffres.', icon: Symbols.info);
+      return;
+    }
+    setState(() => _submitting = true);
+    final ok = await ref.read(mentorshipProvider.notifier).addMentee(
+          fullName: fullName,
+          age: _age,
+          phone: _phone.text.trim(),
+          schoolStatus: _enrolled ? SchoolStatus.enrolled.value : SchoolStatus.droppedOut.value,
+          schoolName: _school.text.trim().isEmpty ? null : _school.text.trim(),
+        );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (ok) {
+      widget.onAdded?.call();
+      Navigator.pop(context);
+      showMaquetteToast(context, 'Bénéficiaire ajoutée à votre suivi.', icon: Symbols.person_add);
+    } else {
+      showMaquetteToast(context, ref.read(mentorshipProvider).errorMessage ?? 'Ajout impossible.', icon: Symbols.error_outline);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaquetteDrawerCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MaquetteDrawerHandle(),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Mon suivi',
+                  style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: Color(0xFF1758A6)),
+                ),
+              ),
+              const MaquetteDrawerIconClose(),
+            ],
+          ),
+          const Text('Ajouter un bénéficiaire', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF0A2540))),
+          const SizedBox(height: 12),
+          const _FieldLabel('Nom et initiale :'),
+          _MaquetteInput(controller: _name, hint: 'Prénom et nom'),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _FieldLabel('Âge :'),
+                    _MaquetteSelect<int>(
+                      value: _age,
+                      items: _ages,
+                      labelBuilder: (v) => '$v',
+                      onChanged: (v) => setState(() => _age = v ?? _age),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _FieldLabel('Situation :'),
+                    _MaquetteSelect<bool>(
+                      value: _enrolled,
+                      items: const [true, false],
+                      labelBuilder: (v) => v ? 'Scolarisée' : 'Non scolarisée',
+                      onChanged: (v) => setState(() => _enrolled = v ?? true),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const _FieldLabel('Établissement :'),
+          _MaquetteInput(controller: _school, hint: 'Ex. Lycée Bilingue'),
+          const SizedBox(height: 10),
+          const _FieldLabel('Numéro WhatsApp :'),
+          _MaquetteInput(controller: _phone, hint: '6 70 11 22 33', keyboard: TextInputType.phone),
+          const SizedBox(height: 14),
+          LedgeButton(
+            expand: true,
+            icon: Icons.person_add,
+            label: _submitting ? 'AJOUT…' : 'Ajouter à mon suivi',
+            color: const Color(0xFF1758A6),
+            ledge: const Color(0xFF0A3A6E),
+            onPressed: _submitting ? () {} : _submit,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Text(text, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF0A2540))),
+    );
+  }
+}
+
+class _MaquetteInput extends StatelessWidget {
+  const _MaquetteInput({required this.controller, required this.hint, this.keyboard});
+
+  final TextEditingController controller;
+  final String hint;
+  final TextInputType? keyboard;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      keyboardType: keyboard,
+      style: const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w500),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF1758A6), width: 2)),
+      ),
+    );
+  }
+}
+
+class _MaquetteTextArea extends StatelessWidget {
+  const _MaquetteTextArea({required this.controller, required this.hint});
+
+  final TextEditingController controller;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      minLines: 3,
+      maxLines: 5,
+      style: const TextStyle(fontFamily: 'Inter', fontSize: 12),
+      decoration: InputDecoration(
+        hintText: hint,
+        filled: true,
+        fillColor: const Color(0xFFF8FAFC),
+        contentPadding: const EdgeInsets.all(10),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF1758A6), width: 2)),
+      ),
+    );
+  }
+}
+
+class _MaquetteSelect<T> extends StatelessWidget {
+  const _MaquetteSelect({
+    required this.value,
+    required this.items,
+    required this.onChanged,
+    this.labelBuilder,
+    this.hint,
+  });
+
+  final T? value;
+  final List<T> items;
+  final ValueChanged<T?> onChanged;
+  final String Function(T value)? labelBuilder;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 11),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
+        boxShadow: const [BoxShadow(color: Color(0xFF0A3A6E), offset: Offset(0, 3))],
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<T>(
+          value: value,
+          isExpanded: true,
+          hint: hint == null
+              ? null
+              : Text(hint!, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF94A3B8))),
+          items: [
+            for (final item in items)
+              DropdownMenuItem(
+                value: item,
+                child: Text(labelBuilder?.call(item) ?? '$item', style: const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w600)),
+              ),
+          ],
+          onChanged: onChanged,
+        ),
+      ),
+    );
+  }
+}
+
+class _RadioTile extends StatelessWidget {
+  const _RadioTile({required this.label, required this.selected, required this.onTap, this.compact = false});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: compact ? 8 : 10),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFF5F9FF) : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: selected ? const Color(0xFFBFDBFE) : const Color(0xFFE5EAF2)),
+        ),
+        child: Row(
+          mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+          children: [
+            Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 16, color: const Color(0xFF1758A6)),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(fontFamily: 'Inter', fontSize: compact ? 11 : 12, fontWeight: FontWeight.w600, color: const Color(0xFF0A2540)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PresenceTile extends StatelessWidget {
+  const _PresenceTile({required this.label, required this.value, required this.onChanged});
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => onChanged(!value),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE5EAF2)),
+        ),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF0A2540)))),
+            Checkbox(value: value, onChanged: (v) => onChanged(v ?? false), activeColor: const Color(0xFF1758A6)),
+          ],
+        ),
+      ),
+    );
+  }
+}

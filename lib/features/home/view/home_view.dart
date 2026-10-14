@@ -19,6 +19,7 @@ import '../../admin/provider/admin_provider.dart';
 import '../../notifications/providers/notification_provider.dart';
 import '../../trainning/model/training_models.dart';
 import '../../trainning/providers/training_provider.dart';
+import '../widgets/maquette_drawer.dart';
 import '../widgets/maquette_layout.dart';
 import '../providers/home_provider.dart';
 import '../widgets/become_mentor_home.dart';
@@ -59,9 +60,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
   void _onNavTap(int index) {
     if (index == 3) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Module Paramètres verrouillé pour le Sprint 1')),
-      );
+      context.push(RoutePaths.settings);
       return;
     }
     setState(() {
@@ -102,6 +101,57 @@ class _HomeViewState extends ConsumerState<HomeView> {
     await trainingNotifier.loadCourseDetail(course.id);
   }
 
+  Widget _buildHomeShellColumn() {
+    return Column(
+      children: [
+        Expanded(
+          child: SafeArea(
+            bottom: false,
+            child: _buildBody(),
+          ),
+        ),
+        ColoredBox(
+          color: const Color(0xFF073D77),
+          child: SafeArea(
+            top: false,
+            child: BottomNavBar(
+              currentIndex: _currentNavIndex,
+              items: homeNavItems(
+                ref.watch(currentUserProvider).valueOrNull?.role,
+                teamCount: _chiefTeamCount(ref),
+              ),
+              onTap: _onNavTap,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _maquetteShell(BuildContext context, Widget child) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final maxWidth = context.isExpandedWidth ? context.pageMaxWidth : _shellMaxWidth;
+    final shell = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: child,
+    );
+    if (screenWidth <= _shellMaxWidth + 24) return shell;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFF1F5F9)),
+          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 24, offset: Offset(0, 8))],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: shell,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: systemBarsOnDarkNav,
@@ -110,37 +160,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
     resizeToAvoidBottomInset: true,
     body: DecoratedBox(
       decoration: const BoxDecoration(color: _shellBackground),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: context.isExpandedWidth ? context.pageMaxWidth : _shellMaxWidth,
-          ),
-          child: Column(
-            children: [
-              Expanded(
-                child: SafeArea(
-                  bottom: false,
-                  child: _buildBody(),
-                ),
-              ),
-              ColoredBox(
-                color: const Color(0xFF073D77),
-                child: SafeArea(
-                  top: false,
-                  child: BottomNavBar(
-                    currentIndex: _currentNavIndex,
-                    items: homeNavItems(
-                      ref.watch(currentUserProvider).valueOrNull?.role,
-                      teamCount: _chiefTeamCount(ref),
-                    ),
-                    onTap: _onNavTap,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      child: Center(child: _maquetteShell(context, _buildHomeShellColumn())),
     ),
     ),
   );
@@ -201,6 +221,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
       quoteAuthor: author,
       progressPercent: (trainingState.progress?.progressPercent ?? 0).round(),
       refreshToken: _refreshToken,
+      onLessonValidated: _loadHomeData,
     );
   }
 
@@ -215,9 +236,6 @@ class _HomeViewState extends ConsumerState<HomeView> {
       2 => _thirdTab(role),
       _ => const SizedBox.shrink(),
     };
-    if (!_tabUsesMaquetteHeader(role, _currentNavIndex)) {
-      return tab;
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -225,21 +243,6 @@ class _HomeViewState extends ConsumerState<HomeView> {
         Expanded(child: SizedBox(width: double.infinity, child: tab)),
       ],
     );
-  }
-
-  bool _tabUsesMaquetteHeader(UserRole? role, int index) {
-    if (index == 0) return false;
-    return switch (role) {
-      UserRole.adminHq ||
-      UserRole.superAdmin ||
-      UserRole.mentor ||
-      UserRole.sectorChief ||
-      UserRole.regionalDirector ||
-      UserRole.mentee ||
-      null =>
-        true,
-      _ => false,
-    };
   }
 
   Widget _homeTopBar(UserModel? user) => HomeTopBar(
@@ -250,12 +253,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
             await ref.read(notificationProvider.notifier).loadUnreadCount();
           }
         },
-        onProfile: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Profil utilisateur actif')),
-          );
-        },
-        onGerms: () => showGermsSheet(context, onShop: () => context.push(RoutePaths.shop)),
+        onProfile: () => context.push(RoutePaths.editProfile),
+        onGerms: () => showGermsSheet(context, ref, onShop: () => context.push(RoutePaths.shop)),
       );
 
   Widget _secondTab(UserRole? role) {
