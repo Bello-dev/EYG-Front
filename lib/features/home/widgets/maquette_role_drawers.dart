@@ -85,6 +85,11 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
   var _submitting = false;
   late var _reward = widget.rewardGerms;
   var _weekMeetings = 0;
+  DateTime _sessionAt = DateTime.now();
+  var _timeChosen = false;
+  var _proofs = <XFile>[];
+  final _modulesByUser = <String, Set<String>>{};
+  String? _failure;
 
   static const _durations = ['1h', '1h30', '2h', '2h30 et plus'];
 
@@ -144,7 +149,10 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
       showMaquetteToast(context, 'Racontez le déroulement de la séance.', icon: Symbols.info);
       return;
     }
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _failure = null;
+    });
     final sessions = [
       for (final mentee in mentees)
         ReportSessionInputModel(
@@ -153,12 +161,62 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
         ),
     ];
 
+    final proofKeys = <String>[];
+    try {
+      final repo = ref.read(reportRepositoryProvider);
+      for (final file in _proofs) {
+        proofKeys.add(
+          await repo.uploadSessionProof(
+            bytes: await file.readAsBytes(),
+            filename: file.name,
+            mimeType: sessionProofMimeType(file.name),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() {
+        _submitting = false;
+        _failure = 'Envoi des photos impossible : $e';
+      });
+      return;
+    }
+
+    final offlineLearners = ref.read(offlineLearnersProvider).valueOrNull ?? const <OfflineLearnerModel>[];
+    var offlineCount = 0;
+    try {
+      final offlineRepo = ref.read(offlineLearnersRepositoryProvider);
+      for (final mentee in mentees.where((m) => _present[m.id] == true && m.isOfflineManaged && (m.userId ?? '').isNotEmpty)) {
+        final moduleIds = _modulesByUser[mentee.userId!]?.toList() ?? const <String>[];
+        if (moduleIds.isEmpty) continue;
+        final learner = offlineLearners.where((l) => l.id == mentee.userId).firstOrNull;
+        final courseId = learner?.courseId;
+        if (courseId == null || courseId.isEmpty) {
+          throw Exception('${mentee.fullName} n’est inscrite à aucun cours hors ligne.');
+        }
+        await offlineRepo.recordProgress(userId: mentee.userId!, courseId: courseId, moduleIds: moduleIds);
+        offlineCount++;
+      }
+    } catch (e) {
+      if (mounted) setState(() {
+        _submitting = false;
+        _failure = 'Progression hors ligne non enregistrée : $e';
+      });
+      return;
+    }
+
+    final notes = [
+      _notes.text.trim(),
+      if (_timeChosen) 'Heure : ${DateFormat('HH:mm').format(_sessionAt)}',
+      if (offlineCount > 0) 'Progression hors ligne notée pour $offlineCount apprenante(s)',
+    ].join(' • ');
+
     final ok = await ref.read(reportingProvider.notifier).submitSessionReport(
-          weekStartDate: DateTime.now(),
+          weekStartDate: _sessionAt,
           sessions: sessions,
-          notes: _notes.text.trim(),
+          notes: notes,
           sessionType: _online ? 'REMOTE' : 'ONE_ON_ONE',
           durationMinutes: _durationMinutes,
+          proofKeys: proofKeys,
         );
 
     if (ok) {
