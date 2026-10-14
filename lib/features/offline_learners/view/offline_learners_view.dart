@@ -2,14 +2,15 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:omundu/core/layout/responsive.dart';
-import 'package:omundu/core/router/app_router.dart';
-import 'package:omundu/core/theme/app_colors.dart';
-import 'package:omundu/core/theme/app_text_styles.dart';
-import 'package:omundu/features/offline_learners/model/offline_learner_model.dart';
-import 'package:omundu/features/trainning/providers/training_provider.dart';
-import 'package:omundu/repositories/offline_learners_repository.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/neo/neo.dart';
+import '../../../core/router/app_router.dart';
+import '../../../repositories/offline_learners_repository.dart';
+import '../../trainning/providers/training_provider.dart';
+import '../model/offline_learner_model.dart';
+
+String _roleLabel(String role) => role == 'MENTOR' ? tr('offline_learners.role_mentor') : tr('offline_learners.role_mentee');
 
 class OfflineLearnersView extends ConsumerWidget {
   const OfflineLearnersView({super.key});
@@ -17,199 +18,139 @@ class OfflineLearnersView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncLearners = ref.watch(offlineLearnersProvider);
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(tr('offline_learners.title')),
-        backgroundColor: AppColors.primaryDeep,
-        foregroundColor: AppColors.white,
-      ),
-      body: asyncLearners.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              error.toString(),
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMedium,
+    final learners = asyncLearners.valueOrNull ?? const <OfflineLearnerModel>[];
+    final certified = learners.where((l) => l.hasCertificate).length;
+    return NeoPageScaffold(
+      eyebrow: 'Hors ligne',
+      title: tr('offline_learners.title'),
+      subtitle: 'Comptes suivis sans smartphone',
+      navIndex: 2,
+      onRefresh: () async {
+        ref.invalidate(offlineLearnersProvider);
+        await ref.read(offlineLearnersProvider.future);
+      },
+      actions: [
+        NeoIconButton(icon: Icons.person_add_alt_1, tooltip: tr('offline_learners.create'), onTap: () => context.push(RoutePaths.offlineLearnerCreate)),
+      ],
+      children: [
+        if (asyncLearners.isLoading && learners.isEmpty)
+          const NeoLoadingState()
+        else if (asyncLearners.hasError && learners.isEmpty)
+          NeoErrorState(message: '${asyncLearners.error}', onRetry: () => ref.invalidate(offlineLearnersProvider))
+        else if (learners.isEmpty)
+          NeoEmptyState(
+            icon: Icons.cloud_off_outlined,
+            title: tr('offline_learners.empty'),
+            message: tr('offline_learners.create_subtitle'),
+            action: LedgeButton(
+              icon: Icons.person_add_alt_1,
+              label: tr('offline_learners.create'),
+              color: NeoColors.primary,
+              ledge: NeoColors.ledgeBlue,
+              onPressed: () => context.push(RoutePaths.offlineLearnerCreate),
+            ),
+          )
+        else ...[
+          NeoStatGrid(
+            columns: 3,
+            tiles: [
+              NeoStatTile(value: '${learners.length}', label: 'Apprenantes', icon: Icons.groups_2_outlined),
+              NeoStatTile(
+                value: '${learners.isEmpty ? 0 : (learners.fold<int>(0, (s, l) => s + l.progressPercent) / learners.length).round()}%',
+                label: 'Progression moyenne',
+                color: NeoColors.green,
+                icon: Icons.trending_up,
+              ),
+              NeoStatTile(value: '$certified', label: 'Certifiées', color: NeoColors.amber, icon: Icons.workspace_premium_outlined),
+            ],
+          ),
+          NeoCard(
+            child: Column(
+              children: [
+                for (var i = 0; i < learners.length; i++)
+                  NeoListRow(
+                    leading: NeoInitials(learners[i].fullName),
+                    title: learners[i].fullName,
+                    subtitle: [
+                      _roleLabel(learners[i].role),
+                      if (learners[i].courseTitle.isNotEmpty) learners[i].courseTitle,
+                      '${learners[i].completedModules}/${learners[i].totalModules} modules',
+                    ].join(' · '),
+                    trailing: learners[i].hasCertificate
+                        ? const NeoStatusPill(label: 'Certifiée', tone: NeoTone.success)
+                        : NeoStatusPill(label: '${learners[i].progressPercent}%', tone: NeoTone.info),
+                    showDivider: i < learners.length - 1,
+                    onTap: () => context.push(RoutePaths.offlineLearnerDetailPath(learners[i].id)),
+                  ),
+              ],
             ),
           ),
-        ),
-        data: (learners) {
-          if (learners.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      tr('offline_learners.empty'),
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.bodyMedium,
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: () =>
-                          context.push(RoutePaths.offlineLearnerCreate),
-                      icon: const Icon(Icons.person_add_alt_1),
-                      label: Text(tr('offline_learners.create')),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(offlineLearnersProvider),
-            child: ResponsivePageScroll(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  FilledButton.icon(
-                    onPressed: () =>
-                        context.push(RoutePaths.offlineLearnerCreate),
-                    icon: const Icon(Icons.person_add_alt_1),
-                    label: Text(tr('offline_learners.create')),
-                  ),
-                  const SizedBox(height: 20),
-                  ...learners.asMap().entries.map((entry) {
-                    final learner = entry.value;
-                    return Padding(
-                      padding: EdgeInsets.only(
-                        bottom: entry.key == learners.length - 1 ? 0 : 1,
-                      ),
-                      child: Material(
-                        color: AppColors.surface,
-                        child: InkWell(
-                          onTap: () => context.push(
-                            RoutePaths.offlineLearnerDetailPath(learner.id),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Row(
-                              children: [
-                                CircleAvatar(
-                                  backgroundColor: AppColors.primary.withValues(
-                                    alpha: 0.12,
-                                  ),
-                                  child: Text(
-                                    learner.fullName.isNotEmpty
-                                        ? learner.fullName[0].toUpperCase()
-                                        : '?',
-                                    style: AppTextStyles.titleMedium.copyWith(
-                                      color: AppColors.primaryDeep,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        learner.fullName,
-                                        style: AppTextStyles.titleMedium,
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        '${learner.role} · ${learner.progressPercent}% · '
-                                        '${learner.completedModules}/${learner.totalModules}',
-                                        style: AppTextStyles.bodySmall.copyWith(
-                                          color: AppColors.textSecondary,
-                                        ),
-                                      ),
-                                      if (learner.hasCertificate)
-                                        Text(
-                                          tr('offline_learners.certified'),
-                                          style: AppTextStyles.labelSmall
-                                              .copyWith(
-                                                color: AppColors.success,
-                                              ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                                const Icon(Icons.chevron_right),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+          LedgeButton(
+            expand: true,
+            icon: Icons.person_add_alt_1,
+            label: tr('offline_learners.create'),
+            color: NeoColors.primary,
+            ledge: NeoColors.ledgeBlue,
+            onPressed: () => context.push(RoutePaths.offlineLearnerCreate),
+          ),
+        ],
+      ],
     );
   }
-
 }
 
-/// Full-page creation flow for an offline-managed account.
+/// Création d’un compte hors ligne.
 class OfflineLearnerCreateView extends ConsumerStatefulWidget {
   const OfflineLearnerCreateView({super.key});
 
   @override
-  ConsumerState<OfflineLearnerCreateView> createState() =>
-      _OfflineLearnerCreateViewState();
+  ConsumerState<OfflineLearnerCreateView> createState() => _OfflineLearnerCreateViewState();
 }
 
-class _OfflineLearnerCreateViewState
-    extends ConsumerState<OfflineLearnerCreateView> {
-  final _firstNameController = TextEditingController();
-  final _lastNameController = TextEditingController();
+class _OfflineLearnerCreateViewState extends ConsumerState<OfflineLearnerCreateView> {
+  final _firstName = TextEditingController();
+  final _lastName = TextEditingController();
   String _role = 'MENTEE';
   String? _courseId;
   bool _busy = false;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(trainingProvider.notifier).loadCourses();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(trainingProvider.notifier).loadCourses());
   }
 
   @override
   void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
+    _firstName.dispose();
+    _lastName.dispose();
     super.dispose();
   }
 
   Future<void> _create() async {
-    if (_firstNameController.text.trim().isEmpty ||
-        _lastNameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(tr('offline_learners.required'))));
+    if (_firstName.text.trim().isEmpty || _lastName.text.trim().isEmpty) {
+      setState(() => _error = tr('offline_learners.required'));
       return;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
-      await ref
-          .read(offlineLearnersRepositoryProvider)
-          .create(
-            firstName: _firstNameController.text.trim(),
-            lastName: _lastNameController.text.trim(),
+      await ref.read(offlineLearnersRepositoryProvider).create(
+            firstName: _firstName.text.trim(),
+            lastName: _lastName.text.trim(),
             role: _role,
             courseId: _courseId,
           );
       ref.invalidate(offlineLearnersProvider);
-      if (mounted) context.pop();
-    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('offline_learners.create_error'))),
-        );
+        showMaquetteToast(context, 'Compte hors ligne créé.', icon: Icons.person_add_alt_1);
+        context.pop();
       }
+    } catch (e) {
+      if (mounted) setState(() => _error = '${tr('offline_learners.create_error')} ($e)');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -218,101 +159,53 @@ class _OfflineLearnerCreateViewState
   @override
   Widget build(BuildContext context) {
     final courses = ref.watch(trainingProvider).courses;
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(tr('offline_learners.create')),
-        backgroundColor: AppColors.primaryDeep,
-        foregroundColor: AppColors.white,
-      ),
-      body: ResponsiveScrollPage(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              tr('offline_learners.create'),
-              style: AppTextStyles.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              tr('offline_learners.create_subtitle'),
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+    return NeoPageScaffold(
+      eyebrow: 'Hors ligne',
+      title: tr('offline_learners.create'),
+      subtitle: tr('offline_learners.create_subtitle'),
+      navIndex: 2,
+      children: [
+        NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              NeoTextField(controller: _firstName, label: tr('offline_learners.first_name'), textInputAction: TextInputAction.next),
+              const SizedBox(height: 10),
+              NeoTextField(controller: _lastName, label: tr('offline_learners.last_name'), textInputAction: TextInputAction.next),
+              const SizedBox(height: 10),
+              NeoFieldLabel(tr('offline_learners.role')),
+              NeoSegmented<String>(
+                value: _role,
+                options: {'MENTEE': tr('offline_learners.role_mentee'), 'MENTOR': tr('offline_learners.role_mentor')},
+                onChanged: (v) => setState(() => _role = v),
               ),
-            ),
-            const SizedBox(height: 24),
-            TextField(
-              controller: _firstNameController,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: tr('offline_learners.first_name'),
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _lastNameController,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: tr('offline_learners.last_name'),
-              ),
-            ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              initialValue: _role,
-              decoration: InputDecoration(
-                labelText: tr('offline_learners.role'),
-              ),
-              items: [
-                DropdownMenuItem(
-                  value: 'MENTEE',
-                  child: Text(tr('offline_learners.role_mentee')),
-                ),
-                DropdownMenuItem(
-                  value: 'MENTOR',
-                  child: Text(tr('offline_learners.role_mentor')),
+              if (courses.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                NeoDropdown<String?>(
+                  label: tr('offline_learners.course'),
+                  value: _courseId,
+                  items: [null, ...courses.map((c) => c.id)],
+                  labelBuilder: (id) => id == null ? 'Aucun cours pour l’instant' : courses.firstWhere((c) => c.id == id).title,
+                  onChanged: _busy ? null : (v) => setState(() => _courseId = v),
                 ),
               ],
-              onChanged: _busy
-                  ? null
-                  : (value) => setState(() => _role = value!),
-            ),
-            if (courses.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              DropdownButtonFormField<String>(
-                initialValue: _courseId,
-                decoration: InputDecoration(
-                  labelText: tr('offline_learners.course'),
-                ),
-                items: courses
-                    .map(
-                      (course) => DropdownMenuItem(
-                        value: course.id,
-                        child: Text(
-                          course.title,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: _busy
-                    ? null
-                    : (value) => setState(() => _courseId = value),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                NeoStatusPill(label: _error!, tone: NeoTone.danger),
+              ],
+              const SizedBox(height: 16),
+              LedgeButton(
+                expand: true,
+                icon: Icons.check,
+                label: _busy ? '…' : tr('common.save'),
+                color: NeoColors.primary,
+                ledge: NeoColors.ledgeBlue,
+                onPressed: _busy ? () {} : _create,
               ),
             ],
-            const SizedBox(height: 28),
-            FilledButton.icon(
-              onPressed: _busy ? null : _create,
-              icon: _busy
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.check),
-              label: Text(tr('common.save')),
-            ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -323,216 +216,197 @@ class OfflineLearnerDetailView extends ConsumerStatefulWidget {
   final String userId;
 
   @override
-  ConsumerState<OfflineLearnerDetailView> createState() =>
-      _OfflineLearnerDetailViewState();
+  ConsumerState<OfflineLearnerDetailView> createState() => _OfflineLearnerDetailViewState();
 }
 
-class _OfflineLearnerDetailViewState
-    extends ConsumerState<OfflineLearnerDetailView> {
+class _OfflineLearnerDetailViewState extends ConsumerState<OfflineLearnerDetailView> {
   final Set<String> _selectedModules = {};
-  final TextEditingController _scoreCtrl = TextEditingController();
+  final _score = TextEditingController();
   bool _busy = false;
 
   @override
   void dispose() {
-    _scoreCtrl.dispose();
+    _score.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final asyncLearner = ref.watch(offlineLearnerDetailProvider(widget.userId));
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(tr('offline_learners.detail_title')),
-        backgroundColor: AppColors.primaryDeep,
-        foregroundColor: AppColors.white,
-      ),
-      body: asyncLearner.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text(error.toString())),
-        data: (learner) => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(learner.fullName, style: AppTextStyles.headlineSmall),
-            const SizedBox(height: 4),
-            Text(
-              '${learner.role} · ${learner.courseTitle}',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 16),
-            LinearProgressIndicator(
-              value: learner.totalModules == 0
-                  ? 0
-                  : learner.progressPercent / 100,
-              minHeight: 8,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              tr(
-                'offline_learners.progress_label',
-                namedArgs: {
-                  'percent': '${learner.progressPercent}',
-                  'done': '${learner.completedModules}',
-                  'total': '${learner.totalModules}',
-                },
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              tr('offline_learners.record_progress'),
-              style: AppTextStyles.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            if (learner.incompleteModules.isEmpty)
-              Text(tr('offline_learners.no_modules_left'))
-            else
-              ...learner.incompleteModules.map(
-                (module) => CheckboxListTile(
-                  value: _selectedModules.contains(module.id),
-                  title: Text(module.title),
-                  subtitle: module.sectionTitle.isEmpty
-                      ? null
-                      : Text(module.sectionTitle),
-                  onChanged: _busy
-                      ? null
-                      : (checked) {
-                          setState(() {
-                            if (checked == true) {
-                              _selectedModules.add(module.id);
-                            } else {
-                              _selectedModules.remove(module.id);
-                            }
-                          });
-                        },
-                ),
-              ),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed:
-                  _busy || _selectedModules.isEmpty || learner.courseId == null
-                  ? null
-                  : () => _saveProgress(learner),
-              child: Text(tr('offline_learners.save_progress')),
-            ),
-            const SizedBox(height: 28),
-            Text(
-              tr('offline_learners.final_exam'),
-              style: AppTextStyles.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _scoreCtrl,
-              keyboardType: TextInputType.number,
-              enabled: !learner.finalQuizPassed && !_busy,
-              decoration: InputDecoration(
-                labelText: tr('offline_learners.score_percent'),
-                hintText: '0-100',
-              ),
-            ),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed:
-                  _busy || learner.finalQuizPassed || learner.courseId == null
-                  ? null
-                  : () => _saveExam(learner),
-              child: Text(tr('offline_learners.submit_exam')),
-            ),
-            if (learner.hasCertificate) ...[
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: learner.certificateUrl.isEmpty
-                    ? null
-                    : () => _openCertificate(learner.certificateUrl),
-                icon: const Icon(Icons.workspace_premium_outlined),
-                label: Text(tr('offline_learners.open_certificate')),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
+  void _refresh() {
+    ref
+      ..invalidate(offlineLearnerDetailProvider(widget.userId))
+      ..invalidate(offlineLearnersProvider);
   }
 
   Future<void> _saveProgress(OfflineLearnerModel learner) async {
     setState(() => _busy = true);
     try {
-      await ref
-          .read(offlineLearnersRepositoryProvider)
-          .recordProgress(
+      await ref.read(offlineLearnersRepositoryProvider).recordProgress(
             userId: learner.id,
             courseId: learner.courseId!,
             moduleIds: _selectedModules.toList(),
           );
       _selectedModules.clear();
-      ref
-        ..invalidate(offlineLearnerDetailProvider(widget.userId))
-        ..invalidate(offlineLearnersProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('offline_learners.progress_saved'))),
-        );
-      }
+      _refresh();
+      if (mounted) showMaquetteToast(context, tr('offline_learners.progress_saved'), icon: Icons.task_alt);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
+      if (mounted) showMaquetteToast(context, '$e', icon: Icons.error_outline);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _saveExam(OfflineLearnerModel learner) async {
-    final score = int.tryParse(_scoreCtrl.text.trim());
+    final score = int.tryParse(_score.text.trim());
     if (score == null || score < 0 || score > 100) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('offline_learners.invalid_score'))),
-      );
+      showMaquetteToast(context, tr('offline_learners.invalid_score'), icon: Icons.info_outline);
       return;
     }
     setState(() => _busy = true);
     try {
-      final updated = await ref
-          .read(offlineLearnersRepositoryProvider)
-          .recordFinalExam(
+      final updated = await ref.read(offlineLearnersRepositoryProvider).recordFinalExam(
             userId: learner.id,
             courseId: learner.courseId!,
             scorePercent: score,
           );
-      ref
-        ..invalidate(offlineLearnerDetailProvider(widget.userId))
-        ..invalidate(offlineLearnersProvider);
+      _refresh();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              updated.hasCertificate
-                  ? tr('offline_learners.exam_passed')
-                  : tr('offline_learners.exam_failed'),
-            ),
-          ),
+        showMaquetteToast(
+          context,
+          updated.hasCertificate ? tr('offline_learners.exam_passed') : tr('offline_learners.exam_failed'),
+          icon: updated.hasCertificate ? Icons.workspace_premium : Icons.info_outline,
         );
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
+      if (mounted) showMaquetteToast(context, '$e', icon: Icons.error_outline);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _openCertificate(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  @override
+  Widget build(BuildContext context) {
+    final asyncLearner = ref.watch(offlineLearnerDetailProvider(widget.userId));
+    final learner = asyncLearner.valueOrNull;
+    return NeoPageScaffold(
+      eyebrow: 'Hors ligne',
+      title: learner?.fullName ?? tr('offline_learners.detail_title'),
+      subtitle: learner == null ? null : [_roleLabel(learner.role), if (learner.courseTitle.isNotEmpty) learner.courseTitle].join(' · '),
+      navIndex: 2,
+      onRefresh: () async {
+        _refresh();
+        await ref.read(offlineLearnerDetailProvider(widget.userId).future);
+      },
+      children: [
+        if (learner == null && asyncLearner.hasError)
+          NeoErrorState(message: '${asyncLearner.error}', onRetry: _refresh)
+        else if (learner == null)
+          const NeoLoadingState()
+        else ...[
+          NeoCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                NeoSectionTitle(
+                  'Progression',
+                  icon: Icons.trending_up,
+                  trailing: Text('${learner.progressPercent}%', style: NeoText.heading.copyWith(color: NeoColors.primary)),
+                ),
+                const SizedBox(height: 8),
+                NeoBar3DTrack(progress: learner.progressPercent / 100, color: NeoColors.primary),
+                const SizedBox(height: 6),
+                Text(
+                  tr('offline_learners.progress_label', namedArgs: {
+                    'percent': '${learner.progressPercent}',
+                    'done': '${learner.completedModules}',
+                    'total': '${learner.totalModules}',
+                  }),
+                  style: NeoText.muted,
+                ),
+                if ((learner.managedByName).isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text('Suivie par ${learner.managedByName}', style: NeoText.muted),
+                ],
+              ],
+            ),
+          ),
+          NeoCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                NeoSectionTitle(tr('offline_learners.record_progress'), icon: Icons.checklist),
+                const SizedBox(height: 8),
+                if (learner.courseId == null)
+                  Text('Aucun cours associé à ce compte.', style: NeoText.muted)
+                else if (learner.incompleteModules.isEmpty)
+                  Text(tr('offline_learners.no_modules_left'), style: NeoText.muted.copyWith(color: NeoColors.green))
+                else ...[
+                  for (final module in learner.incompleteModules)
+                    NeoCheckTile(
+                      label: module.title,
+                      subtitle: module.sectionTitle,
+                      value: _selectedModules.contains(module.id),
+                      onChanged: _busy
+                          ? (_) {}
+                          : (v) => setState(() => v ? _selectedModules.add(module.id) : _selectedModules.remove(module.id)),
+                    ),
+                  const SizedBox(height: 8),
+                  LedgeButton(
+                    expand: true,
+                    icon: Icons.save_outlined,
+                    label: _selectedModules.isEmpty ? tr('offline_learners.save_progress') : '${tr('offline_learners.save_progress')} (${_selectedModules.length})',
+                    color: _selectedModules.isEmpty ? NeoColors.faint : NeoColors.primary,
+                    ledge: _selectedModules.isEmpty ? NeoColors.ledge : NeoColors.ledgeBlue,
+                    onPressed: _busy || _selectedModules.isEmpty ? () {} : () => _saveProgress(learner),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          NeoCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                NeoSectionTitle(tr('offline_learners.final_exam'), icon: Icons.quiz_outlined),
+                const SizedBox(height: 8),
+                if (learner.finalQuizPassed)
+                  const NeoStatusPill(label: 'Examen final réussi', tone: NeoTone.success)
+                else if (learner.courseId == null)
+                  Text('Associez un cours pour noter l’examen.', style: NeoText.muted)
+                else ...[
+                  if (!learner.finalQuizUnlocked && learner.minGlobalProgress > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text('Examen ouvert à partir de ${learner.minGlobalProgress}% de progression.', style: NeoText.muted),
+                    ),
+                  NeoTextField(controller: _score, label: tr('offline_learners.score_percent'), hint: '0-100', keyboard: TextInputType.number, enabled: !_busy),
+                  const SizedBox(height: 10),
+                  LedgeButton(
+                    expand: true,
+                    icon: Icons.send,
+                    label: tr('offline_learners.submit_exam'),
+                    onPressed: _busy ? () {} : () => _saveExam(learner),
+                  ),
+                ],
+                if (learner.hasCertificate) ...[
+                  const SizedBox(height: 12),
+                  LedgeButton(
+                    expand: true,
+                    icon: Icons.workspace_premium_outlined,
+                    label: tr('offline_learners.open_certificate'),
+                    color: NeoColors.green,
+                    ledge: NeoColors.ledgeGreen,
+                    onPressed: learner.certificateUrl.isEmpty
+                        ? () {}
+                        : () {
+                            final uri = Uri.tryParse(learner.certificateUrl);
+                            if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication);
+                          },
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
   }
 }

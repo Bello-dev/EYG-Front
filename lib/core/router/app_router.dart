@@ -30,9 +30,7 @@ import '../../features/auth/view/password_views.dart';
 import '../../features/auth/view/profile_setup_view.dart';
 import '../../features/auth/view/registration_view.dart';
 import '../../features/home/view/home_view.dart';
-import '../../features/mentees/view/add_mentee_view.dart';
 import '../../features/mentees/view/mentee_detail_view.dart';
-import '../../features/mentees/view/mentees_screen.dart';
 import '../../features/notifications/view/notification_detail_view.dart';
 import '../../features/notifications/view/notifications_view.dart';
 import '../../features/offline_learners/view/offline_learners_view.dart';
@@ -408,8 +406,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final tab = state.uri.queryParameters['tab'];
           final initialNavIndex = switch (tab) {
-            'training' || '1' => 1,
-            'mentees' || '2' => 2,
+            'training' || 'reports' || 'analytics' || 'team' || '1' => 1,
+            'mentees' || 'risks' || 'network' || '2' => 2,
             'settings' || '3' => 3,
             _ => 0,
           };
@@ -422,11 +420,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ============================================
       GoRoute(
         path: RoutePaths.mentees,
-        builder: (context, state) => const MenteesScreen(),
+        redirect: (context, state) => '${RoutePaths.home}?tab=mentees',
       ),
       GoRoute(
         path: RoutePaths.addMentee,
-        builder: (context, state) => const AddMenteeView(),
+        redirect: (context, state) => '${RoutePaths.home}?tab=mentees',
       ),
       GoRoute(
         path: RoutePaths.menteeDetail,
@@ -437,21 +435,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.offlineLearners,
-        builder: (context, state) =>
-            const AdminNavigationShell(child: OfflineLearnersView()),
+        builder: (context, state) => const OfflineLearnersView(),
       ),
       GoRoute(
         path: RoutePaths.offlineLearnerCreate,
-        builder: (context, state) =>
-            const AdminNavigationShell(child: OfflineLearnerCreateView()),
+        builder: (context, state) => const OfflineLearnerCreateView(),
       ),
       GoRoute(
         path: RoutePaths.offlineLearnerDetail,
         builder: (context, state) {
           final id = state.pathParameters['id']!;
-          return AdminNavigationShell(
-            child: OfflineLearnerDetailView(userId: id),
-          );
+          return OfflineLearnerDetailView(userId: id);
         },
       ),
 

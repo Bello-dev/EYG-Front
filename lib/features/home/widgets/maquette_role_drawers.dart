@@ -1,16 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
+import '../../../core/neo/neo_dialogs.dart';
+import '../../../core/neo/neo_form.dart';
+import '../../../core/neo/neo_tokens.dart';
 import '../../../core/network/api_endpoints.dart';
+import '../../../core/router/app_router.dart';
+import '../../../repositories/offline_learners_repository.dart';
 import '../../auth/model/user_model.dart';
 import '../../mentees/model/mentee_model.dart';
+import '../../mentees/widgets/mentee_form_drawer.dart';
 import '../../mentorship/providers/mentorship_provider.dart';
+import '../../offline_learners/model/offline_learner_model.dart';
 import '../../reporting/model/report_model.dart';
 import '../../reporting/providers/reporting_provider.dart';
+import '../../reporting/widgets/session_proofs.dart';
 import 'home_neo_styles.dart';
 import 'maquette_drawer.dart';
 
@@ -41,10 +52,11 @@ Future<void> showMaquetteRiskDrawer(
   BuildContext context,
   WidgetRef ref, {
   VoidCallback? onSubmitted,
+  String? menteeId,
 }) {
   return showMaquetteDrawer<void>(
     context,
-    builder: (ctx) => _RiskDrawerBody(onSubmitted: onSubmitted),
+    builder: (ctx) => _RiskDrawerBody(onSubmitted: onSubmitted, initialMenteeId: menteeId),
   );
 }
 
@@ -52,11 +64,9 @@ Future<void> showMaquetteAddMenteeDrawer(
   BuildContext context,
   WidgetRef ref, {
   VoidCallback? onAdded,
-}) {
-  return showMaquetteDrawer<void>(
-    context,
-    builder: (ctx) => _AddMenteeDrawerBody(onAdded: onAdded),
-  );
+}) async {
+  final added = await showMenteeFormDrawer(context);
+  if (added) onAdded?.call();
 }
 
 /// Mentorée en formation — signalement difficulté (pas d’API mentee_id dédiée).
@@ -85,7 +95,7 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
   var _submitting = false;
   late var _reward = widget.rewardGerms;
   var _weekMeetings = 0;
-  DateTime _sessionAt = DateTime.now();
+  var _sessionAt = DateTime.now();
   var _timeChosen = false;
   var _proofs = <XFile>[];
   final _modulesByUser = <String, Set<String>>{};
@@ -233,6 +243,7 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
         paidNow = rewardBefore > 0 && _int(today['reportRewardGerms'] ?? today['report_reward_germs']) == 0;
       }
       ref.invalidate(currentUserProvider);
+      if (offlineCount > 0) ref.invalidate(offlineLearnersProvider);
       widget.onSubmitted?.call();
       if (mounted) {
         Navigator.pop(context);
@@ -245,17 +256,73 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
         );
       }
     } else if (mounted) {
-      final err = ref.read(reportingProvider).errorMessage ?? 'Envoi impossible.';
-      showMaquetteToast(context, err, icon: Symbols.error_outline);
+      setState(() => _failure = ref.read(reportingProvider).errorMessage ?? 'Envoi impossible.');
     }
     if (mounted) setState(() => _submitting = false);
+  }
+
+  List<Widget> _offlineProgressSection(List<MenteeModel> mentees) {
+    final present = mentees.where((m) => _present[m.id] == true && m.isOfflineManaged && (m.userId ?? '').isNotEmpty).toList();
+    if (present.isEmpty) return const [];
+    final learnersAsync = ref.watch(offlineLearnersProvider);
+    final learners = learnersAsync.valueOrNull ?? const <OfflineLearnerModel>[];
+    return [
+      const SizedBox(height: 10),
+      const _FieldLabel('Modules vus avec les apprenantes hors ligne :'),
+      for (final mentee in present)
+        Builder(
+          builder: (context) {
+            final learner = learners.where((l) => l.id == mentee.userId).firstOrNull;
+            final selected = _modulesByUser[mentee.userId!] ?? const <String>{};
+            return Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+              decoration: BoxDecoration(
+                color: NeoColors.blueSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: NeoColors.blueEdge, width: 2),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(mentee.fullName, style: NeoText.strong),
+                  if (learner != null)
+                    Text(
+                      '${learner.progressPercent}% · ${learner.completedModules}/${learner.totalModules} modules',
+                      style: NeoText.muted,
+                    ),
+                  const SizedBox(height: 6),
+                  if (learnersAsync.isLoading && learner == null)
+                    const Padding(padding: EdgeInsets.only(bottom: 6), child: LinearProgressIndicator(minHeight: 3))
+                  else if (learner == null)
+                    Text('Progression indisponible.', style: NeoText.muted)
+                  else if (learner.incompleteModules.isEmpty)
+                    Text('Tous les modules sont terminés.', style: NeoText.muted.copyWith(color: NeoColors.green))
+                  else
+                    for (final module in learner.incompleteModules)
+                      NeoCheckTile(
+                        label: module.title,
+                        subtitle: module.sectionTitle,
+                        value: selected.contains(module.id),
+                        onChanged: (v) => setState(() {
+                          final set = _modulesByUser.putIfAbsent(mentee.userId!, () => <String>{});
+                          v ? set.add(module.id) : set.remove(module.id);
+                        }),
+                      ),
+                ],
+              ),
+            );
+          },
+        ),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     final mentees = ref.watch(mentorshipProvider).mentees.where((m) => m.isOwn).toList()
       ..sort((a, b) => a.fullName.compareTo(b.fullName));
-    final week = maquetteIsoWeekNumber(DateTime.now());
+    final week = maquetteIsoWeekNumber(_sessionAt);
 
     return MaquetteDrawerCard(
       child: Column(
@@ -307,14 +374,34 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
             ],
           ),
           const SizedBox(height: 10),
-          const _FieldLabel('2. Durée de la séance :'),
+          NeoDateField(
+            label: '2. Date et heure de la séance :',
+            value: _sessionAt,
+            withTime: true,
+            firstDate: DateTime.now().subtract(const Duration(days: 60)),
+            lastDate: DateTime.now(),
+            onChanged: (v) => setState(() {
+              _sessionAt = v;
+              _timeChosen = true;
+            }),
+          ),
+          if (maquetteWeekStart(_sessionAt) != maquetteWeekStart(DateTime.now()))
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                'Séance de la semaine ${maquetteIsoWeekNumber(_sessionAt)} : elle s’ajoute au rapport de cette semaine-là.',
+                style: NeoText.muted.copyWith(color: NeoColors.accent, fontWeight: FontWeight.w600),
+              ),
+            ),
+          const SizedBox(height: 10),
+          const _FieldLabel('3. Durée de la séance :'),
           _MaquetteSelect<String>(
             value: _duration,
             items: _durations,
             onChanged: (v) => setState(() => _duration = v ?? _duration),
           ),
           const SizedBox(height: 10),
-          const _FieldLabel('3. Présences des bénéficiaires suivis :'),
+          const _FieldLabel('4. Présences des bénéficiaires suivis :'),
           if (mentees.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
@@ -327,9 +414,46 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
                 value: _present[mentee.id] ?? false,
                 onChanged: (v) => setState(() => _present[mentee.id] = v),
               ),
+          ..._offlineProgressSection(mentees),
           const SizedBox(height: 10),
-          const _FieldLabel('4. Récit & Notes de la journée :'),
+          const _FieldLabel('5. Récit & Notes de la journée :'),
           _MaquetteTextArea(controller: _notes, hint: 'Racontez comment s\'est passée la séance…'),
+          const SizedBox(height: 10),
+          NeoPhotoPicker(
+            files: _proofs,
+            enabled: !_submitting,
+            label: '6. Photos de la séance (facultatif)',
+            onChanged: (files) => setState(() => _proofs = files),
+          ),
+          if (_failure != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: NeoColors.orangeSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: NeoColors.orangeEdge, width: 2),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_failure!, style: NeoText.body.copyWith(color: NeoColors.accent, fontWeight: FontWeight.w600, fontSize: 11.5)),
+                  const SizedBox(height: 8),
+                  NeoChip(
+                    label: 'Voir mes certificats',
+                    icon: Icons.workspace_premium_outlined,
+                    compact: true,
+                    onTap: () {
+                      final router = GoRouter.of(context);
+                      Navigator.pop(context);
+                      router.push(RoutePaths.certificates);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           LedgeButton(
             expand: true,
@@ -350,16 +474,17 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
 }
 
 class _RiskDrawerBody extends ConsumerStatefulWidget {
-  const _RiskDrawerBody({this.onSubmitted});
+  const _RiskDrawerBody({this.onSubmitted, this.initialMenteeId});
 
   final VoidCallback? onSubmitted;
+  final String? initialMenteeId;
 
   @override
   ConsumerState<_RiskDrawerBody> createState() => _RiskDrawerBodyState();
 }
 
 class _RiskDrawerBodyState extends ConsumerState<_RiskDrawerBody> {
-  String? _menteeId;
+  late String? _menteeId = widget.initialMenteeId;
   var _reason = 'DROPOUT';
   var _severity = 'Normale';
   final _details = TextEditingController();
@@ -369,6 +494,7 @@ class _RiskDrawerBodyState extends ConsumerState<_RiskDrawerBody> {
     'DROPOUT': "Risque d'abandon scolaire (frais / pression)",
     'ABSENTEEISM': 'Absence prolongée inexpliquée',
     'FAMILY': 'Urgence familiale / protection',
+    'GPS_MISMATCH': 'Écart GPS (séance hors du lieu prévu)',
     'OTHER': 'Autre difficulté',
   };
 
@@ -614,141 +740,6 @@ class _LearnerHelpDrawerBodyState extends State<_LearnerHelpDrawerBody> {
   }
 }
 
-class _AddMenteeDrawerBody extends ConsumerStatefulWidget {
-  const _AddMenteeDrawerBody({this.onAdded});
-
-  final VoidCallback? onAdded;
-
-  @override
-  ConsumerState<_AddMenteeDrawerBody> createState() => _AddMenteeDrawerBodyState();
-}
-
-class _AddMenteeDrawerBodyState extends ConsumerState<_AddMenteeDrawerBody> {
-  final _name = TextEditingController();
-  final _school = TextEditingController();
-  final _phone = TextEditingController();
-  var _age = 15;
-  var _enrolled = true;
-  var _submitting = false;
-
-  static const _ages = [12, 13, 14, 15, 16, 17, 18, 19, 20];
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _school.dispose();
-    _phone.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    final fullName = _name.text.trim();
-    if (fullName.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).length < 2) {
-      showMaquetteToast(context, 'Indiquez le prénom et le nom.', icon: Symbols.info);
-      return;
-    }
-    final phoneDigits = _phone.text.replaceAll(RegExp(r'\D'), '');
-    if (phoneDigits.length < 9) {
-      showMaquetteToast(context, 'Indiquez un numéro WhatsApp à 9 chiffres.', icon: Symbols.info);
-      return;
-    }
-    setState(() => _submitting = true);
-    final ok = await ref.read(mentorshipProvider.notifier).addMentee(
-          fullName: fullName,
-          age: _age,
-          phone: _phone.text.trim(),
-          schoolStatus: _enrolled ? SchoolStatus.enrolled.value : SchoolStatus.droppedOut.value,
-          schoolName: _school.text.trim().isEmpty ? null : _school.text.trim(),
-        );
-    if (!mounted) return;
-    setState(() => _submitting = false);
-    if (ok) {
-      widget.onAdded?.call();
-      Navigator.pop(context);
-      showMaquetteToast(context, 'Bénéficiaire ajoutée à votre suivi.', icon: Symbols.person_add);
-    } else {
-      showMaquetteToast(context, ref.read(mentorshipProvider).errorMessage ?? 'Ajout impossible.', icon: Symbols.error_outline);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return MaquetteDrawerCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const MaquetteDrawerHandle(),
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Mon suivi',
-                  style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: Color(0xFF1758A6)),
-                ),
-              ),
-              const MaquetteDrawerIconClose(),
-            ],
-          ),
-          const Text('Ajouter un bénéficiaire', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF0A2540))),
-          const SizedBox(height: 12),
-          const _FieldLabel('Nom et initiale :'),
-          _MaquetteInput(controller: _name, hint: 'Prénom et nom'),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _FieldLabel('Âge :'),
-                    _MaquetteSelect<int>(
-                      value: _age,
-                      items: _ages,
-                      labelBuilder: (v) => '$v',
-                      onChanged: (v) => setState(() => _age = v ?? _age),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _FieldLabel('Situation :'),
-                    _MaquetteSelect<bool>(
-                      value: _enrolled,
-                      items: const [true, false],
-                      labelBuilder: (v) => v ? 'Scolarisée' : 'Non scolarisée',
-                      onChanged: (v) => setState(() => _enrolled = v ?? true),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const _FieldLabel('Établissement :'),
-          _MaquetteInput(controller: _school, hint: 'Ex. Lycée Bilingue'),
-          const SizedBox(height: 10),
-          const _FieldLabel('Numéro WhatsApp :'),
-          _MaquetteInput(controller: _phone, hint: '6 70 11 22 33', keyboard: TextInputType.phone),
-          const SizedBox(height: 14),
-          LedgeButton(
-            expand: true,
-            icon: Icons.person_add,
-            label: _submitting ? 'AJOUT…' : 'Ajouter à mon suivi',
-            color: const Color(0xFF1758A6),
-            ledge: const Color(0xFF0A3A6E),
-            onPressed: _submitting ? () {} : _submit,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _FieldLabel extends StatelessWidget {
   const _FieldLabel(this.text);
 
@@ -759,33 +750,6 @@ class _FieldLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Text(text, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF0A2540))),
-    );
-  }
-}
-
-class _MaquetteInput extends StatelessWidget {
-  const _MaquetteInput({required this.controller, required this.hint, this.keyboard});
-
-  final TextEditingController controller;
-  final String hint;
-  final TextInputType? keyboard;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      keyboardType: keyboard,
-      style: const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w500),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF1758A6), width: 2)),
-      ),
     );
   }
 }
