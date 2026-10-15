@@ -9,6 +9,7 @@ import '../ui/final_exam_copy.dart';
 import '../ui/section_card_v2.dart';
 import '../ui/training_hero.dart';
 import 'module_type_labels.dart';
+import '../../../core/neo/neo_shapes.dart';
 
 /// Shared course structure list (hero + sections + final quiz panel).
 class CourseStructureBody extends StatelessWidget {
@@ -181,9 +182,7 @@ class CourseStructureBody extends StatelessWidget {
                     horizontal: 16,
                     vertical: 12,
                   ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  shape: const NeoLedgeBorder(side: BorderSide(color: Color(0xFFE5EAF2), width: 2), depth: 3),
                 ),
               ),
             ),

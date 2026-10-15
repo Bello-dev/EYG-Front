@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:omundu/core/di/service_locator.dart';
 import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/neo/neo_shapes.dart';
 import 'package:omundu/core/theme/app_colors.dart';
 
 import '../model/training_models.dart';
@@ -170,8 +171,10 @@ class _PdfDownloadTileState extends ConsumerState<PdfDownloadTile> {
       padding: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
       child: Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
+        shape: const NeoLedgeBorder(
+          side: BorderSide(color: Color(0xFFE5EAF2), width: 2),
+          borderRadius: BorderRadius.all(Radius.circular(18)),
+        ),
         child: InkWell(
           onTap: _ready && !_downloading ? _openLocalPdf : null,
           child: Container(

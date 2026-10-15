@@ -9,6 +9,7 @@ import 'package:omundu/core/theme/app_colors.dart';
 import 'package:omundu/core/theme/app_text_styles.dart';
 import 'package:omundu/core/widgets/auth_page_shell.dart';
 import 'package:omundu/features/onboarding/providers/onboarding_provider.dart';
+import '../../../core/neo/neo_shapes.dart';
 
 /// Onboarding View
 ///
@@ -69,9 +70,7 @@ class OnboardingView extends ConsumerWidget {
                           horizontal: 32,
                           vertical: 16,
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
+                        shape: const NeoLedgeBorder(ledgeColor: Color(0xFF0A3A6E)),
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
                       ),

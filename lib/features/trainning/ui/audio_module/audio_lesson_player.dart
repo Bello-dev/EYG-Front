@@ -7,6 +7,7 @@ import '../../../../core/layout/responsive.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../training_tokens.dart';
+import '../../../../core/neo/neo_shapes.dart';
 
 abstract class AudioModuleTheme {
   static const Color accent = AppColors.primary;
@@ -256,9 +257,7 @@ class _AudioLessonPlayerState extends State<AudioLessonPlayer>
                               backgroundColor: AudioModuleTheme.accentDeep,
                               foregroundColor: AppColors.white,
                               padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
+                              shape: const NeoLedgeBorder(ledgeColor: Color(0xFFB23B10)),
                             ),
                             icon: Icon(
                               widget.isPlaying
@@ -289,9 +288,7 @@ class _AudioLessonPlayerState extends State<AudioLessonPlayer>
                               horizontal: 16,
                               vertical: 14,
                             ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
+                            shape: const NeoLedgeBorder(side: BorderSide(color: Color(0xFFE5EAF2), width: 2), depth: 3),
                           ),
                           child: const Icon(Icons.restart_alt_rounded),
                         ),

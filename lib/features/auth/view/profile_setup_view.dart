@@ -482,9 +482,7 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  shape: const NeoLedgeBorder(ledgeColor: Color(0xFF0A3A6E)),
                   textStyle: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,

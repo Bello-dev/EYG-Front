@@ -8,6 +8,7 @@ import '../../../core/widgets/shimmer/shimmer_loading.dart';
 import '../model/shop_models.dart';
 import '../providers/shop_provider.dart';
 import 'package:omundu/core/neo/neo_page.dart';
+import '../../../core/neo/neo_shapes.dart';
 
 /// Event Detail View — shows full event info with register/unregister
 class EventDetailView extends ConsumerWidget {
@@ -249,9 +250,7 @@ class EventDetailView extends ConsumerWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.error,
           minimumSize: const Size.fromHeight(52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
+          shape: const NeoLedgeBorder(side: BorderSide(color: Color(0xFFE5EAF2), width: 2), depth: 3),
         ),
       );
     }
@@ -276,7 +275,7 @@ class EventDetailView extends ConsumerWidget {
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.primary,
         minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: const NeoLedgeBorder(ledgeColor: Color(0xFF0A3A6E)),
       ),
     );
   }

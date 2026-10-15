@@ -381,9 +381,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          shape: const NeoLedgeBorder(ledgeColor: Color(0xFF0A3A6E)),
                         ),
                         child: Text(tr('common.confirm')),
                       ),
@@ -962,9 +960,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  shape: const NeoLedgeBorder(ledgeColor: Color(0xFF0A3A6E)),
                   textStyle: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,

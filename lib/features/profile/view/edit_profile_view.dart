@@ -265,9 +265,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             minimumSize: const Size.fromHeight(52),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                            ),
+                            shape: const NeoLedgeBorder(ledgeColor: Color(0xFF0A3A6E)),
                           ),
                         ),
                         if (_errorMessage != null) ...[

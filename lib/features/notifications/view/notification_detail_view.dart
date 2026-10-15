@@ -13,6 +13,7 @@ import '../model/notification_model.dart';
 import '../providers/notification_provider.dart';
 import '../utils/notification_navigation.dart';
 import 'package:omundu/core/neo/neo_page.dart';
+import '../../../core/neo/neo_shapes.dart';
 
 /// Full notification detail with body text and contextual action button.
 class NotificationDetailView extends ConsumerStatefulWidget {
@@ -201,9 +202,7 @@ class _NotificationDetailViewState
                 backgroundColor: AppColors.primary,
                 foregroundColor: AppColors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                shape: const NeoLedgeBorder(ledgeColor: Color(0xFF0A3A6E)),
                 textStyle: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,

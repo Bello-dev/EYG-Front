@@ -8,6 +8,7 @@ import 'package:omundu/core/router/app_router.dart';
 import 'package:omundu/core/theme/app_colors.dart';
 import 'package:omundu/core/widgets/auth_page_shell.dart';
 import 'package:omundu/features/auth/providers/otp_provider.dart';
+import '../../../core/neo/neo_shapes.dart';
 
 /// OTP Verification View
 ///
@@ -382,9 +383,7 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                               padding: EdgeInsets.symmetric(
                                 vertical: compactVertical ? 12 : 16,
                               ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+                              shape: const NeoLedgeBorder(ledgeColor: Color(0xFF0A3A6E)),
                               textStyle: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,

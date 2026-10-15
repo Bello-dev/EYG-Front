@@ -63,15 +63,15 @@ class AuthIdentifierForm extends StatelessWidget {
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
     border: NeoInputBorder(
       borderRadius: BorderRadius.circular(fieldRadius),
-      borderSide: BorderSide(color: Colors.grey.shade300),
+      borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2),
     ),
     enabledBorder: NeoInputBorder(
       borderRadius: BorderRadius.circular(fieldRadius),
-      borderSide: BorderSide(color: Colors.grey.shade300),
+      borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2),
     ),
     disabledBorder: NeoInputBorder(
       borderRadius: BorderRadius.circular(fieldRadius),
-      borderSide: BorderSide(color: Colors.grey.shade300),
+      borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2),
     ),
     focusedBorder: NeoInputBorder(
       borderRadius: BorderRadius.circular(fieldRadius),
@@ -92,8 +92,9 @@ class AuthIdentifierForm extends StatelessWidget {
             color: enabled
                 ? fieldFillColor
                 : AppColors.grey200.withValues(alpha: 0.7),
-            border: Border.all(color: Colors.grey.shade300),
+            border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
             borderRadius: BorderRadius.circular(fieldRadius),
+            boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 3))],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -141,9 +142,10 @@ class AuthIdentifierForm extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
     decoration: BoxDecoration(
-      color: AppColors.orange.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppColors.orange.withValues(alpha: 0.45)),
+      color: const Color(0xFFFFF7ED),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFFFED7AA), width: 2),
+      boxShadow: const [BoxShadow(color: Color(0xFFFED7AA), offset: Offset(0, 3))],
     ),
     child: Column(
       children: [
@@ -257,9 +259,9 @@ class AuthIdentifierForm extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.lightBlue.shade50,
+              color: const Color(0xFFEFF6FF),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.lightBlue.shade100),
+              border: Border.all(color: const Color(0xFFBFDBFE), width: 2),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,8 +342,10 @@ class _IdentifierTabs extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
+        boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 3))],
       ),
       child: Padding(
         padding: const EdgeInsets.all(4),
@@ -395,17 +399,17 @@ class _IdentifierTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textSecondary;
+    final color = selected ? Colors.white : AppColors.textSecondary;
 
     return Semantics(
       button: true,
       selected: selected,
       label: badge == null ? label : '$label, $badge',
       child: Material(
-        color: selected ? AppColors.surface : Colors.transparent,
-        elevation: selected ? 1 : 0,
-        shadowColor: AppColors.softShadow,
-        borderRadius: BorderRadius.circular(12),
+        color: selected ? AppColors.primary : Colors.transparent,
+        shape: selected
+            ? const NeoLedgeBorder(ledgeColor: Color(0xFF0A3A6E), depth: 3)
+            : const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),

@@ -25,6 +25,7 @@ import '../ui/video_lesson_tip.dart';
 import '../widgets/pdf_download_tile.dart';
 import '../widgets/secure_video_player.dart';
 import 'package:omundu/core/neo/neo_page.dart';
+import '../../../core/neo/neo_shapes.dart';
 
 class ModuleDetailView extends ConsumerStatefulWidget {
   const ModuleDetailView({
@@ -1235,7 +1236,7 @@ class _PrevMiniButton extends StatelessWidget {
         padding: EdgeInsets.zero,
         foregroundColor: AppColors.white,
         side: BorderSide(color: AppColors.white.withValues(alpha: 0.26)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: const NeoLedgeBorder(side: BorderSide(color: Color(0xFFE5EAF2), width: 2), depth: 3),
       ),
       child: const Icon(Icons.arrow_back_rounded),
     ),
