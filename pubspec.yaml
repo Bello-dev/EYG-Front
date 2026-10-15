@@ -1,7 +1,7 @@
 name: omundu
 description: "Omundu - Where mentorship meets your next step."
 publish_to: 'none'
-version: 1.1.4+20
+version: 1.2.0+21
 
 environment:
   sdk: ^3.10.4
