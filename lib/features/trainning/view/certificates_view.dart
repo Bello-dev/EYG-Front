@@ -13,6 +13,7 @@ import '../../admin/services/certificate_share.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
 import '../services/pdf_download_open.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 /// Certificates View — lists user's earned certificates
 class CertificatesView extends ConsumerStatefulWidget {
@@ -40,22 +41,9 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(tr('training.certificates_title')),
-        backgroundColor: AppColors.background,
-      ),
+      appBar: NeoAppBar(eyebrow: 'Formation', title: Text(tr('training.certificates_title'))),
       body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.background,
-              AppColors.surfaceTint,
-              AppColors.backgroundWarm,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
+        decoration: const BoxDecoration(color: Color(0xFFF2F5FA)),
         child: _buildBody(state, currentUser),
       ),
     );

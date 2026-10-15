@@ -470,13 +470,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ============================================
       GoRoute(
         path: RoutePaths.courses,
-        builder: (context, state) => const CoursesView(showMainNav: true),
+        builder: (context, state) => const NeoFormTheme(child: CoursesView(showMainNav: true)),
       ),
       GoRoute(
         path: RoutePaths.courseDetail,
         builder: (context, state) {
           final id = state.pathParameters['id']!;
-          return CourseDetailView(key: ValueKey(id), courseId: id);
+          return NeoFormTheme(child: CourseDetailView(key: ValueKey(id), courseId: id));
         },
       ),
       GoRoute(
@@ -484,10 +484,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = state.pathParameters['id']!;
           final moduleId = state.pathParameters['moduleId']!;
-          return ModuleDetailView(
-            courseId: id,
-            moduleId: moduleId,
-            sectionId: state.uri.queryParameters['section'],
+          return NeoFormTheme(
+            child: ModuleDetailView(
+              courseId: id,
+              moduleId: moduleId,
+              sectionId: state.uri.queryParameters['section'],
+            ),
           );
         },
       ),
@@ -495,9 +497,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.quiz,
         builder: (context, state) {
           final id = state.pathParameters['id']!;
-          return QuizView(
-            courseId: id,
-            sectionId: state.uri.queryParameters['section'],
+          return NeoFormTheme(
+            child: QuizView(
+              courseId: id,
+              sectionId: state.uri.queryParameters['section'],
+            ),
           );
         },
       ),
@@ -505,12 +509,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.finalQuiz,
         builder: (context, state) {
           final id = state.pathParameters['id']!;
-          return QuizView(courseId: id, isFinalQuiz: true);
+          return NeoFormTheme(child: QuizView(courseId: id, isFinalQuiz: true));
         },
       ),
       GoRoute(
         path: RoutePaths.certificates,
-        builder: (context, state) => const CertificatesView(),
+        builder: (context, state) => const NeoFormTheme(child: CertificatesView()),
       ),
 
       // ============================================

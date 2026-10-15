@@ -14,6 +14,7 @@ import 'final_exam_logic.dart';
 import 'final_exam_onboarding.dart';
 import 'final_exam_question_screen.dart';
 import 'final_exam_result_screen.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 class FinalExamFlow extends ConsumerStatefulWidget {
   const FinalExamFlow({
@@ -186,10 +187,10 @@ class _FinalExamFlowState extends ConsumerState<FinalExamFlow> {
         canPop: !inExam,
         child: Scaffold(
           backgroundColor: AppColors.background,
-          appBar: AppBar(
+          appBar: NeoAppBar(
+            eyebrow: 'Examen final',
             title: Text(tr('training.final_exam.title')),
-            backgroundColor: AppColors.background,
-            automaticallyImplyLeading: !inExam,
+            showBack: !inExam,
           ),
           body: switch (_phase) {
             FinalExamPhase.onboarding => FinalExamOnboarding(

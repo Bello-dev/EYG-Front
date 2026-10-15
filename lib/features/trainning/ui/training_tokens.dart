@@ -5,32 +5,25 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 
 abstract class TrainingTokens {
-  static const double radiusCard = 26;
+  static const double radiusCard = 18;
   static const double radiusPill = 999;
 
   static const EdgeInsets pagePadding = EdgeInsets.symmetric(
-    horizontal: 16,
-    vertical: 14,
+    horizontal: 14,
+    vertical: 12,
   );
 
-  static const double hairline = 1;
+  static const double hairline = 2;
 
+  /// Carte 3D (`.card-neo`) : bordure 2px, rebord plein décalé de 4px.
   static BoxDecoration editorialCardDecoration({
     required Color backgroundColor,
     Color? borderColor,
   }) => BoxDecoration(
     color: backgroundColor,
     borderRadius: BorderRadius.circular(radiusCard),
-    border: Border.all(
-      color: borderColor ?? AppColors.primary.withValues(alpha: 0.08),
-    ),
-    boxShadow: [
-      BoxShadow(
-        color: AppColors.black.withValues(alpha: 0.05),
-        blurRadius: 18,
-        offset: const Offset(0, 10),
-      ),
-    ],
+    border: Border.all(color: borderColor ?? const Color(0xFFE5EAF2), width: 2),
+    boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 4))],
   );
 
   static LinearGradient inkGradient({double intensity = 1}) => LinearGradient(

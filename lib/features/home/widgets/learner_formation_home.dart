@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/router/app_router.dart';
 import '../../trainning/model/training_models.dart';
 import '../../trainning/providers/training_provider.dart';
 import 'formation_winding_map.dart';
@@ -148,7 +150,11 @@ class _SpecializedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const chipLabel = 'Voir';
-    return Container(
+    void open() => context.push(RoutePaths.courseDetailPath(course.id));
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: open,
+      child: Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
@@ -181,8 +187,9 @@ class _SpecializedRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          NeoChip(label: chipLabel, compact: true),
+          NeoChip(label: chipLabel, compact: true, onTap: open),
         ],
+      ),
       ),
     );
   }

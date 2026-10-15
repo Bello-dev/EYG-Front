@@ -11,6 +11,7 @@ import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
 import '../ui/course_catalog_cards.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 /// Courses View — lists all published courses from GET /training/courses/
 class CoursesView extends ConsumerStatefulWidget {
@@ -38,24 +39,11 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
   Widget build(BuildContext context) {
     final state = ref.watch(trainingProvider);
 
-    final appBar = AppBar(
-      title: Text(tr('courses.title')),
-      backgroundColor: AppColors.background,
-    );
+    final appBar = NeoAppBar(eyebrow: 'Formation', title: Text(tr('courses.title')), fallbackRoute: '${RoutePaths.home}?tab=training');
     final body = DecoratedBox(
       decoration: widget.embeddedInHomeShell
           ? const BoxDecoration(color: Color(0xFFF2F5FA))
-          : const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.background,
-                  AppColors.surfaceTint,
-                  AppColors.backgroundWarm,
-                ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-            ),
+          : const BoxDecoration(color: Color(0xFFF2F5FA)),
       child: _buildBody(state),
     );
 

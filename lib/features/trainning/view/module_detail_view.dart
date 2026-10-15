@@ -24,6 +24,7 @@ import '../ui/text_module/text_module_completion.dart';
 import '../ui/video_lesson_tip.dart';
 import '../widgets/pdf_download_tile.dart';
 import '../widgets/secure_video_player.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 class ModuleDetailView extends ConsumerStatefulWidget {
   const ModuleDetailView({
@@ -157,7 +158,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
     if (state.errorMessage != null && course == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('training.module_fallback'))),
+        appBar: NeoAppBar(eyebrow: 'Formation', title: Text(tr('training.module_fallback')), fallbackRoute: RoutePaths.courseDetailPath(widget.courseId)),
         body: ErrorStateWidget(
           message: state.errorMessage!,
           onRetry: () => ref
@@ -188,14 +189,10 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
+      appBar: NeoAppBar(
+        eyebrow: 'Leçon',
         title: Text(activeModule.title),
-        backgroundColor: AppColors.background,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () =>
-              context.go(RoutePaths.courseDetailPath(widget.courseId)),
-        ),
+        onBack: () => context.go(RoutePaths.courseDetailPath(widget.courseId)),
       ),
       body: DecoratedBox(
         decoration: BoxDecoration(

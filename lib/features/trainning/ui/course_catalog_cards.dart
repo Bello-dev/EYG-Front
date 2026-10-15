@@ -29,27 +29,21 @@ class FeaturedCertificationCourseCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 1),
-        padding: EdgeInsets.symmetric(
-          horizontal: context.pageHorizontalPadding,
-          vertical: 22,
-        ),
+        margin: EdgeInsets.fromLTRB(context.pageHorizontalPadding, 0, context.pageHorizontalPadding, 14),
+        padding: const EdgeInsets.all(16),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              AppColors.primary.withValues(alpha: 0.16),
-              AppColors.background,
+              AppColors.orange.withValues(alpha: 0.10),
               AppColors.surface,
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            stops: const [0, 0.42, 1],
           ),
-          border: Border.symmetric(
-            horizontal: BorderSide(
-              color: AppColors.orange.withValues(alpha: 0.28),
-            ),
-          ),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFFED7AA), width: 2),
+          boxShadow: const [BoxShadow(color: Color(0xFFFDBA74), offset: Offset(0, 4))],
         ),
         child: Stack(
           clipBehavior: Clip.none,
@@ -204,22 +198,18 @@ class CourseCatalogListCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 1),
+      margin: EdgeInsets.fromLTRB(context.pageHorizontalPadding, 0, context.pageHorizontalPadding, 12),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.surface,
-        border: Border.symmetric(
-          horizontal: BorderSide(
-            color: AppColors.primary.withValues(alpha: 0.07),
-          ),
-        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
+        boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 4))],
       ),
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: context.pageHorizontalPadding,
-            vertical: compact ? 16 : 20,
-          ),
+          padding: EdgeInsets.all(compact ? 14 : 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

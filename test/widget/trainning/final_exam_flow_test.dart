@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:omundu/features/trainning/ui/primary_cta_bar.dart';
 import 'package:omundu/core/theme/app_colors.dart';
 import 'package:omundu/features/trainning/model/training_models.dart';
 import 'package:omundu/features/trainning/ui/final_exam/exam_sound_service.dart';
@@ -79,13 +80,13 @@ void main() {
     expect(find.byIcon(Icons.celebration_rounded), findsOneWidget);
     expect(find.byIcon(Icons.rocket_launch_rounded), findsNothing);
 
-    await tester.tap(find.byType(FilledButton));
+    await tester.tap(find.byType(PrimaryCTABar));
     await tester.pump(FinalExamConstants.pageTransition);
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byIcon(Icons.rocket_launch_rounded), findsOneWidget);
 
-    await tester.tap(find.byType(FilledButton));
+    await tester.tap(find.byType(PrimaryCTABar));
     await tester.pump();
 
     expect(started, isTrue);

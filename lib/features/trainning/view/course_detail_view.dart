@@ -13,6 +13,7 @@ import '../model/training_models.dart';
 import '../providers/training_provider.dart';
 import '../ui/course_structure_body.dart';
 import '../ui/final_exam_copy.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 /// Course Detail View — shows course modules & quiz info
 class CourseDetailView extends ConsumerStatefulWidget {
@@ -160,19 +161,10 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
+      appBar: NeoAppBar(
+        eyebrow: 'Formation',
         title: Text(course?.title ?? tr('training.course_fallback')),
-        backgroundColor: AppColors.background,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-              return;
-            }
-            context.go(RoutePaths.courses);
-          },
-        ),
+        fallbackRoute: RoutePaths.courses,
         actions: [
           if (EnvConfig.isDev && course != null)
             IconButton(
@@ -191,17 +183,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
         ],
       ),
       body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.background,
-              AppColors.surfaceTint,
-              AppColors.backgroundWarm,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
+        decoration: const BoxDecoration(color: Color(0xFFF2F5FA)),
         child: _buildBody(state),
       ),
     );

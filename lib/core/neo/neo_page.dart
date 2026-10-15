@@ -170,12 +170,22 @@ class _NeoPageHeader extends StatelessWidget {
 
 /// En-tête 3D utilisable comme `Scaffold.appBar` (écrans à Scaffold existant).
 class NeoAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const NeoAppBar({super.key, required this.title, this.eyebrow, this.fallbackRoute, this.actions = const []});
+  const NeoAppBar({
+    super.key,
+    required this.title,
+    this.eyebrow,
+    this.fallbackRoute,
+    this.actions = const [],
+    this.onBack,
+    this.showBack = true,
+  });
 
   final Widget title;
   final String? eyebrow;
   final String? fallbackRoute;
   final List<Widget> actions;
+  final VoidCallback? onBack;
+  final bool showBack;
 
   @override
   Size get preferredSize => const Size.fromHeight(64);
@@ -194,18 +204,21 @@ class NeoAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
         child: Row(
           children: [
-            NeoIconButton(
-              icon: Icons.arrow_back,
-              tooltip: 'Retour',
-              onTap: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go(fallbackRoute ?? RoutePaths.home);
-                }
-              },
-            ),
-            const SizedBox(width: 10),
+            if (showBack) ...[
+              NeoIconButton(
+                icon: Icons.arrow_back,
+                tooltip: 'Retour',
+                onTap: onBack ??
+                    () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go(fallbackRoute ?? RoutePaths.home);
+                      }
+                    },
+              ),
+              const SizedBox(width: 10),
+            ],
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,

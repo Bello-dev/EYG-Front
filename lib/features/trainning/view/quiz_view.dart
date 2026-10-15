@@ -12,6 +12,7 @@ import '../providers/training_provider.dart';
 import '../ui/final_exam/final_exam_flow.dart';
 import '../ui/final_exam_copy.dart';
 import '../ui/primary_cta_bar.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 /// Quiz View — section quiz submission and final quiz status.
 class QuizView extends ConsumerStatefulWidget {
@@ -104,10 +105,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(section?.title ?? tr('training.quiz_section_fallback')),
-        backgroundColor: AppColors.background,
-      ),
+      appBar: NeoAppBar(eyebrow: 'Formation', title: Text(section?.title ?? tr('training.quiz_section_fallback'))),
       body: _buildSectionQuizBody(state, course, section, questions),
     );
   }
@@ -157,10 +155,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
     if (state.courseCompleted) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(
-          title: Text(tr('training.final_exam.title')),
-          backgroundColor: AppColors.background,
-        ),
+        appBar: NeoAppBar(eyebrow: 'Formation', title: Text(tr('training.final_exam.title'))),
         body: SingleChildScrollView(
           padding: EdgeInsets.zero,
           child: ResponsiveWidthLimiter(
@@ -210,10 +205,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
     if (!unlock.canUnlock) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(
-          title: Text(tr('training.final_exam.title')),
-          backgroundColor: AppColors.background,
-        ),
+        appBar: NeoAppBar(eyebrow: 'Formation', title: Text(tr('training.final_exam.title'))),
         body: SingleChildScrollView(
           padding: EdgeInsets.zero,
           child: ResponsiveWidthLimiter(
@@ -271,10 +263,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
     if (_finalQuizLoading) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(
-          title: Text(tr('training.final_exam.title')),
-          backgroundColor: AppColors.background,
-        ),
+        appBar: NeoAppBar(eyebrow: 'Formation', title: Text(tr('training.final_exam.title'))),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -282,10 +271,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
     if (questions.isEmpty) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(
-          title: Text(tr('training.final_exam.title')),
-          backgroundColor: AppColors.background,
-        ),
+        appBar: NeoAppBar(eyebrow: 'Formation', title: Text(tr('training.final_exam.title'))),
         body: Padding(
           padding: EdgeInsets.all(context.pageHorizontalPadding),
           child: Container(
