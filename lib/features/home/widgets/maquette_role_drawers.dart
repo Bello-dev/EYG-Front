@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/neo/neo_dialogs.dart';
+import '../../../core/neo/neo_page.dart';
 import '../../../core/neo/neo_form.dart';
 import '../../../core/neo/neo_tokens.dart';
 import '../../../core/network/api_endpoints.dart';
@@ -53,10 +54,11 @@ Future<void> showMaquetteRiskDrawer(
   WidgetRef ref, {
   VoidCallback? onSubmitted,
   String? menteeId,
+  String? menteeName,
 }) {
   return showMaquetteDrawer<void>(
     context,
-    builder: (ctx) => _RiskDrawerBody(onSubmitted: onSubmitted, initialMenteeId: menteeId),
+    builder: (ctx) => _RiskDrawerBody(onSubmitted: onSubmitted, initialMenteeId: menteeId, initialMenteeName: menteeName),
   );
 }
 
@@ -474,10 +476,11 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
 }
 
 class _RiskDrawerBody extends ConsumerStatefulWidget {
-  const _RiskDrawerBody({this.onSubmitted, this.initialMenteeId});
+  const _RiskDrawerBody({this.onSubmitted, this.initialMenteeId, this.initialMenteeName});
 
   final VoidCallback? onSubmitted;
   final String? initialMenteeId;
+  final String? initialMenteeName;
 
   @override
   ConsumerState<_RiskDrawerBody> createState() => _RiskDrawerBodyState();
@@ -583,7 +586,9 @@ class _RiskDrawerBodyState extends ConsumerState<_RiskDrawerBody> {
           ),
           const SizedBox(height: 12),
           const _FieldLabel('Personne concernée :'),
-          if (mentees.isEmpty)
+          if (widget.initialMenteeName != null && widget.initialMenteeId != null && !mentees.any((m) => m.id == widget.initialMenteeId))
+            NeoStatusPill(label: widget.initialMenteeName!, tone: NeoTone.info)
+          else if (mentees.isEmpty)
             const Text('Aucune bénéficiaire — ajoutez-en une depuis l\'onglet Bénéficiaires.', style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70)))
           else
             _MaquetteSelect<String>(

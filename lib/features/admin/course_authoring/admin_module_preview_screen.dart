@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/layout/responsive.dart';
+import '../../../core/neo/neo.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../trainning/ui/progress_pill.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
-import '../widgets/admin_back_button.dart';
 import 'admin_course_actions.dart';
 import 'admin_course_mapper.dart';
 import 'admin_edit_state.dart';
@@ -127,8 +127,10 @@ class _AdminModulePreviewScreenState
     final draft = editState.draftFor(_entityKey) as ModuleFormResult?;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
+      backgroundColor: NeoColors.bg,
+      appBar: NeoAppBar(
+        eyebrow: 'Contenus',
+        fallbackRoute: RoutePaths.adminCourseDetailPath(widget.courseId),
         title: courseAsync.maybeWhen(
           data: (course) {
             if (widget.isNew) return Text(tr('admin.courses_add_module'));
@@ -141,10 +143,6 @@ class _AdminModulePreviewScreenState
             return Text(module?.title ?? tr('training.module_fallback'));
           },
           orElse: () => Text(tr('training.module_fallback')),
-        ),
-        backgroundColor: AppColors.background,
-        leading: AdminBackButton(
-          fallbackRoute: RoutePaths.adminCourseDetailPath(widget.courseId),
         ),
       ),
       body: Stack(

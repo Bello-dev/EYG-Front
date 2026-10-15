@@ -8,8 +8,8 @@ import '../../../core/auth/admin_biometric_gate.dart';
 import '../../../core/auth/admin_passkey_service.dart';
 import '../../../core/auth/admin_pin_pad.dart';
 import '../../../core/auth/admin_pin_service.dart';
+import '../../../core/neo/neo.dart';
 import '../../../core/router/app_router.dart';
-import '../../../core/theme/app_colors.dart';
 
 /// Device biometric / passkey unlock before admin HQ workspace.
 class AdminUnlockView extends ConsumerStatefulWidget {
@@ -290,10 +290,10 @@ class _AdminUnlockViewState extends ConsumerState<AdminUnlockView>
 
   String _destination() {
     final from = widget.redirectTo;
-    if (from != null && from.isNotEmpty && from.startsWith('/admin')) {
+    if (from != null && from.isNotEmpty && (from.startsWith('/admin') || from.startsWith('/hq'))) {
       return from;
     }
-    return RoutePaths.adminDashboard;
+    return RoutePaths.home;
   }
 
   @override
@@ -307,116 +307,77 @@ class _AdminUnlockViewState extends ConsumerState<AdminUnlockView>
         ? tr('admin.biometric_activate_subtitle')
         : tr('admin.biometric_unavailable');
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+    Widget primary(String label, IconData icon, VoidCallback onTap) => LedgeButton(
+          expand: true,
+          icon: icon,
+          label: label,
+          color: NeoColors.primary,
+          ledge: NeoColors.ledgeBlue,
+          onPressed: onTap,
+        );
+    Widget secondary(String label, VoidCallback onTap) => NeoChip(label: label, wide: true, onTap: onTap);
+
+    return NeoPageScaffold(
+      eyebrow: 'Espace HQ',
+      title: !kIsWeb && !_biometricEnabled ? tr('admin.biometric_activate_title') : tr('admin.unlock_title'),
+      showNav: false,
+      onBack: () => context.go(RoutePaths.home),
+      children: [
+        NeoCard(
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton(
-                  onPressed: () => context.go(RoutePaths.home),
-                  icon: const Icon(Icons.arrow_back),
+              Center(
+                child: Container(
+                  width: 84,
+                  height: 84,
+                  decoration: BoxDecoration(
+                    color: NeoColors.blueSoft,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: NeoColors.blueEdge, width: 2),
+                    boxShadow: const [BoxShadow(color: NeoColors.blueEdge, offset: Offset(0, 4))],
+                  ),
+                  child: Icon(kIsWeb ? Icons.key : Icons.fingerprint, size: 46, color: NeoColors.primary),
                 ),
               ),
-              const Spacer(),
-              Icon(
-                kIsWeb ? Icons.key : Icons.fingerprint,
-                size: 72,
-                color: AppColors.primary.withValues(alpha: 0.9),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                !kIsWeb && !_biometricEnabled
-                    ? tr('admin.biometric_activate_title')
-                    : tr('admin.unlock_title'),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
+              const SizedBox(height: 16),
+              Text(subtitle, textAlign: TextAlign.center, style: NeoText.muted.copyWith(fontSize: 12.5)),
               if (_error != null) ...[
-                const SizedBox(height: 16),
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.error),
-                ),
+                const SizedBox(height: 12),
+                NeoStatusPill(label: _error!, tone: NeoTone.danger),
               ],
-              const Spacer(),
+              const SizedBox(height: 20),
               if (_loading || _busy)
-                const Center(child: CircularProgressIndicator())
+                const NeoLoadingState()
               else ...[
                 if (!kIsWeb && _deviceAuthAvailable)
-                  FilledButton.icon(
-                    onPressed: _biometricEnabled
-                        ? _tryAuthenticate
-                        : _activateBiometric,
-                    icon: const Icon(Icons.fingerprint),
-                    label: Text(
-                      tr(
-                        _biometricEnabled
-                            ? 'admin.unlock_cta'
-                            : 'admin.biometric_activate_cta',
-                      ),
-                    ),
+                  primary(
+                    tr(_biometricEnabled ? 'admin.unlock_cta' : 'admin.biometric_activate_cta'),
+                    Icons.fingerprint,
+                    _biometricEnabled ? _tryAuthenticate : _activateBiometric,
                   ),
                 if (kIsWeb) ...[
                   if (!_passkeySupported)
-                    Text(
-                      tr('admin.unlock_passkey_unsupported'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.error),
-                    )
+                    NeoStatusPill(label: tr('admin.unlock_passkey_unsupported'), tone: NeoTone.danger)
                   else if (_statusLoadFailed)
-                    FilledButton.icon(
-                      onPressed: _retryStatus,
-                      icon: const Icon(Icons.refresh),
-                      label: Text(tr('admin.unlock_passkey_retry')),
-                    )
+                    primary(tr('admin.unlock_passkey_retry'), Icons.refresh, _retryStatus)
                   else if (_hasPasskey) ...[
-                    FilledButton.icon(
-                      onPressed: _unlockWithPasskey,
-                      icon: const Icon(Icons.key),
-                      label: Text(tr('admin.unlock_passkey_cta')),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: _recoverPasskeysWithPin,
-                      child: Text(tr('admin.unlock_passkey_recover')),
-                    ),
+                    primary(tr('admin.unlock_passkey_cta'), Icons.key, _unlockWithPasskey),
+                    const SizedBox(height: 10),
+                    secondary(tr('admin.unlock_passkey_recover'), _recoverPasskeysWithPin),
                   ] else
-                    FilledButton.icon(
-                      onPressed: _registerPasskey,
-                      icon: const Icon(Icons.vpn_key),
-                      label: Text(tr('admin.unlock_passkey_register')),
-                    ),
+                    primary(tr('admin.unlock_passkey_register'), Icons.vpn_key, _registerPasskey),
                 ],
                 if (showNativeFallback) ...[
-                  if (_deviceAuthAvailable) const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: _continueWithoutDeviceAuth,
-                    child: Text(tr('admin.unlock_continue')),
-                  ),
+                  if (_deviceAuthAvailable) const SizedBox(height: 10),
+                  secondary(tr('admin.unlock_continue'), _continueWithoutDeviceAuth),
                 ],
               ],
-              const SizedBox(height: 16),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }

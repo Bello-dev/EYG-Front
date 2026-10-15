@@ -2,27 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../neo/neo_page.dart';
 import '../../features/admin/course_authoring/admin_course_create_screen.dart';
 import '../../features/admin/course_authoring/admin_course_preview_screen.dart';
 import '../../features/admin/course_authoring/admin_module_preview_screen.dart';
 import '../../features/admin/course_authoring/admin_quiz_preview_screen.dart';
 import '../../features/admin/course_authoring/admin_section_preview_screen.dart';
-import '../../features/admin/view/admin_analytics_view.dart';
-import '../../features/admin/view/admin_certificates_view.dart';
-import '../../features/admin/view/admin_courses_view.dart';
-import '../../features/admin/view/admin_dashboard_view.dart';
-import '../../features/admin/view/admin_mentees_view.dart';
-import '../../features/admin/view/admin_mentor_detail_view.dart';
-import '../../features/admin/view/admin_mentors_view.dart';
 import '../../features/admin/view/admin_pin_setup_view.dart';
-import '../../features/admin/view/admin_proxy_report_view.dart';
-import '../../features/admin/view/admin_report_detail_view.dart';
-import '../../features/admin/view/admin_reports_view.dart';
-import '../../features/admin/view/admin_risks_view.dart';
-import '../../features/admin/view/admin_sessions_view.dart';
 import '../../features/admin/view/admin_unlock_view.dart';
-import '../../features/admin/view/admin_users_view.dart';
-import '../../features/admin/widgets/admin_navigation_shell.dart';
+import '../../features/hq/view/hq_certificates_view.dart';
+import '../../features/hq/view/hq_courses_view.dart';
+import '../../features/hq/view/hq_people_views.dart';
+import '../../features/hq/view/hq_quotes_view.dart';
+import '../../features/hq/view/hq_risks_view.dart';
+import '../../features/hq/view/hq_sessions_view.dart';
+import '../../features/hq/view/hq_users_view.dart';
 import '../../features/auth/view/additional_details_view.dart';
 import '../../features/auth/view/login_view.dart';
 import '../../features/auth/view/otp_verification_view.dart';
@@ -154,6 +148,13 @@ abstract class RoutePaths {
   static const String adminCourseModule =
       '/admin/courses/:courseId/modules/:moduleId';
   static const String adminCourseQuiz = '/admin/courses/:courseId/quiz';
+  static const String hqRisks = '/hq/risks';
+  static const String hqQuotes = '/hq/quotes';
+  static const String hqUsers = '/hq/users';
+  static const String hqMentees = '/hq/mentees';
+  static const String hqMentors = '/hq/mentors';
+  static const String hqCertificates = '/hq/certificates';
+  static const String hqSessions = '/hq/sessions';
   static const String adminCourseFinalQuiz =
       '/admin/courses/:courseId/final-quiz';
 
@@ -622,138 +623,124 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) =>
             AdminPinSetupView(redirectTo: state.uri.queryParameters['from']),
       ),
-      ShellRoute(
-        builder: (context, state, child) => AdminNavigationShell(child: child),
+      GoRoute(path: RoutePaths.adminDashboard, redirect: (context, state) => RoutePaths.home),
+      GoRoute(path: RoutePaths.adminMentors, redirect: (context, state) => RoutePaths.hqMentors),
+      GoRoute(
+        path: RoutePaths.adminMentorDetail,
+        redirect: (context, state) => RoutePaths.teamMentorPath(state.pathParameters['mentorId']!),
+      ),
+      GoRoute(
+        path: RoutePaths.adminReports,
+        redirect: (context, state) => RoutePaths.sectorReportsPath(mentorId: state.uri.queryParameters['mentorId']),
+      ),
+      GoRoute(
+        path: RoutePaths.adminReportDetail,
+        redirect: (context, state) => RoutePaths.reviewReportPath(state.pathParameters['reportId']!),
+      ),
+      GoRoute(path: RoutePaths.adminMentees, redirect: (context, state) => RoutePaths.hqMentees),
+      GoRoute(path: RoutePaths.adminRisks, redirect: (context, state) => RoutePaths.hqRisks),
+      GoRoute(path: RoutePaths.adminSessions, redirect: (context, state) => RoutePaths.hqSessions),
+      GoRoute(path: RoutePaths.adminAnalytics, redirect: (context, state) => RoutePaths.hqSessions),
+      GoRoute(path: RoutePaths.adminProxyReport, redirect: (context, state) => RoutePaths.sectorReports),
+      GoRoute(
+        path: RoutePaths.adminUsers,
+        redirect: (context, state) {
+          final city = state.uri.queryParameters['city']?.trim();
+          return city == null || city.isEmpty ? RoutePaths.hqUsers : '${RoutePaths.hqUsers}?city=${Uri.encodeComponent(city)}';
+        },
+      ),
+      GoRoute(path: RoutePaths.adminCertificates, redirect: (context, state) => RoutePaths.hqCertificates),
+      GoRoute(path: RoutePaths.hqRisks, builder: (context, state) => const HqRisksView()),
+      GoRoute(path: RoutePaths.hqQuotes, builder: (context, state) => const HqQuotesView()),
+      GoRoute(
+        path: RoutePaths.hqUsers,
+        builder: (context, state) {
+          final city = state.uri.queryParameters['city']?.trim();
+          return HqUsersView(initialCity: city != null && city.isNotEmpty ? city : null);
+        },
+      ),
+      GoRoute(path: RoutePaths.hqMentees, builder: (context, state) => const HqMenteesView()),
+      GoRoute(path: RoutePaths.hqMentors, builder: (context, state) => const HqMentorsView()),
+      GoRoute(path: RoutePaths.hqCertificates, builder: (context, state) => const HqCertificatesView()),
+      GoRoute(path: RoutePaths.hqSessions, builder: (context, state) => const HqSessionsView()),
+      GoRoute(
+        path: RoutePaths.adminCourses,
+        builder: (context, state) => const HqCoursesView(),
         routes: [
           GoRoute(
-            path: RoutePaths.adminDashboard,
-            builder: (context, state) => const AdminDashboardView(),
+            path: 'create',
+            builder: (context, state) => const NeoFormTheme(child: AdminCourseCreateScreen()),
           ),
           GoRoute(
-            path: RoutePaths.adminMentors,
-            builder: (context, state) => const AdminMentorsView(),
-          ),
-          GoRoute(
-            path: RoutePaths.adminMentorDetail,
-            builder: (context, state) => AdminMentorDetailView(
-              mentorId: state.pathParameters['mentorId']!,
+            path: ':courseId',
+            builder: (context, state) => NeoFormTheme(
+              child: AdminCoursePreviewScreen(
+                courseId: state.pathParameters['courseId']!,
+                startInEditMode: state.uri.queryParameters['edit'] == 'true',
+              ),
             ),
-          ),
-          GoRoute(
-            path: RoutePaths.adminReports,
-            builder: (context, state) => AdminReportsView(
-              mentorId: state.uri.queryParameters['mentorId'],
-            ),
-          ),
-          GoRoute(
-            path: RoutePaths.adminReportDetail,
-            builder: (context, state) => AdminReportDetailView(
-              reportId: state.pathParameters['reportId']!,
-            ),
-          ),
-          GoRoute(
-            path: RoutePaths.adminMentees,
-            builder: (context, state) => const AdminMenteesView(),
-          ),
-          GoRoute(
-            path: RoutePaths.adminRisks,
-            builder: (context, state) => const AdminRisksView(),
-          ),
-          GoRoute(
-            path: RoutePaths.adminSessions,
-            builder: (context, state) => const AdminSessionsView(),
-          ),
-          GoRoute(
-            path: RoutePaths.adminAnalytics,
-            builder: (context, state) => const AdminAnalyticsView(),
-          ),
-          GoRoute(
-            path: RoutePaths.adminProxyReport,
-            builder: (context, state) => const AdminProxyReportView(),
-          ),
-          GoRoute(
-            path: RoutePaths.adminUsers,
-            builder: (context, state) {
-              final city = state.uri.queryParameters['city']?.trim();
-              return AdminUsersView(
-                initialCity: city != null && city.isNotEmpty ? city : null,
-              );
-            },
-          ),
-          GoRoute(
-            path: RoutePaths.adminCertificates,
-            builder: (context, state) => const AdminCertificatesView(),
-          ),
-          GoRoute(
-            path: RoutePaths.adminCourses,
-            builder: (context, state) => const AdminCoursesView(),
             routes: [
               GoRoute(
-                path: 'create',
-                builder: (context, state) => const AdminCourseCreateScreen(),
+                path: 'sections/:sectionId',
+                redirect: (context, state) {
+                  final sectionId = state.pathParameters['sectionId'];
+                  final courseId = state.pathParameters['courseId']!;
+                  if (sectionId != null && sectionId != 'new') {
+                    return RoutePaths.adminCourseDetailPath(courseId);
+                  }
+                  return null;
+                },
+                builder: (context, state) => NeoFormTheme(
+                  child: AdminSectionPreviewScreen(
+                    courseId: state.pathParameters['courseId']!,
+                    sectionId: state.pathParameters['sectionId']!,
+                  ),
+                ),
               ),
               GoRoute(
-                path: ':courseId',
-                builder: (context, state) => AdminCoursePreviewScreen(
-                  courseId: state.pathParameters['courseId']!,
-                  startInEditMode: state.uri.queryParameters['edit'] == 'true',
+                path: 'modules/:moduleId',
+                builder: (context, state) => NeoFormTheme(
+                  child: AdminModulePreviewScreen(
+                    courseId: state.pathParameters['courseId']!,
+                    moduleId: state.pathParameters['moduleId']!,
+                    sectionId: state.uri.queryParameters['section'] ?? '',
+                  ),
                 ),
-                routes: [
-                  GoRoute(
-                    path: 'sections/:sectionId',
-                    redirect: (context, state) {
-                      final sectionId = state.pathParameters['sectionId'];
-                      final courseId = state.pathParameters['courseId']!;
-                      if (sectionId != null && sectionId != 'new') {
-                        return RoutePaths.adminCourseDetailPath(courseId);
-                      }
-                      return null;
-                    },
-                    builder: (context, state) => AdminSectionPreviewScreen(
-                      courseId: state.pathParameters['courseId']!,
-                      sectionId: state.pathParameters['sectionId']!,
-                    ),
+              ),
+              GoRoute(
+                path: 'quiz',
+                builder: (context, state) => NeoFormTheme(
+                  child: AdminQuizPreviewScreen(
+                    courseId: state.pathParameters['courseId']!,
+                    sectionId: state.uri.queryParameters['section'],
                   ),
-                  GoRoute(
-                    path: 'modules/:moduleId',
-                    builder: (context, state) => AdminModulePreviewScreen(
-                      courseId: state.pathParameters['courseId']!,
-                      moduleId: state.pathParameters['moduleId']!,
-                      sectionId: state.uri.queryParameters['section'] ?? '',
-                    ),
+                ),
+              ),
+              GoRoute(
+                path: 'final-quiz',
+                builder: (context, state) => NeoFormTheme(
+                  child: AdminQuizPreviewScreen(
+                    courseId: state.pathParameters['courseId']!,
+                    isFinal: true,
                   ),
-                  GoRoute(
-                    path: 'quiz',
-                    builder: (context, state) => AdminQuizPreviewScreen(
-                      courseId: state.pathParameters['courseId']!,
-                      sectionId: state.uri.queryParameters['section'],
-                    ),
-                  ),
-                  GoRoute(
-                    path: 'final-quiz',
-                    builder: (context, state) => AdminQuizPreviewScreen(
-                      courseId: state.pathParameters['courseId']!,
-                      isFinal: true,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),
-          GoRoute(
-            path: RoutePaths.adminCourseEditor,
-            redirect: (context, state) {
-              final courseId = state.uri.queryParameters['courseId'];
-              if (state.uri.queryParameters['new'] == '1') {
-                return RoutePaths.adminCourseCreate;
-              }
-              if (courseId != null && courseId.isNotEmpty) {
-                return RoutePaths.adminCourseDetailPath(courseId);
-              }
-              return RoutePaths.adminCourses;
-            },
-          ),
         ],
+      ),
+      GoRoute(
+        path: RoutePaths.adminCourseEditor,
+        redirect: (context, state) {
+          final courseId = state.uri.queryParameters['courseId'];
+          if (state.uri.queryParameters['new'] == '1') {
+            return RoutePaths.adminCourseCreate;
+          }
+          if (courseId != null && courseId.isNotEmpty) {
+            return RoutePaths.adminCourseDetailPath(courseId);
+          }
+          return RoutePaths.adminCourses;
+        },
       ),
 
       // ============================================

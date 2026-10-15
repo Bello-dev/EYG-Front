@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../admin/provider/admin_provider.dart';
+import '../../../core/neo/neo_page.dart';
 import '../../admin/utils/export_saver.dart';
+import '../../supervision/widgets/proxy_report_drawer.dart';
 import 'home_neo_styles.dart';
 import 'maquette_layout.dart';
 /// Admin HQ — onglet Réseau (imports + secteurs), aligné maquette page 12.
@@ -124,6 +126,56 @@ class _NetworkBody extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const Text(
+                'Gestion du réseau',
+                style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF0A2540)),
+              ),
+              const SizedBox(height: 4),
+              NeoListRow(
+                leading: const Icon(Icons.manage_accounts_outlined, size: 22, color: Color(0xFF1758A6)),
+                title: 'Comptes',
+                subtitle: 'Créer, modifier, suspendre ou supprimer',
+                onTap: () => context.push(RoutePaths.hqUsers),
+              ),
+              NeoListRow(
+                leading: const Icon(Icons.groups, size: 22, color: Color(0xFF1758A6)),
+                title: 'Mentores · $mentors',
+                subtitle: 'Fiches, rapports manquants, alertes',
+                onTap: () => context.push(RoutePaths.hqMentors),
+              ),
+              NeoListRow(
+                leading: const Icon(Icons.school_outlined, size: 22, color: Color(0xFF1758A6)),
+                title: 'Bénéficiaires · $mentees',
+                subtitle: 'Risques, doublons, assiduité',
+                onTap: () => context.push(RoutePaths.hqMentees),
+              ),
+              NeoListRow(
+                leading: const Icon(Icons.workspace_premium_outlined, size: 22, color: Color(0xFF1758A6)),
+                title: 'Certificats',
+                subtitle: 'Émettre, télécharger, partager',
+                onTap: () => context.push(RoutePaths.hqCertificates),
+              ),
+              NeoListRow(
+                leading: const Icon(Icons.cloud_off_outlined, size: 22, color: Color(0xFF1758A6)),
+                title: 'Apprenantes hors ligne',
+                subtitle: 'Comptes sans smartphone',
+                onTap: () => context.push(RoutePaths.offlineLearners),
+              ),
+              NeoListRow(
+                showDivider: false,
+                leading: const Icon(Icons.edit_note, size: 22, color: Color(0xFF1758A6)),
+                title: 'Rapport par procuration',
+                subtitle: 'Saisir la séance d’une mentore',
+                onTap: () => showProxyReportDrawer(context),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
                 sectors.isEmpty ? 'Gestion des secteurs' : 'Gestion des ${sectors.length} secteurs',
                 style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540)),
@@ -158,10 +210,10 @@ class _NetworkBody extends StatelessWidget {
   void _openSectorAccounts(BuildContext context, Map<String, dynamic> sector) {
     final city = (sector['filter_city'] ?? sector['city'] ?? sector['name'])?.toString().trim();
     if (city == null || city.isEmpty) {
-      context.push(RoutePaths.adminUsers);
+      context.push(RoutePaths.hqUsers);
       return;
     }
-    context.push('${RoutePaths.adminUsers}?city=${Uri.encodeComponent(city)}');
+    context.push('${RoutePaths.hqUsers}?city=${Uri.encodeComponent(city)}');
   }
 }
 

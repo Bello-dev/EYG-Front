@@ -6,11 +6,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
+import '../../../core/neo/neo_page.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/app_router.dart';
 import '../../admin/model/admin_models.dart';
 import '../../admin/provider/admin_provider.dart';
 import '../../admin/utils/export_saver.dart';
+import '../../hq/hq_common.dart';
 import 'home_neo_styles.dart';
 import 'maquette_role_drawers.dart';
 import 'mentor_ranking_card.dart';
@@ -585,13 +587,57 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
                         alignment: Alignment.centerLeft,
                         child: LedgeButton(
                           label: _adminRiskActionLabel(risk.type),
-                          onPressed: () => context.push(RoutePaths.adminRisks),
+                          onPressed: () => context.push(RoutePaths.hqRisks),
                         ),
                       ),
                     ],
                   ),
                 ),
               ],
+              const SizedBox(height: 8),
+              NeoChip(label: 'Ouvrir le tableau des alertes', icon: Icons.crisis_alert, wide: true, onTap: () => context.push(RoutePaths.hqRisks)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Pilotage HQ',
+                style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF0A2540)),
+              ),
+              const SizedBox(height: 4),
+              NeoListRow(
+                leading: const Icon(Icons.fact_check_outlined, size: 22, color: Color(0xFF1758A6)),
+                title: 'Rapports à valider',
+                subtitle: 'Approuver, rejeter ou répondre aux mentores',
+                onTap: () => context.push(RoutePaths.sectorReports),
+              ),
+              NeoListRow(
+                leading: const Icon(Icons.menu_book_outlined, size: 22, color: Color(0xFF1758A6)),
+                title: 'Cours et modules',
+                subtitle: 'Créer, modifier et publier les contenus',
+                onTap: () => context.push(RoutePaths.adminCourses),
+              ),
+              NeoListRow(
+                leading: const Icon(Icons.format_quote, size: 22, color: Color(0xFF1758A6)),
+                title: 'Citations du jour',
+                subtitle: 'Ajouter, activer ou retirer une citation',
+                onTap: () => context.push(RoutePaths.hqQuotes),
+              ),
+              NeoListRow(
+                showDivider: false,
+                leading: const Icon(Icons.insights, size: 22, color: Color(0xFF1758A6)),
+                title: 'Séances et suivi',
+                subtitle: 'Détail des séances, taux et tendances',
+                onTap: () => context.push(RoutePaths.hqSessions),
+              ),
+              const SizedBox(height: 8),
+              const Text('Exports CSV', style: TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF0A2540))),
+              const SizedBox(height: 6),
+              const HqExportChips(),
             ],
           ),
         ),

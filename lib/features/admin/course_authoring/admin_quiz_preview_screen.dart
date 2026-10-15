@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/layout/responsive.dart';
+import '../../../core/neo/neo.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
-import '../widgets/admin_back_button.dart';
 import 'admin_course_actions.dart';
 import 'admin_edit_state.dart';
 import 'admin_entity_edit_controls.dart';
@@ -86,8 +86,10 @@ class _AdminQuizPreviewScreenState
     final draft = editState.draftFor(_entityKey) as QuizFormResult?;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
+      backgroundColor: NeoColors.bg,
+      appBar: NeoAppBar(
+        eyebrow: 'Contenus',
+        fallbackRoute: RoutePaths.adminCourseDetailPath(widget.courseId),
         title: courseAsync.maybeWhen(
           data: (course) {
             if (widget.isFinal) {
@@ -99,10 +101,6 @@ class _AdminQuizPreviewScreenState
             return Text(section?.title ?? tr('training.section_quiz_label'));
           },
           orElse: () => Text(tr('training.section_quiz_label')),
-        ),
-        backgroundColor: AppColors.background,
-        leading: AdminBackButton(
-          fallbackRoute: RoutePaths.adminCourseDetailPath(widget.courseId),
         ),
       ),
       body: courseAsync.when(

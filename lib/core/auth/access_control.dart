@@ -38,11 +38,15 @@ abstract final class AccessControl {
     if (path.startsWith('/admin/users')) return true;
     if (path.startsWith('/admin/certificates')) return true;
     if (path.startsWith('/admin/courses')) return true;
+    if (path.startsWith('/hq/users')) return true;
+    if (path.startsWith('/hq/quotes')) return true;
+    if (path.startsWith('/hq/certificates')) return true;
     return false;
   }
 
   /// Whether an ADMIN_HQ+ user must pass the device unlock gate for [path].
   static bool requiresAdminDeviceUnlock(String path) {
+    if (path.startsWith('/hq')) return true;
     if (!path.startsWith('/admin')) return false;
     if (path.startsWith('/admin/unlock')) return false;
     // PIN setup requires unlock first, then is allowed even when pin_set is false.
@@ -56,6 +60,7 @@ abstract final class AccessControl {
     const prefixes = [
       '/team',
       '/review',
+      '/hq',
       '/admin/risks',
       '/admin/mentors',
       '/admin/mentees',

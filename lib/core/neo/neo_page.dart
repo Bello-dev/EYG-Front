@@ -168,6 +168,114 @@ class _NeoPageHeader extends StatelessWidget {
   }
 }
 
+/// En-tête 3D utilisable comme `Scaffold.appBar` (écrans à Scaffold existant).
+class NeoAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const NeoAppBar({super.key, required this.title, this.eyebrow, this.fallbackRoute, this.actions = const []});
+
+  final Widget title;
+  final String? eyebrow;
+  final String? fallbackRoute;
+  final List<Widget> actions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(64);
+
+  @override
+  Widget build(BuildContext context) {
+    final h = MaquetteLayout.horizontalFor(MediaQuery.sizeOf(context).width);
+    return SafeArea(
+      bottom: false,
+      child: Container(
+        height: 64,
+        padding: EdgeInsets.symmetric(horizontal: h),
+        decoration: const BoxDecoration(
+          color: NeoColors.bg,
+          border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 2)),
+        ),
+        child: Row(
+          children: [
+            NeoIconButton(
+              icon: Icons.arrow_back,
+              tooltip: 'Retour',
+              onTap: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(fallbackRoute ?? RoutePaths.home);
+                }
+              },
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if ((eyebrow ?? '').isNotEmpty) Text(eyebrow!.toUpperCase(), style: NeoText.eyebrow),
+                  DefaultTextStyle.merge(
+                    style: NeoText.title.copyWith(fontSize: 16),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    child: title,
+                  ),
+                ],
+              ),
+            ),
+            for (final action in actions) ...[const SizedBox(width: 6), action],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Thème Material aux couleurs et bordures 3D pour les écrans à formulaires riches.
+class NeoFormTheme extends StatelessWidget {
+  const NeoFormTheme({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = Theme.of(context);
+    OutlineInputBorder border(Color c) => OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c, width: 2));
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+    const label = TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, letterSpacing: 0.3);
+    return Theme(
+      data: base.copyWith(
+        scaffoldBackgroundColor: NeoColors.bg,
+        inputDecorationTheme: base.inputDecorationTheme.copyWith(
+          filled: true,
+          fillColor: Colors.white,
+          border: border(NeoColors.edge),
+          enabledBorder: border(NeoColors.edge),
+          focusedBorder: border(NeoColors.primary),
+          errorBorder: border(NeoColors.accent),
+          focusedErrorBorder: border(NeoColors.accent),
+        ),
+        cardTheme: base.cardTheme.copyWith(
+          color: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: NeoColors.edge, width: 2)),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(backgroundColor: NeoColors.primary, shape: shape, textStyle: label, side: BorderSide(color: Colors.white.withValues(alpha: 0.25), width: 1.5)),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(backgroundColor: NeoColors.primary, foregroundColor: Colors.white, elevation: 0, shape: shape, textStyle: label),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(foregroundColor: NeoColors.primary, shape: shape, side: const BorderSide(color: NeoColors.edge, width: 2), textStyle: label),
+        ),
+        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: NeoColors.primary, textStyle: label)),
+        switchTheme: SwitchThemeData(trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? NeoColors.green : null)),
+        dividerTheme: const DividerThemeData(color: NeoColors.edge, thickness: 1.5),
+      ),
+      child: child,
+    );
+  }
+}
+
 /// Bouton icône carré à rebord (`icon-neo`).
 class NeoIconButton extends StatefulWidget {
   const NeoIconButton({super.key, required this.icon, required this.onTap, this.tooltip, this.color = NeoColors.primary, this.size});

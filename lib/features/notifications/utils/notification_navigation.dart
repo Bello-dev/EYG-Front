@@ -55,7 +55,7 @@ abstract final class NotificationNavigation {
         if (user != null && AccessControl.hasAdminWorkspace(user)) {
           return const NotificationAction(
             labelKey: 'notifications.action_view_member',
-            route: RoutePaths.adminUsers,
+            route: RoutePaths.hqUsers,
             icon: NotificationActionIcon.admin,
           );
         }
@@ -94,7 +94,7 @@ abstract final class NotificationNavigation {
         if (user != null && AccessControl.hasAdminWorkspace(user)) {
           return const NotificationAction(
             labelKey: 'notifications.action_view_risks',
-            route: RoutePaths.adminRisks,
+            route: RoutePaths.hqRisks,
             icon: NotificationActionIcon.risk,
           );
         }

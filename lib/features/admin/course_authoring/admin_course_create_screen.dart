@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/neo/neo.dart';
 import '../../../core/router/app_router.dart';
-import '../../../core/theme/app_colors.dart';
-import '../widgets/admin_back_button.dart';
 import 'admin_course_actions.dart';
 import 'editors/course_metadata_editor.dart';
 
@@ -33,11 +32,11 @@ class _AdminCourseCreateScreenState
     final actions = ref.read(adminCourseActionsProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
+      backgroundColor: NeoColors.bg,
+      appBar: NeoAppBar(
+        eyebrow: 'Contenus',
+        fallbackRoute: RoutePaths.adminCourses,
         title: Text(tr('admin.courses_create_title')),
-        backgroundColor: AppColors.background,
-        leading: const AdminBackButton(fallbackRoute: RoutePaths.adminCourses),
       ),
       body: Column(
         children: [

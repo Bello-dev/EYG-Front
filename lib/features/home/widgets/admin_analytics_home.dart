@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/neo/neo_page.dart';
 import '../../../core/router/app_router.dart';
 import '../../admin/provider/admin_provider.dart';
+import '../../hq/hq_common.dart';
 import 'neo_material_symbols.dart';
 import 'home_neo_styles.dart';
 import 'maquette_layout.dart';
@@ -142,6 +144,23 @@ class _AnalyticsBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
+        NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              NeoListRow(
+                showDivider: false,
+                leading: const Icon(Icons.insights, size: 22, color: Color(0xFF1758A6)),
+                title: 'Séances et suivi détaillés',
+                subtitle: 'Par semaine, par mentore, par lieu · taux d’envoi et d’approbation',
+                onTap: () => context.push(RoutePaths.hqSessions),
+              ),
+              const SizedBox(height: 6),
+              const HqExportChips(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
         const MentorRankingCard(),
         const SizedBox(height: 14),
         NeoCard(
@@ -164,7 +183,7 @@ class _AnalyticsBody extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              for (final step in pipeline) _PipelineStep(map: Map<String, dynamic>.from(step), onMatch: () => context.push(RoutePaths.adminUsers)),
+              for (final step in pipeline) _PipelineStep(map: Map<String, dynamic>.from(step), onMatch: () => context.push(RoutePaths.hqUsers)),
             ],
           ),
         ),

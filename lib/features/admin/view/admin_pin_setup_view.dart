@@ -6,8 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/auth/admin_biometric_gate.dart';
 import '../../../core/auth/admin_pin_pad.dart';
 import '../../../core/auth/admin_pin_service.dart';
+import '../../../core/neo/neo.dart';
 import '../../../core/router/app_router.dart';
-import '../../../core/theme/app_colors.dart';
 
 /// Mandatory first-time (or rotate) admin app PIN setup.
 class AdminPinSetupView extends ConsumerStatefulWidget {
@@ -50,68 +50,34 @@ class _AdminPinSetupViewState extends ConsumerState<AdminPinSetupView> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    if (_error != null) {
-      return Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(
-          backgroundColor: AppColors.background,
-          title: Text(tr('admin.pin_setup_appbar')),
-        ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(_error!, textAlign: TextAlign.center),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _loadStatus,
-                  child: Text(tr('common.retry')),
-                ),
-              ],
+    return NeoFormTheme(
+      child: NeoPageScaffold(
+        eyebrow: 'Sécurité',
+        title: tr('admin.pin_setup_appbar'),
+        showNav: false,
+        onBack: () => context.go(RoutePaths.home),
+        children: [
+          if (_loading)
+            const NeoLoadingState()
+          else if (_error != null)
+            NeoErrorState(message: _error!, onRetry: _loadStatus)
+          else
+            NeoCard(
+              child: AdminPinSetupForm(
+                requireCurrentPin: _pinSet,
+                onSubmit: (pin, {currentPin}) async {
+                  final service = ref.read(adminPinServiceProvider);
+                  await service.setupPin(pin: pin, currentPin: currentPin);
+                  ref.read(adminBiometricGateProvider).setPinSet(true);
+                  if (!context.mounted) return;
+                  final dest = (widget.redirectTo != null && widget.redirectTo!.isNotEmpty && (widget.redirectTo!.startsWith('/admin') || widget.redirectTo!.startsWith('/hq')))
+                      ? widget.redirectTo!
+                      : RoutePaths.home;
+                  context.go(dest);
+                },
+              ),
             ),
-          ),
-        ),
-      );
-    }
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        title: Text(tr('admin.pin_setup_appbar')),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go(RoutePaths.home),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: AdminPinSetupForm(
-            requireCurrentPin: _pinSet,
-            onSubmit: (pin, {currentPin}) async {
-              final service = ref.read(adminPinServiceProvider);
-              await service.setupPin(pin: pin, currentPin: currentPin);
-              ref.read(adminBiometricGateProvider).setPinSet(true);
-              if (!context.mounted) return;
-              final dest =
-                  (widget.redirectTo != null &&
-                      widget.redirectTo!.isNotEmpty &&
-                      widget.redirectTo!.startsWith('/admin'))
-                  ? widget.redirectTo!
-                  : RoutePaths.adminDashboard;
-              context.go(dest);
-            },
-          ),
-        ),
+        ],
       ),
     );
   }

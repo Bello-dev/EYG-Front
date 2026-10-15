@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/neo/neo.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../trainning/model/training_models.dart';
@@ -10,7 +11,6 @@ import '../../trainning/ui/course_structure_body.dart';
 import '../../trainning/ui/training_hero.dart';
 import '../model/admin_models.dart';
 import '../provider/admin_provider.dart';
-import '../widgets/admin_back_button.dart';
 import 'admin_course_actions.dart';
 import 'admin_course_mapper.dart';
 import 'admin_edit_state.dart';
@@ -356,14 +356,14 @@ class _AdminCoursePreviewScreenState
     final actions = ref.read(adminCourseActionsProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
+      backgroundColor: NeoColors.bg,
+      appBar: NeoAppBar(
+        eyebrow: 'Contenus',
+        fallbackRoute: RoutePaths.adminCourses,
         title: courseAsync.maybeWhen(
           data: (c) => Text(c.title),
           orElse: () => Text(tr('training.course_fallback')),
         ),
-        backgroundColor: AppColors.background,
-        leading: const AdminBackButton(fallbackRoute: RoutePaths.adminCourses),
       ),
       body: courseAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),

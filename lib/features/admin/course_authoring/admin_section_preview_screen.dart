@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/neo/neo.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../provider/admin_provider.dart';
-import '../widgets/admin_back_button.dart';
 import 'admin_course_actions.dart';
 import 'admin_edit_state.dart';
 import 'admin_entity_edit_controls.dart';
@@ -85,13 +85,11 @@ class _AdminSectionPreviewScreenState
     );
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
+      backgroundColor: NeoColors.bg,
+      appBar: NeoAppBar(
+        eyebrow: 'Contenus',
+        fallbackRoute: RoutePaths.adminCourseDetailPath(widget.courseId),
         title: Text(tr('admin.courses_add_section')),
-        backgroundColor: AppColors.background,
-        leading: AdminBackButton(
-          fallbackRoute: RoutePaths.adminCourseDetailPath(widget.courseId),
-        ),
       ),
       body: courseAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),

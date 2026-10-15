@@ -4,25 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../neo/neo_dialogs.dart';
+import '../neo/neo_drawer.dart';
 import '../theme/app_colors.dart';
 import 'admin_pin_service.dart';
 
-/// Shows a 4-digit PIN pad and returns the entered PIN, or null if cancelled.
+/// Shows the 3D 4-digit PIN drawer and returns the entered PIN, or null if cancelled.
 Future<String?> showAdminPinDialog(
   BuildContext context, {
   String? title,
   String? subtitle,
-}) => showModalBottomSheet<String>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  elevation: 0,
-  backgroundColor: AppColors.background,
-  shape: const RoundedRectangleBorder(),
-  builder: (ctx) => AdminPinPadSheet(
-    title: title ?? tr('admin.pin_verify_title'),
-    subtitle: subtitle ?? tr('admin.pin_verify_subtitle'),
-  ),
+}) => showNeoPinDrawer(
+  context,
+  title: title ?? tr('admin.pin_verify_title'),
+  message: subtitle ?? tr('admin.pin_verify_subtitle'),
 );
 
 /// Ensures a valid step-up token exists (cached or via PIN dialog).
@@ -48,24 +43,10 @@ Future<String?> ensureAdminStepUp(
       return null;
     }
   } on DioException {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(tr('common.network_error')),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    }
+    if (context.mounted) showMaquetteToast(context, tr('common.network_error'), icon: Icons.error_outline);
     return null;
   } catch (_) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(tr('admin.unlock_pin_status_failed')),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    }
+    if (context.mounted) showMaquetteToast(context, tr('admin.unlock_pin_status_failed'), icon: Icons.error_outline);
     return null;
   }
 
@@ -79,14 +60,7 @@ Future<String?> ensureAdminStepUp(
   try {
     return await pinService.verifyPin(pin);
   } catch (e) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(tr('admin.pin_verify_failed')),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    }
+    if (context.mounted) showMaquetteToast(context, tr('admin.pin_verify_failed'), icon: Icons.error_outline);
     return null;
   }
 }
