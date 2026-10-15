@@ -242,51 +242,14 @@ class NeoAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Thème Material aux couleurs et bordures 3D pour les écrans à formulaires riches.
+/// Point d’ancrage historique : le style 3D vient désormais du thème global de l’app.
 class NeoFormTheme extends StatelessWidget {
   const NeoFormTheme({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final base = Theme.of(context);
-    OutlineInputBorder border(Color c) => OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c, width: 2));
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
-    const label = TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, letterSpacing: 0.3);
-    return Theme(
-      data: base.copyWith(
-        scaffoldBackgroundColor: NeoColors.bg,
-        inputDecorationTheme: base.inputDecorationTheme.copyWith(
-          filled: true,
-          fillColor: Colors.white,
-          border: border(NeoColors.edge),
-          enabledBorder: border(NeoColors.edge),
-          focusedBorder: border(NeoColors.primary),
-          errorBorder: border(NeoColors.accent),
-          focusedErrorBorder: border(NeoColors.accent),
-        ),
-        cardTheme: base.cardTheme.copyWith(
-          color: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: NeoColors.edge, width: 2)),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(backgroundColor: NeoColors.primary, shape: shape, textStyle: label, side: BorderSide(color: Colors.white.withValues(alpha: 0.25), width: 1.5)),
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(backgroundColor: NeoColors.primary, foregroundColor: Colors.white, elevation: 0, shape: shape, textStyle: label),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(foregroundColor: NeoColors.primary, shape: shape, side: const BorderSide(color: NeoColors.edge, width: 2), textStyle: label),
-        ),
-        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: NeoColors.primary, textStyle: label)),
-        switchTheme: SwitchThemeData(trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? NeoColors.green : null)),
-        dividerTheme: const DividerThemeData(color: NeoColors.edge, thickness: 1.5),
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => child;
 }
 
 /// Grand bouton 3D à rebord avec état chargement et désactivé.

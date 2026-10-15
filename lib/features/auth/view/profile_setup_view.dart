@@ -16,6 +16,7 @@ import 'package:omundu/features/auth/model/user_model.dart';
 import 'package:omundu/features/auth/providers/otp_provider.dart';
 import 'package:omundu/features/auth/providers/profile_setup_provider.dart';
 import 'package:omundu/features/auth/widgets/country_selector_bottom_sheet.dart';
+import '../../../core/neo/neo_shapes.dart';
 
 /// Profile Setup View
 ///
@@ -301,11 +302,11 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
               decoration: InputDecoration(
                 hintText: tr('profile_setup.display_name_hint'),
                 prefixIcon: const Icon(Icons.person_outline),
-                border: OutlineInputBorder(
+                border: NeoInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: Colors.grey.shade300),
                 ),
-                enabledBorder: OutlineInputBorder(
+                enabledBorder: NeoInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: Colors.grey.shade300),
                 ),
@@ -332,11 +333,11 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
               decoration: InputDecoration(
                 hintText: tr('profile_setup.first_name_hint'),
                 prefixIcon: const Icon(Icons.badge_outlined),
-                border: OutlineInputBorder(
+                border: NeoInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: Colors.grey.shade300),
                 ),
-                enabledBorder: OutlineInputBorder(
+                enabledBorder: NeoInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: Colors.grey.shade300),
                 ),
@@ -363,11 +364,11 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
               decoration: InputDecoration(
                 hintText: tr('profile_setup.last_name_hint'),
                 prefixIcon: const Icon(Icons.badge_outlined),
-                border: OutlineInputBorder(
+                border: NeoInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: Colors.grey.shade300),
                 ),
-                enabledBorder: OutlineInputBorder(
+                enabledBorder: NeoInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: Colors.grey.shade300),
                 ),
@@ -515,11 +516,11 @@ class _ProfileSetupViewState extends ConsumerState<ProfileSetupView> {
   }) => InputDecoration(
     hintText: hintText,
     prefixIcon: prefixIcon,
-    border: OutlineInputBorder(
+    border: NeoInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: Colors.grey.shade300),
     ),
-    enabledBorder: OutlineInputBorder(
+    enabledBorder: NeoInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: Colors.grey.shade300),
     ),

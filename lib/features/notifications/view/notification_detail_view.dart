@@ -108,10 +108,8 @@ class _NotificationDetailViewState
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.12),
-              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
               boxShadow: [
                 BoxShadow(
                   color: AppColors.primary.withValues(alpha: 0.06),

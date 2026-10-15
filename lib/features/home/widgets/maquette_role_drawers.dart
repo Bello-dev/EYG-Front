@@ -10,6 +10,7 @@ import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/neo/neo_dialogs.dart';
 import '../../../core/neo/neo_page.dart';
+import '../../../core/neo/neo_shapes.dart';
 import '../../../core/neo/neo_form.dart';
 import '../../../core/neo/neo_tokens.dart';
 import '../../../core/network/api_endpoints.dart';
@@ -777,9 +778,9 @@ class _MaquetteTextArea extends StatelessWidget {
         filled: true,
         fillColor: const Color(0xFFF8FAFC),
         contentPadding: const EdgeInsets.all(10),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF1758A6), width: 2)),
+        border: const NeoInputBorder(),
+        enabledBorder: const NeoInputBorder(),
+        focusedBorder: const NeoInputBorder(borderSide: BorderSide(color: Color(0xFF1758A6), width: 2), ledgeColor: Color(0xFFBFDBFE)),
       ),
     );
   }
@@ -809,7 +810,7 @@ class _MaquetteSelect<T> extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
-        boxShadow: const [BoxShadow(color: Color(0xFF0A3A6E), offset: Offset(0, 3))],
+        boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 3))],
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(

@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import 'neo_shapes.dart';
 import 'neo_tokens.dart';
 
-OutlineInputBorder _border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
+InputBorder _border(Color color) => NeoInputBorder(
       borderSide: BorderSide(color: color, width: 2),
+      ledgeColor: color == NeoColors.primary
+          ? NeoColors.blueEdge
+          : color == NeoColors.accent
+              ? NeoColors.orangeEdge
+              : NeoColors.ledge,
     );
 
 class NeoFieldLabel extends StatelessWidget {
@@ -199,7 +204,7 @@ class NeoDropdown<T> extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: NeoColors.edge, width: 2),
-        boxShadow: const [BoxShadow(color: NeoColors.ledgeBlue, offset: Offset(0, 3))],
+        boxShadow: const [BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3))],
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
@@ -284,7 +289,7 @@ class NeoDateField extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: NeoColors.edge, width: 2),
-          boxShadow: const [BoxShadow(color: NeoColors.ledgeBlue, offset: Offset(0, 3))],
+          boxShadow: const [BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3))],
         ),
         child: Row(
           children: [

@@ -170,7 +170,7 @@ class _PdfDownloadTileState extends ConsumerState<PdfDownloadTile> {
       padding: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
       child: Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: _ready && !_downloading ? _openLocalPdf : null,
@@ -178,10 +178,8 @@ class _PdfDownloadTileState extends ConsumerState<PdfDownloadTile> {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.1),
-              ),
-              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

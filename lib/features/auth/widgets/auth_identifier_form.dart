@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl_phone_field/countries.dart';
 import 'package:omundu/core/theme/app_colors.dart';
+import '../../../core/neo/neo_shapes.dart';
 
 /// How the user wants to receive their verification code.
 enum AuthIdentifierChannel { email, phone }
@@ -60,19 +61,19 @@ class AuthIdentifierForm extends StatelessWidget {
         ? fieldFillColor
         : AppColors.grey200.withValues(alpha: 0.7),
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-    border: OutlineInputBorder(
+    border: NeoInputBorder(
       borderRadius: BorderRadius.circular(fieldRadius),
       borderSide: BorderSide(color: Colors.grey.shade300),
     ),
-    enabledBorder: OutlineInputBorder(
+    enabledBorder: NeoInputBorder(
       borderRadius: BorderRadius.circular(fieldRadius),
       borderSide: BorderSide(color: Colors.grey.shade300),
     ),
-    disabledBorder: OutlineInputBorder(
+    disabledBorder: NeoInputBorder(
       borderRadius: BorderRadius.circular(fieldRadius),
       borderSide: BorderSide(color: Colors.grey.shade300),
     ),
-    focusedBorder: OutlineInputBorder(
+    focusedBorder: NeoInputBorder(
       borderRadius: BorderRadius.circular(fieldRadius),
       borderSide: const BorderSide(color: AppColors.primary, width: 2),
     ),

@@ -7,6 +7,7 @@ import '../../model/admin_models.dart';
 import '../admin_course_mapper.dart';
 import '../admin_module_upload_utils.dart';
 import '../models/admin_form_results.dart';
+import '../../../../core/neo/neo_shapes.dart';
 
 class ModuleContentEditor extends StatefulWidget {
   const ModuleContentEditor({
@@ -159,7 +160,7 @@ class ModuleContentEditorState extends State<ModuleContentEditor> {
               maxLines: 16,
               decoration: InputDecoration(
                 hintText: tr('admin.courses_markdown_hint'),
-                border: const OutlineInputBorder(),
+                border: const NeoInputBorder(),
               ),
             ),
           ] else ...[

@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl_phone_field/countries.dart';
 import 'package:omundu/core/theme/app_colors.dart';
+import '../../../core/neo/neo_shapes.dart';
 
 /// A bottom sheet for selecting a country code
 /// Follows KISS principle - simple, focused, no complex navigation
@@ -101,7 +102,7 @@ class _CountrySelectorBottomSheetState
             decoration: InputDecoration(
               hintText: tr('auth.country_search_hint'),
               prefixIcon: const Icon(Icons.search),
-              border: OutlineInputBorder(
+              border: NeoInputBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),

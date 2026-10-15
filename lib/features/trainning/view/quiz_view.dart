@@ -278,10 +278,8 @@ class _QuizViewState extends ConsumerState<QuizView> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.08),
-              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -584,9 +582,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                 decoration: BoxDecoration(
                   color: AppColors.warning.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppColors.warning.withValues(alpha: 0.18),
-                  ),
+                  border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
                 ),
                 child: Text(
                   tr('training.quiz_retry_hint'),
@@ -810,12 +806,8 @@ class _QuestionCard extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(
-        color: selectedAnswer != null
-            ? AppColors.primary.withValues(alpha: 0.28)
-            : AppColors.primary.withValues(alpha: 0.10),
-      ),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: selectedAnswer != null ? const Color(0xFFBFDBFE) : const Color(0xFFE5EAF2), width: 2),
       boxShadow: [
         BoxShadow(
           color: AppColors.black.withValues(alpha: 0.04),
@@ -836,9 +828,7 @@ class _QuestionCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.18),
-                ),
+                border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
               ),
               alignment: Alignment.center,
               child: Text(
@@ -881,11 +871,7 @@ class _QuestionCard extends StatelessWidget {
                       ? AppColors.primary.withValues(alpha: 0.08)
                       : AppColors.surfaceVariant.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isSelected
-                        ? AppColors.primary.withValues(alpha: 0.55)
-                        : AppColors.primary.withValues(alpha: 0.10),
-                  ),
+                  border: Border.all(color: isSelected ? AppColors.primary : const Color(0xFFE5EAF2), width: 2),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -896,11 +882,7 @@ class _QuestionCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: isSelected ? AppColors.primary : AppColors.white,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isSelected
-                              ? AppColors.primary
-                              : AppColors.primary.withValues(alpha: 0.16),
-                        ),
+                        border: Border.all(color: isSelected ? AppColors.primary : const Color(0xFFE5EAF2), width: 2),
                       ),
                       alignment: Alignment.center,
                       child: Text(

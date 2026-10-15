@@ -15,6 +15,7 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/local_cached_image.dart';
 import 'package:omundu/core/neo/neo_page.dart';
+import '../../../core/neo/neo_shapes.dart';
 
 /// Edit Profile View — PATCH /auth/profile/
 class EditProfileView extends ConsumerStatefulWidget {
@@ -125,10 +126,8 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.08),
-                      ),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
                       boxShadow: [
                         BoxShadow(
                           color: AppColors.primary.withValues(alpha: 0.07),
@@ -230,8 +229,8 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
                                 suffixIcon: const Icon(Icons.arrow_drop_down),
                                 filled: true,
                                 fillColor: AppColors.surfaceVariant,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(18),
+                                border: NeoInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
                               child: Text(
@@ -330,14 +329,14 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
       prefixIcon: Icon(icon),
       filled: true,
       fillColor: AppColors.surfaceVariant,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+      border: NeoInputBorder(
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(
           color: AppColors.primary.withValues(alpha: 0.08),
         ),
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+      enabledBorder: NeoInputBorder(
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(
           color: AppColors.primary.withValues(alpha: 0.08),
         ),

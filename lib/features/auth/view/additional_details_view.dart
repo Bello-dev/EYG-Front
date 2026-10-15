@@ -14,6 +14,7 @@ import 'package:omundu/features/auth/providers/otp_provider.dart';
 import 'package:omundu/features/auth/providers/profile_setup_provider.dart';
 import 'package:omundu/features/auth/widgets/country_selector_bottom_sheet.dart';
 import 'package:omundu/features/mentorship/model/mentor_status_model.dart';
+import '../../../core/neo/neo_shapes.dart';
 
 /// Additional Details View
 ///
@@ -504,9 +505,9 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
         controller: _localityController,
         decoration: InputDecoration(
           hintText: tr('profile_setup.location_hint'),
-          border: OutlineInputBorder(
+          border: NeoInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
+            borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2),
           ),
           filled: true,
           fillColor: Colors.grey.shade50,
@@ -559,9 +560,9 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
     decoration: InputDecoration(
       hintText: tr('additional_details.mentor_name_hint'),
       prefixIcon: const Icon(Icons.search),
-      border: OutlineInputBorder(
+      border: NeoInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
+        borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2),
       ),
       filled: true,
       fillColor: Colors.grey.shade50,
@@ -707,7 +708,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
             labelText: tr('additional_details.country_label'),
             prefixIcon: const Icon(Icons.public),
             suffixIcon: const Icon(Icons.arrow_drop_down),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            border: NeoInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
           child: Text(
             _selectedCountry == null
@@ -731,7 +732,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
               ? tr('additional_details.swiss_city_hint')
               : null,
           prefixIcon: const Icon(Icons.location_city_outlined),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          border: NeoInputBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
     ],
@@ -817,9 +818,9 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                   padding: EdgeInsets.only(bottom: 48),
                   child: Icon(Icons.edit_note_outlined),
                 ),
-                border: OutlineInputBorder(
+                border: NeoInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+                  borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2),
                 ),
                 filled: true,
                 fillColor: Colors.grey.shade50,
@@ -842,7 +843,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                   hintText: tr('additional_details.age_hint'),
                   helperText: tr('additional_details.age_help'),
                   prefixIcon: const Icon(Icons.cake_outlined),
-                  border: OutlineInputBorder(
+                  border: NeoInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
