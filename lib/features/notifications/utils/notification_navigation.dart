@@ -91,17 +91,24 @@ abstract final class NotificationNavigation {
         );
       case 'RISK_ALERT':
       case 'RISK_RESOLVED':
-        if (user != null && AccessControl.hasSupervisorWorkspace(user)) {
+        if (user != null && AccessControl.hasAdminWorkspace(user)) {
           return const NotificationAction(
             labelKey: 'notifications.action_view_risks',
             route: RoutePaths.adminRisks,
             icon: NotificationActionIcon.risk,
           );
         }
-        if (user != null && AccessControl.hasMentorWorkspace(user)) {
+        if (user != null && AccessControl.hasSupervisorWorkspace(user)) {
           return const NotificationAction(
             labelKey: 'notifications.action_view_risks',
             route: RoutePaths.risks,
+            icon: NotificationActionIcon.risk,
+          );
+        }
+        if (user != null && AccessControl.hasMentorWorkspace(user)) {
+          return const NotificationAction(
+            labelKey: 'notifications.action_view_risks',
+            route: '${RoutePaths.home}?tab=mentees',
             icon: NotificationActionIcon.risk,
           );
         }
@@ -114,7 +121,7 @@ abstract final class NotificationNavigation {
         if (user != null && AccessControl.hasSupervisorWorkspace(user)) {
           return NotificationAction(
             labelKey: 'notifications.action_open_report',
-            route: RoutePaths.adminReportDetail.replaceFirst(':reportId', refId),
+            route: RoutePaths.reviewReportPath(refId),
             icon: NotificationActionIcon.report,
           );
         }

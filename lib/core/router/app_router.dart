@@ -37,9 +37,10 @@ import '../../features/offline_learners/view/offline_learners_view.dart';
 import '../../features/onboarding/view/onboarding_view.dart';
 import '../../features/profile/view/edit_profile_view.dart';
 import '../../features/reporting/view/my_report_detail_view.dart';
-import '../../features/reporting/view/reports_view.dart';
-import '../../features/reporting/view/risks_view.dart';
 import '../../features/reporting/view/submit_report_view.dart';
+import '../../features/supervision/view/mentor_profile_view.dart';
+import '../../features/supervision/view/report_review_view.dart';
+import '../../features/supervision/view/sector_reports_view.dart';
 import '../../features/settings/view/delete_account_view.dart';
 import '../../features/settings/view/privacy_policy_view.dart';
 import '../../features/settings/view/settings_view.dart';
@@ -99,6 +100,20 @@ abstract class RoutePaths {
   static const String reportDetail = '/reports/:reportId';
   static const String submitReport = '/reports/submit';
   static const String risks = '/reports/risks';
+
+  // Supervision (chef de secteur, directeur régional, admin)
+  static const String teamMentor = '/team/:mentorId';
+  static const String sectorReports = '/review/reports';
+  static const String reviewReport = '/review/reports/:reportId';
+  static String teamMentorPath(String mentorId) => '/team/$mentorId';
+  static String reviewReportPath(String reportId) => '/review/reports/$reportId';
+  static String sectorReportsPath({String? mentorId, String? mentorName}) => Uri(
+        path: sectorReports,
+        queryParameters: {
+          if (mentorId != null) 'mentor': mentorId,
+          if (mentorName != null) 'name': mentorName,
+        },
+      ).toString();
 
   // Shop / Economy
   static const String shop = '/shop';
@@ -502,7 +517,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ============================================
       GoRoute(
         path: RoutePaths.reports,
-        builder: (context, state) => const ReportsView(),
+        redirect: (context, state) => '${RoutePaths.home}?tab=reports',
       ),
       GoRoute(
         path: RoutePaths.submitReport,
@@ -510,13 +525,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.risks,
-        builder: (context, state) => const RisksView(),
+        redirect: (context, state) => '${RoutePaths.home}?tab=risks',
       ),
       GoRoute(
         path: RoutePaths.reportDetail,
         builder: (context, state) => MyReportDetailView(
           reportId: state.pathParameters['reportId']!,
         ),
+      ),
+      GoRoute(
+        path: RoutePaths.teamMentor,
+        builder: (context, state) => MentorProfileView(mentorId: state.pathParameters['mentorId']!),
+      ),
+      GoRoute(
+        path: RoutePaths.sectorReports,
+        builder: (context, state) => SectorReportsView(
+          mentorId: state.uri.queryParameters['mentor'],
+          mentorName: state.uri.queryParameters['name'],
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.reviewReport,
+        builder: (context, state) => ReportReviewView(reportId: state.pathParameters['reportId']!),
       ),
 
       // ============================================

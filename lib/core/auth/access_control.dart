@@ -54,6 +54,8 @@ abstract final class AccessControl {
       return true;
     }
     const prefixes = [
+      '/team',
+      '/review',
       '/admin/risks',
       '/admin/mentors',
       '/admin/mentees',

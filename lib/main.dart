@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'app.dart';
 import 'core/config/env_config.dart';
@@ -38,6 +39,7 @@ void main() {
       }
       await disableExamScreenGuard();
       await EasyLocalization.ensureInitialized();
+      await initializeDateFormatting('fr');
 
       if (EnvConfig.enablePerformanceMonitoring) {
         await CrashlyticsService.initialize();

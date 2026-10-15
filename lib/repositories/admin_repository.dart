@@ -1049,14 +1049,23 @@ class AdminRepository {
     );
   }
 
-  Future<void> markRiskNeedsFollowUp(String riskId) async =>
-      resolveRisk(riskId, status: 'FLAGGED', notes: 'Suivi demandé');
+  /// Records a step on an open risk: FOLLOW_UP, INTERVENTION or RESOLVED.
+  Future<RiskFlagModel> updateRiskProgress(String riskId, {required String progress, String notes = ''}) async {
+    final response = await _dio.post(
+      ApiEndpoints.riskProgress(riskId),
+      data: {'progress': progress, 'notes': notes},
+    );
+    return RiskFlagModel.fromJson(Map<String, dynamic>.from(response.data as Map));
+  }
 
-  Future<void> markRiskInterventionStarted(String riskId) async =>
-      resolveRisk(riskId, status: 'FLAGGED', notes: 'Intervention démarrée');
+  Future<void> markRiskNeedsFollowUp(String riskId, {String notes = 'Suivi demandé'}) async =>
+      updateRiskProgress(riskId, progress: 'FOLLOW_UP', notes: notes);
+
+  Future<void> markRiskInterventionStarted(String riskId, {String notes = 'Intervention démarrée'}) async =>
+      updateRiskProgress(riskId, progress: 'INTERVENTION', notes: notes);
 
   Future<void> markRiskResolved(String riskId, {String? notes}) async =>
-      resolveRisk(riskId, status: 'RESOLVED', notes: notes);
+      updateRiskProgress(riskId, progress: 'RESOLVED', notes: notes ?? 'Signalement traité');
 
   Future<List<AdminIssuedCertificateModel>> getAdminCertificates({
     String? issuanceSource,

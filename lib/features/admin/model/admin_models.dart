@@ -930,6 +930,9 @@ class RiskFlagModel {
     required this.createdAt,
     this.resolvedAt,
     this.resolution,
+    this.progress = 'OPEN',
+    this.progressNotes = '',
+    this.events = const [],
   });
 
   factory RiskFlagModel.fromJson(Map<String, dynamic> json) => RiskFlagModel(
@@ -959,8 +962,17 @@ class RiskFlagModel {
     resolution: _asString(
       _get(json, ['resolution', 'resolution_notes', 'resolutionNotes']),
     ),
+    progress: _asString(_get(json, ['progress']), fallback: 'OPEN').toUpperCase(),
+    progressNotes: _asString(_get(json, ['progress_notes', 'progressNotes'])),
+    events: [
+      for (final raw in (_get(json, ['events']) as List<dynamic>? ?? const []))
+        if (raw is Map) RiskEventModel.fromJson(Map<String, dynamic>.from(raw)),
+    ],
   );
   final String id;
+  final String progress; // OPEN, FOLLOW_UP, INTERVENTION, RESOLVED
+  final String progressNotes;
+  final List<RiskEventModel> events;
   final String
   type; // MISSING_REPORTS, MENTOR_ABSENT, MENTEE_ABSENT, PROBLEM_NOTES
   final String severity; // LOW, MEDIUM, HIGH, CRITICAL
@@ -1382,4 +1394,21 @@ class AdminIssuedCertificateModel {
   final String issuanceSource;
   final String? userId;
   final String status;
+}
+
+/// One step taken on a risk flag (follow-up, intervention, resolution).
+class RiskEventModel {
+  const RiskEventModel({required this.progress, required this.notes, required this.authorName, required this.createdAt});
+
+  factory RiskEventModel.fromJson(Map<String, dynamic> json) => RiskEventModel(
+    progress: _asString(_get(json, ['progress']), fallback: 'OPEN').toUpperCase(),
+    notes: _asString(_get(json, ['notes'])),
+    authorName: _asString(_get(json, ['author_name', 'authorName'])),
+    createdAt: _asDateTime(_get(json, ['created_at', 'createdAt'])) ?? DateTime.now(),
+  );
+
+  final String progress;
+  final String notes;
+  final String authorName;
+  final DateTime createdAt;
 }
