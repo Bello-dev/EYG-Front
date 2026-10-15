@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_loading.dart';
 import '../model/shop_models.dart';
 import '../providers/shop_provider.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 /// Event Detail View — shows full event info with register/unregister
 class EventDetailView extends ConsumerWidget {
@@ -26,7 +27,7 @@ class EventDetailView extends ConsumerWidget {
     if (event == null) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(),
+        appBar: const NeoAppBar(title: SizedBox.shrink()),
         body: const ShimmerLoading(
           child: Padding(
             padding: EdgeInsets.all(16),

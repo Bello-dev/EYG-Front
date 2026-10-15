@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/main_shell_scaffold.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../providers/shop_provider.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 /// Events View — lists upcoming events from GET /shop/events/
 class EventsView extends ConsumerStatefulWidget {
@@ -30,22 +31,9 @@ class _EventsViewState extends ConsumerState<EventsView> {
     final state = ref.watch(shopProvider);
 
     return MainShellScaffold(
-      appBar: AppBar(
-        title: Text(tr('shop.events_title')),
-        backgroundColor: AppColors.background,
-      ),
+      appBar: NeoAppBar(eyebrow: 'Découvrir', title: Text(tr('shop.events_title'))),
       body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.background,
-              AppColors.surfaceTint,
-              AppColors.backgroundWarm,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
+        decoration: const BoxDecoration(color: Color(0xFFF2F5FA)),
         child: _buildBody(context, state),
       ),
     );

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 class TermsOfUseView extends StatelessWidget {
   const TermsOfUseView({super.key});
@@ -31,11 +32,8 @@ class TermsOfUseView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.background,
-    appBar: AppBar(
-      backgroundColor: AppColors.background,
-      title: Text(tr('terms.title')),
-    ),
+    backgroundColor: const Color(0xFFF2F5FA),
+    appBar: NeoAppBar(eyebrow: 'Mon compte', title: Text(tr('terms.title'))),
     body: SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(

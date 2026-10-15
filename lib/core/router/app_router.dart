@@ -559,17 +559,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ============================================
       GoRoute(
         path: RoutePaths.shop,
-        builder: (context, state) => const ShopView(),
+        builder: (context, state) => const NeoFormTheme(child: ShopView()),
       ),
       GoRoute(
         path: RoutePaths.events,
-        builder: (context, state) => const EventsView(),
+        builder: (context, state) => const NeoFormTheme(child: EventsView()),
       ),
       GoRoute(
         path: RoutePaths.eventDetail,
         builder: (context, state) {
           final id = state.pathParameters['id']!;
-          return EventDetailView(eventId: id);
+          return NeoFormTheme(child: EventDetailView(eventId: id));
         },
       ),
 
@@ -578,13 +578,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ============================================
       GoRoute(
         path: RoutePaths.notifications,
-        builder: (context, state) => const NotificationsView(),
+        builder: (context, state) => const NeoFormTheme(child: NotificationsView()),
         routes: [
           GoRoute(
             path: ':id',
             builder: (context, state) {
               final id = state.pathParameters['id']!;
-              return NotificationDetailView(notificationId: id);
+              return NeoFormTheme(child: NotificationDetailView(notificationId: id));
             },
           ),
         ],
@@ -599,15 +599,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.privacyPolicy,
-        builder: (context, state) => const PrivacyPolicyView(),
+        builder: (context, state) => const NeoFormTheme(child: PrivacyPolicyView()),
       ),
       GoRoute(
         path: RoutePaths.termsOfUse,
-        builder: (context, state) => const TermsOfUseView(),
+        builder: (context, state) => const NeoFormTheme(child: TermsOfUseView()),
       ),
       GoRoute(
         path: RoutePaths.deleteAccount,
-        builder: (context, state) => const DeleteAccountView(),
+        builder: (context, state) => const NeoFormTheme(child: DeleteAccountView()),
       ),
       GoRoute(
         path: RoutePaths.passwordSettings,
@@ -752,7 +752,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ============================================
       GoRoute(
         path: RoutePaths.editProfile,
-        builder: (context, state) => const EditProfileView(),
+        builder: (context, state) => const NeoFormTheme(child: EditProfileView()),
       ),
     ],
 

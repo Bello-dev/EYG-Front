@@ -10,6 +10,7 @@ import '../../../core/widgets/main_shell_scaffold.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/notification_model.dart';
 import '../providers/notification_provider.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 /// Notifications View — lists notifications from GET /notifications/
 class NotificationsView extends ConsumerStatefulWidget {
@@ -34,10 +35,7 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
     final state = ref.watch(notificationProvider);
 
     return MainShellScaffold(
-      appBar: AppBar(
-        title: Text(tr('notifications.title')),
-        backgroundColor: AppColors.background,
-        actions: [
+      appBar: NeoAppBar(eyebrow: 'Notifications', title: Text(tr('notifications.title')), actions: [
           if (state.unreadCount > 0)
             TextButton(
               onPressed: () =>
@@ -47,17 +45,7 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
         ],
       ),
       body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.background,
-              AppColors.surfaceTint,
-              AppColors.backgroundWarm,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
+        decoration: const BoxDecoration(color: Color(0xFFF2F5FA)),
         child: _buildBody(context, state),
       ),
     );

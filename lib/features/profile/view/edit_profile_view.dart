@@ -14,6 +14,7 @@ import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/local_cached_image.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 /// Edit Profile View — PATCH /auth/profile/
 class EditProfileView extends ConsumerStatefulWidget {
@@ -109,23 +110,10 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.background,
-    appBar: AppBar(
-      title: Text(tr('profile.edit_title')),
-      backgroundColor: AppColors.background,
-    ),
+    backgroundColor: const Color(0xFFF2F5FA),
+    appBar: NeoAppBar(eyebrow: 'Mon compte', title: Text(tr('profile.edit_title'))),
     body: DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.background,
-            AppColors.surfaceTint,
-            AppColors.backgroundWarm,
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
+      decoration: const BoxDecoration(color: Color(0xFFF2F5FA)),
       child: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : Form(

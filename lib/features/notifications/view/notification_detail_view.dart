@@ -12,6 +12,7 @@ import '../../auth/model/user_model.dart';
 import '../model/notification_model.dart';
 import '../providers/notification_provider.dart';
 import '../utils/notification_navigation.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 /// Full notification detail with body text and contextual action button.
 class NotificationDetailView extends ConsumerStatefulWidget {
@@ -56,22 +57,9 @@ class _NotificationDetailViewState
     final user = ref.watch(currentUserProvider).value;
 
     return MainShellScaffold(
-      appBar: AppBar(
-        title: Text(tr('notifications.detail_title')),
-        backgroundColor: AppColors.background,
-      ),
+      appBar: NeoAppBar(eyebrow: 'Notifications', title: Text(tr('notifications.detail_title'))),
       body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.background,
-              AppColors.surfaceTint,
-              AppColors.backgroundWarm,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
+        decoration: const BoxDecoration(color: Color(0xFFF2F5FA)),
         child: _buildBody(context, state, notification, user),
       ),
     );

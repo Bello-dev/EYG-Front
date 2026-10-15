@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 class PrivacyPolicyView extends StatelessWidget {
   const PrivacyPolicyView({super.key});
@@ -14,11 +15,8 @@ class PrivacyPolicyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.background,
-    appBar: AppBar(
-      backgroundColor: AppColors.background,
-      title: Text(tr('privacy.title')),
-    ),
+    backgroundColor: const Color(0xFFF2F5FA),
+    appBar: NeoAppBar(eyebrow: 'Mon compte', title: Text(tr('privacy.title'))),
     body: SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
