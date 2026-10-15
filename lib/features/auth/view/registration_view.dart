@@ -11,6 +11,7 @@ import 'package:omundu/features/auth/providers/otp_provider.dart';
 import 'package:omundu/features/auth/widgets/auth_identifier_form.dart';
 import 'package:omundu/features/auth/widgets/country_selector_bottom_sheet.dart';
 import 'package:omundu/features/auth/widgets/responsive_auth_scaffold.dart';
+import '../../../core/neo/neo_page.dart';
 
 /// Registration View (Phone Number Entry)
 ///
@@ -168,33 +169,10 @@ class _AuthPrimaryButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: ElevatedButton(
-      onPressed: enabled && !loading ? onPressed : null,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        elevation: 0,
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-      ),
-      child: loading
-          ? const SizedBox(
-              height: 20,
-              width: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.white,
-              ),
-            )
-          : Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-            ),
-    ),
-  );
+  Widget build(BuildContext context) => NeoActionButton(
+        label: label,
+        loading: loading,
+        enabled: enabled,
+        onPressed: onPressed,
+      );
 }

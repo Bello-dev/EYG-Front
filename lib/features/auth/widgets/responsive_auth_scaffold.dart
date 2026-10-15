@@ -3,6 +3,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/layout/responsive.dart';
+import '../../../core/neo/neo_page.dart';
+import '../../../core/neo/neo_tokens.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/auth_page_shell.dart';
@@ -52,10 +54,17 @@ class ResponsiveAuthScaffold extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          color: AppColors.textPrimary,
-          onPressed: () => context.go(RoutePaths.onboarding),
+        scrolledUnderElevation: 0,
+        leadingWidth: 64,
+        leading: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 14),
+          child: Center(
+            child: NeoIconButton(
+              icon: Icons.arrow_back,
+              tooltip: 'Retour',
+              onTap: () => context.go(RoutePaths.onboarding),
+            ),
+          ),
         ),
         actions: [
           if (showProgressDots)
@@ -287,25 +296,13 @@ class _AuthPanel extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 520),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: compact
-              ? Colors.transparent
-              : AppColors.surface.withValues(alpha: 0.94),
-          borderRadius: BorderRadius.circular(compact ? 0 : 30),
-          border: compact
-              ? null
-              : Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
-          boxShadow: compact
-              ? const []
-              : [
-                  BoxShadow(
-                    color: AppColors.primaryDark.withValues(alpha: 0.08),
-                    blurRadius: 28,
-                    offset: const Offset(0, 18),
-                  ),
-                ],
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: NeoColors.edge, width: 2),
+          boxShadow: const [BoxShadow(color: NeoColors.ledge, offset: Offset(0, 4))],
         ),
         child: Padding(
-          padding: EdgeInsets.all(compact ? 0 : panelPadding),
+          padding: EdgeInsets.all(compact ? 16 : panelPadding),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -409,8 +406,8 @@ class _MessageBox extends StatelessWidget {
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: color.withValues(alpha: 0.18)),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: color.withValues(alpha: 0.30), width: 2),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,

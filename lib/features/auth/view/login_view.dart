@@ -14,6 +14,7 @@ import 'package:omundu/features/auth/providers/otp_provider.dart';
 import 'package:omundu/features/auth/widgets/auth_identifier_form.dart';
 import 'package:omundu/features/auth/widgets/country_selector_bottom_sheet.dart';
 import 'package:omundu/features/auth/widgets/responsive_auth_scaffold.dart';
+import '../../../core/neo/neo_page.dart';
 
 // Login uses OTP flow (backend has no passwords)
 
@@ -229,50 +230,10 @@ class _AuthPrimaryButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    final veryNarrow = MediaQuery.sizeOf(context).width < 340;
-
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: enabled && !loading ? onPressed : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          elevation: 0,
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        child: loading
-            ? const SizedBox(
-                height: 20,
-                width: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (!veryNarrow) ...[
-                    const SizedBox(width: 8),
-                    const Icon(Icons.arrow_forward_rounded),
-                  ],
-                ],
-              ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => NeoActionButton(
+        label: label,
+        loading: loading,
+        enabled: enabled,
+        onPressed: onPressed,
+      );
 }

@@ -289,6 +289,86 @@ class NeoFormTheme extends StatelessWidget {
   }
 }
 
+/// Grand bouton 3D à rebord avec état chargement et désactivé.
+class NeoActionButton extends StatefulWidget {
+  const NeoActionButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.loading = false,
+    this.enabled = true,
+    this.icon,
+    this.color = NeoColors.primary,
+    this.ledge = NeoColors.ledgeBlue,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool loading;
+  final bool enabled;
+  final IconData? icon;
+  final Color color;
+  final Color ledge;
+
+  @override
+  State<NeoActionButton> createState() => _NeoActionButtonState();
+}
+
+class _NeoActionButtonState extends State<NeoActionButton> {
+  var _down = false;
+
+  bool get _active => widget.enabled && !widget.loading && widget.onPressed != null;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _active || widget.loading ? widget.color : const Color(0xFFCBD5E1);
+    final ledge = _active || widget.loading ? widget.ledge : const Color(0xFF94A3B8);
+    return Semantics(
+      button: true,
+      enabled: _active,
+      label: widget.label,
+      child: GestureDetector(
+        onTapDown: _active ? (_) => setState(() => _down = true) : null,
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: _active
+            ? (_) {
+                setState(() => _down = false);
+                widget.onPressed!();
+              }
+            : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 80),
+          width: double.infinity,
+          transform: Matrix4.translationValues(0, _down ? 3 : 0, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.5),
+            boxShadow: [BoxShadow(color: ledge, offset: Offset(0, _down ? 0.5 : 4))],
+          ),
+          child: widget.loading
+              ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)))
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (widget.icon != null) ...[Icon(widget.icon, size: 18, color: Colors.white), const SizedBox(width: 8)],
+                    Flexible(
+                      child: Text(
+                        widget.label.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 13.5, letterSpacing: 0.5, color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Bouton icône carré à rebord (`icon-neo`).
 class NeoIconButton extends StatefulWidget {
   const NeoIconButton({super.key, required this.icon, required this.onTap, this.tooltip, this.color = NeoColors.primary, this.size});

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../layout/responsive.dart';
-import '../theme/app_colors.dart';
+import '../neo/neo_page.dart';
+import '../neo/neo_tokens.dart';
 
-/// Shared gradient shell for auth and onboarding screens.
+/// Fond et thème 3D des écrans d’authentification et d’inscription.
 class AuthPageShell extends StatelessWidget {
   const AuthPageShell({
     super.key,
@@ -17,30 +18,17 @@ class AuthPageShell extends StatelessWidget {
   final bool resizeToAvoidBottomInset;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.background,
-    resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-    appBar: appBar,
-    body: SizedBox.expand(
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.background,
-              AppColors.surfaceTint,
-              AppColors.backgroundWarm,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+  Widget build(BuildContext context) => NeoFormTheme(
+        child: Scaffold(
+          backgroundColor: NeoColors.bg,
+          resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+          appBar: appBar,
+          body: SizedBox.expand(child: SafeArea(child: body)),
         ),
-        child: SafeArea(child: body),
-      ),
-    ),
-  );
+      );
 }
 
-/// Card container used on auth forms.
+/// Carte 3D des formulaires d’authentification.
 class AuthFormCard extends StatelessWidget {
   const AuthFormCard({super.key, required this.child, this.padding});
 
@@ -49,28 +37,18 @@ class AuthFormCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding:
-        padding ??
-        EdgeInsets.symmetric(
-          horizontal: context.pageHorizontalPadding,
-          vertical: context.responsiveValue(
-            compact: 20,
-            medium: 24,
-            expanded: 28,
-          ),
+        width: double.infinity,
+        margin: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
+        padding: padding ?? EdgeInsets.all(context.responsiveValue(compact: 16, medium: 20, expanded: 24)),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: NeoColors.edge, width: 2),
+          boxShadow: const [BoxShadow(color: NeoColors.ledge, offset: Offset(0, 4))],
         ),
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      border: Border.symmetric(
-        horizontal: BorderSide(
-          color: AppColors.primary.withValues(alpha: 0.08),
-        ),
-      ),
-    ),
-    child: child,
-  );
+        child: child,
+      );
 }
 
-/// Alias for non-auth screens using the same gradient shell.
+/// Alias for non-auth screens using the same shell.
 typedef AppPageShell = AuthPageShell;
