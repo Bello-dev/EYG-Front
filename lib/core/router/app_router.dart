@@ -260,6 +260,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isSplash = state.matchedLocation == RoutePaths.splash;
       final isRoleProtectedRoute =
           state.matchedLocation.startsWith('/admin') ||
+          state.matchedLocation.startsWith('/hq') ||
+          state.matchedLocation.startsWith('/team') ||
+          state.matchedLocation.startsWith('/review') ||
           state.matchedLocation.startsWith('/mentees') ||
           state.matchedLocation.startsWith('/offline-learners') ||
           state.matchedLocation.startsWith('/reports');
