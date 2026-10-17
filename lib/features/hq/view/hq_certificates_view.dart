@@ -40,8 +40,8 @@ class _HqCertificatesViewState extends ConsumerState<HqCertificatesView> {
     }
     setState(() => _busyId = c.id);
     try {
-      await downloadCertificate(url: c.accessUrl, filename: _filename(c));
-      if (mounted) showMaquetteToast(context, tr('admin.certificates_downloaded'), icon: Icons.download_done);
+      final location = await downloadCertificate(url: c.accessUrl, filename: _filename(c));
+      if (mounted) showMaquetteToast(context, 'Enregistré dans $location', icon: Icons.download_done);
     } catch (e, s) {
       AppLogger.e('Certificate download failed', e, s);
       if (mounted) showMaquetteToast(context, tr('admin.certificates_download_failed'), icon: Icons.error_outline);

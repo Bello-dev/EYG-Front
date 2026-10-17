@@ -2,11 +2,10 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
-
 import '../../../core/neo/neo.dart';
 import '../../../core/router/app_router.dart';
 import '../../../repositories/offline_learners_repository.dart';
+import '../../admin/services/certificate_download.dart';
 import '../../trainning/providers/training_provider.dart';
 import '../model/offline_learner_model.dart';
 
@@ -396,9 +395,16 @@ class _OfflineLearnerDetailViewState extends ConsumerState<OfflineLearnerDetailV
                     ledge: NeoColors.ledgeGreen,
                     onPressed: learner.certificateUrl.isEmpty
                         ? () {}
-                        : () {
-                            final uri = Uri.tryParse(learner.certificateUrl);
-                            if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication);
+                        : () async {
+                            try {
+                              final location = await downloadCertificate(
+                                url: learner.certificateUrl,
+                                filename: 'Omundu_certificat_${learner.fullName}.pdf',
+                              );
+                              if (context.mounted) showMaquetteToast(context, 'Enregistré dans $location', icon: Icons.download_done);
+                            } catch (e) {
+                              if (context.mounted) showMaquetteToast(context, 'Téléchargement impossible : $e', icon: Icons.error_outline);
+                            }
                           },
                   ),
                 ],

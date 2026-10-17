@@ -34,10 +34,10 @@ class _AdminNetworkHomeState extends ConsumerState<AdminNetworkHome> {
     if (_downloading) return;
     setState(() => _downloading = true);
     try {
-      final path = await saveOmunduImportTemplateXlsx();
+      final saved = await saveOmunduImportTemplateXlsx();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Modèle enregistré : $path')),
+        SnackBar(content: Text('Modèle enregistré dans ${saved.location}')),
       );
     } catch (_) {
       if (mounted) {

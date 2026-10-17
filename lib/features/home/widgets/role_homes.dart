@@ -457,10 +457,10 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
     setState(() => _exporting = true);
     try {
       final bytes = await ref.read(adminRepositoryProvider).downloadExport(type: 'mentors');
-      final path = await saveCsvExport(type: 'mentors', bytes: bytes);
+      final saved = await saveCsvExport(type: 'mentors', bytes: bytes);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('admin.export_saved', namedArgs: {'path': path}))),
+        SnackBar(content: Text(tr('admin.export_saved', namedArgs: {'path': saved.location}))),
       );
     } catch (_) {
       if (mounted) {

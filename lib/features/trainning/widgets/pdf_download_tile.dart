@@ -1,9 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:omundu/core/di/service_locator.dart';
 import 'package:omundu/core/layout/responsive.dart';
 import 'package:omundu/core/neo/neo_shapes.dart';
+import 'package:omundu/core/services/public_downloads.dart';
 import 'package:omundu/core/theme/app_colors.dart';
 
 import '../model/training_models.dart';
@@ -28,6 +30,7 @@ class PdfDownloadTile extends ConsumerStatefulWidget {
 class _PdfDownloadTileState extends ConsumerState<PdfDownloadTile> {
   bool _downloading = false;
   bool _ready = false;
+  bool _savedToDownloads = false;
   double _progress = 0;
   String? _localPath;
 
@@ -141,7 +144,21 @@ class _PdfDownloadTileState extends ConsumerState<PdfDownloadTile> {
     if (!_ready || _downloading) return;
 
     try {
-      final opened = await openLocalPdf(localPath);
+      var opened = false;
+      if (!kIsWeb && !_savedToDownloads) {
+        final saved = await saveFileToDownloads(
+          path: localPath,
+          filename: '${widget.module.title}.pdf',
+          mimeType: DownloadMime.pdf,
+        );
+        _savedToDownloads = true;
+        opened = saved.opened;
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Enregistré dans ${saved.location}')));
+        }
+      } else {
+        opened = await openLocalPdf(localPath);
+      }
       if (!mounted) return;
       if (opened) {
         widget.onOpened?.call();

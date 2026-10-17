@@ -22,8 +22,8 @@ Future<void> hqExportCsv(BuildContext context, WidgetRef ref, String type) async
   showMaquetteToast(context, 'Export ${hqExportTypes[type] ?? type} en cours…', icon: Icons.download);
   try {
     final bytes = await ref.read(adminRepositoryProvider).downloadExport(type: type);
-    final path = await saveCsvExport(type: type, bytes: bytes);
-    if (context.mounted) showMaquetteToast(context, 'Export enregistré : $path', icon: Icons.task_alt);
+    final saved = await saveCsvExport(type: type, bytes: bytes);
+    if (context.mounted) showMaquetteToast(context, 'Enregistré dans ${saved.location}', icon: Icons.task_alt);
   } catch (e) {
     if (context.mounted) showMaquetteToast(context, 'Export impossible : $e', icon: Icons.error_outline);
   }

@@ -20,6 +20,10 @@ if (googleServicesFile.exists()) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
 }
+// Offline builds: flutter build apk --android-project-arg=skipCrashlyticsUpload=true
+if (project.hasProperty("skipCrashlyticsUpload")) {
+    tasks.matching { it.name.startsWith("uploadCrashlyticsMappingFile") }.configureEach { enabled = false }
+}
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {

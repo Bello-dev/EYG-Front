@@ -319,13 +319,13 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
 
     setState(() => _activeCertificateId = cert.id);
     try {
-      await downloadCertificate(
+      final location = await downloadCertificate(
         url: accessUrl,
         filename: _certificateFilename(cert),
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('training.certificate_download_started'))),
+        SnackBar(content: Text('Enregistré dans $location')),
       );
     } catch (error, stackTrace) {
       AppLogger.e('Certificate download failed', error, stackTrace);
