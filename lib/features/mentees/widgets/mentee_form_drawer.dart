@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,7 +8,10 @@ import '../model/mentee_model.dart';
 
 /// Tiroir 3D d’ajout ou de modification d’une bénéficiaire.
 /// Renvoie `true` si l’enregistrement a réussi.
-Future<bool> showMenteeFormDrawer(BuildContext context, {MenteeModel? mentee}) async {
+Future<bool> showMenteeFormDrawer(
+  BuildContext context, {
+  MenteeModel? mentee,
+}) async {
   final saved = await showMaquetteDrawer<bool>(
     context,
     builder: (ctx) => _MenteeFormBody(mentee: mentee),
@@ -26,7 +30,9 @@ class _MenteeFormBody extends ConsumerStatefulWidget {
 
 class _MenteeFormBodyState extends ConsumerState<_MenteeFormBody> {
   late final _name = TextEditingController(text: widget.mentee?.fullName ?? '');
-  late final _school = TextEditingController(text: widget.mentee?.schoolName ?? '');
+  late final _school = TextEditingController(
+    text: widget.mentee?.schoolName ?? '',
+  );
   late final _grade = TextEditingController(text: widget.mentee?.grade ?? '');
   late final _phone = TextEditingController(text: widget.mentee?.phone ?? '');
   late final _email = TextEditingController(text: widget.mentee?.email ?? '');
@@ -49,16 +55,27 @@ class _MenteeFormBodyState extends ConsumerState<_MenteeFormBody> {
   }
 
   String? _validate() {
-    final parts = _name.text.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
-    if (parts.length < 2) return 'Indiquez le prénom et le nom.';
+    final parts = _name.text
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty);
+    if (parts.length < 2) {
+      return context.tr('mentee_detail.full_name_min_words');
+    }
     final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
-    if (digits.isNotEmpty && digits.length < 9) return 'Le numéro WhatsApp doit avoir au moins 9 chiffres.';
+    if (digits.isNotEmpty && digits.length < 9) {
+      return context.tr('mentee_detail.phone_invalid');
+    }
     final email = _email.text.trim();
-    if (email.isNotEmpty && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) return 'Adresse e-mail invalide.';
+    if (email.isNotEmpty &&
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      return context.tr('add_mentee.email_invalid');
+    }
     return null;
   }
 
-  String? _clean(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+  String? _clean(TextEditingController c) =>
+      c.text.trim().isEmpty ? null : c.text.trim();
 
   Future<void> _submit() async {
     final error = _validate();
@@ -98,13 +115,21 @@ class _MenteeFormBodyState extends ConsumerState<_MenteeFormBody> {
       Navigator.pop(context, true);
       showMaquetteToast(
         context,
-        _editing ? 'Fiche mise à jour.' : 'Bénéficiaire ajoutée à votre suivi.',
+        context.tr(
+          _editing ? 'mentee_detail.update_success' : 'add_mentee.success',
+        ),
         icon: _editing ? Icons.check_circle : Icons.person_add,
       );
     } else {
       setState(() {
         _submitting = false;
-        _error = ref.read(mentorshipProvider).errorMessage ?? (_editing ? 'Modification impossible.' : 'Ajout impossible.');
+        _error =
+            ref.read(mentorshipProvider).errorMessage ??
+            context.tr(
+              _editing
+                  ? 'mentee_detail.update_failed'
+                  : 'add_mentee.unable_to_add',
+            );
       });
     }
   }
@@ -120,28 +145,40 @@ class _MenteeFormBodyState extends ConsumerState<_MenteeFormBody> {
           mainAxisSize: MainAxisSize.min,
           children: [
             NeoDrawerHeader(
-              eyebrow: 'Mon suivi',
+              eyebrow: context.tr('mentees.title'),
               eyebrowColor: NeoColors.primary,
-              title: _editing ? 'Modifier la fiche' : 'Ajouter un bénéficiaire',
+              title: context.tr(
+                _editing ? 'mentee_detail.edit_title' : 'add_mentee.title',
+              ),
             ),
-            NeoTextField(controller: _name, label: 'Prénom et nom :', hint: 'Prénom et nom', textInputAction: TextInputAction.next),
+            NeoTextField(
+              controller: _name,
+              label: context.tr('add_mentee.full_name'),
+              hint: context.tr('add_mentee.full_name_hint'),
+              textInputAction: TextInputAction.next,
+            ),
             const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: NeoDropdown<int?>(
-                    label: 'Âge :',
+                    label: context.tr('add_mentee.age'),
                     value: _age,
                     items: [null, ..._ages],
-                    labelBuilder: (v) => v == null ? 'Non précisé' : '$v ans',
+                    labelBuilder: (v) => v == null
+                        ? context.tr('mentees.not_specified')
+                        : context.tr(
+                            'mentee_detail.age_years',
+                            namedArgs: {'age': '$v'},
+                          ),
                     onChanged: (v) => setState(() => _age = v),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: NeoDropdown<SchoolStatus>(
-                    label: 'Situation :',
+                    label: context.tr('add_mentee.school_status'),
                     value: _status,
                     items: SchoolStatus.values,
                     labelBuilder: (s) => s.label,
@@ -155,18 +192,50 @@ class _MenteeFormBodyState extends ConsumerState<_MenteeFormBody> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(flex: 3, child: NeoTextField(controller: _school, label: 'Établissement :', hint: 'Ex. Lycée Bilingue')),
+                  Expanded(
+                    flex: 3,
+                    child: NeoTextField(
+                      controller: _school,
+                      label: context.tr('add_mentee.school_name'),
+                      hint: context.tr('add_mentee.school_name_hint'),
+                    ),
+                  ),
                   const SizedBox(width: 8),
-                  Expanded(flex: 2, child: NeoTextField(controller: _grade, label: 'Classe :', hint: 'Ex. 3e')),
+                  Expanded(
+                    flex: 2,
+                    child: NeoTextField(
+                      controller: _grade,
+                      label: context.tr('add_mentee.grade'),
+                      hint: context.tr('add_mentee.grade_hint'),
+                    ),
+                  ),
                 ],
               ),
             ],
             const SizedBox(height: 10),
-            NeoTextField(controller: _phone, label: 'Numéro WhatsApp :', hint: '6 70 11 22 33', keyboard: TextInputType.phone, prefixIcon: Icons.phone_outlined),
+            NeoTextField(
+              controller: _phone,
+              label: context.tr('add_mentee.phone'),
+              hint: context.tr('add_mentee.phone_hint'),
+              keyboard: TextInputType.phone,
+              prefixIcon: Icons.phone_outlined,
+            ),
             const SizedBox(height: 10),
-            NeoTextField(controller: _email, label: 'E-mail (facultatif) :', hint: 'prenom@exemple.com', keyboard: TextInputType.emailAddress, prefixIcon: Icons.alternate_email),
+            NeoTextField(
+              controller: _email,
+              label: context.tr('add_mentee.email'),
+              hint: context.tr('add_mentee.email_hint'),
+              keyboard: TextInputType.emailAddress,
+              prefixIcon: Icons.alternate_email,
+            ),
             const SizedBox(height: 10),
-            NeoTextField(controller: _notes, label: 'Notes (facultatif) :', hint: 'Situation familiale, besoins, objectifs…', minLines: 2, maxLines: 4),
+            NeoTextField(
+              controller: _notes,
+              label: context.tr('add_mentee.notes'),
+              hint: context.tr('add_mentee.notes_hint'),
+              minLines: 2,
+              maxLines: 4,
+            ),
             if (_error != null) ...[
               const SizedBox(height: 10),
               NeoStatusPill(label: _error!, tone: NeoTone.danger),
@@ -175,7 +244,13 @@ class _MenteeFormBodyState extends ConsumerState<_MenteeFormBody> {
             LedgeButton(
               expand: true,
               icon: _editing ? Icons.save_outlined : Icons.person_add,
-              label: _submitting ? 'ENREGISTREMENT…' : (_editing ? 'Enregistrer les modifications' : 'Ajouter à mon suivi'),
+              label: _submitting
+                  ? context.tr('add_mentee.saving')
+                  : context.tr(
+                      _editing
+                          ? 'mentee_detail.save_changes'
+                          : 'add_mentee.submit',
+                    ),
               color: NeoColors.primary,
               ledge: NeoColors.ledgeBlue,
               onPressed: _submitting ? () {} : _submit,

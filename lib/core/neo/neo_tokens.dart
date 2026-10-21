@@ -31,11 +31,49 @@ abstract final class NeoColors {
 }
 
 abstract final class NeoText {
-  static const title = TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 18, height: 1.2, color: NeoColors.ink);
-  static const heading = TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 15, height: 1.25, color: NeoColors.ink);
-  static const eyebrow = TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: NeoColors.accent);
-  static const body = TextStyle(fontFamily: 'Inter', fontSize: 12, height: 1.4, color: NeoColors.ink);
-  static const muted = TextStyle(fontFamily: 'Inter', fontSize: 11, height: 1.4, color: NeoColors.muted);
-  static const label = TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w800, color: NeoColors.ink);
-  static const strong = TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w700, color: NeoColors.ink);
+  static const title = TextStyle(
+    fontFamily: 'Outfit',
+    fontWeight: FontWeight.w800,
+    fontSize: 18,
+    height: 1.2,
+    color: NeoColors.ink,
+  );
+  static const heading = TextStyle(
+    fontFamily: 'Outfit',
+    fontWeight: FontWeight.w800,
+    fontSize: 15,
+    height: 1.25,
+    color: NeoColors.ink,
+  );
+  static const eyebrow = TextStyle(
+    fontFamily: 'Inter',
+    fontSize: 10,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0.4,
+    color: NeoColors.accent,
+  );
+  static const body = TextStyle(
+    fontFamily: 'Inter',
+    fontSize: 12,
+    height: 1.4,
+    color: NeoColors.ink,
+  );
+  static const muted = TextStyle(
+    fontFamily: 'Inter',
+    fontSize: 11,
+    height: 1.4,
+    color: NeoColors.muted,
+  );
+  static const label = TextStyle(
+    fontFamily: 'Inter',
+    fontSize: 11,
+    fontWeight: FontWeight.w800,
+    color: NeoColors.ink,
+  );
+  static const strong = TextStyle(
+    fontFamily: 'Inter',
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    color: NeoColors.ink,
+  );
 }

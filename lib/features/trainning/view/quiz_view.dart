@@ -1,18 +1,21 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
+import '../../../core/di/current_user_provider.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
+import '../services/section_quiz_draft_store.dart';
 import '../ui/final_exam/final_exam_flow.dart';
 import '../ui/final_exam_copy.dart';
-import '../ui/primary_cta_bar.dart';
-import 'package:omundu/core/neo/neo_page.dart';
 
 /// Quiz View — section quiz submission and final quiz status.
 class QuizView extends ConsumerStatefulWidget {
@@ -32,8 +35,14 @@ class QuizView extends ConsumerStatefulWidget {
 
 class _QuizViewState extends ConsumerState<QuizView> {
   final Map<String, String> _answers = {};
+  final _draftStore = const SectionQuizDraftStore();
   QuizModel? _finalQuiz;
   bool _finalQuizLoading = false;
+  int _currentQuestionIndex = 0;
+  bool _answerLocked = false;
+  bool _draftLoaded = false;
+  bool _submittingSectionQuiz = false;
+  String? _draftUserId;
 
   @override
   void initState() {
@@ -85,6 +94,14 @@ class _QuizViewState extends ConsumerState<QuizView> {
       if (resolvedSectionId != null) {
         notifier.setActiveSection(resolvedSectionId);
       }
+
+      final section = _findSection(
+        ref.read(trainingProvider).selectedCourse,
+        resolvedSectionId,
+      );
+      if (section?.quiz != null) {
+        await _restoreDraft(section!);
+      }
     });
   }
 
@@ -104,8 +121,11 @@ class _QuizViewState extends ConsumerState<QuizView> {
     final questions = section?.quiz?.questions ?? <QuizQuestionModel>[];
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: NeoAppBar(eyebrow: 'Formation', title: Text(section?.title ?? tr('training.quiz_section_fallback'))),
+      backgroundColor: const Color(0xFFF5F0E6),
+      appBar: NeoAppBar(
+        eyebrow: tr('formation_map.eyebrow'),
+        title: Text(section?.title ?? tr('training.quiz_section_fallback')),
+      ),
       body: _buildSectionQuizBody(state, course, section, questions),
     );
   }
@@ -120,6 +140,92 @@ class _QuizViewState extends ConsumerState<QuizView> {
       }
     }
     return null;
+  }
+
+  String _questionFingerprint(List<QuizQuestionModel> questions) => questions
+      .map(
+        (question) => [
+          question.id,
+          question.questionText,
+          question.optionA,
+          question.optionB,
+          question.optionC,
+          question.optionD,
+        ].join('\u001f'),
+      )
+      .join('\u001e');
+
+  Future<void> _restoreDraft(SectionModel section) async {
+    final quiz = section.quiz;
+    if (quiz == null) return;
+    try {
+      final user = await ref.read(currentUserProvider.future);
+      if (!mounted || user == null || user.id.isEmpty) {
+        if (mounted) setState(() => _draftLoaded = true);
+        return;
+      }
+
+      final questions = quiz.questions;
+      final draft = await _draftStore.read(
+        userId: user.id,
+        courseId: widget.courseId,
+        sectionId: section.id,
+        quizId: quiz.id,
+        questionFingerprint: _questionFingerprint(questions),
+      );
+      if (!mounted) return;
+
+      setState(() {
+        _draftUserId = user.id;
+        _answers
+          ..clear()
+          ..addAll(draft?.answers ?? const {});
+        _currentQuestionIndex = (draft?.questionIndex ?? _answers.length).clamp(
+          0,
+          questions.length,
+        );
+        _draftLoaded = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _draftLoaded = true);
+    }
+  }
+
+  Future<void> _saveDraft(SectionModel section, int questionIndex) async {
+    final quiz = section.quiz;
+    final userId = _draftUserId;
+    if (quiz == null || userId == null || userId.isEmpty) return;
+    try {
+      await _draftStore.write(
+        userId: userId,
+        courseId: widget.courseId,
+        sectionId: section.id,
+        quizId: quiz.id,
+        draft: SectionQuizDraft(
+          questionFingerprint: _questionFingerprint(quiz.questions),
+          answers: Map<String, String>.from(_answers),
+          questionIndex: questionIndex,
+        ),
+      );
+    } catch (_) {
+      // A temporary storage failure must not block a learner from continuing.
+    }
+  }
+
+  Future<void> _clearDraft(SectionModel section) async {
+    final quiz = section.quiz;
+    final userId = _draftUserId;
+    if (quiz == null || userId == null || userId.isEmpty) return;
+    try {
+      await _draftStore.clear(
+        userId: userId,
+        courseId: widget.courseId,
+        sectionId: section.id,
+        quizId: quiz.id,
+      );
+    } catch (_) {
+      // The next successful quiz submission overwrites this stale local state.
+    }
   }
 
   Widget _buildFinalQuizState(
@@ -155,7 +261,10 @@ class _QuizViewState extends ConsumerState<QuizView> {
     if (state.courseCompleted) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: NeoAppBar(eyebrow: 'Formation', title: Text(tr('training.final_exam.title'))),
+        appBar: NeoAppBar(
+          eyebrow: tr('formation_map.eyebrow'),
+          title: Text(tr('training.final_exam.title')),
+        ),
         body: SingleChildScrollView(
           padding: EdgeInsets.zero,
           child: ResponsiveWidthLimiter(
@@ -205,7 +314,10 @@ class _QuizViewState extends ConsumerState<QuizView> {
     if (!unlock.canUnlock) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: NeoAppBar(eyebrow: 'Formation', title: Text(tr('training.final_exam.title'))),
+        appBar: NeoAppBar(
+          eyebrow: tr('formation_map.eyebrow'),
+          title: Text(tr('training.final_exam.title')),
+        ),
         body: SingleChildScrollView(
           padding: EdgeInsets.zero,
           child: ResponsiveWidthLimiter(
@@ -263,7 +375,10 @@ class _QuizViewState extends ConsumerState<QuizView> {
     if (_finalQuizLoading) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: NeoAppBar(eyebrow: 'Formation', title: Text(tr('training.final_exam.title'))),
+        appBar: NeoAppBar(
+          eyebrow: tr('formation_map.eyebrow'),
+          title: Text(tr('training.final_exam.title')),
+        ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -271,7 +386,10 @@ class _QuizViewState extends ConsumerState<QuizView> {
     if (questions.isEmpty) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: NeoAppBar(eyebrow: 'Formation', title: Text(tr('training.final_exam.title'))),
+        appBar: NeoAppBar(
+          eyebrow: tr('formation_map.eyebrow'),
+          title: Text(tr('training.final_exam.title')),
+        ),
         body: Padding(
           padding: EdgeInsets.all(context.pageHorizontalPadding),
           child: Container(
@@ -361,6 +479,16 @@ class _QuizViewState extends ConsumerState<QuizView> {
       return _buildSectionResult(state, course, section, questions);
     }
 
+    if (!_draftLoaded) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_currentQuestionIndex >= questions.length) {
+      return _buildSubmittingBody(section);
+    }
+
+    final question = questions[_currentQuestionIndex];
+
     return Column(
       children: [
         if (state.errorMessage != null)
@@ -390,7 +518,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                       tr(
                         'training.quiz_answered_progress',
                         namedArgs: {
-                          'answered': '${_answers.length}',
+                          'answered': '${_currentQuestionIndex + 1}',
                           'total': '${questions.length}',
                         },
                       ),
@@ -402,7 +530,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    '${((_answers.length / questions.length) * 100).toStringAsFixed(0)}%',
+                    '${(((_currentQuestionIndex + 1) / questions.length) * 100).toStringAsFixed(0)}%',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: AppColors.white.withValues(alpha: 0.9),
                       fontWeight: FontWeight.w900,
@@ -416,7 +544,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
                 child: LinearProgressIndicator(
                   value: questions.isEmpty
                       ? 0
-                      : _answers.length / questions.length,
+                      : (_currentQuestionIndex + 1) / questions.length,
                   minHeight: 10,
                   backgroundColor: AppColors.white.withValues(alpha: 0.12),
                   valueColor: AlwaysStoppedAnimation<Color>(
@@ -429,39 +557,102 @@ class _QuizViewState extends ConsumerState<QuizView> {
         ),
 
         Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-            itemCount: questions.length,
-            itemBuilder: (context, index) => _QuestionCard(
-              index: index + 1,
-              question: questions[index],
-              selectedAnswer: _answers[questions[index].id],
-              onSelected: (answer) {
-                setState(() {
-                  _answers[questions[index].id] = answer;
-                });
-              },
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              context.pageHorizontalPadding,
+              20,
+              context.pageHorizontalPadding,
+              28,
             ),
-          ),
-        ),
-
-        PrimaryCTABar(
-          label: state.isLoading
-              ? tr('training.quiz_submitting_ellipsis')
-              : tr(
-                  'training.quiz_submit_section',
-                  namedArgs: {
-                    'answered': '${_answers.length}',
-                    'total': '${questions.length}',
-                  },
+            children: [
+              _QuestionCard(
+                index: _currentQuestionIndex + 1,
+                question: question,
+                selectedAnswer: _answers[question.id],
+                locked: _answerLocked,
+                onSelected: (answer) => _selectSectionAnswer(
+                  section: section,
+                  question: question,
+                  answer: answer,
+                  totalQuestions: questions.length,
                 ),
-          enabled: _answers.length == questions.length && !state.isLoading,
-          onPressed: _answers.length == questions.length && !state.isLoading
-              ? () => _submitSectionQuiz(section)
-              : null,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                tr('training.quiz_auto_advance_hint'),
+                textAlign: TextAlign.center,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+              ),
+            ],
+          ),
         ),
       ],
     );
+  }
+
+  Widget _buildSubmittingBody(SectionModel section) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_submittingSectionQuiz) const CircularProgressIndicator(),
+          if (_submittingSectionQuiz) const SizedBox(height: 16),
+          Text(
+            _submittingSectionQuiz
+                ? tr('training.quiz_submitting_ellipsis')
+                : tr('training.quiz_submission_retry'),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (!_submittingSectionQuiz) ...[
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => _submitSectionQuiz(section),
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(tr('training.quiz_retry_submission')),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+
+  Future<void> _selectSectionAnswer({
+    required SectionModel section,
+    required QuizQuestionModel question,
+    required String answer,
+    required int totalQuestions,
+  }) async {
+    if (_answerLocked || _submittingSectionQuiz) return;
+    setState(() {
+      _answerLocked = true;
+      _answers[question.id] = answer;
+    });
+
+    final nextIndex = _currentQuestionIndex + 1;
+    await _saveDraft(section, nextIndex);
+    await Future<void>.delayed(const Duration(milliseconds: 420));
+    if (!mounted) return;
+
+    if (nextIndex >= totalQuestions) {
+      setState(() {
+        _currentQuestionIndex = nextIndex;
+        _answerLocked = false;
+      });
+      await _submitSectionQuiz(section);
+      return;
+    }
+
+    setState(() {
+      _currentQuestionIndex = nextIndex;
+      _answerLocked = false;
+    });
   }
 
   Widget _buildSectionResult(
@@ -596,7 +787,13 @@ class _QuizViewState extends ConsumerState<QuizView> {
             if (!isPending && !attempt.passed)
               OutlinedButton.icon(
                 onPressed: () {
-                  setState(_answers.clear);
+                  unawaited(_clearDraft(section));
+                  setState(() {
+                    _answers.clear();
+                    _currentQuestionIndex = 0;
+                    _answerLocked = false;
+                    _draftLoaded = true;
+                  });
                   ref.read(trainingProvider.notifier).clearQuizResult();
                 },
                 icon: const Icon(Icons.refresh_rounded),
@@ -660,11 +857,12 @@ class _QuizViewState extends ConsumerState<QuizView> {
 
   Future<void> _submitSectionQuiz(SectionModel section) async {
     final quiz = section.quiz;
-    if (quiz == null) {
+    if (quiz == null || _submittingSectionQuiz) {
       return;
     }
 
-    await ref
+    setState(() => _submittingSectionQuiz = true);
+    final attempt = await ref
         .read(trainingProvider.notifier)
         .submitSectionQuiz(
           courseId: widget.courseId,
@@ -672,6 +870,10 @@ class _QuizViewState extends ConsumerState<QuizView> {
           quizId: quiz.id,
           answers: Map<String, String>.from(_answers),
         );
+    if (attempt != null) {
+      await _clearDraft(section);
+    }
+    if (mounted) setState(() => _submittingSectionQuiz = false);
   }
 
   SectionModel? _nextSection(CourseModel course, String sectionId) {
@@ -754,7 +956,7 @@ class _SummaryCard extends StatelessWidget {
       vertical: 20,
     ),
     decoration: BoxDecoration(
-      color: AppColors.surface,
+      color: const Color(0xFFFFFCF5),
       border: Border.symmetric(
         horizontal: BorderSide(color: color.withValues(alpha: 0.25)),
       ),
@@ -792,11 +994,13 @@ class _QuestionCard extends StatelessWidget {
     required this.index,
     required this.question,
     required this.selectedAnswer,
+    required this.locked,
     required this.onSelected,
   });
   final int index;
   final QuizQuestionModel question;
   final String? selectedAnswer;
+  final bool locked;
   final ValueChanged<String> onSelected;
 
   @override
@@ -807,13 +1011,14 @@ class _QuestionCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: selectedAnswer != null ? const Color(0xFFBFDBFE) : const Color(0xFFE5EAF2), width: 2),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.black.withValues(alpha: 0.04),
-          blurRadius: 18,
-          offset: const Offset(0, 10),
-        ),
+      border: Border.all(
+        color: selectedAnswer != null
+            ? const Color(0xFFBFDBFE)
+            : const Color(0xFFE5EAF2),
+        width: 2,
+      ),
+      boxShadow: const [
+        BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 4)),
       ],
     ),
     child: Column(
@@ -859,7 +1064,7 @@ class _QuestionCard extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: InkWell(
-              onTap: () => onSelected(entry.key),
+              onTap: locked ? null : () => onSelected(entry.key),
               borderRadius: BorderRadius.circular(18),
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -871,7 +1076,12 @@ class _QuestionCard extends StatelessWidget {
                       ? AppColors.primary.withValues(alpha: 0.08)
                       : AppColors.surfaceVariant.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: isSelected ? AppColors.primary : const Color(0xFFE5EAF2), width: 2),
+                  border: Border.all(
+                    color: isSelected
+                        ? AppColors.primary
+                        : const Color(0xFFE5EAF2),
+                    width: 2,
+                  ),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -882,7 +1092,12 @@ class _QuestionCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: isSelected ? AppColors.primary : AppColors.white,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: isSelected ? AppColors.primary : const Color(0xFFE5EAF2), width: 2),
+                        border: Border.all(
+                          color: isSelected
+                              ? AppColors.primary
+                              : const Color(0xFFE5EAF2),
+                          width: 2,
+                        ),
                       ),
                       alignment: Alignment.center,
                       child: Text(

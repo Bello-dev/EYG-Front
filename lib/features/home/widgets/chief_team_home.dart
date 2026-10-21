@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -50,10 +51,17 @@ class _ChiefTeamHomeState extends ConsumerState<ChiefTeamHome> {
 
   Future<void> _loadScorecard() async {
     try {
-      final response = await ref.read(apiClientProvider).get(ApiEndpoints.v2Home);
-      final score = Map<String, dynamic>.from(response.data['scorecard'] as Map? ?? {});
+      final response = await ref
+          .read(apiClientProvider)
+          .get(ApiEndpoints.v2Home);
+      final score = Map<String, dynamic>.from(
+        response.data['scorecard'] as Map? ?? {},
+      );
       if (!mounted) return;
-      setState(() => _activeWeek = (score['active_7d'] ?? score['active7d'] as num?)?.toInt());
+      setState(
+        () => _activeWeek = (score['active_7d'] ?? score['active7d'] as num?)
+            ?.toInt(),
+      );
     } catch (_) {}
   }
 
@@ -62,7 +70,9 @@ class _ChiefTeamHomeState extends ConsumerState<ChiefTeamHome> {
     final mentorsAsync = ref.watch(adminMentorsProvider);
     final reportsAsync = ref.watch(sectorReportsProvider(null));
     final city = ref.watch(currentUserProvider).valueOrNull?.city.trim() ?? '';
-    final pendingReviews = (reportsAsync.valueOrNull ?? const []).where(reportNeedsReview).length;
+    final pendingReviews = (reportsAsync.valueOrNull ?? const [])
+        .where(reportNeedsReview)
+        .length;
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -77,11 +87,30 @@ class _ChiefTeamHomeState extends ConsumerState<ChiefTeamHome> {
         children: [
           mentorsAsync.when(
             loading: () => const NeoLoadingState(),
-            error: (_, __) => NeoErrorState(message: 'Impossible de charger l’équipe.', onRetry: () => ref.invalidate(adminMentorsProvider)),
+            error: (_, _) => NeoErrorState(
+              message: context.tr('home.team_load_failed'),
+              onRetry: () => ref.invalidate(adminMentorsProvider),
+            ),
             data: (mentors) {
-              final active = _activeWeek ?? mentors.where((m) => m.reportsThisWeek > 0 || _daysSinceActive(m) < 14).length;
-              final filtered = mentors.where((m) => _query.isEmpty || m.name.toLowerCase().contains(_query.toLowerCase())).toList();
-              final shown = _showAll || _query.isNotEmpty || filtered.length <= 4 ? filtered : filtered.take(4).toList();
+              final active =
+                  _activeWeek ??
+                  mentors
+                      .where(
+                        (m) =>
+                            m.reportsThisWeek > 0 || _daysSinceActive(m) < 14,
+                      )
+                      .length;
+              final filtered = mentors
+                  .where(
+                    (m) =>
+                        _query.isEmpty ||
+                        m.name.toLowerCase().contains(_query.toLowerCase()),
+                  )
+                  .toList();
+              final shown =
+                  _showAll || _query.isNotEmpty || filtered.length <= 4
+                  ? filtered
+                  : filtered.take(4).toList();
               final remaining = filtered.length - shown.length;
               return NeoCard(
                 child: Column(
@@ -91,22 +120,42 @@ class _ChiefTeamHomeState extends ConsumerState<ChiefTeamHome> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Mentores du Secteur (${mentors.length})',
-                            style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, height: 1.15, color: Color(0xFF0A2540)),
+                            context.tr(
+                              'home.sector_mentors_count',
+                              namedArgs: {'count': '${mentors.length}'},
+                            ),
+                            style: const TextStyle(
+                              fontFamily: 'Outfit',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                              height: 1.15,
+                              color: Color(0xFF0A2540),
+                            ),
                           ),
                         ),
-                        if (city.isNotEmpty) NeoChip(label: city, compact: true),
+                        if (city.isNotEmpty)
+                          NeoChip(label: city, compact: true),
                       ],
                     ),
                     if (mentors.length > 6) ...[
                       const SizedBox(height: 8),
-                      NeoSearchField(hint: 'Chercher une mentore…', onChanged: (v) => setState(() => _query = v.trim())),
+                      NeoSearchField(
+                        hint: context.tr('admin.users_search_mentor'),
+                        onChanged: (v) => setState(() => _query = v.trim()),
+                      ),
                     ],
                     const SizedBox(height: 4),
                     if (shown.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 8),
-                        child: Text('Aucune mentore dans ce secteur.', style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF5B6A70))),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          context.tr('home.no_sector_mentor'),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            color: Color(0xFF5B6A70),
+                          ),
+                        ),
                       )
                     else
                       for (var i = 0; i < shown.length; i++) ...[
@@ -119,12 +168,26 @@ class _ChiefTeamHomeState extends ConsumerState<ChiefTeamHome> {
                         child: Column(
                           children: [
                             Text(
-                              '+ $remaining autres mentores du secteur · $active actives cette semaine',
+                              context.tr(
+                                'home.sector_mentors_remaining',
+                                namedArgs: {
+                                  'remaining': '$remaining',
+                                  'active': '$active',
+                                },
+                              ),
                               textAlign: TextAlign.center,
-                              style: const TextStyle(fontFamily: 'Inter', fontSize: 10, color: Color(0xFF5B6A70)),
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 10,
+                                color: Color(0xFF5B6A70),
+                              ),
                             ),
                             const SizedBox(height: 6),
-                            NeoChip(label: 'Voir toute l’équipe', compact: true, onTap: () => setState(() => _showAll = true)),
+                            NeoChip(
+                              label: context.tr('home.view_full_team'),
+                              compact: true,
+                              onTap: () => setState(() => _showAll = true),
+                            ),
                           ],
                         ),
                       ),
@@ -138,17 +201,39 @@ class _ChiefTeamHomeState extends ConsumerState<ChiefTeamHome> {
             child: Column(
               children: [
                 NeoListRow(
-                  leading: const Icon(Icons.fact_check_outlined, size: 22, color: Color(0xFF1758A6)),
-                  title: 'Rapports à valider',
-                  subtitle: reportsAsync.isLoading ? 'Chargement…' : (pendingReviews == 0 ? 'Tout est relu' : '$pendingReviews rapport${pendingReviews > 1 ? 's' : ''} attend${pendingReviews > 1 ? 'ent' : ''} votre réponse'),
-                  trailing: pendingReviews > 0 ? NeoStatusPill(label: '$pendingReviews', tone: NeoTone.danger) : null,
-                  onTap: () => context.push(RoutePaths.sectorReports),
+                  leading: const Icon(
+                    Icons.fact_check_outlined,
+                    size: 22,
+                    color: Color(0xFF1758A6),
+                  ),
+                  title: context.tr('home.reports_to_review'),
+                  subtitle: reportsAsync.isLoading
+                      ? context.tr('common.loading')
+                      : (pendingReviews == 0
+                            ? context.tr('home.all_reports_reviewed')
+                            : context.tr(
+                                'home.reports_waiting_reply',
+                                namedArgs: {'count': '$pendingReviews'},
+                              )),
+                  trailing: pendingReviews > 0
+                      ? NeoStatusPill(
+                          label: '$pendingReviews',
+                          tone: NeoTone.danger,
+                        )
+                      : null,
+                  onTap: () => context.push(
+                    RoutePaths.sectorReportsPath(pendingOnly: true),
+                  ),
                 ),
                 NeoListRow(
                   showDivider: false,
-                  leading: const Icon(Icons.edit_note, size: 22, color: Color(0xFF1758A6)),
-                  title: 'Rapport par procuration',
-                  subtitle: 'Saisir la séance d’une mentore sans connexion',
+                  leading: const Icon(
+                    Icons.edit_note,
+                    size: 22,
+                    color: Color(0xFF1758A6),
+                  ),
+                  title: context.tr('admin.proxy_report_title'),
+                  subtitle: context.tr('home.proxy_report_hint'),
                   onTap: () => showProxyReportDrawer(context),
                 ),
               ],
@@ -195,7 +280,12 @@ class _TeamMentorRow extends StatelessWidget {
                 children: [
                   Text(
                     mentor.name,
-                    style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF0A2540)),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                      color: Color(0xFF0A2540),
+                    ),
                   ),
                   Text(
                     subtitle.text,
@@ -227,7 +317,9 @@ class _TeamMentorRow extends StatelessWidget {
 }
 
 _TeamRowStyle _rowStyle(MentorStatsModel mentor) {
-  if (mentor.isCertified && mentor.reportsThisWeek <= 0) return _TeamRowStyle.late;
+  if (mentor.isCertified && mentor.reportsThisWeek <= 0) {
+    return _TeamRowStyle.late;
+  }
   if (_daysSinceActive(mentor) >= 14) return _TeamRowStyle.inactive;
   return _TeamRowStyle.ok;
 }
@@ -240,19 +332,36 @@ class _SubtitleLine {
 }
 
 _SubtitleLine _subtitle(MentorStatsModel mentor, _TeamRowStyle style) {
-  final mentees = mentor.activeMentees > 0 ? mentor.activeMentees : mentor.totalMentees;
+  final mentees = mentor.activeMentees > 0
+      ? mentor.activeMentees
+      : mentor.totalMentees;
   return switch (style) {
-    _TeamRowStyle.late => _SubtitleLine('Rapport non soumis cette semaine · $mentees bénéficiaires', const Color(0xFFEC5B27), FontWeight.w600),
+    _TeamRowStyle.late => _SubtitleLine(
+      tr('home.mentor_report_late', namedArgs: {'count': '$mentees'}),
+      const Color(0xFFEC5B27),
+      FontWeight.w600,
+    ),
     _TeamRowStyle.inactive => _SubtitleLine(
-        'Sans activité depuis ${_daysSinceActive(mentor)} jours · $mentees bénéficiaires',
-        const Color(0xFF64748B),
-        FontWeight.w500,
+      tr(
+        'home.mentor_inactive_days',
+        namedArgs: {'days': '${_daysSinceActive(mentor)}', 'count': '$mentees'},
       ),
+      const Color(0xFF64748B),
+      FontWeight.w500,
+    ),
     _TeamRowStyle.ok => _SubtitleLine(
-        '$mentees bénéficiaires · ${mentor.reportsThisWeek > 0 ? 'Rapport envoyé' : 'À jour'}',
-        const Color(0xFF259F4A),
-        FontWeight.w500,
+      tr(
+        'home.mentor_status_line',
+        namedArgs: {
+          'count': '$mentees',
+          'status': tr(
+            mentor.reportsThisWeek > 0 ? 'home.report_sent' : 'home.up_to_date',
+          ),
+        },
       ),
+      const Color(0xFF259F4A),
+      FontWeight.w500,
+    ),
   };
 }
 
@@ -264,5 +373,5 @@ int _daysSinceActive(MentorStatsModel mentor) {
 
 String _phoneDigits(String? phone) {
   if (phone == null) return '';
-  return phone.replaceAll(RegExp(r'[^0-9]'), '');
+  return phone.replaceAll(RegExp('[^0-9]'), '');
 }

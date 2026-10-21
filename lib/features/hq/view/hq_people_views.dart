@@ -1,7 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/neo/neo.dart';
 import '../../../core/router/app_router.dart';
@@ -33,7 +33,9 @@ class _HqMenteesViewState extends ConsumerState<HqMenteesView> {
     };
     if (!ok) return false;
     if (_query.isEmpty) return true;
-    return '${m.name} ${m.primaryMentor} ${m.phone ?? ''}'.toLowerCase().contains(_query.toLowerCase());
+    return '${m.name} ${m.primaryMentor} ${m.phone ?? ''}'
+        .toLowerCase()
+        .contains(_query.toLowerCase());
   }
 
   @override
@@ -42,44 +44,79 @@ class _HqMenteesViewState extends ConsumerState<HqMenteesView> {
     final all = async.valueOrNull ?? const <MenteeStatsModel>[];
     final shown = all.where(_keep).toList();
     return NeoPageScaffold(
-      eyebrow: 'Réseau',
-      title: 'Bénéficiaires',
-      subtitle: async.hasValue ? '${all.length} suivies dans le réseau' : null,
+      eyebrow: context.tr('admin.users_network'),
+      title: context.tr('admin.mentees_title'),
+      subtitle: async.hasValue
+          ? context.tr(
+              'admin.mentees_network_count',
+              namedArgs: {'count': '${all.length}'},
+            )
+          : null,
       navIndex: 2,
       onRefresh: () async {
         ref.invalidate(adminMenteesProvider);
         await ref.read(adminMenteesProvider.future);
       },
       actions: [
-        NeoIconButton(icon: Icons.cloud_off_outlined, tooltip: 'Apprenantes hors ligne', onTap: () => context.push(RoutePaths.offlineLearners)),
+        NeoIconButton(
+          icon: Icons.cloud_off_outlined,
+          tooltip: context.tr('admin.mentees_offline_title'),
+          onTap: () => context.push(RoutePaths.offlineLearners),
+        ),
       ],
       children: [
         if (async.isLoading && all.isEmpty)
           const NeoLoadingState()
         else if (async.hasError && all.isEmpty)
-          NeoErrorState(message: '${async.error}', onRetry: () => ref.invalidate(adminMenteesProvider))
+          NeoErrorState(
+            message: '${async.error}',
+            onRetry: () => ref.invalidate(adminMenteesProvider),
+          )
         else ...[
           NeoStatGrid(
             columns: 3,
             tiles: [
-              NeoStatTile(value: '${all.where((m) => m.isAtRisk).length}', label: 'À risque', color: NeoColors.accent, icon: Icons.warning_amber_rounded),
-              NeoStatTile(value: '${all.where((m) => m.isOverdue).length}', label: 'Sans séance récente', color: NeoColors.amber, icon: Icons.event_busy),
-              NeoStatTile(value: '${all.where((m) => m.isDuplicate).length}', label: 'Suivies 2 fois', icon: Icons.content_copy),
+              NeoStatTile(
+                value: '${all.where((m) => m.isAtRisk).length}',
+                label: context.tr('admin.at_risk'),
+                color: NeoColors.accent,
+                icon: Icons.warning_amber_rounded,
+              ),
+              NeoStatTile(
+                value: '${all.where((m) => m.isOverdue).length}',
+                label: context.tr('admin.mentees_overdue'),
+                color: NeoColors.amber,
+                icon: Icons.event_busy,
+              ),
+              NeoStatTile(
+                value: '${all.where((m) => m.isDuplicate).length}',
+                label: context.tr('admin.mentees_duplicates'),
+                icon: Icons.content_copy,
+              ),
             ],
           ),
-          NeoSearchField(hint: 'Nom, mentore ou téléphone…', onChanged: (v) => setState(() => _query = v.trim())),
+          NeoSearchField(
+            hint: context.tr('admin.mentees_search'),
+            onChanged: (v) => setState(() => _query = v.trim()),
+          ),
           NeoFilterChips<_MenteeFilter>(
             value: _filter,
-            options: const {
-              _MenteeFilter.all: 'Toutes',
-              _MenteeFilter.atRisk: 'À risque',
-              _MenteeFilter.overdue: 'Sans séance',
-              _MenteeFilter.duplicate: 'Doublons',
+            options: {
+              _MenteeFilter.all: context.tr('admin.mentees_filter_all'),
+              _MenteeFilter.atRisk: context.tr('admin.at_risk'),
+              _MenteeFilter.overdue: context.tr('admin.mentees_filter_overdue'),
+              _MenteeFilter.duplicate: context.tr(
+                'admin.mentees_filter_duplicates',
+              ),
             },
             onChanged: (v) => setState(() => _filter = v),
           ),
           if (shown.isEmpty)
-            const NeoEmptyState(icon: Icons.groups_2_outlined, title: 'Aucune bénéficiaire', message: 'Rien pour ce filtre.')
+            NeoEmptyState(
+              icon: Icons.groups_2_outlined,
+              title: context.tr('admin.mentees_empty'),
+              message: context.tr('admin.people_empty_filter'),
+            )
           else
             for (final m in shown)
               NeoCard(
@@ -89,15 +126,47 @@ class _HqMenteesViewState extends ConsumerState<HqMenteesView> {
                   children: [
                     Row(
                       children: [
-                        NeoInitials(m.name, color: m.isAtRisk ? NeoColors.accent : NeoColors.primary),
+                        NeoInitials(
+                          m.name,
+                          photoUrl: m.photoUrl,
+                          color: m.isAtRisk
+                              ? NeoColors.accent
+                              : NeoColors.primary,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text([m.name, if (m.age != null) '${m.age} ans'].join(' · '), style: NeoText.strong),
                               Text(
-                                ['Mentore : ${m.primaryMentor.isEmpty ? '—' : m.primaryMentor}', if (m.otherMentors.isNotEmpty) 'aussi ${m.otherMentors.join(', ')}'].join(' · '),
+                                [
+                                  m.name,
+                                  if (m.age != null)
+                                    context.tr(
+                                      'mentee_detail.age_years',
+                                      namedArgs: {'age': '${m.age}'},
+                                    ),
+                                ].join(' · '),
+                                style: NeoText.strong,
+                              ),
+                              Text(
+                                [
+                                  context.tr(
+                                    'reporting.mentor_named',
+                                    namedArgs: {
+                                      'name': m.primaryMentor.isEmpty
+                                          ? '—'
+                                          : m.primaryMentor,
+                                    },
+                                  ),
+                                  if (m.otherMentors.isNotEmpty)
+                                    context.tr(
+                                      'admin.also_mentored_by',
+                                      namedArgs: {
+                                        'names': m.otherMentors.join(', '),
+                                      },
+                                    ),
+                                ].join(' · '),
                                 style: NeoText.muted,
                               ),
                             ],
@@ -110,12 +179,36 @@ class _HqMenteesViewState extends ConsumerState<HqMenteesView> {
                       spacing: 6,
                       runSpacing: 4,
                       children: [
-                        NeoStatusPill(label: m.schoolStatus, tone: NeoTone.neutral),
-                        if (m.isAtRisk) const NeoStatusPill(label: 'À risque', tone: NeoTone.danger),
-                        if (m.isDuplicate) const NeoStatusPill(label: 'Doublon', tone: NeoTone.warning),
-                        NeoStatusPill(label: '${m.sessionsInPastMonth} séance${m.sessionsInPastMonth > 1 ? 's' : ''} en 30 j', tone: NeoTone.info),
+                        NeoStatusPill(label: m.schoolStatus),
+                        if (m.isAtRisk)
+                          NeoStatusPill(
+                            label: context.tr('admin.at_risk'),
+                            tone: NeoTone.danger,
+                          ),
+                        if (m.isDuplicate)
+                          NeoStatusPill(
+                            label: context.tr('admin.mentees_duplicate'),
+                            tone: NeoTone.warning,
+                          ),
                         NeoStatusPill(
-                          label: m.lastAttendanceDate == null ? 'Jamais vue en séance' : 'Vue le ${DateFormat('d MMM', 'fr').format(m.lastAttendanceDate!.toLocal())}',
+                          label: context.tr(
+                            'admin.mentees_sessions_30d',
+                            namedArgs: {'count': '${m.sessionsInPastMonth}'},
+                          ),
+                          tone: NeoTone.info,
+                        ),
+                        NeoStatusPill(
+                          label: m.lastAttendanceDate == null
+                              ? context.tr('admin.mentees_never_seen')
+                              : context.tr(
+                                  'admin.mentees_seen_on',
+                                  namedArgs: {
+                                    'date': DateFormat(
+                                      'd MMM',
+                                      context.locale.toString(),
+                                    ).format(m.lastAttendanceDate!.toLocal()),
+                                  },
+                                ),
                           tone: m.isOverdue ? NeoTone.warning : NeoTone.neutral,
                         ),
                       ],
@@ -124,13 +217,27 @@ class _HqMenteesViewState extends ConsumerState<HqMenteesView> {
                     Wrap(
                       spacing: 6,
                       children: [
-                        NeoChip(label: 'Fiche', icon: Icons.person_outline, compact: true, onTap: () => context.push(RoutePaths.menteeDetailPath(m.menteeId))),
                         NeoChip(
-                          label: 'Signaler',
+                          label: context.tr('admin.mentees_profile'),
+                          icon: Icons.person_outline,
+                          compact: true,
+                          onTap: () => context.push(
+                            RoutePaths.menteeDetailPath(m.menteeId),
+                          ),
+                        ),
+                        NeoChip(
+                          label: context.tr('mentee_detail.report_risk'),
                           icon: Icons.warning_amber_rounded,
                           compact: true,
                           signal: true,
-                          onTap: () => showMaquetteRiskDrawer(context, ref, menteeId: m.menteeId, menteeName: m.name, onSubmitted: () => ref.invalidate(adminMenteesProvider)),
+                          onTap: () => showMaquetteRiskDrawer(
+                            context,
+                            ref,
+                            menteeId: m.menteeId,
+                            menteeName: m.name,
+                            onSubmitted: () =>
+                                ref.invalidate(adminMenteesProvider),
+                          ),
                         ),
                       ],
                     ),
@@ -166,7 +273,10 @@ class _HqMentorsViewState extends ConsumerState<HqMentorsView> {
       _MentorFilter.uncertified => !m.isCertified,
     };
     if (!ok) return false;
-    return _query.isEmpty || '${m.name} ${m.placeLabel} ${m.phone ?? ''}'.toLowerCase().contains(_query.toLowerCase());
+    return _query.isEmpty ||
+        '${m.name} ${m.placeLabel} ${m.phone ?? ''}'.toLowerCase().contains(
+          _query.toLowerCase(),
+        );
   }
 
   @override
@@ -175,55 +285,111 @@ class _HqMentorsViewState extends ConsumerState<HqMentorsView> {
     final all = async.valueOrNull ?? const <MentorStatsModel>[];
     final shown = all.where(_keep).toList();
     return NeoPageScaffold(
-      eyebrow: 'Réseau',
-      title: 'Mentores',
-      subtitle: async.hasValue ? '${all.length} mentores · ${all.where((m) => m.isCertified).length} certifiées' : null,
+      eyebrow: context.tr('admin.users_network'),
+      title: context.tr('admin.mentors_title'),
+      subtitle: async.hasValue
+          ? context.tr(
+              'admin.mentors_summary',
+              namedArgs: {
+                'count': '${all.length}',
+                'certified': '${all.where((m) => m.isCertified).length}',
+              },
+            )
+          : null,
       navIndex: 2,
       onRefresh: () async {
         ref.invalidate(adminMentorsProvider);
         await ref.read(adminMentorsProvider.future);
       },
-      actions: [NeoIconButton(icon: Icons.file_download_outlined, tooltip: 'Exporter', onTap: () => hqExportCsv(context, ref, 'mentors'))],
+      actions: [
+        NeoIconButton(
+          icon: Icons.file_download_outlined,
+          tooltip: context.tr('admin.export_mentors'),
+          onTap: () => hqExportCsv(context, ref, 'mentors'),
+        ),
+      ],
       children: [
         if (async.isLoading && all.isEmpty)
           const NeoLoadingState()
         else if (async.hasError && all.isEmpty)
-          NeoErrorState(message: '${async.error}', onRetry: () => ref.invalidate(adminMentorsProvider))
+          NeoErrorState(
+            message: '${async.error}',
+            onRetry: () => ref.invalidate(adminMentorsProvider),
+          )
         else ...[
-          NeoSearchField(hint: 'Nom, ville ou téléphone…', onChanged: (v) => setState(() => _query = v.trim())),
+          NeoSearchField(
+            hint: context.tr('admin.mentors_search'),
+            onChanged: (v) => setState(() => _query = v.trim()),
+          ),
           NeoFilterChips<_MentorFilter>(
             value: _filter,
-            options: const {
-              _MentorFilter.all: 'Toutes',
-              _MentorFilter.missing: 'Rapport manquant',
-              _MentorFilter.inactive: 'Inactives',
-              _MentorFilter.risks: 'Avec alertes',
-              _MentorFilter.uncertified: 'En formation',
+            options: {
+              _MentorFilter.all: context.tr('admin.mentees_filter_all'),
+              _MentorFilter.missing: context.tr('admin.mentors_missing_report'),
+              _MentorFilter.inactive: context.tr('admin.mentors_inactive'),
+              _MentorFilter.risks: context.tr('admin.mentors_with_alerts'),
+              _MentorFilter.uncertified: context.tr('admin.mentor_in_training'),
             },
             onChanged: (v) => setState(() => _filter = v),
           ),
           if (shown.isEmpty)
-            const NeoEmptyState(icon: Icons.groups, title: 'Aucune mentore', message: 'Rien pour ce filtre.')
+            NeoEmptyState(
+              icon: Icons.groups,
+              title: context.tr('admin.mentors_empty'),
+              message: context.tr('admin.people_empty_filter'),
+            )
           else
             NeoCard(
               child: Column(
                 children: [
                   for (var i = 0; i < shown.length; i++)
                     NeoListRow(
-                      leading: NeoInitials(shown[i].name, color: shown[i].isCertified ? NeoColors.primary : NeoColors.amber),
+                      leading: NeoInitials(
+                        shown[i].name,
+                        photoUrl: shown[i].photoUrl,
+                        color: shown[i].isCertified
+                            ? NeoColors.primary
+                            : NeoColors.amber,
+                      ),
                       title: shown[i].name,
                       subtitle: [
                         if (shown[i].placeLabel.isNotEmpty) shown[i].placeLabel,
-                        '${shown[i].totalReports} rapports',
-                        '${shown[i].activeMentees}/${shown[i].totalMentees} bénéficiaires',
+                        context.tr(
+                          'admin.mentors_report_count',
+                          namedArgs: {'count': '${shown[i].totalReports}'},
+                        ),
+                        context.tr(
+                          'admin.mentors_mentee_count',
+                          namedArgs: {
+                            'active': '${shown[i].activeMentees}',
+                            'total': '${shown[i].totalMentees}',
+                          },
+                        ),
                         '${shown[i].totalHours.round()} h',
                         '${shown[i].xpBalance} Germs',
                       ].join(' · '),
                       trailing: shown[i].hasRisks
-                          ? NeoStatusPill(label: '${shown[i].riskFlags.length} alerte${shown[i].riskFlags.length > 1 ? 's' : ''}', tone: NeoTone.danger)
-                          : (shown[i].isMissingReports ? const NeoStatusPill(label: 'Rapport dû', tone: NeoTone.warning) : null),
+                          ? NeoStatusPill(
+                              label: context.tr(
+                                'admin.mentors_alert_count',
+                                namedArgs: {
+                                  'count': '${shown[i].riskFlags.length}',
+                                },
+                              ),
+                              tone: NeoTone.danger,
+                            )
+                          : (shown[i].isMissingReports
+                                ? NeoStatusPill(
+                                    label: context.tr(
+                                      'admin.mentors_report_due',
+                                    ),
+                                    tone: NeoTone.warning,
+                                  )
+                                : null),
                       showDivider: i < shown.length - 1,
-                      onTap: () => context.push(RoutePaths.teamMentorPath(shown[i].mentorId)),
+                      onTap: () => context.push(
+                        RoutePaths.teamMentorPath(shown[i].mentorId),
+                      ),
                     ),
                 ],
               ),

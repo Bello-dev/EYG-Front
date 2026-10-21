@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../neo/neo_page.dart';
 import '../../features/admin/course_authoring/admin_course_create_screen.dart';
 import '../../features/admin/course_authoring/admin_course_preview_screen.dart';
 import '../../features/admin/course_authoring/admin_module_preview_screen.dart';
@@ -10,13 +9,6 @@ import '../../features/admin/course_authoring/admin_quiz_preview_screen.dart';
 import '../../features/admin/course_authoring/admin_section_preview_screen.dart';
 import '../../features/admin/view/admin_pin_setup_view.dart';
 import '../../features/admin/view/admin_unlock_view.dart';
-import '../../features/hq/view/hq_certificates_view.dart';
-import '../../features/hq/view/hq_courses_view.dart';
-import '../../features/hq/view/hq_people_views.dart';
-import '../../features/hq/view/hq_quotes_view.dart';
-import '../../features/hq/view/hq_risks_view.dart';
-import '../../features/hq/view/hq_sessions_view.dart';
-import '../../features/hq/view/hq_users_view.dart';
 import '../../features/auth/view/additional_details_view.dart';
 import '../../features/auth/view/login_view.dart';
 import '../../features/auth/view/otp_verification_view.dart';
@@ -24,6 +16,14 @@ import '../../features/auth/view/password_views.dart';
 import '../../features/auth/view/profile_setup_view.dart';
 import '../../features/auth/view/registration_view.dart';
 import '../../features/home/view/home_view.dart';
+import '../../features/hq/view/hq_certificates_view.dart';
+import '../../features/hq/view/hq_courses_view.dart';
+import '../../features/hq/view/hq_imports_view.dart';
+import '../../features/hq/view/hq_people_views.dart';
+import '../../features/hq/view/hq_quotes_view.dart';
+import '../../features/hq/view/hq_risks_view.dart';
+import '../../features/hq/view/hq_sessions_view.dart';
+import '../../features/hq/view/hq_users_view.dart';
 import '../../features/mentees/view/mentee_detail_view.dart';
 import '../../features/notifications/view/notification_detail_view.dart';
 import '../../features/notifications/view/notifications_view.dart';
@@ -32,9 +32,6 @@ import '../../features/onboarding/view/onboarding_view.dart';
 import '../../features/profile/view/edit_profile_view.dart';
 import '../../features/reporting/view/my_report_detail_view.dart';
 import '../../features/reporting/view/submit_report_view.dart';
-import '../../features/supervision/view/mentor_profile_view.dart';
-import '../../features/supervision/view/report_review_view.dart';
-import '../../features/supervision/view/sector_reports_view.dart';
 import '../../features/settings/view/delete_account_view.dart';
 import '../../features/settings/view/privacy_policy_view.dart';
 import '../../features/settings/view/settings_view.dart';
@@ -42,6 +39,9 @@ import '../../features/settings/view/terms_of_use_view.dart';
 import '../../features/shop/view/event_detail_view.dart';
 import '../../features/shop/view/events_view.dart';
 import '../../features/shop/view/shop_view.dart';
+import '../../features/supervision/view/mentor_profile_view.dart';
+import '../../features/supervision/view/report_review_view.dart';
+import '../../features/supervision/view/sector_reports_view.dart';
 import '../../features/trainning/view/certificates_view.dart';
 import '../../features/trainning/view/course_detail_view.dart';
 import '../../features/trainning/view/courses_view.dart';
@@ -51,6 +51,7 @@ import '../auth/access_control.dart';
 import '../auth/admin_biometric_gate.dart';
 import '../di/current_user_provider.dart';
 import '../di/service_locator.dart';
+import '../neo/neo_page.dart';
 
 /// GoRouter route path constants
 abstract class RoutePaths {
@@ -83,6 +84,7 @@ abstract class RoutePaths {
 
   // Training / LMS
   static const String courses = '/courses';
+  static const String formationMap = '/formation';
   static const String courseDetail = '/courses/:id';
   static const String moduleDetail = '/courses/:id/modules/:moduleId';
   static const String quiz = '/courses/:id/quiz';
@@ -100,14 +102,20 @@ abstract class RoutePaths {
   static const String sectorReports = '/review/reports';
   static const String reviewReport = '/review/reports/:reportId';
   static String teamMentorPath(String mentorId) => '/team/$mentorId';
-  static String reviewReportPath(String reportId) => '/review/reports/$reportId';
-  static String sectorReportsPath({String? mentorId, String? mentorName}) => Uri(
-        path: sectorReports,
-        queryParameters: {
-          if (mentorId != null) 'mentor': mentorId,
-          if (mentorName != null) 'name': mentorName,
-        },
-      ).toString();
+  static String reviewReportPath(String reportId) =>
+      '/review/reports/$reportId';
+  static String sectorReportsPath({
+    String? mentorId,
+    String? mentorName,
+    bool pendingOnly = false,
+  }) => Uri(
+    path: sectorReports,
+    queryParameters: {
+      'mentor': ?mentorId,
+      'name': ?mentorName,
+      if (pendingOnly) 'filter': 'pending',
+    },
+  ).toString();
 
   // Shop / Economy
   static const String shop = '/shop';
@@ -279,7 +287,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return RoutePaths.login;
         }
 
-        final currentUser = currentUserAsync.value;
+        final currentUser = currentUserAsync.valueOrNull;
         if (currentUser == null) {
           return RoutePaths.home;
         }
@@ -329,6 +337,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (authState == AppAuthState.unauthenticated) {
         if (isSplash) return RoutePaths.onboarding;
         if (!isOnAuthRoute) return RoutePaths.login;
+      }
+
+      final signedInUser = currentUserAsync.valueOrNull;
+      if (signedInUser != null &&
+          AccessControl.isLearnerTrainingRoute(state.matchedLocation) &&
+          !AccessControl.canFollowTraining(signedInUser)) {
+        return RoutePaths.home;
       }
 
       // Banned users always see the banned screen
@@ -472,14 +487,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       // TRAINING / LMS ROUTES
       // ============================================
       GoRoute(
+        path: RoutePaths.formationMap,
+        redirect: (context, state) => RoutePaths.courses,
+      ),
+      GoRoute(
         path: RoutePaths.courses,
-        builder: (context, state) => const NeoFormTheme(child: CoursesView(showMainNav: true)),
+        builder: (context, state) => const CoursesView(showMainNav: true),
       ),
       GoRoute(
         path: RoutePaths.courseDetail,
         builder: (context, state) {
           final id = state.pathParameters['id']!;
-          return NeoFormTheme(child: CourseDetailView(key: ValueKey(id), courseId: id));
+          return NeoFormTheme(
+            child: CourseDetailView(key: ValueKey(id), courseId: id),
+          );
         },
       ),
       GoRoute(
@@ -517,7 +538,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.certificates,
-        builder: (context, state) => const NeoFormTheme(child: CertificatesView()),
+        builder: (context, state) =>
+            const NeoFormTheme(child: CertificatesView()),
       ),
 
       // ============================================
@@ -537,24 +559,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.reportDetail,
-        builder: (context, state) => MyReportDetailView(
-          reportId: state.pathParameters['reportId']!,
-        ),
+        builder: (context, state) =>
+            MyReportDetailView(reportId: state.pathParameters['reportId']!),
       ),
       GoRoute(
         path: RoutePaths.teamMentor,
-        builder: (context, state) => MentorProfileView(mentorId: state.pathParameters['mentorId']!),
+        builder: (context, state) =>
+            MentorProfileView(mentorId: state.pathParameters['mentorId']!),
       ),
       GoRoute(
         path: RoutePaths.sectorReports,
         builder: (context, state) => SectorReportsView(
           mentorId: state.uri.queryParameters['mentor'],
           mentorName: state.uri.queryParameters['name'],
+          initialFilter: state.uri.queryParameters['filter'] == 'pending'
+              ? ReviewFilter.pending
+              : ReviewFilter.all,
         ),
       ),
       GoRoute(
         path: RoutePaths.reviewReport,
-        builder: (context, state) => ReportReviewView(reportId: state.pathParameters['reportId']!),
+        builder: (context, state) =>
+            ReportReviewView(reportId: state.pathParameters['reportId']!),
       ),
 
       // ============================================
@@ -581,13 +607,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ============================================
       GoRoute(
         path: RoutePaths.notifications,
-        builder: (context, state) => const NeoFormTheme(child: NotificationsView()),
+        builder: (context, state) =>
+            const NeoFormTheme(child: NotificationsView()),
         routes: [
           GoRoute(
             path: ':id',
             builder: (context, state) {
               final id = state.pathParameters['id']!;
-              return NeoFormTheme(child: NotificationDetailView(notificationId: id));
+              return NeoFormTheme(
+                child: NotificationDetailView(notificationId: id),
+              );
             },
           ),
         ],
@@ -602,15 +631,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RoutePaths.privacyPolicy,
-        builder: (context, state) => const NeoFormTheme(child: PrivacyPolicyView()),
+        builder: (context, state) =>
+            const NeoFormTheme(child: PrivacyPolicyView()),
       ),
       GoRoute(
         path: RoutePaths.termsOfUse,
-        builder: (context, state) => const NeoFormTheme(child: TermsOfUseView()),
+        builder: (context, state) =>
+            const NeoFormTheme(child: TermsOfUseView()),
       ),
       GoRoute(
         path: RoutePaths.deleteAccount,
-        builder: (context, state) => const NeoFormTheme(child: DeleteAccountView()),
+        builder: (context, state) =>
+            const NeoFormTheme(child: DeleteAccountView()),
       ),
       GoRoute(
         path: RoutePaths.passwordSettings,
@@ -630,53 +662,108 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) =>
             AdminPinSetupView(redirectTo: state.uri.queryParameters['from']),
       ),
-      GoRoute(path: RoutePaths.adminDashboard, redirect: (context, state) => RoutePaths.home),
-      GoRoute(path: RoutePaths.adminMentors, redirect: (context, state) => RoutePaths.hqMentors),
+      GoRoute(
+        path: RoutePaths.adminDashboard,
+        redirect: (context, state) => RoutePaths.home,
+      ),
+      GoRoute(
+        path: RoutePaths.adminMentors,
+        redirect: (context, state) => RoutePaths.hqMentors,
+      ),
       GoRoute(
         path: RoutePaths.adminMentorDetail,
-        redirect: (context, state) => RoutePaths.teamMentorPath(state.pathParameters['mentorId']!),
+        redirect: (context, state) =>
+            RoutePaths.teamMentorPath(state.pathParameters['mentorId']!),
       ),
       GoRoute(
         path: RoutePaths.adminReports,
-        redirect: (context, state) => RoutePaths.sectorReportsPath(mentorId: state.uri.queryParameters['mentorId']),
+        redirect: (context, state) => RoutePaths.sectorReportsPath(
+          mentorId: state.uri.queryParameters['mentorId'],
+        ),
       ),
       GoRoute(
         path: RoutePaths.adminReportDetail,
-        redirect: (context, state) => RoutePaths.reviewReportPath(state.pathParameters['reportId']!),
+        redirect: (context, state) =>
+            RoutePaths.reviewReportPath(state.pathParameters['reportId']!),
       ),
-      GoRoute(path: RoutePaths.adminMentees, redirect: (context, state) => RoutePaths.hqMentees),
-      GoRoute(path: RoutePaths.adminRisks, redirect: (context, state) => RoutePaths.hqRisks),
-      GoRoute(path: RoutePaths.adminSessions, redirect: (context, state) => RoutePaths.hqSessions),
-      GoRoute(path: RoutePaths.adminAnalytics, redirect: (context, state) => RoutePaths.hqSessions),
-      GoRoute(path: RoutePaths.adminProxyReport, redirect: (context, state) => RoutePaths.sectorReports),
+      GoRoute(
+        path: RoutePaths.adminMentees,
+        redirect: (context, state) => RoutePaths.hqMentees,
+      ),
+      GoRoute(
+        path: RoutePaths.adminRisks,
+        redirect: (context, state) => RoutePaths.hqRisks,
+      ),
+      GoRoute(
+        path: RoutePaths.adminSessions,
+        redirect: (context, state) => RoutePaths.hqSessions,
+      ),
+      GoRoute(
+        path: RoutePaths.adminAnalytics,
+        redirect: (context, state) => RoutePaths.hqSessions,
+      ),
+      GoRoute(
+        path: RoutePaths.adminProxyReport,
+        redirect: (context, state) => RoutePaths.sectorReports,
+      ),
       GoRoute(
         path: RoutePaths.adminUsers,
         redirect: (context, state) {
           final city = state.uri.queryParameters['city']?.trim();
-          return city == null || city.isEmpty ? RoutePaths.hqUsers : '${RoutePaths.hqUsers}?city=${Uri.encodeComponent(city)}';
+          return city == null || city.isEmpty
+              ? RoutePaths.hqUsers
+              : '${RoutePaths.hqUsers}?city=${Uri.encodeComponent(city)}';
         },
       ),
-      GoRoute(path: RoutePaths.adminCertificates, redirect: (context, state) => RoutePaths.hqCertificates),
-      GoRoute(path: RoutePaths.hqRisks, builder: (context, state) => const HqRisksView()),
-      GoRoute(path: RoutePaths.hqQuotes, builder: (context, state) => const HqQuotesView()),
+      GoRoute(
+        path: RoutePaths.adminCertificates,
+        redirect: (context, state) => RoutePaths.hqCertificates,
+      ),
+      GoRoute(
+        path: RoutePaths.hqRisks,
+        builder: (context, state) => const HqRisksView(),
+      ),
+      GoRoute(
+        path: RoutePaths.hqQuotes,
+        builder: (context, state) => const HqQuotesView(),
+      ),
       GoRoute(
         path: RoutePaths.hqUsers,
         builder: (context, state) {
           final city = state.uri.queryParameters['city']?.trim();
-          return HqUsersView(initialCity: city != null && city.isNotEmpty ? city : null);
+          return HqUsersView(
+            initialCity: city != null && city.isNotEmpty ? city : null,
+          );
         },
       ),
-      GoRoute(path: RoutePaths.hqMentees, builder: (context, state) => const HqMenteesView()),
-      GoRoute(path: RoutePaths.hqMentors, builder: (context, state) => const HqMentorsView()),
-      GoRoute(path: RoutePaths.hqCertificates, builder: (context, state) => const HqCertificatesView()),
-      GoRoute(path: RoutePaths.hqSessions, builder: (context, state) => const HqSessionsView()),
+      GoRoute(
+        path: '/hq/imports',
+        builder: (context, state) => const HqImportsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.hqMentees,
+        builder: (context, state) => const HqMenteesView(),
+      ),
+      GoRoute(
+        path: RoutePaths.hqMentors,
+        builder: (context, state) => const HqMentorsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.hqCertificates,
+        builder: (context, state) => const HqCertificatesView(),
+      ),
+      GoRoute(
+        path: RoutePaths.hqSessions,
+        builder: (context, state) => const HqSessionsView(),
+      ),
       GoRoute(
         path: RoutePaths.adminCourses,
         builder: (context, state) => const HqCoursesView(),
         routes: [
           GoRoute(
             path: 'create',
-            builder: (context, state) => const NeoFormTheme(child: AdminCourseCreateScreen()),
+            builder: (context, state) =>
+                const NeoFormTheme(child: AdminCourseCreateScreen()),
           ),
           GoRoute(
             path: ':courseId',
@@ -755,7 +842,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ============================================
       GoRoute(
         path: RoutePaths.editProfile,
-        builder: (context, state) => const NeoFormTheme(child: EditProfileView()),
+        builder: (context, state) =>
+            const NeoFormTheme(child: EditProfileView()),
       ),
     ],
 

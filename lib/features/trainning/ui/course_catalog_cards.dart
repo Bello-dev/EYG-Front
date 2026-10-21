@@ -29,7 +29,12 @@ class FeaturedCertificationCourseCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: double.infinity,
-        margin: EdgeInsets.fromLTRB(context.pageHorizontalPadding, 0, context.pageHorizontalPadding, 14),
+        margin: EdgeInsets.fromLTRB(
+          context.pageHorizontalPadding,
+          0,
+          context.pageHorizontalPadding,
+          14,
+        ),
         padding: const EdgeInsets.all(16),
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
@@ -43,7 +48,9 @@ class FeaturedCertificationCourseCard extends StatelessWidget {
           ),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: const Color(0xFFFED7AA), width: 2),
-          boxShadow: const [BoxShadow(color: Color(0xFFFDBA74), offset: Offset(0, 4))],
+          boxShadow: const [
+            BoxShadow(color: Color(0xFFFDBA74), offset: Offset(0, 4)),
+          ],
         ),
         child: Stack(
           clipBehavior: Clip.none,
@@ -198,13 +205,20 @@ class CourseCatalogListCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      margin: EdgeInsets.fromLTRB(context.pageHorizontalPadding, 0, context.pageHorizontalPadding, 12),
+      margin: EdgeInsets.fromLTRB(
+        context.pageHorizontalPadding,
+        0,
+        context.pageHorizontalPadding,
+        12,
+      ),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
-        boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 4))],
+        boxShadow: const [
+          BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 4)),
+        ],
       ),
       child: InkWell(
         onTap: onTap,

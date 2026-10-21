@@ -4,12 +4,7 @@ import 'package:in_app_update/in_app_update.dart';
 import '../logging/app_logger.dart';
 
 /// What Play should do for the update it just reported.
-enum PlayUpdateAction {
-  none,
-  immediate,
-  completeDownloaded,
-  flexible,
-}
+enum PlayUpdateAction { none, immediate, completeDownloaded, flexible }
 
 /// Pure decision so tests do not need a Play Store connection.
 PlayUpdateAction decidePlayUpdateAction({

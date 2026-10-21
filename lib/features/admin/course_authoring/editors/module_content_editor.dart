@@ -1,13 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/neo/neo_shapes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../trainning/ui/module_content_preview.dart';
 import '../../model/admin_models.dart';
 import '../admin_course_mapper.dart';
 import '../admin_module_upload_utils.dart';
 import '../models/admin_form_results.dart';
-import '../../../../core/neo/neo_shapes.dart';
 
 class ModuleContentEditor extends StatefulWidget {
   const ModuleContentEditor({

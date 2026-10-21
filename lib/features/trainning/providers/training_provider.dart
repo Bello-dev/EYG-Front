@@ -190,54 +190,51 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
 
   Future<void> loadCourseDetail(String courseId) async {
     final requestGen = ++_courseDetailRequestGen;
-    final switchingCourse = state.selectedCourse?.id != courseId;
-
-    if (switchingCourse) {
-      state = state.copyWith(
-        isLoading: true,
-        errorMessage: null,
-        selectedCourse: null,
-        progress: null,
-        finalUnlockResult: null,
-        moduleProgresses: [],
-        viewedModuleIds: {},
-        activeSectionId: null,
-      );
-    } else {
-      state = state.copyWith(isLoading: true, errorMessage: null);
-    }
+    state = state.copyWith(isLoading: true, errorMessage: null);
 
     try {
-      final results = await Future.wait([
-        _repository.getCourseDetail(courseId),
-        _repository.getProgress(courseId),
-        _repository.canUnlockFinalQuiz(courseId),
-        _repository.listModuleProgress(courseId),
-      ]);
-
+      final course = await _repository.getCourseDetail(courseId);
       if (requestGen != _courseDetailRequestGen) return;
-
-      final course = results[0] as CourseModel;
-      final progress = results[1] as ProgressTrackingModel;
-      final unlock = results[2] as FinalQuizUnlockResult;
-      final moduleProgresses = results[3] as List<ModuleProgressModel>;
-
       state = state.copyWith(
         selectedCourse: course,
-        progress: progress,
-        finalUnlockResult: unlock,
-        moduleProgresses: moduleProgresses,
-        viewedModuleIds: moduleProgresses
-            .map((progress) => progress.moduleId)
-            .toSet(),
+        courses: [
+          for (final item in state.courses)
+            if (item.id == course.id) course else item,
+        ],
         activeSectionId: _activeSectionForCourse(course),
-        courses: state.courses,
         isLoading: false,
+        errorMessage: null,
       );
       unawaited(
         _ref.read(mediaCacheServiceProvider).syncCoursePdfModules(course),
       );
-      await loadCertificates();
+
+      try {
+        final results = await Future.wait([
+          _repository.getProgress(courseId),
+          _repository.canUnlockFinalQuiz(courseId),
+          _repository.listModuleProgress(courseId),
+        ]);
+        if (requestGen != _courseDetailRequestGen) return;
+        final progress = results[0] as ProgressTrackingModel;
+        final unlock = results[1] as FinalQuizUnlockResult;
+        final moduleProgresses = results[2] as List<ModuleProgressModel>;
+        state = state.copyWith(
+          progress: progress,
+          finalUnlockResult: unlock,
+          moduleProgresses: moduleProgresses,
+          viewedModuleIds: moduleProgresses
+              .map((item) => item.moduleId)
+              .toSet(),
+          isLoading: false,
+        );
+      } catch (_) {
+        if (requestGen != _courseDetailRequestGen) return;
+        state = state.copyWith(isLoading: false);
+      }
+      try {
+        await loadCertificates();
+      } catch (_) {}
     } on ApiException catch (e) {
       if (requestGen != _courseDetailRequestGen) return;
       state = state.copyWith(isLoading: false, errorMessage: e.message);

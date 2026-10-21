@@ -19,13 +19,13 @@ class AuthPageShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => NeoFormTheme(
-        child: Scaffold(
-          backgroundColor: NeoColors.bg,
-          resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-          appBar: appBar,
-          body: SizedBox.expand(child: SafeArea(child: body)),
-        ),
-      );
+    child: Scaffold(
+      backgroundColor: NeoColors.bg,
+      resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+      appBar: appBar,
+      body: SizedBox.expand(child: SafeArea(child: body)),
+    ),
+  );
 }
 
 /// Carte 3D des formulaires d’authentification.
@@ -37,17 +37,23 @@ class AuthFormCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        margin: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
-        padding: padding ?? EdgeInsets.all(context.responsiveValue(compact: 16, medium: 20, expanded: 24)),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: NeoColors.edge, width: 2),
-          boxShadow: const [BoxShadow(color: NeoColors.ledge, offset: Offset(0, 4))],
+    width: double.infinity,
+    margin: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
+    padding:
+        padding ??
+        EdgeInsets.all(
+          context.responsiveValue(compact: 16, medium: 20, expanded: 24),
         ),
-        child: child,
-      );
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: NeoColors.edge, width: 2),
+      boxShadow: const [
+        BoxShadow(color: NeoColors.ledge, offset: Offset(0, 4)),
+      ],
+    ),
+    child: child,
+  );
 }
 
 /// Alias for non-auth screens using the same shell.

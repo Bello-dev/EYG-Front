@@ -2,12 +2,12 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/main_shell_scaffold.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../providers/shop_provider.dart';
-import 'package:omundu/core/neo/neo_page.dart';
 
 /// Shop View — wallet balance + shop items grid
 class ShopView extends ConsumerStatefulWidget {
@@ -32,7 +32,10 @@ class _ShopViewState extends ConsumerState<ShopView> {
     final state = ref.watch(shopProvider);
 
     return MainShellScaffold(
-      appBar: NeoAppBar(eyebrow: 'Découvrir', title: Text(tr('shop.title'))),
+      appBar: NeoAppBar(
+        eyebrow: tr('shop.discover'),
+        title: Text(tr('shop.title')),
+      ),
       body: DecoratedBox(
         decoration: const BoxDecoration(color: Color(0xFFF2F5FA)),
         child: _buildBody(state),

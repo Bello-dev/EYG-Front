@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -29,8 +30,13 @@ class LocalCachedImage extends ConsumerStatefulWidget {
 }
 
 class _LocalCachedImageState extends ConsumerState<LocalCachedImage> {
+  static const _maxRetryAttempts = 4;
+
   String? _localPath;
   bool _loading = false;
+  bool _cacheFailed = false;
+  int _retryAttempt = 0;
+  Timer? _retryTimer;
 
   @override
   void initState() {
@@ -42,16 +48,28 @@ class _LocalCachedImageState extends ConsumerState<LocalCachedImage> {
   void didUpdateWidget(covariant LocalCachedImage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url || oldWidget.cacheKey != widget.cacheKey) {
+      _retryTimer?.cancel();
       _localPath = null;
+      _cacheFailed = false;
+      _retryAttempt = 0;
       _loadImage();
     }
+  }
+
+  @override
+  void dispose() {
+    _retryTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadImage() async {
     final url = widget.url.trim();
     if (url.isEmpty || kIsWeb) return;
 
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _cacheFailed = false;
+    });
     try {
       final service = ref.read(mediaCacheServiceProvider);
       final cachedPath = await service.getCachedNetworkAssetPath(
@@ -79,7 +97,10 @@ class _LocalCachedImageState extends ConsumerState<LocalCachedImage> {
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+        _cacheFailed = true;
+      });
     }
   }
 
@@ -108,13 +129,42 @@ class _LocalCachedImageState extends ConsumerState<LocalCachedImage> {
           width: widget.width,
           height: widget.height,
           fit: widget.fit,
-          errorBuilder: (_, _, _) => fallback,
+          errorBuilder: (_, _, _) => _networkImage(url, fallback),
         );
       }
     }
 
     if (_loading) return fallback;
+    if (_cacheFailed) return _networkImage(url, fallback);
     return fallback;
+  }
+
+  Widget _networkImage(String url, Widget fallback) => Image.network(
+    url,
+    key: ValueKey('${widget.cacheKey}-network-$_retryAttempt'),
+    width: widget.width,
+    height: widget.height,
+    fit: widget.fit,
+    errorBuilder: (_, _, _) {
+      _scheduleRetry();
+      return fallback;
+    },
+  );
+
+  void _scheduleRetry() {
+    if (_retryAttempt >= _maxRetryAttempts || _retryTimer?.isActive == true) {
+      return;
+    }
+    final delay = Duration(seconds: 1 << _retryAttempt);
+    _retryAttempt += 1;
+    _retryTimer = Timer(delay, () {
+      if (!mounted) return;
+      setState(() {
+        _localPath = null;
+        _cacheFailed = false;
+      });
+      _loadImage();
+    });
   }
 
   Widget _defaultFallback(BuildContext context) => Container(

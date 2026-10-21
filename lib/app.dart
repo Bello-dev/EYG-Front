@@ -105,14 +105,14 @@ class _OmunduAppState extends ConsumerState<OmunduApp>
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: systemBarsOnLight,
         child: VersionUpdateGate(
-        child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(
-              MediaQuery.of(context).textScaler.scale(1.0).clamp(0.8, 1.3),
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(
+                MediaQuery.of(context).textScaler.scale(1.0).clamp(0.8, 1.3),
+              ),
             ),
+            child: child ?? const SizedBox.shrink(),
           ),
-          child: child ?? const SizedBox.shrink(),
-        ),
         ),
       ),
     );

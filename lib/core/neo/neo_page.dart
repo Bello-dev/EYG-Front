@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import '../../features/home/widgets/bottom_nav_bar.dart';
 import '../di/current_user_provider.dart';
 import '../platform/system_bars.dart';
 import '../router/app_router.dart';
+import '../widgets/local_cached_image.dart';
 import 'neo_layout.dart';
 import 'neo_primitives.dart';
 import 'neo_tokens.dart';
@@ -55,7 +57,8 @@ class NeoPageScaffold extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.sizeOf(context).width;
     final h = MaquetteLayout.horizontalFor(width);
-    Widget content = body ??
+    var content =
+        body ??
         ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(h, 12, h, bottomBar == null ? 28 : 12),
@@ -67,7 +70,11 @@ class NeoPageScaffold extends ConsumerWidget {
           ],
         );
     if (onRefresh != null) {
-      content = RefreshIndicator(color: NeoColors.primary, onRefresh: onRefresh!, child: content);
+      content = RefreshIndicator(
+        color: NeoColors.primary,
+        onRefresh: onRefresh!,
+        child: content,
+      );
     }
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: systemBarsOnDarkNav,
@@ -76,15 +83,23 @@ class NeoPageScaffold extends ConsumerWidget {
         bottomNavigationBar: showNav
             ? BottomNavBar(
                 currentIndex: navIndex,
-                items: homeNavItems(ref.watch(currentUserProvider).valueOrNull?.role),
-                onTap: (index) => context.go(index == 0 ? RoutePaths.home : '${RoutePaths.home}?tab=$index'),
+                items: homeNavItems(
+                  ref.watch(currentUserProvider).valueOrNull?.role,
+                ),
+                onTap: (index) => context.go(
+                  index == 0
+                      ? RoutePaths.home
+                      : '${RoutePaths.home}?tab=$index',
+                ),
               )
             : null,
         body: SafeArea(
           bottom: !showNav,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: MaquetteLayout.shellMaxWidth),
+              constraints: const BoxConstraints(
+                maxWidth: MaquetteLayout.shellMaxWidth,
+              ),
               child: Column(
                 children: [
                   _NeoPageHeader(
@@ -102,7 +117,9 @@ class NeoPageScaffold extends ConsumerWidget {
                       padding: EdgeInsets.fromLTRB(h, 10, h, 12),
                       decoration: const BoxDecoration(
                         color: Colors.white,
-                        border: Border(top: BorderSide(color: NeoColors.edge, width: 2)),
+                        border: Border(
+                          top: BorderSide(color: NeoColors.edge, width: 2),
+                        ),
                       ),
                       child: bottomBar,
                     ),
@@ -136,36 +153,50 @@ class _NeoPageHeader extends StatelessWidget {
   final double horizontal;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 10),
-      decoration: const BoxDecoration(
-        color: NeoColors.bg,
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 2)),
-      ),
-      child: Row(
-        children: [
-          if (showBack) ...[
-            NeoIconButton(icon: Icons.arrow_back, onTap: onBack, tooltip: 'Retour'),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if ((eyebrow ?? '').isNotEmpty) Text(eyebrow!.toUpperCase(), style: NeoText.eyebrow),
-                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: NeoText.title),
-                if ((subtitle ?? '').isNotEmpty) Text(subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: NeoText.muted),
-              ],
-            ),
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 10),
+    decoration: const BoxDecoration(
+      color: NeoColors.bg,
+      border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 2)),
+    ),
+    child: Row(
+      children: [
+        if (showBack) ...[
+          NeoIconButton(
+            icon: Icons.arrow_back,
+            onTap: onBack,
+            tooltip: context.tr('common.back'),
           ),
-          for (final action in actions) ...[const SizedBox(width: 6), action],
+          const SizedBox(width: 10),
         ],
-      ),
-    );
-  }
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if ((eyebrow ?? '').isNotEmpty)
+                Text(eyebrow!.toUpperCase(), style: NeoText.eyebrow),
+              Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: NeoText.title,
+              ),
+              if ((subtitle ?? '').isNotEmpty)
+                Text(
+                  subtitle!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: NeoText.muted,
+                ),
+            ],
+          ),
+        ),
+        for (final action in actions) ...[const SizedBox(width: 6), action],
+      ],
+    ),
+  );
 }
 
 /// En-tête 3D utilisable comme `Scaffold.appBar` (écrans à Scaffold existant).
@@ -200,15 +231,18 @@ class NeoAppBar extends StatelessWidget implements PreferredSizeWidget {
         padding: EdgeInsets.symmetric(horizontal: h),
         decoration: const BoxDecoration(
           color: NeoColors.bg,
-          border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 2)),
+          border: Border(
+            bottom: BorderSide(color: Color(0xFFE2E8F0), width: 2),
+          ),
         ),
         child: Row(
           children: [
             if (showBack) ...[
               NeoIconButton(
                 icon: Icons.arrow_back,
-                tooltip: 'Retour',
-                onTap: onBack ??
+                tooltip: context.tr('common.back'),
+                onTap:
+                    onBack ??
                     () {
                       if (context.canPop()) {
                         context.pop();
@@ -224,7 +258,8 @@ class NeoAppBar extends StatelessWidget implements PreferredSizeWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if ((eyebrow ?? '').isNotEmpty) Text(eyebrow!.toUpperCase(), style: NeoText.eyebrow),
+                  if ((eyebrow ?? '').isNotEmpty)
+                    Text(eyebrow!.toUpperCase(), style: NeoText.eyebrow),
                   DefaultTextStyle.merge(
                     style: NeoText.title.copyWith(fontSize: 16),
                     maxLines: 1,
@@ -280,12 +315,17 @@ class NeoActionButton extends StatefulWidget {
 class _NeoActionButtonState extends State<NeoActionButton> {
   var _down = false;
 
-  bool get _active => widget.enabled && !widget.loading && widget.onPressed != null;
+  bool get _active =>
+      widget.enabled && !widget.loading && widget.onPressed != null;
 
   @override
   Widget build(BuildContext context) {
-    final color = _active || widget.loading ? widget.color : const Color(0xFFCBD5E1);
-    final ledge = _active || widget.loading ? widget.ledge : const Color(0xFF94A3B8);
+    final color = _active || widget.loading
+        ? widget.color
+        : const Color(0xFFCBD5E1);
+    final ledge = _active || widget.loading
+        ? widget.ledge
+        : const Color(0xFF94A3B8);
     return Semantics(
       button: true,
       enabled: _active,
@@ -307,21 +347,44 @@ class _NeoActionButtonState extends State<NeoActionButton> {
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.5),
-            boxShadow: [BoxShadow(color: ledge, offset: Offset(0, _down ? 0.5 : 4))],
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.25),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(color: ledge, offset: Offset(0, _down ? 0.5 : 4)),
+            ],
           ),
           child: widget.loading
-              ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)))
+              ? const Center(
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: Colors.white,
+                    ),
+                  ),
+                )
               : Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (widget.icon != null) ...[Icon(widget.icon, size: 18, color: Colors.white), const SizedBox(width: 8)],
+                    if (widget.icon != null) ...[
+                      Icon(widget.icon, size: 18, color: Colors.white),
+                      const SizedBox(width: 8),
+                    ],
                     Flexible(
                       child: Text(
                         widget.label.toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 13.5, letterSpacing: 0.5, color: Colors.white),
+                        style: const TextStyle(
+                          fontFamily: 'Outfit',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                          letterSpacing: 0.5,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ],
@@ -334,7 +397,14 @@ class _NeoActionButtonState extends State<NeoActionButton> {
 
 /// Bouton icône carré à rebord (`icon-neo`).
 class NeoIconButton extends StatefulWidget {
-  const NeoIconButton({super.key, required this.icon, required this.onTap, this.tooltip, this.color = NeoColors.primary, this.size});
+  const NeoIconButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+    this.color = NeoColors.primary,
+    this.size,
+  });
 
   final IconData icon;
   final VoidCallback onTap;
@@ -351,7 +421,9 @@ class _NeoIconButtonState extends State<NeoIconButton> {
 
   @override
   Widget build(BuildContext context) {
-    final side = widget.size ?? MaquetteLayout.iconNeoSize(MediaQuery.sizeOf(context).width) + 2;
+    final side =
+        widget.size ??
+        MaquetteLayout.iconNeoSize(MediaQuery.sizeOf(context).width) + 2;
     final button = GestureDetector(
       onTapDown: (_) => setState(() => _down = true),
       onTapCancel: () => setState(() => _down = false),
@@ -369,13 +441,22 @@ class _NeoIconButtonState extends State<NeoIconButton> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: NeoColors.edge, width: 2),
-          boxShadow: [BoxShadow(color: NeoColors.ledge, offset: Offset(0, _down ? 0.5 : 2.5))],
+          boxShadow: [
+            BoxShadow(
+              color: NeoColors.ledge,
+              offset: Offset(0, _down ? 0.5 : 2.5),
+            ),
+          ],
         ),
         child: Icon(widget.icon, size: 18, color: widget.color),
       ),
     );
     if (widget.tooltip == null) return button;
-    return Semantics(button: true, label: widget.tooltip, child: Tooltip(message: widget.tooltip!, child: button));
+    return Semantics(
+      button: true,
+      label: widget.tooltip,
+      child: Tooltip(message: widget.tooltip, child: button),
+    );
   }
 }
 
@@ -388,15 +469,16 @@ class NeoSectionTitle extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        if (icon != null) ...[Icon(icon, size: 18, color: NeoColors.primary), const SizedBox(width: 6)],
-        Expanded(child: Text(title, style: NeoText.heading)),
-        if (trailing != null) trailing!,
+  Widget build(BuildContext context) => Row(
+    children: [
+      if (icon != null) ...[
+        Icon(icon, size: 18, color: NeoColors.primary),
+        const SizedBox(width: 6),
       ],
-    );
-  }
+      Expanded(child: Text(title, style: NeoText.heading)),
+      ?trailing,
+    ],
+  );
 }
 
 /// Ligne de liste dans une carte : pastille, titre, sous-titre, fin de ligne.
@@ -421,68 +503,127 @@ class NeoListRow extends StatelessWidget {
   final Color titleColor;
 
   @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: showDivider ? const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1.5))) : null,
-        child: Row(
-          children: [
-            if (leading != null) ...[leading!, const SizedBox(width: 10)],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: NeoText.strong.copyWith(color: titleColor)),
-                  if ((subtitle ?? '').isNotEmpty) Text(subtitle!, maxLines: 3, overflow: TextOverflow.ellipsis, style: NeoText.muted),
-                ],
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(12),
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      decoration: showDivider
+          ? const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1.5),
               ),
+            )
+          : null,
+      child: Row(
+        children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 10)],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: NeoText.strong.copyWith(color: titleColor),
+                ),
+                if ((subtitle ?? '').isNotEmpty)
+                  Text(
+                    subtitle!,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: NeoText.muted,
+                  ),
+              ],
             ),
-            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-            if (trailing == null && onTap != null) const Icon(Icons.chevron_right, size: 18, color: NeoColors.faint),
-          ],
-        ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+          if (trailing == null && onTap != null)
+            const Icon(Icons.chevron_right, size: 18, color: NeoColors.faint),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
-/// Pastille ronde d’initiales.
+/// Pastille ronde : photo de profil réelle, initiales si elle manque.
 class NeoInitials extends StatelessWidget {
-  const NeoInitials(this.name, {super.key, this.color = NeoColors.primary, this.size = 34});
+  const NeoInitials(
+    this.name, {
+    super.key,
+    this.color = NeoColors.primary,
+    this.size = 34,
+    this.photoUrl,
+  });
 
   final String name;
   final Color color;
   final double size;
+  final String? photoUrl;
 
   static String initialsOf(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return '?';
     if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
-    return (parts.first.substring(0, 1) + parts.last.substring(0, 1)).toUpperCase();
+    return (parts.first.substring(0, 1) + parts.last.substring(0, 1))
+        .toUpperCase();
   }
 
   @override
   Widget build(BuildContext context) {
+    final initials = Text(
+      initialsOf(name),
+      style: TextStyle(
+        fontFamily: 'Outfit',
+        fontWeight: FontWeight.w800,
+        fontSize: size * 0.36,
+        color: color,
+      ),
+    );
+    final frame = BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      shape: BoxShape.circle,
+      border: Border.all(color: color.withValues(alpha: 0.35), width: 2),
+    );
+    final url = photoUrl?.trim() ?? '';
+    if (url.isEmpty) {
+      return Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: frame,
+        child: initials,
+      );
+    }
     return Container(
       width: size,
       height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        shape: BoxShape.circle,
-        border: Border.all(color: color.withValues(alpha: 0.35), width: 2),
+      decoration: frame,
+      clipBehavior: Clip.antiAlias,
+      child: LocalCachedImage(
+        url: url,
+        cacheKey: 'neo-avatar-$url',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        fallback: Center(child: initials),
       ),
-      child: Text(initialsOf(name), style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: size * 0.36, color: color)),
     );
   }
 }
 
 /// Pastille de statut colorée (Validé, En attente, Rejeté…).
 class NeoStatusPill extends StatelessWidget {
-  const NeoStatusPill({super.key, required this.label, this.tone = NeoTone.neutral});
+  const NeoStatusPill({
+    super.key,
+    required this.label,
+    this.tone = NeoTone.neutral,
+  });
 
   final String label;
   final NeoTone tone;
@@ -490,16 +631,44 @@ class NeoStatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, edge, ink) = switch (tone) {
-      NeoTone.success => (NeoColors.greenSoft, NeoColors.greenEdge, NeoColors.green),
-      NeoTone.warning => (const Color(0xFFFFFBEB), const Color(0xFFFDE68A), const Color(0xFFB45309)),
-      NeoTone.danger => (NeoColors.orangeSoft, NeoColors.orangeEdge, NeoColors.accent),
-      NeoTone.info => (NeoColors.blueSoft, NeoColors.blueEdge, NeoColors.primary),
+      NeoTone.success => (
+        NeoColors.greenSoft,
+        NeoColors.greenEdge,
+        NeoColors.green,
+      ),
+      NeoTone.warning => (
+        const Color(0xFFFFFBEB),
+        const Color(0xFFFDE68A),
+        const Color(0xFFB45309),
+      ),
+      NeoTone.danger => (
+        NeoColors.orangeSoft,
+        NeoColors.orangeEdge,
+        NeoColors.accent,
+      ),
+      NeoTone.info => (
+        NeoColors.blueSoft,
+        NeoColors.blueEdge,
+        NeoColors.primary,
+      ),
       NeoTone.neutral => (NeoColors.soft, NeoColors.edge, NeoColors.muted),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999), border: Border.all(color: edge, width: 1.5)),
-      child: Text(label, style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w800, color: ink)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: edge, width: 1.5),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          color: ink,
+        ),
+      ),
     );
   }
 }
@@ -508,7 +677,13 @@ enum NeoTone { success, warning, danger, info, neutral }
 
 /// Tuile chiffre clé (scorecard).
 class NeoStatTile extends StatelessWidget {
-  const NeoStatTile({super.key, required this.value, required this.label, this.color = NeoColors.primary, this.icon});
+  const NeoStatTile({
+    super.key,
+    required this.value,
+    required this.label,
+    this.color = NeoColors.primary,
+    this.icon,
+  });
 
   final String value;
   final String label;
@@ -516,31 +691,47 @@ class NeoStatTile extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: NeoColors.edge, width: 2),
-        boxShadow: const [BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              if (icon != null) ...[Icon(icon, size: 15, color: color), const SizedBox(width: 4)],
-              Flexible(
-                child: Text(value, style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 20, color: color)),
-              ),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: NeoColors.edge, width: 2),
+      boxShadow: const [
+        BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3)),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 15, color: color),
+              const SizedBox(width: 4),
             ],
-          ),
-          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: NeoText.muted.copyWith(fontSize: 10.5)),
-        ],
-      ),
-    );
-  }
+            Flexible(
+              child: Text(
+                value,
+                style: TextStyle(
+                  fontFamily: 'Outfit',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 20,
+                  color: color,
+                ),
+              ),
+            ),
+          ],
+        ),
+        Text(
+          label,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: NeoText.muted.copyWith(fontSize: 10.5),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Grille 2 ou 3 colonnes de [NeoStatTile].
@@ -561,7 +752,11 @@ class NeoStatGrid extends StatelessWidget {
             children: [
               for (var j = 0; j < columns; j++) ...[
                 if (j > 0) const SizedBox(width: 8),
-                Expanded(child: i + j < tiles.length ? tiles[i + j] : const SizedBox.shrink()),
+                Expanded(
+                  child: i + j < tiles.length
+                      ? tiles[i + j]
+                      : const SizedBox.shrink(),
+                ),
               ],
             ],
           ),
@@ -573,7 +768,13 @@ class NeoStatGrid extends StatelessWidget {
 }
 
 class NeoEmptyState extends StatelessWidget {
-  const NeoEmptyState({super.key, required this.title, this.message, this.icon = Icons.inbox_outlined, this.action});
+  const NeoEmptyState({
+    super.key,
+    required this.title,
+    this.message,
+    this.icon = Icons.inbox_outlined,
+    this.action,
+  });
 
   final String title;
   final String? message;
@@ -581,34 +782,34 @@ class NeoEmptyState extends StatelessWidget {
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) {
-    return NeoCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
-      child: Column(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: NeoColors.blueSoft,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: NeoColors.blueEdge, width: 2),
-              boxShadow: const [BoxShadow(color: NeoColors.blueEdge, offset: Offset(0, 3))],
-            ),
-            child: Icon(icon, size: 26, color: NeoColors.primary),
+  Widget build(BuildContext context) => NeoCard(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+    child: Column(
+      children: [
+        Container(
+          width: 52,
+          height: 52,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: NeoColors.blueSoft,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: NeoColors.blueEdge, width: 2),
+            boxShadow: const [
+              BoxShadow(color: NeoColors.blueEdge, offset: Offset(0, 3)),
+            ],
           ),
-          const SizedBox(height: 10),
-          Text(title, textAlign: TextAlign.center, style: NeoText.heading),
-          if ((message ?? '').isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(message!, textAlign: TextAlign.center, style: NeoText.muted),
-          ],
-          if (action != null) ...[const SizedBox(height: 12), action!],
+          child: Icon(icon, size: 26, color: NeoColors.primary),
+        ),
+        const SizedBox(height: 10),
+        Text(title, textAlign: TextAlign.center, style: NeoText.heading),
+        if ((message ?? '').isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(message!, textAlign: TextAlign.center, style: NeoText.muted),
         ],
-      ),
-    );
-  }
+        if (action != null) ...[const SizedBox(height: 12), action!],
+      ],
+    ),
+  );
 }
 
 class NeoErrorState extends StatelessWidget {
@@ -618,16 +819,20 @@ class NeoErrorState extends StatelessWidget {
   final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    return NeoEmptyState(
-      title: 'Chargement impossible',
-      message: message,
-      icon: Icons.cloud_off,
-      action: onRetry == null
-          ? null
-          : LedgeButton(label: 'Réessayer', icon: Icons.refresh, color: NeoColors.primary, ledge: NeoColors.ledgeBlue, onPressed: onRetry!),
-    );
-  }
+  Widget build(BuildContext context) => NeoEmptyState(
+    title: context.tr('common.loading_failed'),
+    message: message,
+    icon: Icons.cloud_off,
+    action: onRetry == null
+        ? null
+        : LedgeButton(
+            label: context.tr('common.retry'),
+            icon: Icons.refresh,
+            color: NeoColors.primary,
+            ledge: NeoColors.ledgeBlue,
+            onPressed: onRetry!,
+          ),
+  );
 }
 
 class NeoLoadingState extends StatelessWidget {
@@ -636,68 +841,87 @@ class NeoLoadingState extends StatelessWidget {
   final String? label;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40),
-      child: Column(
-        children: [
-          const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3, color: NeoColors.primary)),
-          if (label != null) ...[const SizedBox(height: 10), Text(label!, style: NeoText.muted)],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 40),
+    child: Column(
+      children: [
+        const SizedBox(
+          width: 28,
+          height: 28,
+          child: CircularProgressIndicator(
+            strokeWidth: 3,
+            color: NeoColors.primary,
+          ),
+        ),
+        if (label != null) ...[
+          const SizedBox(height: 10),
+          Text(label!, style: NeoText.muted),
         ],
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }
 
 /// Rangée de chips filtres défilant horizontalement.
 class NeoFilterChips<T> extends StatelessWidget {
-  const NeoFilterChips({super.key, required this.value, required this.options, required this.onChanged});
+  const NeoFilterChips({
+    super.key,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
 
   final T value;
   final Map<T, String> options;
   final ValueChanged<T> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      child: Row(
-        children: [
-          for (final entry in options.entries) ...[
-            NeoChip(
-              label: entry.value,
-              primary: entry.key == value,
-              onTap: () => onChanged(entry.key),
-            ),
-            const SizedBox(width: 6),
-          ],
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    clipBehavior: Clip.none,
+    child: Row(
+      children: [
+        for (final entry in options.entries) ...[
+          NeoChip(
+            label: entry.value,
+            primary: entry.key == value,
+            onTap: () => onChanged(entry.key),
+          ),
+          const SizedBox(width: 6),
         ],
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }
 
 /// Paire libellé / valeur (fiches détail).
 class NeoInfoLine extends StatelessWidget {
-  const NeoInfoLine({super.key, required this.label, required this.value, this.icon});
+  const NeoInfoLine({
+    super.key,
+    required this.label,
+    required this.value,
+    this.icon,
+  });
 
   final String label;
   final String value;
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (icon != null) ...[Icon(icon, size: 16, color: NeoColors.primary), const SizedBox(width: 8)],
-          SizedBox(width: 110, child: Text(label, style: NeoText.muted)),
-          Expanded(child: Text(value.isEmpty ? '—' : value, style: NeoText.strong)),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 16, color: NeoColors.primary),
+          const SizedBox(width: 8),
         ],
-      ),
-    );
-  }
+        SizedBox(width: 110, child: Text(label, style: NeoText.muted)),
+        Expanded(
+          child: Text(value.isEmpty ? '—' : value, style: NeoText.strong),
+        ),
+      ],
+    ),
+  );
 }

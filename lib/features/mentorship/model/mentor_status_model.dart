@@ -50,6 +50,7 @@ class MentorCandidateModel {
   const MentorCandidateModel({
     required this.mentorProfileId,
     required this.displayName,
+    this.photoUrl,
     this.villageName,
     this.menteeCount = 0,
   });
@@ -64,6 +65,7 @@ class MentorCandidateModel {
             json['displayName'] as String? ??
             json['display_name'] as String? ??
             '',
+        photoUrl: json['photoUrl'] as String? ?? json['photo_url'] as String?,
         villageName:
             json['villageName'] as String? ?? json['village_name'] as String?,
         menteeCount:
@@ -74,6 +76,7 @@ class MentorCandidateModel {
 
   final String mentorProfileId;
   final String displayName;
+  final String? photoUrl;
   final String? villageName;
   final int menteeCount;
 }

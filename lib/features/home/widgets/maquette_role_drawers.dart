@@ -1,17 +1,17 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/neo/neo_dialogs.dart';
+import '../../../core/neo/neo_form.dart';
 import '../../../core/neo/neo_page.dart';
 import '../../../core/neo/neo_shapes.dart';
-import '../../../core/neo/neo_form.dart';
 import '../../../core/neo/neo_tokens.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/app_router.dart';
@@ -35,7 +35,9 @@ DateTime maquetteWeekStart(DateTime date) {
 int maquetteIsoWeekNumber(DateTime date) {
   final thursday = date.add(Duration(days: DateTime.thursday - date.weekday));
   final firstThursday = DateTime(thursday.year, 1, 4);
-  return 1 + ((thursday.difference(maquetteWeekStart(firstThursday)).inDays) / 7).floor();
+  return 1 +
+      ((thursday.difference(maquetteWeekStart(firstThursday)).inDays) / 7)
+          .floor();
 }
 
 Future<void> showMaquetteReportDrawer(
@@ -43,12 +45,11 @@ Future<void> showMaquetteReportDrawer(
   WidgetRef ref, {
   int rewardGerms = 0,
   VoidCallback? onSubmitted,
-}) {
-  return showMaquetteDrawer<void>(
-    context,
-    builder: (ctx) => _ReportDrawerBody(rewardGerms: rewardGerms, onSubmitted: onSubmitted),
-  );
-}
+}) => showMaquetteDrawer<void>(
+  context,
+  builder: (ctx) =>
+      _ReportDrawerBody(rewardGerms: rewardGerms, onSubmitted: onSubmitted),
+);
 
 Future<void> showMaquetteRiskDrawer(
   BuildContext context,
@@ -56,12 +57,14 @@ Future<void> showMaquetteRiskDrawer(
   VoidCallback? onSubmitted,
   String? menteeId,
   String? menteeName,
-}) {
-  return showMaquetteDrawer<void>(
-    context,
-    builder: (ctx) => _RiskDrawerBody(onSubmitted: onSubmitted, initialMenteeId: menteeId, initialMenteeName: menteeName),
-  );
-}
+}) => showMaquetteDrawer<void>(
+  context,
+  builder: (ctx) => _RiskDrawerBody(
+    onSubmitted: onSubmitted,
+    initialMenteeId: menteeId,
+    initialMenteeName: menteeName,
+  ),
+);
 
 Future<void> showMaquetteAddMenteeDrawer(
   BuildContext context,
@@ -73,12 +76,11 @@ Future<void> showMaquetteAddMenteeDrawer(
 }
 
 /// Mentorée en formation — signalement difficulté (pas d’API mentee_id dédiée).
-Future<void> showMaquetteLearnerHelpDrawer(BuildContext context) {
-  return showMaquetteDrawer<void>(
-    context,
-    builder: (ctx) => const _LearnerHelpDrawerBody(),
-  );
-}
+Future<void> showMaquetteLearnerHelpDrawer(BuildContext context) =>
+    showMaquetteDrawer<void>(
+      context,
+      builder: (ctx) => const _LearnerHelpDrawerBody(),
+    );
 
 class _ReportDrawerBody extends ConsumerStatefulWidget {
   const _ReportDrawerBody({required this.rewardGerms, this.onSubmitted});
@@ -113,13 +115,19 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
       final today = await _loadToday();
       if (mounted && today != null) {
         setState(() {
-          _reward = _int(today['reportRewardGerms'] ?? today['report_reward_germs']);
+          _reward = _int(
+            today['reportRewardGerms'] ?? today['report_reward_germs'],
+          );
           _weekMeetings = _int(today['weekMeetings'] ?? today['week_meetings']);
         });
       }
       await ref.read(mentorshipProvider.notifier).loadMentees();
       if (!mounted) return;
-      final mentees = ref.read(mentorshipProvider).mentees.where((m) => m.isOwn).toList();
+      final mentees = ref
+          .read(mentorshipProvider)
+          .mentees
+          .where((m) => m.isOwn)
+          .toList();
       setState(() {
         for (final m in mentees) {
           _present.putIfAbsent(m.id, () => false);
@@ -136,30 +144,41 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
 
   Future<Map<String, dynamic>?> _loadToday() async {
     try {
-      final response = await ref.read(apiClientProvider).get(ApiEndpoints.v2Today);
+      final response = await ref
+          .read(apiClientProvider)
+          .get(ApiEndpoints.v2Today);
       return Map<String, dynamic>.from(response.data as Map);
     } catch (_) {
       return null;
     }
   }
 
-  int _int(Object? value) => value is num ? value.toInt() : int.tryParse('$value') ?? 0;
+  int _int(Object? value) =>
+      value is num ? value.toInt() : int.tryParse('$value') ?? 0;
 
   int get _durationMinutes => switch (_duration) {
-        '1h' => 60,
-        '1h30' => 90,
-        '2h' => 120,
-        _ => 150,
-      };
+    '1h' => 60,
+    '1h30' => 90,
+    '2h' => 120,
+    _ => 150,
+  };
 
   Future<void> _submit(List<MenteeModel> mentees) async {
     if (_submitting) return;
     if (mentees.isEmpty) {
-      showMaquetteToast(context, 'Ajoutez d’abord une bénéficiaire à votre suivi.', icon: Symbols.info);
+      showMaquetteToast(
+        context,
+        context.tr('home.report_add_mentee_first'),
+        icon: Symbols.info,
+      );
       return;
     }
     if (_notes.text.trim().isEmpty) {
-      showMaquetteToast(context, 'Racontez le déroulement de la séance.', icon: Symbols.info);
+      showMaquetteToast(
+        context,
+        context.tr('home.report_notes_required'),
+        icon: Symbols.info,
+      );
       return;
     }
     setState(() {
@@ -187,43 +206,84 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
         );
       }
     } catch (e) {
-      if (mounted) setState(() {
-        _submitting = false;
-        _failure = 'Envoi des photos impossible : $e';
-      });
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+          _failure = context.tr(
+            'home.report_photo_upload_failed',
+            namedArgs: {'error': '$e'},
+          );
+        });
+      }
       return;
     }
 
-    final offlineLearners = ref.read(offlineLearnersProvider).valueOrNull ?? const <OfflineLearnerModel>[];
+    final offlineLearners =
+        ref.read(offlineLearnersProvider).valueOrNull ??
+        const <OfflineLearnerModel>[];
     var offlineCount = 0;
     try {
       final offlineRepo = ref.read(offlineLearnersRepositoryProvider);
-      for (final mentee in mentees.where((m) => _present[m.id] == true && m.isOfflineManaged && (m.userId ?? '').isNotEmpty)) {
-        final moduleIds = _modulesByUser[mentee.userId!]?.toList() ?? const <String>[];
+      for (final mentee in mentees.where(
+        (m) =>
+            _present[m.id] == true &&
+            m.isOfflineManaged &&
+            (m.userId ?? '').isNotEmpty,
+      )) {
+        final moduleIds =
+            _modulesByUser[mentee.userId!]?.toList() ?? const <String>[];
         if (moduleIds.isEmpty) continue;
-        final learner = offlineLearners.where((l) => l.id == mentee.userId).firstOrNull;
+        final learner = offlineLearners
+            .where((l) => l.id == mentee.userId)
+            .firstOrNull;
         final courseId = learner?.courseId;
+        if (!mounted) return;
         if (courseId == null || courseId.isEmpty) {
-          throw Exception('${mentee.fullName} n’est inscrite à aucun cours hors ligne.');
+          throw Exception(
+            context.tr(
+              'home.report_no_offline_course',
+              namedArgs: {'name': mentee.fullName},
+            ),
+          );
         }
-        await offlineRepo.recordProgress(userId: mentee.userId!, courseId: courseId, moduleIds: moduleIds);
+        await offlineRepo.recordProgress(
+          userId: mentee.userId!,
+          courseId: courseId,
+          moduleIds: moduleIds,
+        );
         offlineCount++;
       }
     } catch (e) {
-      if (mounted) setState(() {
-        _submitting = false;
-        _failure = 'Progression hors ligne non enregistrée : $e';
-      });
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+          _failure = context.tr(
+            'home.report_offline_progress_failed',
+            namedArgs: {'error': '$e'},
+          );
+        });
+      }
       return;
     }
 
+    if (!mounted) return;
     final notes = [
       _notes.text.trim(),
-      if (_timeChosen) 'Heure : ${DateFormat('HH:mm').format(_sessionAt)}',
-      if (offlineCount > 0) 'Progression hors ligne notée pour $offlineCount apprenante(s)',
+      if (_timeChosen)
+        context.tr(
+          'home.report_time_note',
+          namedArgs: {'time': DateFormat('HH:mm').format(_sessionAt)},
+        ),
+      if (offlineCount > 0)
+        context.tr(
+          'home.report_offline_progress_note',
+          namedArgs: {'count': '$offlineCount'},
+        ),
     ].join(' • ');
 
-    final ok = await ref.read(reportingProvider.notifier).submitSessionReport(
+    final ok = await ref
+        .read(reportingProvider.notifier)
+        .submitSessionReport(
           weekStartDate: _sessionAt,
           sessions: sessions,
           notes: notes,
@@ -240,10 +300,18 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
         final action = '${today['actionCode'] ?? today['action_code'] ?? ''}';
         if (action == 'report') {
           try {
-            await ref.read(apiClientProvider).post(ApiEndpoints.v2TodayCredit, data: {'action_code': 'report'});
+            await ref
+                .read(apiClientProvider)
+                .post(
+                  ApiEndpoints.v2TodayCredit,
+                  data: {'action_code': 'report'},
+                );
           } catch (_) {}
         }
-        paidNow = rewardBefore > 0 && _int(today['reportRewardGerms'] ?? today['report_reward_germs']) == 0;
+        paidNow =
+            rewardBefore > 0 &&
+            _int(today['reportRewardGerms'] ?? today['report_reward_germs']) ==
+                0;
       }
       ref.invalidate(currentUserProvider);
       if (offlineCount > 0) ref.invalidate(offlineLearnersProvider);
@@ -253,29 +321,47 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
         showMaquetteToast(
           context,
           paidNow
-              ? 'Rapport de la semaine envoyé (+$rewardBefore Germs)'
-              : (_weekMeetings > 0 ? 'Séance ajoutée au rapport de la semaine' : 'Rapport envoyé'),
+              ? context.tr(
+                  'home.report_week_sent_reward',
+                  namedArgs: {'reward': '$rewardBefore'},
+                )
+              : (_weekMeetings > 0
+                    ? context.tr('home.report_session_added')
+                    : context.tr('home.report_sent_short')),
           icon: Symbols.task_alt,
         );
       }
     } else if (mounted) {
-      setState(() => _failure = ref.read(reportingProvider).errorMessage ?? 'Envoi impossible.');
+      setState(
+        () => _failure =
+            ref.read(reportingProvider).errorMessage ??
+            context.tr('home.report_send_failed'),
+      );
     }
     if (mounted) setState(() => _submitting = false);
   }
 
   List<Widget> _offlineProgressSection(List<MenteeModel> mentees) {
-    final present = mentees.where((m) => _present[m.id] == true && m.isOfflineManaged && (m.userId ?? '').isNotEmpty).toList();
+    final present = mentees
+        .where(
+          (m) =>
+              _present[m.id] == true &&
+              m.isOfflineManaged &&
+              (m.userId ?? '').isNotEmpty,
+        )
+        .toList();
     if (present.isEmpty) return const [];
     final learnersAsync = ref.watch(offlineLearnersProvider);
     final learners = learnersAsync.valueOrNull ?? const <OfflineLearnerModel>[];
     return [
       const SizedBox(height: 10),
-      const _FieldLabel('Modules vus avec les apprenantes hors ligne :'),
+      _FieldLabel(context.tr('home.report_offline_modules')),
       for (final mentee in present)
         Builder(
           builder: (context) {
-            final learner = learners.where((l) => l.id == mentee.userId).firstOrNull;
+            final learner = learners
+                .where((l) => l.id == mentee.userId)
+                .firstOrNull;
             final selected = _modulesByUser[mentee.userId!] ?? const <String>{};
             return Container(
               width: double.infinity,
@@ -297,11 +383,20 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
                     ),
                   const SizedBox(height: 6),
                   if (learnersAsync.isLoading && learner == null)
-                    const Padding(padding: EdgeInsets.only(bottom: 6), child: LinearProgressIndicator(minHeight: 3))
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 6),
+                      child: LinearProgressIndicator(minHeight: 3),
+                    )
                   else if (learner == null)
-                    Text('Progression indisponible.', style: NeoText.muted)
+                    Text(
+                      context.tr('home.report_progress_unavailable'),
+                      style: NeoText.muted,
+                    )
                   else if (learner.incompleteModules.isEmpty)
-                    Text('Tous les modules sont terminés.', style: NeoText.muted.copyWith(color: NeoColors.green))
+                    Text(
+                      context.tr('home.report_all_modules_done'),
+                      style: NeoText.muted.copyWith(color: NeoColors.green),
+                    )
                   else
                     for (final module in learner.incompleteModules)
                       NeoCheckTile(
@@ -309,7 +404,10 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
                         subtitle: module.sectionTitle,
                         value: selected.contains(module.id),
                         onChanged: (v) => setState(() {
-                          final set = _modulesByUser.putIfAbsent(mentee.userId!, () => <String>{});
+                          final set = _modulesByUser.putIfAbsent(
+                            mentee.userId!,
+                            () => <String>{},
+                          );
                           v ? set.add(module.id) : set.remove(module.id);
                         }),
                       ),
@@ -323,8 +421,9 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
 
   @override
   Widget build(BuildContext context) {
-    final mentees = ref.watch(mentorshipProvider).mentees.where((m) => m.isOwn).toList()
-      ..sort((a, b) => a.fullName.compareTo(b.fullName));
+    final mentees =
+        ref.watch(mentorshipProvider).mentees.where((m) => m.isOwn).toList()
+          ..sort((a, b) => a.fullName.compareTo(b.fullName));
     final week = maquetteIsoWeekNumber(_sessionAt);
 
     return MaquetteDrawerCard(
@@ -335,19 +434,42 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
           const MaquetteDrawerHandle(),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Priorité 1 · Rapport Hebdomadaire',
-                  style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: Color(0xFFEC5B27)),
+                  context.tr('home.report_priority'),
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                    color: Color(0xFFEC5B27),
+                  ),
                 ),
               ),
               const MaquetteDrawerIconClose(),
             ],
           ),
-          Text('Rapport de séance · Semaine $week', style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, height: 1.25, color: Color(0xFF0A2540))),
-          const Text(
-            'Renseignez les présences et racontez le déroulement de la session.',
-            style: TextStyle(fontFamily: 'Inter', fontSize: 12, height: 1.4, color: Color(0xFF5B6A70)),
+          Text(
+            context.tr(
+              'home.report_session_week',
+              namedArgs: {'week': '$week'},
+            ),
+            style: const TextStyle(
+              fontFamily: 'Outfit',
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
+              height: 1.25,
+              color: Color(0xFF0A2540),
+            ),
+          ),
+          Text(
+            context.tr('home.report_session_hint'),
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              height: 1.4,
+              color: Color(0xFF5B6A70),
+            ),
           ),
           if (_weekMeetings > 0) ...[
             const SizedBox(height: 8),
@@ -361,24 +483,45 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
               ),
               child: Text(
                 _weekMeetings == 1
-                    ? 'Une séance est déjà envoyée cette semaine : celle-ci s’ajoute au même rapport hebdo.'
-                    : '$_weekMeetings séances sont déjà envoyées cette semaine : celle-ci s’ajoute au même rapport hebdo.',
-                style: const TextStyle(fontFamily: 'Inter', fontSize: 11, height: 1.35, fontWeight: FontWeight.w600, color: Color(0xFF1758A6)),
+                    ? context.tr('home.report_one_existing_session')
+                    : context.tr(
+                        'home.report_existing_sessions',
+                        namedArgs: {'count': '$_weekMeetings'},
+                      ),
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  height: 1.35,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF1758A6),
+                ),
               ),
             ),
           ],
           const SizedBox(height: 12),
-          const _FieldLabel('1. Format de la séance :'),
+          _FieldLabel(context.tr('home.report_session_format')),
           Row(
             children: [
-              Expanded(child: _RadioTile(label: 'Présentiel', selected: !_online, onTap: () => setState(() => _online = false))),
+              Expanded(
+                child: _RadioTile(
+                  label: context.tr('admin.in_person'),
+                  selected: !_online,
+                  onTap: () => setState(() => _online = false),
+                ),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: _RadioTile(label: 'En ligne / WhatsApp', selected: _online, onTap: () => setState(() => _online = true))),
+              Expanded(
+                child: _RadioTile(
+                  label: context.tr('home.report_online_whatsapp'),
+                  selected: _online,
+                  onTap: () => setState(() => _online = true),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
           NeoDateField(
-            label: '2. Date et heure de la séance :',
+            label: context.tr('home.report_session_datetime'),
             value: _sessionAt,
             withTime: true,
             firstDate: DateTime.now().subtract(const Duration(days: 60)),
@@ -388,27 +531,41 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
               _timeChosen = true;
             }),
           ),
-          if (maquetteWeekStart(_sessionAt) != maquetteWeekStart(DateTime.now()))
+          if (maquetteWeekStart(_sessionAt) !=
+              maquetteWeekStart(DateTime.now()))
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'Séance de la semaine ${maquetteIsoWeekNumber(_sessionAt)} : elle s’ajoute au rapport de cette semaine-là.',
-                style: NeoText.muted.copyWith(color: NeoColors.accent, fontWeight: FontWeight.w600),
+                context.tr(
+                  'home.report_other_week',
+                  namedArgs: {'week': '${maquetteIsoWeekNumber(_sessionAt)}'},
+                ),
+                style: NeoText.muted.copyWith(
+                  color: NeoColors.accent,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           const SizedBox(height: 10),
-          const _FieldLabel('3. Durée de la séance :'),
+          _FieldLabel(context.tr('home.report_session_duration')),
           _MaquetteSelect<String>(
             value: _duration,
             items: _durations,
             onChanged: (v) => setState(() => _duration = v ?? _duration),
           ),
           const SizedBox(height: 10),
-          const _FieldLabel('4. Présences des bénéficiaires suivis :'),
+          _FieldLabel(context.tr('home.report_attendance')),
           if (mentees.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('Ajoutez d’abord une bénéficiaire à votre suivi.', style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70))),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                context.tr('home.report_add_mentee_first'),
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  color: Color(0xFF5B6A70),
+                ),
+              ),
             )
           else
             for (final mentee in mentees)
@@ -419,13 +576,16 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
               ),
           ..._offlineProgressSection(mentees),
           const SizedBox(height: 10),
-          const _FieldLabel('5. Récit & Notes de la journée :'),
-          _MaquetteTextArea(controller: _notes, hint: 'Racontez comment s\'est passée la séance…'),
+          _FieldLabel(context.tr('home.report_daily_notes')),
+          _MaquetteTextArea(
+            controller: _notes,
+            hint: context.tr('home.report_daily_notes_hint'),
+          ),
           const SizedBox(height: 10),
           NeoPhotoPicker(
             files: _proofs,
             enabled: !_submitting,
-            label: '6. Photos de la séance (facultatif)',
+            label: context.tr('home.report_session_photos'),
             onChanged: (files) => setState(() => _proofs = files),
           ),
           if (_failure != null) ...[
@@ -441,10 +601,17 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(_failure!, style: NeoText.body.copyWith(color: NeoColors.accent, fontWeight: FontWeight.w600, fontSize: 11.5)),
+                  Text(
+                    _failure!,
+                    style: NeoText.body.copyWith(
+                      color: NeoColors.accent,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11.5,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   NeoChip(
-                    label: 'Voir mes certificats',
+                    label: context.tr('training.my_certificates'),
                     icon: Icons.workspace_premium_outlined,
                     compact: true,
                     onTap: () {
@@ -460,14 +627,17 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
           const SizedBox(height: 14),
           LedgeButton(
             expand: true,
-            color: const Color(0xFFEC5B27),
-            ledge: const Color(0xFFB23B10),
             icon: Icons.send,
             label: _submitting
-                ? 'ENVOI…'
+                ? context.tr('home.report_sending')
                 : (_reward > 0
-                    ? 'Envoyer le rapport (+$_reward Germs)'
-                    : (_weekMeetings > 0 ? 'Ajouter la séance au rapport' : 'Envoyer le rapport')),
+                      ? context.tr(
+                          'home.report_send_reward',
+                          namedArgs: {'reward': '$_reward'},
+                        )
+                      : (_weekMeetings > 0
+                            ? context.tr('home.report_add_session')
+                            : context.tr('home.report_send'))),
             onPressed: _submitting ? () {} : () => _submit(mentees),
           ),
         ],
@@ -477,7 +647,11 @@ class _ReportDrawerBodyState extends ConsumerState<_ReportDrawerBody> {
 }
 
 class _RiskDrawerBody extends ConsumerStatefulWidget {
-  const _RiskDrawerBody({this.onSubmitted, this.initialMenteeId, this.initialMenteeName});
+  const _RiskDrawerBody({
+    this.onSubmitted,
+    this.initialMenteeId,
+    this.initialMenteeName,
+  });
 
   final VoidCallback? onSubmitted;
   final String? initialMenteeId;
@@ -490,16 +664,16 @@ class _RiskDrawerBody extends ConsumerStatefulWidget {
 class _RiskDrawerBodyState extends ConsumerState<_RiskDrawerBody> {
   late String? _menteeId = widget.initialMenteeId;
   var _reason = 'DROPOUT';
-  var _severity = 'Normale';
+  var _severity = 'MEDIUM';
   final _details = TextEditingController();
   var _submitting = false;
 
-  static const _reasons = <String, String>{
-    'DROPOUT': "Risque d'abandon scolaire (frais / pression)",
-    'ABSENTEEISM': 'Absence prolongée inexpliquée',
-    'FAMILY': 'Urgence familiale / protection',
-    'GPS_MISMATCH': 'Écart GPS (séance hors du lieu prévu)',
-    'OTHER': 'Autre difficulté',
+  static const _reasonKeys = <String, String>{
+    'DROPOUT': 'home.risk_reason_dropout',
+    'ABSENTEEISM': 'home.risk_reason_absenteeism',
+    'FAMILY': 'home.risk_reason_family',
+    'GPS_MISMATCH': 'home.risk_reason_gps',
+    'OTHER': 'home.risk_reason_other',
   };
 
   @override
@@ -515,50 +689,66 @@ class _RiskDrawerBodyState extends ConsumerState<_RiskDrawerBody> {
   }
 
   String get _apiRiskType => switch (_reason) {
-        'FAMILY' || 'OTHER' => 'DROPOUT',
-        _ => _reason,
-      };
-
-  String get _apiSeverity => switch (_severity) {
-        'Élevée' => 'HIGH',
-        'Immédiate' => 'CRITICAL',
-        _ => 'MEDIUM',
-      };
+    'FAMILY' || 'OTHER' => 'DROPOUT',
+    _ => _reason,
+  };
 
   Future<void> _submit(List<MenteeModel> mentees) async {
     if (_submitting || _menteeId == null) {
-      showMaquetteToast(context, 'Choisissez la personne concernée.', icon: Symbols.info);
+      showMaquetteToast(
+        context,
+        context.tr('home.risk_choose_person'),
+        icon: Symbols.info,
+      );
       return;
     }
     if (_details.text.trim().length < 10) {
-      showMaquetteToast(context, 'Décrivez la situation (au moins 10 caractères).', icon: Symbols.info);
+      showMaquetteToast(
+        context,
+        context.tr('home.risk_details_minimum'),
+        icon: Symbols.info,
+      );
       return;
     }
     setState(() => _submitting = true);
-    final motif = _reasons[_reason] ?? _reason;
+    final motif = context.tr(_reasonKeys[_reason] ?? 'home.risk_reason_other');
     try {
-      await ref.read(reportRepositoryProvider).flagRisk(
+      await ref
+          .read(reportRepositoryProvider)
+          .flagRisk(
             menteeId: _menteeId!,
             riskType: _apiRiskType,
-            severity: _apiSeverity,
+            severity: _severity,
             details: '[$motif] ${_details.text.trim()}',
           );
       widget.onSubmitted?.call();
       if (mounted) {
         Navigator.pop(context);
-        showMaquetteToast(context, 'Alerte transmise à la cellule protection.', icon: Symbols.warning);
+        showMaquetteToast(
+          context,
+          context.tr('home.risk_alert_sent'),
+          icon: Symbols.warning,
+        );
       }
     } catch (e) {
-      if (mounted) showMaquetteToast(context, '$e', icon: Symbols.error_outline);
+      if (mounted) {
+        showMaquetteToast(context, '$e', icon: Symbols.error_outline);
+      }
     }
     if (mounted) setState(() => _submitting = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final isMentor = ref.watch(currentUserProvider).valueOrNull?.role == UserRole.mentor;
-    final mentees = ref.watch(mentorshipProvider).mentees.where((m) => !isMentor || m.isOwn).toList()
-      ..sort((a, b) => a.fullName.compareTo(b.fullName));
+    final isMentor =
+        ref.watch(currentUserProvider).valueOrNull?.role == UserRole.mentor;
+    final mentees =
+        ref
+            .watch(mentorshipProvider)
+            .mentees
+            .where((m) => !isMentor || m.isOwn)
+            .toList()
+          ..sort((a, b) => a.fullName.compareTo(b.fullName));
 
     return MaquetteDrawerCard(
       child: Column(
@@ -568,68 +758,107 @@ class _RiskDrawerBodyState extends ConsumerState<_RiskDrawerBody> {
           const MaquetteDrawerHandle(),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Protection & Veille',
-                  style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: Color(0xFFEC5B27)),
+                  context.tr('home.risk_safeguarding_watch'),
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                    color: Color(0xFFEC5B27),
+                  ),
                 ),
               ),
               const MaquetteDrawerIconClose(),
             ],
           ),
-          const Text(
-            'Émettre un signalement d\'alerte',
-            style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, height: 1.25, color: Color(0xFF0A2540)),
+          Text(
+            context.tr('home.risk_create_alert'),
+            style: const TextStyle(
+              fontFamily: 'Outfit',
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
+              height: 1.25,
+              color: Color(0xFF0A2540),
+            ),
           ),
-          const Text(
-            'Visible en temps réel par la mentore, le Chef de Secteur et l\'administration HQ.',
-            style: TextStyle(fontFamily: 'Inter', fontSize: 12, height: 1.4, color: Color(0xFF5B6A70)),
+          Text(
+            context.tr('home.risk_visibility_hint'),
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              height: 1.4,
+              color: Color(0xFF5B6A70),
+            ),
           ),
           const SizedBox(height: 12),
-          const _FieldLabel('Personne concernée :'),
-          if (widget.initialMenteeName != null && widget.initialMenteeId != null && !mentees.any((m) => m.id == widget.initialMenteeId))
+          _FieldLabel(context.tr('home.risk_person')),
+          if (widget.initialMenteeName != null &&
+              widget.initialMenteeId != null &&
+              !mentees.any((m) => m.id == widget.initialMenteeId))
             NeoStatusPill(label: widget.initialMenteeName!, tone: NeoTone.info)
           else if (mentees.isEmpty)
-            const Text('Aucune bénéficiaire — ajoutez-en une depuis l\'onglet Bénéficiaires.', style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70)))
+            Text(
+              context.tr('home.risk_no_mentee'),
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11,
+                color: Color(0xFF5B6A70),
+              ),
+            )
           else
             _MaquetteSelect<String>(
               value: mentees.any((m) => m.id == _menteeId) ? _menteeId : null,
               items: mentees.map((m) => m.id).toList(),
-              labelBuilder: (id) => mentees.firstWhere((m) => m.id == id).fullName,
-              hint: 'Nom du bénéficiaire…',
+              labelBuilder: (id) =>
+                  mentees.firstWhere((m) => m.id == id).fullName,
+              hint: context.tr('home.risk_mentee_hint'),
               onChanged: (v) => setState(() => _menteeId = v),
             ),
           const SizedBox(height: 10),
-          const _FieldLabel('Motif d\'urgence :'),
+          _FieldLabel(context.tr('home.risk_reason')),
           _MaquetteSelect<String>(
             value: _reason,
-            items: _reasons.keys.toList(),
-            labelBuilder: (k) => _reasons[k]!,
+            items: _reasonKeys.keys.toList(),
+            labelBuilder: (k) => context.tr(_reasonKeys[k]!),
             onChanged: (v) => setState(() => _reason = v ?? _reason),
           ),
           const SizedBox(height: 10),
-          const _FieldLabel('Niveau d\'urgence :'),
+          _FieldLabel(context.tr('home.risk_severity')),
           Row(
             children: [
-              for (final level in ['Normale', 'Élevée', 'Immédiate'])
+              for (final level in ['MEDIUM', 'HIGH', 'CRITICAL'])
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.only(right: level != 'Immédiate' ? 6 : 0),
-                    child: _RadioTile(label: level, selected: _severity == level, compact: true, onTap: () => setState(() => _severity = level)),
+                    padding: EdgeInsets.only(
+                      right: level != 'CRITICAL' ? 6 : 0,
+                    ),
+                    child: _RadioTile(
+                      label: context.tr(
+                        'home.risk_severity_${level.toLowerCase()}',
+                      ),
+                      selected: _severity == level,
+                      compact: true,
+                      onTap: () => setState(() => _severity = level),
+                    ),
                   ),
                 ),
             ],
           ),
           const SizedBox(height: 10),
-          const _FieldLabel('Détails de la situation :'),
-          _MaquetteTextArea(controller: _details, hint: 'Précisez la situation pour déclencher une visite ou un appel…'),
+          _FieldLabel(context.tr('home.risk_details')),
+          _MaquetteTextArea(
+            controller: _details,
+            hint: context.tr('home.risk_details_hint'),
+          ),
           const SizedBox(height: 14),
           LedgeButton(
             expand: true,
-            color: const Color(0xFFEC5B27),
-            ledge: const Color(0xFFB23B10),
             icon: Icons.warning_amber_rounded,
-            label: _submitting ? 'TRANSMISSION…' : 'Transmettre l\'alerte d\'intervention',
+            label: _submitting
+                ? context.tr('home.risk_sending')
+                : context.tr('home.risk_send_alert'),
             onPressed: _submitting ? () {} : () => _submit(mentees),
           ),
         ],
@@ -646,16 +875,11 @@ class _LearnerHelpDrawerBody extends StatefulWidget {
 }
 
 class _LearnerHelpDrawerBodyState extends State<_LearnerHelpDrawerBody> {
-  var _topic = 'Formation / modules';
+  var _topic = 'TRAINING';
   final _details = TextEditingController();
   var _sending = false;
 
-  static const _topics = [
-    'Formation / modules',
-    'Connexion ou application',
-    'Harcèlement ou malaise',
-    'Autre difficulté',
-  ];
+  static const _topics = ['TRAINING', 'CONNECTION', 'HARASSMENT', 'OTHER'];
 
   @override
   void dispose() {
@@ -667,7 +891,11 @@ class _LearnerHelpDrawerBodyState extends State<_LearnerHelpDrawerBody> {
     if (_sending) return;
     final body = _details.text.trim();
     if (body.length < 12) {
-      showMaquetteToast(context, 'Décrivez la situation en quelques phrases.', icon: Symbols.info);
+      showMaquetteToast(
+        context,
+        context.tr('home.help_details_required'),
+        icon: Symbols.info,
+      );
       return;
     }
     setState(() => _sending = true);
@@ -675,7 +903,10 @@ class _LearnerHelpDrawerBodyState extends State<_LearnerHelpDrawerBody> {
       scheme: 'mailto',
       path: 'contact@educateyounggirls.org',
       query: _encodeQuery({
-        'subject': 'Omundu · Signalement mentorée · $_topic',
+        'subject': context.tr(
+          'home.help_email_subject',
+          namedArgs: {'topic': _topicLabel(_topic)},
+        ),
         'body': body,
       }),
     );
@@ -684,66 +915,98 @@ class _LearnerHelpDrawerBodyState extends State<_LearnerHelpDrawerBody> {
     setState(() => _sending = false);
     if (launched) {
       Navigator.pop(context);
-      showMaquetteToast(context, 'Votre application mail s’ouvre pour envoyer le message.', icon: Symbols.send);
+      showMaquetteToast(
+        context,
+        context.tr('home.help_mail_opened'),
+        icon: Symbols.send,
+      );
     } else {
-      showMaquetteToast(context, 'Configurez une app mail pour contacter le support.', icon: Symbols.error_outline);
+      showMaquetteToast(
+        context,
+        context.tr('home.help_mail_unavailable'),
+        icon: Symbols.error_outline,
+      );
     }
   }
 
-  String _encodeQuery(Map<String, String> params) {
-    return params.entries.map((e) => '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}').join('&');
-  }
+  String _encodeQuery(Map<String, String> params) => params.entries
+      .map(
+        (e) => '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}',
+      )
+      .join('&');
+
+  String _topicLabel(String topic) =>
+      context.tr('home.help_topic_${topic.toLowerCase()}');
 
   @override
-  Widget build(BuildContext context) {
-    return MaquetteDrawerCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const MaquetteDrawerHandle(),
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Protection & écoute',
-                  style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: Color(0xFFEC5B27)),
+  Widget build(BuildContext context) => MaquetteDrawerCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const MaquetteDrawerHandle(),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                context.tr('home.help_safeguarding'),
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.4,
+                  color: Color(0xFFEC5B27),
                 ),
               ),
-              const MaquetteDrawerIconClose(),
-            ],
+            ),
+            const MaquetteDrawerIconClose(),
+          ],
+        ),
+        Text(
+          context.tr('home.help_title'),
+          style: const TextStyle(
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.w800,
+            fontSize: 16,
+            height: 1.25,
+            color: Color(0xFF0A2540),
           ),
-          const Text(
-            'Signaler un problème ou une difficulté',
-            style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, height: 1.25, color: Color(0xFF0A2540)),
+        ),
+        Text(
+          context.tr('home.help_subtitle'),
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 12,
+            height: 1.4,
+            color: Color(0xFF5B6A70),
           ),
-          const Text(
-            'Ouvre votre application mail vers l’équipe Educate Young Girls.',
-            style: TextStyle(fontFamily: 'Inter', fontSize: 12, height: 1.4, color: Color(0xFF5B6A70)),
-          ),
-          const SizedBox(height: 12),
-          const _FieldLabel('Type de difficulté :'),
-          _MaquetteSelect<String>(
-            value: _topic,
-            items: _topics,
-            onChanged: (v) => setState(() => _topic = v ?? _topic),
-          ),
-          const SizedBox(height: 10),
-          const _FieldLabel('Détails :'),
-          _MaquetteTextArea(controller: _details, hint: 'Expliquez ce qui se passe et ce dont vous avez besoin…'),
-          const SizedBox(height: 14),
-          LedgeButton(
-            expand: true,
-            color: const Color(0xFFEC5B27),
-            ledge: const Color(0xFFB23B10),
-            icon: Icons.send,
-            label: _sending ? 'PRÉPARATION…' : 'Contacter la cellule support',
-            onPressed: _sending ? () {} : _send,
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+        const SizedBox(height: 12),
+        _FieldLabel(context.tr('home.help_topic')),
+        _MaquetteSelect<String>(
+          value: _topic,
+          items: _topics,
+          labelBuilder: _topicLabel,
+          onChanged: (v) => setState(() => _topic = v ?? _topic),
+        ),
+        const SizedBox(height: 10),
+        _FieldLabel(context.tr('home.help_details')),
+        _MaquetteTextArea(
+          controller: _details,
+          hint: context.tr('home.help_details_hint'),
+        ),
+        const SizedBox(height: 14),
+        LedgeButton(
+          expand: true,
+          icon: Icons.send,
+          label: _sending
+              ? context.tr('home.help_preparing')
+              : context.tr('home.help_contact_support'),
+          onPressed: _sending ? () {} : _send,
+        ),
+      ],
+    ),
+  );
 }
 
 class _FieldLabel extends StatelessWidget {
@@ -752,12 +1015,18 @@ class _FieldLabel extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Text(text, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF0A2540))),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 11,
+        fontWeight: FontWeight.w800,
+        color: Color(0xFF0A2540),
+      ),
+    ),
+  );
 }
 
 class _MaquetteTextArea extends StatelessWidget {
@@ -767,23 +1036,24 @@ class _MaquetteTextArea extends StatelessWidget {
   final String hint;
 
   @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      minLines: 3,
-      maxLines: 5,
-      style: const TextStyle(fontFamily: 'Inter', fontSize: 12),
-      decoration: InputDecoration(
-        hintText: hint,
-        filled: true,
-        fillColor: const Color(0xFFF8FAFC),
-        contentPadding: const EdgeInsets.all(10),
-        border: const NeoInputBorder(),
-        enabledBorder: const NeoInputBorder(),
-        focusedBorder: const NeoInputBorder(borderSide: BorderSide(color: Color(0xFF1758A6), width: 2), ledgeColor: Color(0xFFBFDBFE)),
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    minLines: 3,
+    maxLines: 5,
+    style: const TextStyle(fontFamily: 'Inter', fontSize: 12),
+    decoration: InputDecoration(
+      hintText: hint,
+      filled: true,
+      fillColor: const Color(0xFFF8FAFC),
+      contentPadding: const EdgeInsets.all(10),
+      border: const NeoInputBorder(),
+      enabledBorder: const NeoInputBorder(),
+      focusedBorder: const NeoInputBorder(
+        borderSide: BorderSide(color: Color(0xFF1758A6), width: 2),
+        ledgeColor: Color(0xFFBFDBFE),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _MaquetteSelect<T> extends StatelessWidget {
@@ -802,39 +1072,58 @@ class _MaquetteSelect<T> extends StatelessWidget {
   final String? hint;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 11),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
-        boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 3))],
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          value: value,
-          isExpanded: true,
-          hint: hint == null
-              ? null
-              : Text(hint!, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF94A3B8))),
-          items: [
-            for (final item in items)
-              DropdownMenuItem(
-                value: item,
-                child: Text(labelBuilder?.call(item) ?? '$item', style: const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w600)),
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 11),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
+      boxShadow: const [
+        BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 3)),
+      ],
+    ),
+    child: DropdownButtonHideUnderline(
+      child: DropdownButton<T>(
+        value: value,
+        isExpanded: true,
+        hint: hint == null
+            ? null
+            : Text(
+                hint!,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  color: Color(0xFF94A3B8),
+                ),
               ),
-          ],
-          onChanged: onChanged,
-        ),
+        items: [
+          for (final item in items)
+            DropdownMenuItem(
+              value: item,
+              child: Text(
+                labelBuilder?.call(item) ?? '$item',
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+        ],
+        onChanged: onChanged,
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _RadioTile extends StatelessWidget {
-  const _RadioTile({required this.label, required this.selected, required this.onTap, this.compact = false});
+  const _RadioTile({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.compact = false,
+  });
 
   final String label;
   final bool selected;
@@ -842,60 +1131,89 @@ class _RadioTile extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: compact ? 8 : 10),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFFF5F9FF) : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: selected ? const Color(0xFFBFDBFE) : const Color(0xFFE5EAF2)),
-        ),
-        child: Row(
-          mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start,
-          children: [
-            Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 16, color: const Color(0xFF1758A6)),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                label,
-                style: TextStyle(fontFamily: 'Inter', fontSize: compact ? 11 : 12, fontWeight: FontWeight.w600, color: const Color(0xFF0A2540)),
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 6 : 8,
+        vertical: compact ? 8 : 10,
+      ),
+      decoration: BoxDecoration(
+        color: selected ? const Color(0xFFF5F9FF) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: selected ? const Color(0xFFBFDBFE) : const Color(0xFFE5EAF2),
         ),
       ),
-    );
-  }
+      child: Row(
+        mainAxisAlignment: compact
+            ? MainAxisAlignment.center
+            : MainAxisAlignment.start,
+        children: [
+          Icon(
+            selected ? Icons.radio_button_checked : Icons.radio_button_off,
+            size: 16,
+            color: const Color(0xFF1758A6),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: compact ? 11 : 12,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF0A2540),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _PresenceTile extends StatelessWidget {
-  const _PresenceTile({required this.label, required this.value, required this.onChanged});
+  const _PresenceTile({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
 
   final String label;
   final bool value;
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => onChanged(!value),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE5EAF2)),
-        ),
-        child: Row(
-          children: [
-            Expanded(child: Text(label, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF0A2540)))),
-            Checkbox(value: value, onChanged: (v) => onChanged(v ?? false), activeColor: const Color(0xFF1758A6)),
-          ],
-        ),
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: () => onChanged(!value),
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5EAF2)),
       ),
-    );
-  }
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                color: Color(0xFF0A2540),
+              ),
+            ),
+          ),
+          Checkbox(
+            value: value,
+            onChanged: (v) => onChanged(v ?? false),
+            activeColor: const Color(0xFF1758A6),
+          ),
+        ],
+      ),
+    ),
+  );
 }

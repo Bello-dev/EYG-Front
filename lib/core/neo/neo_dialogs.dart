@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -11,7 +10,13 @@ import 'neo_tokens.dart';
 
 /// En-tête commun des tiroirs : poignée, sur-titre, fermeture, titre, texte.
 class NeoDrawerHeader extends StatelessWidget {
-  const NeoDrawerHeader({super.key, required this.title, this.eyebrow, this.message, this.eyebrowColor = NeoColors.accent});
+  const NeoDrawerHeader({
+    super.key,
+    required this.title,
+    this.eyebrow,
+    this.message,
+    this.eyebrowColor = NeoColors.accent,
+  });
 
   final String title;
   final String? eyebrow;
@@ -19,24 +24,28 @@ class NeoDrawerHeader extends StatelessWidget {
   final Color eyebrowColor;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const MaquetteDrawerHandle(),
-        Row(
-          children: [
-            Expanded(child: Text((eyebrow ?? '').toUpperCase(), style: NeoText.eyebrow.copyWith(color: eyebrowColor))),
-            const MaquetteDrawerIconClose(),
-          ],
-        ),
-        Text(title, style: NeoText.heading.copyWith(fontSize: 16)),
-        if ((message ?? '').isNotEmpty) Text(message!, style: NeoText.muted.copyWith(fontSize: 12)),
-        const SizedBox(height: 12),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const MaquetteDrawerHandle(),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              (eyebrow ?? '').toUpperCase(),
+              style: NeoText.eyebrow.copyWith(color: eyebrowColor),
+            ),
+          ),
+          const MaquetteDrawerIconClose(),
+        ],
+      ),
+      Text(title, style: NeoText.heading.copyWith(fontSize: 16)),
+      if ((message ?? '').isNotEmpty)
+        Text(message!, style: NeoText.muted.copyWith(fontSize: 12)),
+      const SizedBox(height: 12),
+    ],
+  );
 }
 
 /// Tiroir de confirmation ; renvoie `true` si confirmé.
@@ -44,8 +53,8 @@ Future<bool> showNeoConfirm(
   BuildContext context, {
   required String title,
   String? message,
-  String confirmLabel = 'Confirmer',
-  String cancelLabel = 'Annuler',
+  String? confirmLabel,
+  String? cancelLabel,
   bool danger = false,
   IconData icon = Icons.help_outline,
 }) async {
@@ -56,17 +65,27 @@ Future<bool> showNeoConfirm(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          NeoDrawerHeader(title: title, message: message, eyebrow: danger ? 'Attention' : 'Confirmation'),
+          NeoDrawerHeader(
+            title: title,
+            message: message,
+            eyebrow: context.tr(
+              danger ? 'common.warning' : 'common.confirmation',
+            ),
+          ),
           LedgeButton(
             expand: true,
             icon: danger ? Icons.delete_outline : icon,
-            label: confirmLabel,
+            label: confirmLabel ?? context.tr('common.confirm'),
             color: danger ? NeoColors.accent : NeoColors.primary,
             ledge: danger ? NeoColors.ledgeOrange : NeoColors.ledgeBlue,
             onPressed: () => Navigator.pop(ctx, true),
           ),
           const SizedBox(height: 10),
-          NeoChip(label: cancelLabel, wide: true, onTap: () => Navigator.pop(ctx, false)),
+          NeoChip(
+            label: cancelLabel ?? context.tr('common.cancel'),
+            wide: true,
+            onTap: () => Navigator.pop(ctx, false),
+          ),
         ],
       ),
     ),
@@ -81,29 +100,27 @@ Future<String?> showNeoTextPrompt(
   String? message,
   String? eyebrow,
   String hint = '',
-  String confirmLabel = 'Valider',
+  String? confirmLabel,
   String initial = '',
   int minLength = 0,
   bool multiline = true,
   Color color = NeoColors.primary,
   Color ledge = NeoColors.ledgeBlue,
-}) {
-  return showMaquetteDrawer<String>(
-    context,
-    builder: (ctx) => _TextPromptBody(
-      title: title,
-      message: message,
-      eyebrow: eyebrow,
-      hint: hint,
-      confirmLabel: confirmLabel,
-      initial: initial,
-      minLength: minLength,
-      multiline: multiline,
-      color: color,
-      ledge: ledge,
-    ),
-  );
-}
+}) => showMaquetteDrawer<String>(
+  context,
+  builder: (ctx) => _TextPromptBody(
+    title: title,
+    message: message,
+    eyebrow: eyebrow,
+    hint: hint,
+    confirmLabel: confirmLabel ?? context.tr('common.confirm'),
+    initial: initial,
+    minLength: minLength,
+    multiline: multiline,
+    color: color,
+    ledge: ledge,
+  ),
+);
 
 class _TextPromptBody extends StatefulWidget {
   const _TextPromptBody({
@@ -146,49 +163,68 @@ class _TextPromptBodyState extends State<_TextPromptBody> {
   void _submit() {
     final text = _controller.text.trim();
     if (text.length < widget.minLength) {
-      showMaquetteToast(context, 'Au moins ${widget.minLength} caractères.', icon: Icons.info_outline);
+      showMaquetteToast(
+        context,
+        context.tr(
+          'common.minimum_characters',
+          namedArgs: {'count': '${widget.minLength}'},
+        ),
+        icon: Icons.info_outline,
+      );
       return;
     }
     Navigator.pop(context, text);
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: MaquetteDrawerCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            NeoDrawerHeader(title: widget.title, message: widget.message, eyebrow: widget.eyebrow, eyebrowColor: widget.color),
-            NeoTextField(
-              controller: _controller,
-              hint: widget.hint,
-              minLines: widget.multiline ? 3 : 1,
-              maxLines: widget.multiline ? 6 : 1,
-            ),
-            const SizedBox(height: 14),
-            LedgeButton(expand: true, label: widget.confirmLabel, color: widget.color, ledge: widget.ledge, icon: Icons.check, onPressed: _submit),
-          ],
-        ),
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: MaquetteDrawerCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          NeoDrawerHeader(
+            title: widget.title,
+            message: widget.message,
+            eyebrow: widget.eyebrow,
+            eyebrowColor: widget.color,
+          ),
+          NeoTextField(
+            controller: _controller,
+            hint: widget.hint,
+            minLines: widget.multiline ? 3 : 1,
+            maxLines: widget.multiline ? 6 : 1,
+          ),
+          const SizedBox(height: 14),
+          LedgeButton(
+            expand: true,
+            label: widget.confirmLabel,
+            color: widget.color,
+            ledge: widget.ledge,
+            icon: Icons.check,
+            onPressed: _submit,
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// Clavier PIN 3D ; renvoie le code saisi ou `null`.
 Future<String?> showNeoPinDrawer(
   BuildContext context, {
-  String title = 'Code PIN admin',
-  String? message = 'Saisissez votre code pour continuer.',
+  String? title,
+  String? message,
   int length = 4,
-}) {
-  return showMaquetteDrawer<String>(
-    context,
-    builder: (ctx) => _PinBody(title: title, message: message, length: length),
-  );
-}
+}) => showMaquetteDrawer<String>(
+  context,
+  builder: (ctx) => _PinBody(
+    title: title ?? context.tr('common.admin_pin'),
+    message: message ?? context.tr('common.admin_pin_hint'),
+    length: length,
+  ),
+);
 
 class _PinBody extends StatefulWidget {
   const _PinBody({required this.title, required this.length, this.message});
@@ -223,17 +259,26 @@ class _PinBodyState extends State<_PinBody> {
   @override
   Widget build(BuildContext context) {
     Widget key(String label, {VoidCallback? onTap, IconData? icon}) => Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(5),
-            child: _PinKey(label: label, icon: icon, onTap: onTap ?? () => _tap(label)),
-          ),
-        );
+      child: Padding(
+        padding: const EdgeInsets.all(5),
+        child: _PinKey(
+          label: label,
+          icon: icon,
+          onTap: onTap ?? () => _tap(label),
+        ),
+      ),
+    );
     return MaquetteDrawerCard(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          NeoDrawerHeader(title: widget.title, message: widget.message, eyebrow: 'Sécurité', eyebrowColor: NeoColors.primary),
+          NeoDrawerHeader(
+            title: widget.title,
+            message: widget.message,
+            eyebrow: context.tr('common.security'),
+            eyebrowColor: NeoColors.primary,
+          ),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -246,8 +291,20 @@ class _PinBodyState extends State<_PinBody> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: i < _pin.length ? NeoColors.primary : Colors.white,
-                    border: Border.all(color: i < _pin.length ? NeoColors.primary : NeoColors.edge, width: 2),
-                    boxShadow: [BoxShadow(color: i < _pin.length ? NeoColors.ledgeBlue : NeoColors.ledge, offset: const Offset(0, 2))],
+                    border: Border.all(
+                      color: i < _pin.length
+                          ? NeoColors.primary
+                          : NeoColors.edge,
+                      width: 2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: i < _pin.length
+                            ? NeoColors.ledgeBlue
+                            : NeoColors.ledge,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                 ),
             ],
@@ -287,31 +344,42 @@ class _PinKeyState extends State<_PinKey> {
   var _down = false;
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _down = true),
-      onTapCancel: () => setState(() => _down = false),
-      onTapUp: (_) {
-        setState(() => _down = false);
-        widget.onTap();
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 70),
-        height: 50,
-        transform: Matrix4.translationValues(0, _down ? 3 : 0, 0),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: NeoColors.edge, width: 2),
-          boxShadow: [BoxShadow(color: NeoColors.ledge, offset: Offset(0, _down ? 0.5 : 3.5))],
-        ),
-        child: widget.icon != null
-            ? Icon(widget.icon, size: 20, color: NeoColors.ink)
-            : Text(widget.label, style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 20, color: NeoColors.ink)),
+  Widget build(BuildContext context) => GestureDetector(
+    onTapDown: (_) => setState(() => _down = true),
+    onTapCancel: () => setState(() => _down = false),
+    onTapUp: (_) {
+      setState(() => _down = false);
+      widget.onTap();
+    },
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 70),
+      height: 50,
+      transform: Matrix4.translationValues(0, _down ? 3 : 0, 0),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: NeoColors.edge, width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: NeoColors.ledge,
+            offset: Offset(0, _down ? 0.5 : 3.5),
+          ),
+        ],
       ),
-    );
-  }
+      child: widget.icon != null
+          ? Icon(widget.icon, size: 20, color: NeoColors.ink)
+          : Text(
+              widget.label,
+              style: const TextStyle(
+                fontFamily: 'Outfit',
+                fontWeight: FontWeight.w800,
+                fontSize: 20,
+                color: NeoColors.ink,
+              ),
+            ),
+    ),
+  );
 }
 
 /// Sélection de photos (preuves de séance), vignettes avec suppression.
@@ -321,71 +389,97 @@ class NeoPhotoPicker extends StatelessWidget {
     required this.files,
     required this.onChanged,
     this.max = 6,
-    this.label = 'Photos de la séance (facultatif)',
+    this.label,
     this.enabled = true,
   });
 
   final List<XFile> files;
   final ValueChanged<List<XFile>> onChanged;
   final int max;
-  final String label;
+  final String? label;
   final bool enabled;
 
   Future<void> _add(BuildContext context) async {
     final remaining = max - files.length;
     if (remaining <= 0) return;
     try {
-      final picked = await ImagePicker().pickMultiImage(limit: remaining < 2 ? 2 : remaining, imageQuality: 80, maxWidth: 1920);
+      final picked = await ImagePicker().pickMultiImage(
+        limit: remaining < 2 ? 2 : remaining,
+        imageQuality: 80,
+        maxWidth: 1920,
+      );
       if (picked.isEmpty) return;
       onChanged([...files, ...picked].take(max).toList());
     } catch (e) {
-      if (context.mounted) showMaquetteToast(context, 'Impossible d’ouvrir la galerie : $e', icon: Icons.error_outline);
+      if (context.mounted) {
+        showMaquetteToast(
+          context,
+          context.tr('common.gallery_open_failed', namedArgs: {'error': '$e'}),
+          icon: Icons.error_outline,
+        );
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        NeoFieldLabel('$label · ${files.length}/$max'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var i = 0; i < files.length; i++)
-              _Thumb(
-                file: files[i],
-                onRemove: enabled ? () => onChanged([...files]..removeAt(i)) : null,
-              ),
-            if (files.length < max && enabled)
-              GestureDetector(
-                onTap: () => _add(context),
-                child: Container(
-                  width: 68,
-                  height: 68,
-                  decoration: BoxDecoration(
-                    color: NeoColors.blueSoft,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: NeoColors.blueEdge, width: 2),
-                    boxShadow: const [BoxShadow(color: NeoColors.blueEdge, offset: Offset(0, 3))],
-                  ),
-                  child: const Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.add_a_photo_outlined, size: 22, color: NeoColors.primary),
-                      SizedBox(height: 2),
-                      Text('Ajouter', style: TextStyle(fontFamily: 'Inter', fontSize: 9.5, fontWeight: FontWeight.w800, color: NeoColors.primary)),
-                    ],
-                  ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      NeoFieldLabel(
+        '${label ?? context.tr('common.optional_session_photos')} · ${files.length}/$max',
+      ),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (var i = 0; i < files.length; i++)
+            _Thumb(
+              file: files[i],
+              onRemove: enabled
+                  ? () => onChanged([...files]..removeAt(i))
+                  : null,
+            ),
+          if (files.length < max && enabled)
+            GestureDetector(
+              onTap: () => _add(context),
+              child: Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: NeoColors.blueSoft,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: NeoColors.blueEdge, width: 2),
+                  boxShadow: const [
+                    BoxShadow(color: NeoColors.blueEdge, offset: Offset(0, 3)),
+                  ],
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.add_a_photo_outlined,
+                      size: 22,
+                      color: NeoColors.primary,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      context.tr('common.add'),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: NeoColors.primary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-          ],
-        ),
-      ],
-    );
-  }
+            ),
+        ],
+      ),
+    ],
+  );
 }
 
 class _Thumb extends StatelessWidget {
@@ -395,47 +489,47 @@ class _Thumb extends StatelessWidget {
   final VoidCallback? onRemove;
 
   @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          width: 68,
-          height: 68,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: NeoColors.edge, width: 2),
-            boxShadow: const [BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3))],
-          ),
-          child: FutureBuilder<Uint8List>(
-            future: file.readAsBytes(),
-            builder: (context, snapshot) => snapshot.data == null
-                ? const ColoredBox(color: NeoColors.soft)
-                : Image.memory(snapshot.data!, fit: BoxFit.cover),
-          ),
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Container(
+        width: 68,
+        height: 68,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: NeoColors.edge, width: 2),
+          boxShadow: const [
+            BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3)),
+          ],
         ),
-        if (onRemove != null)
-          Positioned(
-            top: -6,
-            right: -6,
-            child: GestureDetector(
-              onTap: onRemove,
-              child: Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  color: NeoColors.accent,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-                child: const Icon(Icons.close, size: 13, color: Colors.white),
+        child: FutureBuilder<Uint8List>(
+          future: file.readAsBytes(),
+          builder: (context, snapshot) => snapshot.data == null
+              ? const ColoredBox(color: NeoColors.soft)
+              : Image.memory(snapshot.data!, fit: BoxFit.cover),
+        ),
+      ),
+      if (onRemove != null)
+        Positioned(
+          top: -6,
+          right: -6,
+          child: GestureDetector(
+            onTap: onRemove,
+            child: Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: NeoColors.accent,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
               ),
+              child: const Icon(Icons.close, size: 13, color: Colors.white),
             ),
           ),
-      ],
-    );
-  }
+        ),
+    ],
+  );
 }
 
 /// Galerie de photos distantes ; appui = plein écran zoomable.
@@ -462,12 +556,20 @@ class NeoPhotoGallery extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: NeoColors.edge, width: 2),
-                boxShadow: const [BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3))],
+                boxShadow: const [
+                  BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3)),
+                ],
               ),
               child: Image.network(
                 url,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const ColoredBox(color: NeoColors.soft, child: Icon(Icons.broken_image_outlined, color: NeoColors.faint)),
+                errorBuilder: (_, _, _) => const ColoredBox(
+                  color: NeoColors.soft,
+                  child: Icon(
+                    Icons.broken_image_outlined,
+                    color: NeoColors.faint,
+                  ),
+                ),
               ),
             ),
           ),
@@ -483,7 +585,12 @@ class NeoPhotoGallery extends StatelessWidget {
         onTap: () => Navigator.pop(ctx),
         child: InteractiveViewer(
           child: Center(
-            child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, color: Colors.white)),
+            child: Image.network(
+              url,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) =>
+                  const Icon(Icons.broken_image_outlined, color: Colors.white),
+            ),
           ),
         ),
       ),

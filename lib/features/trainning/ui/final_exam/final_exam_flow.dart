@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../model/training_models.dart';
@@ -14,7 +15,6 @@ import 'final_exam_logic.dart';
 import 'final_exam_onboarding.dart';
 import 'final_exam_question_screen.dart';
 import 'final_exam_result_screen.dart';
-import 'package:omundu/core/neo/neo_page.dart';
 
 class FinalExamFlow extends ConsumerStatefulWidget {
   const FinalExamFlow({
@@ -188,7 +188,7 @@ class _FinalExamFlowState extends ConsumerState<FinalExamFlow> {
         child: Scaffold(
           backgroundColor: AppColors.background,
           appBar: NeoAppBar(
-            eyebrow: 'Examen final',
+            eyebrow: tr('training.final_exam.title'),
             title: Text(tr('training.final_exam.title')),
             showBack: !inExam,
           ),

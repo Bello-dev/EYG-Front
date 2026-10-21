@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:omundu/features/home/view/home_view.dart' show HomeView;
 
 import '../../features/home/widgets/bottom_nav_bar.dart';
 import '../di/current_user_provider.dart';
@@ -33,18 +34,21 @@ class MainShellScaffold extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: systemBarsOnDarkNav,
-    child: Scaffold(
-    backgroundColor: backgroundColor,
-    appBar: appBar,
-    body: body,
-    floatingActionButton: floatingActionButton,
-    bottomNavigationBar: BottomNavBar(
-      currentIndex: bottomNavIndex,
-      items: homeNavItems(ref.watch(currentUserProvider).valueOrNull?.role),
-      onTap: (index) => _onNavTap(context, index),
-    ),
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) =>
+      AnnotatedRegion<SystemUiOverlayStyle>(
+        value: systemBarsOnDarkNav,
+        child: Scaffold(
+          backgroundColor: backgroundColor,
+          appBar: appBar,
+          body: body,
+          floatingActionButton: floatingActionButton,
+          bottomNavigationBar: BottomNavBar(
+            currentIndex: bottomNavIndex,
+            items: homeNavItems(
+              ref.watch(currentUserProvider).valueOrNull?.role,
+            ),
+            onTap: (index) => _onNavTap(context, index),
+          ),
+        ),
+      );
 }

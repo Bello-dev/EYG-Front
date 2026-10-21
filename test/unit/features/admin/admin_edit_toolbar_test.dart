@@ -9,9 +9,7 @@ void main() {
   ) async {
     const entityKey = 'module:1';
     const state = AdminCourseEditState(
-      entities: {
-        entityKey: AdminEditEntityState(phase: AdminEditPhase.dirty),
-      },
+      entities: {entityKey: AdminEditEntityState(phase: AdminEditPhase.dirty)},
     );
 
     await tester.pumpWidget(

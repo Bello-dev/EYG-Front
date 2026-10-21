@@ -21,6 +21,9 @@ abstract class TextReaderTheme {
     final primaryLight = isDark
         ? AppColors.primaryDark.withValues(alpha: 0.35)
         : AppColors.primaryLight;
+    final tableFill = isDark
+        ? AppColors.surfaceVariantDark
+        : const Color(0xFFF8F2E7);
 
     final body = (theme.textTheme.bodyLarge ?? const TextStyle()).copyWith(
       fontSize: 17,
@@ -95,10 +98,22 @@ abstract class TextReaderTheme {
       listBulletPadding: const EdgeInsets.only(right: 8, bottom: 8),
       codeblockPadding: const EdgeInsets.all(16),
       codeblockDecoration: BoxDecoration(
-        color: surfaceVariant,
+        color: tableFill,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.08)),
       ),
+      tableHead: body.copyWith(fontWeight: FontWeight.w800, color: textPrimary),
+      tableBody: body.copyWith(fontSize: 15, height: 1.55),
+      tableBorder: TableBorder.all(
+        color: AppColors.primary.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      tableCellsPadding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 10,
+      ),
+      tableCellsDecoration: BoxDecoration(color: tableFill),
+      tablePadding: const EdgeInsets.only(bottom: 20),
       horizontalRuleDecoration: BoxDecoration(
         border: Border(
           top: BorderSide(color: AppColors.primary.withValues(alpha: 0.12)),

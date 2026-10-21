@@ -1,14 +1,14 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 import '../../../core/layout/responsive.dart';
+import '../../../core/neo/neo_shapes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_loading.dart';
 import '../model/shop_models.dart';
 import '../providers/shop_provider.dart';
-import 'package:omundu/core/neo/neo_page.dart';
-import '../../../core/neo/neo_shapes.dart';
 
 /// Event Detail View — shows full event info with register/unregister
 class EventDetailView extends ConsumerWidget {
@@ -26,10 +26,10 @@ class EventDetailView extends ConsumerWidget {
           );
 
     if (event == null) {
-      return Scaffold(
+      return const Scaffold(
         backgroundColor: AppColors.background,
-        appBar: const NeoAppBar(title: SizedBox.shrink()),
-        body: const ShimmerLoading(
+        appBar: NeoAppBar(title: SizedBox.shrink()),
+        body: ShimmerLoading(
           child: Padding(
             padding: EdgeInsets.all(16),
             child: Column(
@@ -250,7 +250,10 @@ class EventDetailView extends ConsumerWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.error,
           minimumSize: const Size.fromHeight(52),
-          shape: const NeoLedgeBorder(side: BorderSide(color: Color(0xFFE5EAF2), width: 2), depth: 3),
+          shape: const NeoLedgeBorder(
+            side: BorderSide(color: Color(0xFFE5EAF2), width: 2),
+            depth: 3,
+          ),
         ),
       );
     }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -11,11 +12,14 @@ import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
 import '../ui/course_catalog_cards.dart';
-import 'package:omundu/core/neo/neo_page.dart';
 
 /// Courses View — lists all published courses from GET /training/courses/
 class CoursesView extends ConsumerStatefulWidget {
-  const CoursesView({super.key, this.showMainNav = false, this.embeddedInHomeShell = false});
+  const CoursesView({
+    super.key,
+    this.showMainNav = false,
+    this.embeddedInHomeShell = false,
+  });
 
   final bool showMainNav;
   final bool embeddedInHomeShell;
@@ -30,16 +34,17 @@ class _CoursesViewState extends ConsumerState<CoursesView> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
-      ref.read(trainingProvider.notifier).loadCourses();
-    });
+    Future.microtask(() => ref.read(trainingProvider.notifier).loadCourses());
   }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(trainingProvider);
 
-    final appBar = NeoAppBar(eyebrow: 'Formation', title: Text(tr('courses.title')), fallbackRoute: '${RoutePaths.home}?tab=training');
+    final appBar = NeoAppBar(
+      title: Text(tr('courses.title')),
+      fallbackRoute: '${RoutePaths.home}?tab=training',
+    );
     final body = DecoratedBox(
       decoration: widget.embeddedInHomeShell
           ? const BoxDecoration(color: Color(0xFFF2F5FA))

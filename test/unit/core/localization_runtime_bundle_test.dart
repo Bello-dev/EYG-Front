@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Verifies the same asset files Flutter loads at runtime (rootBundle),
-  /// not only the raw files on disk read by the localization key test.
+/// not only the raw files on disk read by the localization key test.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 

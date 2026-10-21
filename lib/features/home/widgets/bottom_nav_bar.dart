@@ -8,7 +8,11 @@ import '../../auth/model/user_model.dart';
 ///
 /// Barre principale : 3 onglets métier + Paramètres (comme la maquette).
 class HomeNavItem {
-  const HomeNavItem({required this.label, required this.icon, required this.activeIcon});
+  const HomeNavItem({
+    required this.label,
+    required this.icon,
+    required this.activeIcon,
+  });
 
   final String label;
   final IconData icon;
@@ -16,27 +20,77 @@ class HomeNavItem {
 }
 
 List<HomeNavItem> homeNavItems(UserRole? role, {int? teamCount}) {
-  final teamLabel = teamCount != null ? 'Équipe ($teamCount)' : tr('nav.team');
+  final teamLabel = teamCount != null
+      ? tr('nav.team_count', namedArgs: {'count': '$teamCount'})
+      : tr('nav.team');
   final roleTabs = switch (role) {
     UserRole.adminHq || UserRole.superAdmin => [
-      HomeNavItem(label: tr('nav.home_hq'), icon: Symbols.hub, activeIcon: Symbols.hub),
-      HomeNavItem(label: tr('nav.analytics'), icon: Symbols.analytics, activeIcon: Symbols.analytics),
-      HomeNavItem(label: tr('nav.network'), icon: Symbols.lan, activeIcon: Symbols.lan),
+      HomeNavItem(
+        label: tr('nav.home_hq'),
+        icon: Symbols.hub,
+        activeIcon: Symbols.hub,
+      ),
+      HomeNavItem(
+        label: tr('nav.analytics'),
+        icon: Symbols.analytics,
+        activeIcon: Symbols.analytics,
+      ),
+      HomeNavItem(
+        label: tr('nav.network'),
+        icon: Symbols.lan,
+        activeIcon: Symbols.lan,
+      ),
     ],
     UserRole.sectorChief || UserRole.regionalDirector => [
-      HomeNavItem(label: tr('nav.home'), icon: Symbols.dashboard, activeIcon: Symbols.dashboard),
-      HomeNavItem(label: teamLabel, icon: Symbols.supervisor_account, activeIcon: Symbols.supervisor_account),
-      HomeNavItem(label: tr('nav.risks'), icon: Symbols.warning, activeIcon: Symbols.warning),
+      HomeNavItem(
+        label: tr('nav.home'),
+        icon: Symbols.dashboard,
+        activeIcon: Symbols.dashboard,
+      ),
+      HomeNavItem(
+        label: teamLabel,
+        icon: Symbols.supervisor_account,
+        activeIcon: Symbols.supervisor_account,
+      ),
+      HomeNavItem(
+        label: tr('nav.risks'),
+        icon: Symbols.warning,
+        activeIcon: Symbols.warning,
+      ),
     ],
     UserRole.mentor => [
-      HomeNavItem(label: tr('nav.home'), icon: Symbols.home, activeIcon: Symbols.home),
-      HomeNavItem(label: tr('nav.reports'), icon: Symbols.assignment, activeIcon: Symbols.assignment),
-      HomeNavItem(label: tr('nav.beneficiaries'), icon: Symbols.groups, activeIcon: Symbols.groups),
+      HomeNavItem(
+        label: tr('nav.home'),
+        icon: Symbols.home,
+        activeIcon: Symbols.home,
+      ),
+      HomeNavItem(
+        label: tr('nav.reports'),
+        icon: Symbols.assignment,
+        activeIcon: Symbols.assignment,
+      ),
+      HomeNavItem(
+        label: tr('nav.beneficiaries'),
+        icon: Symbols.groups,
+        activeIcon: Symbols.groups,
+      ),
     ],
     _ => [
-      HomeNavItem(label: tr('nav.home'), icon: Symbols.home, activeIcon: Symbols.home),
-      HomeNavItem(label: tr('nav.training'), icon: Symbols.school, activeIcon: Symbols.school),
-      HomeNavItem(label: tr('nav.become_mentor'), icon: Symbols.arrow_circle_up, activeIcon: Symbols.arrow_circle_up),
+      HomeNavItem(
+        label: tr('nav.home'),
+        icon: Symbols.home,
+        activeIcon: Symbols.home,
+      ),
+      HomeNavItem(
+        label: tr('nav.training'),
+        icon: Symbols.school,
+        activeIcon: Symbols.school,
+      ),
+      HomeNavItem(
+        label: tr('nav.become_mentor'),
+        icon: Symbols.arrow_circle_up,
+        activeIcon: Symbols.arrow_circle_up,
+      ),
     ],
   };
   return [
@@ -61,28 +115,26 @@ class BottomNavBar extends StatelessWidget {
   final List<HomeNavItem> items;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFF0E4E96), width: 2)),
-        boxShadow: [BoxShadow(color: Color(0xFF04254A), offset: Offset(0, -4))],
-      ),
-      child: Row(
-        children: [
-          for (var index = 0; index < items.length; index++)
-            _buildNavItem(
-              context,
-              icon: items[index].icon,
-              activeIcon: items[index].activeIcon,
-              label: items[index].label,
-              index: index,
-            ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+    decoration: const BoxDecoration(
+      border: Border(top: BorderSide(color: Color(0xFF0E4E96), width: 2)),
+      boxShadow: [BoxShadow(color: Color(0xFF04254A), offset: Offset(0, -4))],
+    ),
+    child: Row(
+      children: [
+        for (var index = 0; index < items.length; index++)
+          _buildNavItem(
+            context,
+            icon: items[index].icon,
+            activeIcon: items[index].activeIcon,
+            label: items[index].label,
+            index: index,
+          ),
+      ],
+    ),
+  );
 
   Widget _buildNavItem(
     BuildContext context, {
@@ -106,8 +158,13 @@ class BottomNavBar extends StatelessWidget {
           ? BoxDecoration(
               color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 1.5),
-              boxShadow: const [BoxShadow(color: Color(0xFF04254A), offset: Offset(0, 2.5))],
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.22),
+                width: 1.5,
+              ),
+              boxShadow: const [
+                BoxShadow(color: Color(0xFF04254A), offset: Offset(0, 2.5)),
+              ],
             )
           : null,
       child: Column(
@@ -137,10 +194,7 @@ class BottomNavBar extends StatelessWidget {
     );
 
     return Expanded(
-      child: InkWell(
-        onTap: () => onTap(index),
-        child: navChild,
-      ),
+      child: InkWell(onTap: () => onTap(index), child: navChild),
     );
   }
 }

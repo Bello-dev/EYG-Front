@@ -5,18 +5,32 @@ import 'package:omundu/core/neo/neo.dart';
 import 'package:omundu/features/reporting/model/report_model.dart';
 import 'package:omundu/features/reporting/widgets/neo_report_body.dart';
 
-Future<void> _pump(WidgetTester tester, Widget child, {double width = 320}) async {
-  tester.view.physicalSize = Size(width, 1400);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(padding: const EdgeInsets.all(14), child: child))));
-  await tester.pumpAndSettle();
+import '../responsive_test_helper.dart';
+
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child, {
+  double width = 320,
+}) async {
+  await pumpLocalizedApp(
+    tester,
+    locale: const Locale('fr'),
+    size: Size(width, 1400),
+    home: Scaffold(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(14),
+        child: child,
+      ),
+    ),
+  );
 }
 
 void main() {
   setUpAll(() => initializeDateFormatting('fr'));
 
-  testWidgets('report body shows attendance, story and the reviewer reply', (tester) async {
+  testWidgets('report body shows attendance, story and the reviewer reply', (
+    tester,
+  ) async {
     final report = ReportModel(
       id: 'r1',
       mentorId: 'm1',
@@ -28,8 +42,18 @@ void main() {
       sessionModeLabel: 'Présentiel',
       sessionDurationLabel: '2h',
       sessions: const [
-        ReportSessionModel(id: 's1', menteeId: 'a', menteeName: 'Awa Ngono', status: 'PRESENT'),
-        ReportSessionModel(id: 's2', menteeId: 'b', menteeName: 'Kelly Tamba', status: 'ABSENT'),
+        ReportSessionModel(
+          id: 's1',
+          menteeId: 'a',
+          menteeName: 'Awa Ngono',
+          status: 'PRESENT',
+        ),
+        ReportSessionModel(
+          id: 's2',
+          menteeId: 'b',
+          menteeName: 'Kelly Tamba',
+          status: 'ABSENT',
+        ),
       ],
       createdAt: DateTime(2026, 10, 7),
     );
@@ -46,15 +70,20 @@ void main() {
 
   testWidgets('confirm drawer returns the chosen answer', (tester) async {
     bool? answer;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: ElevatedButton(
-                onPressed: () async => answer = await showNeoConfirm(context, title: 'Supprimer ?', confirmLabel: 'Oui', danger: true),
-                child: const Text('ouvrir'),
+    await pumpLocalizedApp(
+      tester,
+      locale: const Locale('fr'),
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () async => answer = await showNeoConfirm(
+                context,
+                title: 'Supprimer ?',
+                confirmLabel: 'Oui',
+                danger: true,
               ),
+              child: const Text('ouvrir'),
             ),
           ),
         ),
@@ -70,15 +99,15 @@ void main() {
 
   testWidgets('PIN drawer returns the typed code', (tester) async {
     String? pin;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: ElevatedButton(
-                onPressed: () async => pin = await showNeoPinDrawer(context),
-                child: const Text('pin'),
-              ),
+    await pumpLocalizedApp(
+      tester,
+      locale: const Locale('fr'),
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () async => pin = await showNeoPinDrawer(context),
+              child: const Text('pin'),
             ),
           ),
         ),
@@ -108,7 +137,10 @@ void main() {
             ],
           ),
           SizedBox(height: 14),
-          NeoEmptyState(title: 'Rien pour l’instant', message: 'Ajoutez une première apprenante.'),
+          NeoEmptyState(
+            title: 'Rien pour l’instant',
+            message: 'Ajoutez une première apprenante.',
+          ),
         ],
       ),
       width: 300,

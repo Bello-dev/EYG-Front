@@ -65,27 +65,30 @@ void main() {
       );
     });
 
-    test('does not invent an Omundu title when the payload only has a body', () {
-      const quote =
-          '« L’équilibre délicat du mentorat consiste à ne pas créer '
-          'quelqu’un à son image, mais à lui donner la possibilité de '
-          'se créer lui-même. »\n— Steven Spielberg';
-      const message = RemoteMessage(
-        messageId: 'daily-message',
-        data: {
-          'notification_id': '33333333-3333-3333-3333-333333333333',
-          'type': 'NEW_QUOTE',
-          'title': '',
-          'body': quote,
-        },
-      );
+    test(
+      'does not invent an Omundu title when the payload only has a body',
+      () {
+        const quote =
+            '« L’équilibre délicat du mentorat consiste à ne pas créer '
+            'quelqu’un à son image, mais à lui donner la possibilité de '
+            'se créer lui-même. »\n— Steven Spielberg';
+        const message = RemoteMessage(
+          messageId: 'daily-message',
+          data: {
+            'notification_id': '33333333-3333-3333-3333-333333333333',
+            'type': 'NEW_QUOTE',
+            'title': '',
+            'body': quote,
+          },
+        );
 
-      final content = localPushContentFromMessage(message);
+        final content = localPushContentFromMessage(message);
 
-      expect(content, isNotNull);
-      expect(content!.title, isEmpty);
-      expect(content.body, quote);
-    });
+        expect(content, isNotNull);
+        expect(content!.title, isEmpty);
+        expect(content.body, quote);
+      },
+    );
 
     test('expanded Android style keeps the full quote without shortening', () {
       const quote =

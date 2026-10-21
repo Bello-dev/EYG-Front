@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,21 +27,48 @@ class _HqCoursesViewState extends ConsumerState<HqCoursesView> {
   Future<void> _delete(AdminCourseModel course) async {
     final ok = await showNeoConfirm(
       context,
-      title: 'Supprimer « ${course.title} » ?',
-      message: '${course.sectionCount} sections et ${course.moduleCount} modules seront supprimés.',
+      title: context.tr(
+        'admin.courses_delete_named_title',
+        namedArgs: {'title': course.title},
+      ),
+      message: context.tr(
+        'admin.courses_delete_counts',
+        namedArgs: {
+          'sections': '${course.sectionCount}',
+          'modules': '${course.moduleCount}',
+        },
+      ),
       danger: true,
-      confirmLabel: 'Supprimer le cours',
+      confirmLabel: context.tr('admin.courses_delete_confirm'),
     );
     if (!ok || !mounted) return;
-    final token = await hqStepUp(context, ref, title: 'Supprimer le cours');
+    final token = await hqStepUp(
+      context,
+      ref,
+      title: context.tr('admin.courses_delete_confirm'),
+    );
     if (token == null || !mounted) return;
     setState(() => _busyId = course.id);
     try {
-      await ref.read(adminRepositoryProvider).deleteAdminCourse(course.id, stepUpToken: token);
+      await ref
+          .read(adminRepositoryProvider)
+          .deleteAdminCourse(course.id, stepUpToken: token);
       ref.invalidate(adminCoursesProvider);
-      if (mounted) showMaquetteToast(context, 'Cours supprimé.', icon: Icons.delete_outline);
+      if (mounted) {
+        showMaquetteToast(
+          context,
+          context.tr('admin.courses_deleted'),
+          icon: Icons.delete_outline,
+        );
+      }
     } catch (e) {
-      if (mounted) showMaquetteToast(context, 'Suppression impossible : $e', icon: Icons.error_outline);
+      if (mounted) {
+        showMaquetteToast(
+          context,
+          context.tr('admin.courses_delete_failed', namedArgs: {'error': '$e'}),
+          icon: Icons.error_outline,
+        );
+      }
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -51,34 +79,58 @@ class _HqCoursesViewState extends ConsumerState<HqCoursesView> {
     final async = ref.watch(adminCoursesProvider(_query));
     final courses = async.valueOrNull ?? const <AdminCourseModel>[];
     return NeoPageScaffold(
-      eyebrow: 'Contenus',
-      title: 'Cours et modules',
-      subtitle: async.hasValue ? '${courses.length} cours · ${courses.where((c) => c.isPublished).length} publiés' : null,
+      eyebrow: context.tr('admin.courses_eyebrow'),
+      title: context.tr('admin.courses_title'),
+      subtitle: async.hasValue
+          ? context.tr(
+              'admin.courses_summary',
+              namedArgs: {
+                'courses': '${courses.length}',
+                'published': '${courses.where((c) => c.isPublished).length}',
+              },
+            )
+          : null,
       navIndex: 0,
       onRefresh: () async {
         ref.invalidate(adminCoursesProvider);
         await ref.read(adminCoursesProvider(_query).future);
       },
-      actions: [NeoIconButton(icon: Icons.add, tooltip: 'Créer un cours', onTap: () => context.push(RoutePaths.adminCourseCreate))],
+      actions: [
+        NeoIconButton(
+          icon: Icons.add,
+          tooltip: context.tr('admin.courses_create'),
+          onTap: () => context.push(RoutePaths.adminCourseCreate),
+        ),
+      ],
       children: [
-        NeoSearchField(hint: 'Titre du cours…', onChanged: (v) => setState(() => _search = v.trim())),
+        NeoSearchField(
+          hint: context.tr('admin.courses_search_hint'),
+          onChanged: (v) => setState(() => _search = v.trim()),
+        ),
         NeoFilterChips<String?>(
           value: _status,
-          options: const {null: 'Tous', 'published': 'Publiés', 'draft': 'Brouillons'},
+          options: {
+            null: context.tr('admin.courses_all_statuses'),
+            'published': context.tr('admin.courses_published'),
+            'draft': context.tr('admin.courses_draft'),
+          },
           onChanged: (v) => setState(() => _status = v),
         ),
         if (async.isLoading && courses.isEmpty)
           const NeoLoadingState()
         else if (async.hasError && courses.isEmpty)
-          NeoErrorState(message: '${async.error}', onRetry: () => ref.invalidate(adminCoursesProvider))
+          NeoErrorState(
+            message: '${async.error}',
+            onRetry: () => ref.invalidate(adminCoursesProvider),
+          )
         else if (courses.isEmpty)
           NeoEmptyState(
             icon: Icons.menu_book_outlined,
-            title: 'Aucun cours',
-            message: 'Créez le premier cours du cursus.',
+            title: context.tr('admin.courses_empty_title'),
+            message: context.tr('admin.courses_empty'),
             action: LedgeButton(
               icon: Icons.add,
-              label: 'Créer un cours',
+              label: context.tr('admin.courses_create'),
               color: NeoColors.primary,
               ledge: NeoColors.ledgeBlue,
               onPressed: () => context.push(RoutePaths.adminCourseCreate),
@@ -95,9 +147,15 @@ class _HqCoursesViewState extends ConsumerState<HqCoursesView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       MaquetteDrawerIconBadge(
-                        icon: course.isCertificationCourse ? Icons.workspace_premium : Icons.menu_book,
-                        iconColor: course.isPublished ? NeoColors.green : NeoColors.primary,
-                        background: course.isPublished ? NeoColors.greenSoft : NeoColors.blueSoft,
+                        icon: course.isCertificationCourse
+                            ? Icons.workspace_premium
+                            : Icons.menu_book,
+                        iconColor: course.isPublished
+                            ? NeoColors.green
+                            : NeoColors.primary,
+                        background: course.isPublished
+                            ? NeoColors.greenSoft
+                            : NeoColors.blueSoft,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -105,7 +163,13 @@ class _HqCoursesViewState extends ConsumerState<HqCoursesView> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(course.title, style: NeoText.strong),
-                            if (course.description.isNotEmpty) Text(course.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: NeoText.muted),
+                            if (course.description.isNotEmpty)
+                              Text(
+                                course.description,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: NeoText.muted,
+                              ),
                           ],
                         ),
                       ),
@@ -116,11 +180,44 @@ class _HqCoursesViewState extends ConsumerState<HqCoursesView> {
                     spacing: 6,
                     runSpacing: 4,
                     children: [
-                      NeoStatusPill(label: course.isPublished ? 'Publié' : 'Brouillon', tone: course.isPublished ? NeoTone.success : NeoTone.warning),
-                      NeoStatusPill(label: '${course.sectionCount} sections · ${course.moduleCount} modules', tone: NeoTone.neutral),
-                      if (course.isCertificationCourse) const NeoStatusPill(label: 'Certifiant', tone: NeoTone.info),
-                      if (course.requiredForMentorCertification) const NeoStatusPill(label: 'Requis pour être mentore', tone: NeoTone.info),
-                      NeoStatusPill(label: 'Réussite ${course.minPassScore}% · ${course.rewardGerms} Germs', tone: NeoTone.neutral),
+                      NeoStatusPill(
+                        label: course.isPublished
+                            ? context.tr('admin.courses_published')
+                            : context.tr('admin.courses_draft'),
+                        tone: course.isPublished
+                            ? NeoTone.success
+                            : NeoTone.warning,
+                      ),
+                      NeoStatusPill(
+                        label: context.tr(
+                          'admin.courses_structure_count',
+                          namedArgs: {
+                            'sections': '${course.sectionCount}',
+                            'modules': '${course.moduleCount}',
+                          },
+                        ),
+                      ),
+                      if (course.isCertificationCourse)
+                        NeoStatusPill(
+                          label: context.tr('admin.courses_certification'),
+                          tone: NeoTone.info,
+                        ),
+                      if (course.requiredForMentorCertification)
+                        NeoStatusPill(
+                          label: context.tr(
+                            'admin.courses_required_for_mentor',
+                          ),
+                          tone: NeoTone.info,
+                        ),
+                      NeoStatusPill(
+                        label: context.tr(
+                          'admin.courses_pass_reward',
+                          namedArgs: {
+                            'score': '${course.minPassScore}',
+                            'reward': '${course.rewardGerms}',
+                          },
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -131,9 +228,32 @@ class _HqCoursesViewState extends ConsumerState<HqCoursesView> {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        NeoChip(label: 'Aperçu', icon: Icons.visibility_outlined, compact: true, onTap: () => context.push(RoutePaths.adminCourseDetailPath(course.id))),
-                        NeoChip(label: 'Modifier', icon: Icons.edit_outlined, compact: true, onTap: () => context.push(RoutePaths.adminCourseDetailPath(course.id, edit: true))),
-                        NeoChip(label: 'Supprimer', icon: Icons.delete_outline, compact: true, signal: true, onTap: () => _delete(course)),
+                        NeoChip(
+                          label: context.tr('admin.courses_preview'),
+                          icon: Icons.visibility_outlined,
+                          compact: true,
+                          onTap: () => context.push(
+                            RoutePaths.adminCourseDetailPath(course.id),
+                          ),
+                        ),
+                        NeoChip(
+                          label: context.tr('common.edit'),
+                          icon: Icons.edit_outlined,
+                          compact: true,
+                          onTap: () => context.push(
+                            RoutePaths.adminCourseDetailPath(
+                              course.id,
+                              edit: true,
+                            ),
+                          ),
+                        ),
+                        NeoChip(
+                          label: context.tr('common.delete'),
+                          icon: Icons.delete_outline,
+                          compact: true,
+                          signal: true,
+                          onTap: () => _delete(course),
+                        ),
                       ],
                     ),
                 ],

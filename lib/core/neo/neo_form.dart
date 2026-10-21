@@ -1,18 +1,18 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 import 'neo_shapes.dart';
 import 'neo_tokens.dart';
 
 InputBorder _border(Color color) => NeoInputBorder(
-      borderSide: BorderSide(color: color, width: 2),
-      ledgeColor: color == NeoColors.primary
-          ? NeoColors.blueEdge
-          : color == NeoColors.accent
-              ? NeoColors.orangeEdge
-              : NeoColors.ledge,
-    );
+  borderSide: BorderSide(color: color, width: 2),
+  ledgeColor: color == NeoColors.primary
+      ? NeoColors.blueEdge
+      : color == NeoColors.accent
+      ? NeoColors.orangeEdge
+      : NeoColors.ledge,
+);
 
 class NeoFieldLabel extends StatelessWidget {
   const NeoFieldLabel(this.text, {super.key});
@@ -21,9 +21,9 @@ class NeoFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Text(text, style: NeoText.label),
-      );
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Text(text, style: NeoText.label),
+  );
 }
 
 /// Champ texte bordé 2px (`input` maquette), multiligne si [minLines] > 1.
@@ -84,24 +84,43 @@ class NeoTextField extends StatelessWidget {
       textInputAction: textInputAction,
       autofillHints: autofillHints,
       maxLength: maxLength,
-      style: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w500, color: NeoColors.ink),
+      style: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: NeoColors.ink,
+      ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(fontFamily: 'Inter', color: NeoColors.faint, fontSize: 12),
+        hintStyle: const TextStyle(
+          fontFamily: 'Inter',
+          color: NeoColors.faint,
+          fontSize: 12,
+        ),
         filled: true,
         fillColor: multi ? NeoColors.soft : Colors.white,
         isDense: true,
         counterText: '',
-        prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 18, color: NeoColors.primary),
+        prefixIcon: prefixIcon == null
+            ? null
+            : Icon(prefixIcon, size: 18, color: NeoColors.primary),
         suffixIcon: suffix,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 11,
+        ),
         border: _border(NeoColors.edge),
         enabledBorder: _border(NeoColors.edge),
         disabledBorder: _border(NeoColors.edge),
         focusedBorder: _border(NeoColors.primary),
         errorBorder: _border(NeoColors.accent),
         focusedErrorBorder: _border(NeoColors.accent),
-        errorStyle: const TextStyle(fontFamily: 'Inter', fontSize: 10.5, fontWeight: FontWeight.w600, color: NeoColors.accent),
+        errorStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          color: NeoColors.accent,
+        ),
       ),
     );
     if (label == null) return field;
@@ -115,10 +134,15 @@ class NeoTextField extends StatelessWidget {
 
 /// Recherche avec loupe et effacement.
 class NeoSearchField extends StatefulWidget {
-  const NeoSearchField({super.key, required this.onChanged, this.hint = 'Rechercher…', this.initial = ''});
+  const NeoSearchField({
+    super.key,
+    required this.onChanged,
+    this.hint,
+    this.initial = '',
+  });
 
   final ValueChanged<String> onChanged;
-  final String hint;
+  final String? hint;
   final String initial;
 
   @override
@@ -135,45 +159,60 @@ class _NeoSearchFieldState extends State<NeoSearchField> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3))],
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(12),
+      boxShadow: const [
+        BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3)),
+      ],
+    ),
+    child: TextField(
+      controller: _controller,
+      onChanged: (v) {
+        setState(() {});
+        widget.onChanged(v);
+      },
+      textInputAction: TextInputAction.search,
+      style: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13,
+        color: NeoColors.ink,
       ),
-      child: TextField(
-        controller: _controller,
-        onChanged: (v) {
-          setState(() {});
-          widget.onChanged(v);
-        },
-        textInputAction: TextInputAction.search,
-        style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: NeoColors.ink),
-        decoration: InputDecoration(
-          hintText: widget.hint,
-          hintStyle: const TextStyle(fontFamily: 'Inter', color: NeoColors.faint, fontSize: 12),
-          filled: true,
-          fillColor: Colors.white,
-          isDense: true,
-          prefixIcon: const Icon(Icons.search, size: 18, color: NeoColors.primary),
-          suffixIcon: _controller.text.isEmpty
-              ? null
-              : IconButton(
-                  icon: const Icon(Icons.close, size: 16, color: NeoColors.muted),
-                  onPressed: () {
-                    _controller.clear();
-                    setState(() {});
-                    widget.onChanged('');
-                  },
-                ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          border: _border(NeoColors.edge),
-          enabledBorder: _border(NeoColors.edge),
-          focusedBorder: _border(NeoColors.primary),
+      decoration: InputDecoration(
+        hintText: widget.hint ?? context.tr('common.search'),
+        hintStyle: const TextStyle(
+          fontFamily: 'Inter',
+          color: NeoColors.faint,
+          fontSize: 12,
         ),
+        filled: true,
+        fillColor: Colors.white,
+        isDense: true,
+        prefixIcon: const Icon(
+          Icons.search,
+          size: 18,
+          color: NeoColors.primary,
+        ),
+        suffixIcon: _controller.text.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.close, size: 16, color: NeoColors.muted),
+                onPressed: () {
+                  _controller.clear();
+                  setState(() {});
+                  widget.onChanged('');
+                },
+              ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
+        ),
+        border: _border(NeoColors.edge),
+        enabledBorder: _border(NeoColors.edge),
+        focusedBorder: _border(NeoColors.primary),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// Liste déroulante à rebord bleu (`select` maquette).
@@ -204,14 +243,25 @@ class NeoDropdown<T> extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: NeoColors.edge, width: 2),
-        boxShadow: const [BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3))],
+        boxShadow: const [
+          BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3)),
+        ],
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
           value: items.contains(value) ? value : null,
           isExpanded: true,
           borderRadius: BorderRadius.circular(12),
-          hint: hint == null ? null : Text(hint!, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: NeoColors.faint)),
+          hint: hint == null
+              ? null
+              : Text(
+                  hint!,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    color: NeoColors.faint,
+                  ),
+                ),
           items: [
             for (final item in items)
               DropdownMenuItem(
@@ -219,7 +269,12 @@ class NeoDropdown<T> extends StatelessWidget {
                 child: Text(
                   labelBuilder?.call(item) ?? '$item',
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, fontWeight: FontWeight.w600, color: NeoColors.ink),
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: NeoColors.ink,
+                  ),
                 ),
               ),
           ],
@@ -246,7 +301,7 @@ class NeoDateField extends StatelessWidget {
     this.firstDate,
     this.lastDate,
     this.withTime = false,
-    this.hint = 'Choisir une date',
+    this.hint,
   });
 
   final DateTime? value;
@@ -255,7 +310,7 @@ class NeoDateField extends StatelessWidget {
   final DateTime? firstDate;
   final DateTime? lastDate;
   final bool withTime;
-  final String hint;
+  final String? hint;
 
   Future<void> _pick(BuildContext context) async {
     final now = DateTime.now();
@@ -271,15 +326,29 @@ class NeoDateField extends StatelessWidget {
       onChanged(date);
       return;
     }
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
-    onChanged(DateTime(date.year, date.month, date.day, time?.hour ?? initial.hour, time?.minute ?? initial.minute));
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    onChanged(
+      DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time?.hour ?? initial.hour,
+        time?.minute ?? initial.minute,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final text = value == null
-        ? hint
-        : DateFormat(withTime ? "EEE d MMM yyyy 'à' HH:mm" : 'EEE d MMM yyyy', 'fr').format(value!);
+        ? (hint ?? context.tr('common.choose_date'))
+        : DateFormat(
+            withTime ? 'EEE d MMM yyyy HH:mm' : 'EEE d MMM yyyy',
+            context.locale.toString(),
+          ).format(value!);
     final box = GestureDetector(
       onTap: () => _pick(context),
       child: Container(
@@ -289,7 +358,9 @@ class NeoDateField extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: NeoColors.edge, width: 2),
-          boxShadow: const [BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3))],
+          boxShadow: const [
+            BoxShadow(color: NeoColors.ledge, offset: Offset(0, 3)),
+          ],
         ),
         child: Row(
           children: [
@@ -357,7 +428,13 @@ class NeoSegmented<T> extends StatelessWidget {
 }
 
 class NeoRadioTile extends StatelessWidget {
-  const NeoRadioTile({super.key, required this.label, required this.selected, required this.onTap, this.compact = false});
+  const NeoRadioTile({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.compact = false,
+  });
 
   final String label;
   final bool selected;
@@ -365,38 +442,59 @@ class NeoRadioTile extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: compact ? 8 : 10),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFFF5F9FF) : NeoColors.soft,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: selected ? NeoColors.blueEdge : NeoColors.edge, width: selected ? 2 : 1),
-        ),
-        child: Row(
-          mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start,
-          children: [
-            Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 16, color: NeoColors.primary),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                label,
-                style: TextStyle(fontFamily: 'Inter', fontSize: compact ? 11 : 12, fontWeight: FontWeight.w600, color: NeoColors.ink),
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 120),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 6 : 8,
+        vertical: compact ? 8 : 10,
+      ),
+      decoration: BoxDecoration(
+        color: selected ? const Color(0xFFF5F9FF) : NeoColors.soft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: selected ? NeoColors.blueEdge : NeoColors.edge,
+          width: selected ? 2 : 1,
         ),
       ),
-    );
-  }
+      child: Row(
+        mainAxisAlignment: compact
+            ? MainAxisAlignment.center
+            : MainAxisAlignment.start,
+        children: [
+          Icon(
+            selected ? Icons.radio_button_checked : Icons.radio_button_off,
+            size: 16,
+            color: NeoColors.primary,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: compact ? 11 : 12,
+                fontWeight: FontWeight.w600,
+                color: NeoColors.ink,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Ligne cochable (présences, options).
 class NeoCheckTile extends StatelessWidget {
-  const NeoCheckTile({super.key, required this.label, required this.value, required this.onChanged, this.subtitle});
+  const NeoCheckTile({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.subtitle,
+  });
 
   final String label;
   final String? subtitle;
@@ -404,39 +502,57 @@ class NeoCheckTile extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => onChanged(!value),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: value ? NeoColors.greenSoft : NeoColors.soft,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: value ? NeoColors.greenEdge : NeoColors.edge),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w600, color: NeoColors.ink)),
-                  if ((subtitle ?? '').isNotEmpty) Text(subtitle!, style: NeoText.muted),
-                ],
-              ),
-            ),
-            Checkbox(value: value, onChanged: (v) => onChanged(v ?? false), activeColor: NeoColors.green),
-          ],
-        ),
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: () => onChanged(!value),
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: value ? NeoColors.greenSoft : NeoColors.soft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: value ? NeoColors.greenEdge : NeoColors.edge),
       ),
-    );
-  }
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: NeoColors.ink,
+                  ),
+                ),
+                if ((subtitle ?? '').isNotEmpty)
+                  Text(subtitle!, style: NeoText.muted),
+              ],
+            ),
+          ),
+          Checkbox(
+            value: value,
+            onChanged: (v) => onChanged(v ?? false),
+            activeColor: NeoColors.green,
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Interrupteur ligne (paramètres).
 class NeoSwitchRow extends StatelessWidget {
-  const NeoSwitchRow({super.key, required this.label, required this.value, required this.onChanged, this.subtitle, this.icon});
+  const NeoSwitchRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.subtitle,
+    this.icon,
+  });
 
   final String label;
   final String? subtitle;
@@ -445,27 +561,30 @@ class NeoSwitchRow extends StatelessWidget {
   final ValueChanged<bool>? onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 20, color: NeoColors.primary),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: NeoText.strong),
-                if ((subtitle ?? '').isNotEmpty) Text(subtitle!, style: NeoText.muted),
-              ],
-            ),
-          ),
-          Switch.adaptive(value: value, onChanged: onChanged, activeTrackColor: NeoColors.green),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 20, color: NeoColors.primary),
+          const SizedBox(width: 10),
         ],
-      ),
-    );
-  }
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: NeoText.strong),
+              if ((subtitle ?? '').isNotEmpty)
+                Text(subtitle!, style: NeoText.muted),
+            ],
+          ),
+        ),
+        Switch.adaptive(
+          value: value,
+          onChanged: onChanged,
+          activeTrackColor: NeoColors.green,
+        ),
+      ],
+    ),
+  );
 }

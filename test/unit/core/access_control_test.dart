@@ -14,6 +14,14 @@ void main() {
   );
 
   group('AccessControl', () {
+    test('field imports are restricted to HQ administrators', () {
+      for (final role in UserRole.values) {
+        expect(
+          AccessControl.canAccessPath(userWithRole(role), '/hq/imports'),
+          role == UserRole.adminHq || role == UserRole.superAdmin,
+        );
+      }
+    });
     test('MENTEE cannot access mentor, supervisor, or admin workspaces', () {
       final user = userWithRole(UserRole.mentee);
 
@@ -82,6 +90,57 @@ void main() {
         );
         expect(AccessControl.canAccessPath(user, '/offline-learners'), isTrue);
       }
+    });
+
+    test('staff roles can follow the learner LMS without admin authoring', () {
+      const trainingPaths = [
+        '/formation',
+        '/courses',
+        '/courses/abc',
+        '/courses/abc/modules/mod',
+        '/courses/abc/quiz',
+        '/courses/abc/final-quiz',
+        '/certificates',
+      ];
+      for (final role in [
+        UserRole.mentee,
+        UserRole.mentor,
+        UserRole.sectorChief,
+        UserRole.regionalDirector,
+        UserRole.adminHq,
+        UserRole.superAdmin,
+      ]) {
+        final user = userWithRole(role);
+        expect(AccessControl.canFollowTraining(user), isTrue);
+        for (final path in trainingPaths) {
+          expect(
+            AccessControl.canAccessPath(user, path),
+            isTrue,
+            reason: '$role $path',
+          );
+        }
+      }
+
+      final chief = userWithRole(UserRole.sectorChief);
+      final director = userWithRole(UserRole.regionalDirector);
+      final admin = userWithRole(UserRole.adminHq);
+      expect(AccessControl.showsOwnTrainingEntry(chief), isTrue);
+      expect(AccessControl.showsOwnTrainingEntry(director), isTrue);
+      expect(AccessControl.showsOwnTrainingEntry(admin), isTrue);
+      expect(
+        AccessControl.showsOwnTrainingEntry(userWithRole(UserRole.mentor)),
+        isFalse,
+      );
+      expect(
+        AccessControl.showsOwnTrainingEntry(userWithRole(UserRole.mentee)),
+        isFalse,
+      );
+      expect(AccessControl.canAccessPath(chief, '/admin/courses'), isFalse);
+      expect(
+        AccessControl.canAccessPath(director, '/hq/certificates'),
+        isFalse,
+      );
+      expect(AccessControl.requiresAdminDeviceUnlock('/courses'), isFalse);
     });
 
     test('SECTOR_CHIEF can open offline learners but not admin unlock', () {

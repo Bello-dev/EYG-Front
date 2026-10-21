@@ -1,19 +1,24 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../core/di/service_locator.dart';
+import '../../../core/neo/neo_shapes.dart';
 import '../../../core/platform/ios_webkit.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
+import '../services/module_media_source.dart';
 import '../training_completion.dart';
 import '../ui/audio_module/audio_lesson_player.dart';
 import '../ui/audio_module/audio_lesson_tip.dart';
@@ -24,8 +29,6 @@ import '../ui/text_module/text_module_completion.dart';
 import '../ui/video_lesson_tip.dart';
 import '../widgets/pdf_download_tile.dart';
 import '../widgets/secure_video_player.dart';
-import 'package:omundu/core/neo/neo_page.dart';
-import '../../../core/neo/neo_shapes.dart';
 
 class ModuleDetailView extends ConsumerStatefulWidget {
   const ModuleDetailView({
@@ -159,7 +162,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
     if (state.errorMessage != null && course == null) {
       return Scaffold(
-        appBar: NeoAppBar(eyebrow: 'Formation', title: Text(tr('training.module_fallback')), fallbackRoute: RoutePaths.courseDetailPath(widget.courseId)),
+        appBar: NeoAppBar(
+          eyebrow: tr('formation_map.eyebrow'),
+          title: Text(tr('training.module_fallback')),
+          fallbackRoute: RoutePaths.courseDetailPath(widget.courseId),
+        ),
         body: ErrorStateWidget(
           message: state.errorMessage!,
           onRetry: () => ref
@@ -191,7 +198,7 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: NeoAppBar(
-        eyebrow: 'Leçon',
+        eyebrow: tr('training.lesson'),
         title: Text(activeModule.title),
         onBack: () => context.go(RoutePaths.courseDetailPath(widget.courseId)),
       ),
@@ -559,11 +566,12 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
   }
 
   Widget _buildVideoInline(ModuleModel module) {
-    if (module.usesSignedEmbed) {
+    final controller = _videoController;
+    if (module.usesSignedEmbed &&
+        (controller == null || !controller.value.isInitialized)) {
       return _buildSignedVideoInline(module);
     }
 
-    final controller = _videoController;
     if (controller == null || !controller.value.isInitialized) {
       return _buildContentError(module, tr('training.module_video_init_error'));
     }
@@ -863,10 +871,28 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
 
     try {
       final savedProgress = _moduleProgress;
+      String? localMediaPath;
+      if (!kIsWeb &&
+          (playableModule.type == 'VIDEO_MP4' ||
+              playableModule.type == 'AUDIO_MP3')) {
+        final downloadUrl = playableModule.offlineResourceUrl ?? resourceUrl;
+        if (downloadUrl == null || downloadUrl.isEmpty) {
+          throw StateError('Missing offline media URL');
+        }
+        final mediaCache = ref.read(mediaCacheServiceProvider);
+        localMediaPath =
+            await mediaCache.getCachedModuleAssetPath(playableModule) ??
+            await mediaCache.getOrDownloadModuleAsset(
+              courseId: widget.courseId,
+              module: playableModule,
+              remoteUrl: downloadUrl,
+            );
+      }
 
       if (playableModule.type == 'VIDEO_MP4') {
-        final controller = VideoPlayerController.networkUrl(
-          Uri.parse(resourceUrl!),
+        final controller = createModuleVideoController(
+          remoteUrl: resourceUrl!,
+          localPath: localMediaPath,
         );
         await controller.initialize();
         await controller.setLooping(false);
@@ -879,7 +905,11 @@ class _ModuleDetailViewState extends ConsumerState<ModuleDetailView> {
         _attachVideoProgressListener(playableModule, controller);
       } else if (playableModule.type == 'AUDIO_MP3') {
         final player = AudioPlayer();
-        await player.setUrl(resourceUrl!);
+        await setModuleAudioSource(
+          player: player,
+          remoteUrl: resourceUrl!,
+          localPath: localMediaPath,
+        );
         final savedPosition = savedProgress?.lastPositionSeconds ?? 0;
         if (savedPosition > 0) {
           await player.seek(Duration(seconds: savedPosition));
@@ -1236,7 +1266,10 @@ class _PrevMiniButton extends StatelessWidget {
         padding: EdgeInsets.zero,
         foregroundColor: AppColors.white,
         side: BorderSide(color: AppColors.white.withValues(alpha: 0.26)),
-        shape: const NeoLedgeBorder(side: BorderSide(color: Color(0xFFE5EAF2), width: 2), depth: 3),
+        shape: const NeoLedgeBorder(
+          side: BorderSide(color: Color(0xFFE5EAF2), width: 2),
+          depth: 3,
+        ),
       ),
       child: const Icon(Icons.arrow_back_rounded),
     ),

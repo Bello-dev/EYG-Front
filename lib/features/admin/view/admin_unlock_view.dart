@@ -290,7 +290,9 @@ class _AdminUnlockViewState extends ConsumerState<AdminUnlockView>
 
   String _destination() {
     final from = widget.redirectTo;
-    if (from != null && from.isNotEmpty && (from.startsWith('/admin') || from.startsWith('/hq'))) {
+    if (from != null &&
+        from.isNotEmpty &&
+        (from.startsWith('/admin') || from.startsWith('/hq'))) {
       return from;
     }
     return RoutePaths.home;
@@ -307,7 +309,8 @@ class _AdminUnlockViewState extends ConsumerState<AdminUnlockView>
         ? tr('admin.biometric_activate_subtitle')
         : tr('admin.biometric_unavailable');
 
-    Widget primary(String label, IconData icon, VoidCallback onTap) => LedgeButton(
+    Widget primary(String label, IconData icon, VoidCallback onTap) =>
+        LedgeButton(
           expand: true,
           icon: icon,
           label: label,
@@ -315,11 +318,14 @@ class _AdminUnlockViewState extends ConsumerState<AdminUnlockView>
           ledge: NeoColors.ledgeBlue,
           onPressed: onTap,
         );
-    Widget secondary(String label, VoidCallback onTap) => NeoChip(label: label, wide: true, onTap: onTap);
+    Widget secondary(String label, VoidCallback onTap) =>
+        NeoChip(label: label, wide: true, onTap: onTap);
 
     return NeoPageScaffold(
       eyebrow: 'Espace HQ',
-      title: !kIsWeb && !_biometricEnabled ? tr('admin.biometric_activate_title') : tr('admin.unlock_title'),
+      title: !kIsWeb && !_biometricEnabled
+          ? tr('admin.biometric_activate_title')
+          : tr('admin.unlock_title'),
       showNav: false,
       onBack: () => context.go(RoutePaths.home),
       children: [
@@ -336,13 +342,26 @@ class _AdminUnlockViewState extends ConsumerState<AdminUnlockView>
                     color: NeoColors.blueSoft,
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(color: NeoColors.blueEdge, width: 2),
-                    boxShadow: const [BoxShadow(color: NeoColors.blueEdge, offset: Offset(0, 4))],
+                    boxShadow: const [
+                      BoxShadow(
+                        color: NeoColors.blueEdge,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
                   ),
-                  child: Icon(kIsWeb ? Icons.key : Icons.fingerprint, size: 46, color: NeoColors.primary),
+                  child: const Icon(
+                    kIsWeb ? Icons.key : Icons.fingerprint,
+                    size: 46,
+                    color: NeoColors.primary,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
-              Text(subtitle, textAlign: TextAlign.center, style: NeoText.muted.copyWith(fontSize: 12.5)),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: NeoText.muted.copyWith(fontSize: 12.5),
+              ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 NeoStatusPill(label: _error!, tone: NeoTone.danger),
@@ -353,25 +372,50 @@ class _AdminUnlockViewState extends ConsumerState<AdminUnlockView>
               else ...[
                 if (!kIsWeb && _deviceAuthAvailable)
                   primary(
-                    tr(_biometricEnabled ? 'admin.unlock_cta' : 'admin.biometric_activate_cta'),
+                    tr(
+                      _biometricEnabled
+                          ? 'admin.unlock_cta'
+                          : 'admin.biometric_activate_cta',
+                    ),
                     Icons.fingerprint,
                     _biometricEnabled ? _tryAuthenticate : _activateBiometric,
                   ),
                 if (kIsWeb) ...[
                   if (!_passkeySupported)
-                    NeoStatusPill(label: tr('admin.unlock_passkey_unsupported'), tone: NeoTone.danger)
+                    NeoStatusPill(
+                      label: tr('admin.unlock_passkey_unsupported'),
+                      tone: NeoTone.danger,
+                    )
                   else if (_statusLoadFailed)
-                    primary(tr('admin.unlock_passkey_retry'), Icons.refresh, _retryStatus)
+                    primary(
+                      tr('admin.unlock_passkey_retry'),
+                      Icons.refresh,
+                      _retryStatus,
+                    )
                   else if (_hasPasskey) ...[
-                    primary(tr('admin.unlock_passkey_cta'), Icons.key, _unlockWithPasskey),
+                    primary(
+                      tr('admin.unlock_passkey_cta'),
+                      Icons.key,
+                      _unlockWithPasskey,
+                    ),
                     const SizedBox(height: 10),
-                    secondary(tr('admin.unlock_passkey_recover'), _recoverPasskeysWithPin),
+                    secondary(
+                      tr('admin.unlock_passkey_recover'),
+                      _recoverPasskeysWithPin,
+                    ),
                   ] else
-                    primary(tr('admin.unlock_passkey_register'), Icons.vpn_key, _registerPasskey),
+                    primary(
+                      tr('admin.unlock_passkey_register'),
+                      Icons.vpn_key,
+                      _registerPasskey,
+                    ),
                 ],
                 if (showNativeFallback) ...[
                   if (_deviceAuthAvailable) const SizedBox(height: 10),
-                  secondary(tr('admin.unlock_continue'), _continueWithoutDeviceAuth),
+                  secondary(
+                    tr('admin.unlock_continue'),
+                    _continueWithoutDeviceAuth,
+                  ),
                 ],
               ],
             ],

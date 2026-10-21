@@ -122,7 +122,9 @@ class AdminRepository {
     return list.map((m) => MentorStatsModel.fromJson(m)).toList();
   }
 
-  Future<List<Map<String, dynamic>>> getSectorReports({String? mentorId}) async {
+  Future<List<Map<String, dynamic>>> getSectorReports({
+    String? mentorId,
+  }) async {
     final response = await _dio.get(
       ApiEndpoints.dashboardReports,
       queryParameters: mentorId == null ? null : {'mentor_id': mentorId},
@@ -255,7 +257,10 @@ class AdminRepository {
 
   /// Classement des mentores (`month`, `quarter` ou `year`), limité au périmètre du compte.
   Future<Map<String, dynamic>> getMentorRanking(String period) async {
-    final response = await _dio.get(ApiEndpoints.v2Ranking, queryParameters: {'period': period});
+    final response = await _dio.get(
+      ApiEndpoints.v2Ranking,
+      queryParameters: {'period': period},
+    );
     return _snakeizeMap(response.data as Map);
   }
 
@@ -1045,32 +1050,46 @@ class AdminRepository {
   }) async {
     await _dio.post(
       ApiEndpoints.resolveRisk(riskId),
-      data: {'resolution_notes': notes ?? 'Signalement traité'},
+      data: {'resolution_notes': notes ?? ''},
     );
   }
 
   /// Records a step on an open risk: FOLLOW_UP, INTERVENTION or RESOLVED.
-  Future<RiskFlagModel> updateRiskProgress(String riskId, {required String progress, String notes = ''}) async {
+  Future<RiskFlagModel> updateRiskProgress(
+    String riskId, {
+    required String progress,
+    String notes = '',
+  }) async {
     final response = await _dio.post(
       ApiEndpoints.riskProgress(riskId),
       data: {'progress': progress, 'notes': notes},
     );
-    return RiskFlagModel.fromJson(Map<String, dynamic>.from(response.data as Map));
+    return RiskFlagModel.fromJson(
+      Map<String, dynamic>.from(response.data as Map),
+    );
   }
 
-  Future<void> markRiskNeedsFollowUp(String riskId, {String notes = 'Suivi demandé'}) async =>
-      updateRiskProgress(riskId, progress: 'FOLLOW_UP', notes: notes);
+  Future<void> markRiskNeedsFollowUp(
+    String riskId, {
+    String notes = '',
+  }) async => updateRiskProgress(riskId, progress: 'FOLLOW_UP', notes: notes);
 
-  Future<void> markRiskInterventionStarted(String riskId, {String notes = 'Intervention démarrée'}) async =>
+  Future<void> markRiskInterventionStarted(
+    String riskId, {
+    String notes = '',
+  }) async =>
       updateRiskProgress(riskId, progress: 'INTERVENTION', notes: notes);
 
   Future<void> markRiskResolved(String riskId, {String? notes}) async =>
-      updateRiskProgress(riskId, progress: 'RESOLVED', notes: notes ?? 'Signalement traité');
+      updateRiskProgress(riskId, progress: 'RESOLVED', notes: notes ?? '');
 
   Future<List<AdminIssuedCertificateModel>> getAdminCertificates({
     String? issuanceSource,
     String search = '',
-    int limit = 50,
+    String? courseId,
+    String? dateFrom,
+    String? dateTo,
+    int limit = 200,
   }) async {
     final response = await _dio.get(
       ApiEndpoints.adminCertificates,
@@ -1078,6 +1097,9 @@ class AdminRepository {
         if (issuanceSource != null && issuanceSource.isNotEmpty)
           'issuance_source': issuanceSource,
         if (search.trim().isNotEmpty) 'search': search.trim(),
+        if (courseId != null && courseId.isNotEmpty) 'course_id': courseId,
+        if (dateFrom != null && dateFrom.isNotEmpty) 'date_from': dateFrom,
+        if (dateTo != null && dateTo.isNotEmpty) 'date_to': dateTo,
         'limit': limit,
       },
     );

@@ -10,6 +10,7 @@ import 'package:omundu/core/layout/responsive.dart';
 import 'package:omundu/core/router/app_router.dart';
 import 'package:omundu/core/theme/app_colors.dart';
 import 'package:omundu/core/widgets/auth_page_shell.dart';
+import 'package:omundu/core/widgets/profile_avatar.dart';
 import 'package:omundu/features/auth/providers/otp_provider.dart';
 import 'package:omundu/features/auth/providers/profile_setup_provider.dart';
 import 'package:omundu/features/auth/widgets/country_selector_bottom_sheet.dart';
@@ -381,7 +382,9 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: const NeoLedgeBorder(ledgeColor: Color(0xFF0A3A6E)),
+                          shape: const NeoLedgeBorder(
+                            ledgeColor: Color(0xFF0A3A6E),
+                          ),
                         ),
                         child: Text(tr('common.confirm')),
                       ),
@@ -503,10 +506,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
         controller: _localityController,
         decoration: InputDecoration(
           hintText: tr('profile_setup.location_hint'),
-          border: NeoInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2),
-          ),
+          border: NeoInputBorder(borderRadius: BorderRadius.circular(12)),
           filled: true,
           fillColor: Colors.grey.shade50,
         ),
@@ -558,10 +558,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
     decoration: InputDecoration(
       hintText: tr('additional_details.mentor_name_hint'),
       prefixIcon: const Icon(Icons.search),
-      border: NeoInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2),
-      ),
+      border: NeoInputBorder(borderRadius: BorderRadius.circular(12)),
       filled: true,
       fillColor: Colors.grey.shade50,
     ),
@@ -602,18 +599,11 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                  child: Text(
-                    _mentorInitials(candidate.displayName),
-                    maxLines: 1,
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                ProfileAvatar(
+                  size: 36,
+                  photoUrl: candidate.photoUrl,
+                  initials: _mentorInitials(candidate.displayName),
+                  useGradientBackground: false,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -816,10 +806,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                   padding: EdgeInsets.only(bottom: 48),
                   child: Icon(Icons.edit_note_outlined),
                 ),
-                border: NeoInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFE5EAF2), width: 2),
-                ),
+                border: NeoInputBorder(borderRadius: BorderRadius.circular(12)),
                 filled: true,
                 fillColor: Colors.grey.shade50,
                 contentPadding: const EdgeInsets.symmetric(

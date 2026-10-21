@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
@@ -10,7 +11,6 @@ import '../../../core/widgets/main_shell_scaffold.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../model/notification_model.dart';
 import '../providers/notification_provider.dart';
-import 'package:omundu/core/neo/neo_page.dart';
 
 /// Notifications View — lists notifications from GET /notifications/
 class NotificationsView extends ConsumerStatefulWidget {
@@ -35,7 +35,10 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
     final state = ref.watch(notificationProvider);
 
     return MainShellScaffold(
-      appBar: NeoAppBar(eyebrow: 'Notifications', title: Text(tr('notifications.title')), actions: [
+      appBar: NeoAppBar(
+        eyebrow: 'Notifications',
+        title: Text(tr('notifications.title')),
+        actions: [
           if (state.unreadCount > 0)
             TextButton(
               onPressed: () =>

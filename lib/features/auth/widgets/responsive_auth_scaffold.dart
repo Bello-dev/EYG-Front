@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -61,7 +62,7 @@ class ResponsiveAuthScaffold extends StatelessWidget {
           child: Center(
             child: NeoIconButton(
               icon: Icons.arrow_back,
-              tooltip: 'Retour',
+              tooltip: context.tr('common.back'),
               onTap: () => context.go(RoutePaths.onboarding),
             ),
           ),
@@ -299,7 +300,9 @@ class _AuthPanel extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: NeoColors.edge, width: 2),
-          boxShadow: const [BoxShadow(color: NeoColors.ledge, offset: Offset(0, 4))],
+          boxShadow: const [
+            BoxShadow(color: NeoColors.ledge, offset: Offset(0, 4)),
+          ],
         ),
         child: Padding(
           padding: EdgeInsets.all(compact ? 16 : panelPadding),

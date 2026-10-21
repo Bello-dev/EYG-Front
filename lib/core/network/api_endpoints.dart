@@ -408,7 +408,8 @@ abstract class ApiEndpoints {
   /// Resolve a risk flag (SECTOR_CHIEF+)
   /// POST /reports/risks/{riskId}/resolve/
   static String resolveRisk(String riskId) => '/reports/risks/$riskId/resolve/';
-  static String riskProgress(String riskId) => '/reports/risks/$riskId/progress/';
+  static String riskProgress(String riskId) =>
+      '/reports/risks/$riskId/progress/';
 
   // ============================================
   // SHOP / ECONOMY ENDPOINTS (/api/shop/)

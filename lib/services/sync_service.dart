@@ -138,7 +138,8 @@ class SyncService {
     }
 
     if (item.endpoint.contains('/progress/update/') ||
-        item.endpoint.contains('/save-position/')) {
+        item.endpoint.contains('/save-position/') ||
+        item.endpoint.contains('/progress/mark-complete/')) {
       final moduleId = responseData['module']?.toString();
       final courseId = _extractCourseId(item.endpoint);
       if (moduleId == null || courseId == null) return;

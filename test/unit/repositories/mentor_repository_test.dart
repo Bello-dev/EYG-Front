@@ -151,6 +151,7 @@ void main() {
               {
                 'mentor_profile_id': 'mentor-profile-1',
                 'display_name': 'Grace Mentor',
+                'photo_url': 'https://assets.example/grace.jpg',
                 'village_name': 'Douala',
                 'mentee_count': 2,
               },
@@ -167,6 +168,7 @@ void main() {
 
         expect(candidates, hasLength(1));
         expect(candidates.first.mentorProfileId, 'mentor-profile-1');
+        expect(candidates.first.photoUrl, 'https://assets.example/grace.jpg');
         expect(fakeApiClient.lastQueryParameters!['query'], 'Grace');
         expect(fakeApiClient.lastQueryParameters!['locality'], 'Douala');
         expect(fakeApiClient.lastQueryParameters!['latitude'], 4.0511);

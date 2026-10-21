@@ -108,13 +108,11 @@ final hqV2AnalyticsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((
   return repository.getHqV2Analytics();
 });
 
-final mentorRankingProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((
-  ref,
-  period,
-) async {
-  final repository = ref.watch(adminRepositoryProvider);
-  return repository.getMentorRanking(period);
-});
+final mentorRankingProvider = FutureProvider.autoDispose
+    .family<Map<String, dynamic>, String>((ref, period) async {
+      final repository = ref.watch(adminRepositoryProvider);
+      return repository.getMentorRanking(period);
+    });
 
 typedef AdminUsersQuery = ({
   String search,
@@ -238,7 +236,13 @@ final resolveRiskProvider = FutureProvider.autoDispose
         ..invalidate(adminPendingRisksProvider);
     });
 
-typedef AdminCertificatesQuery = ({String search, String? issuanceSource});
+typedef AdminCertificatesQuery = ({
+  String search,
+  String? issuanceSource,
+  String? courseId,
+  String? dateFrom,
+  String? dateTo,
+});
 
 final adminCertificatesProvider = FutureProvider.autoDispose
     .family<List<AdminIssuedCertificateModel>, AdminCertificatesQuery>((
@@ -249,5 +253,8 @@ final adminCertificatesProvider = FutureProvider.autoDispose
       return repository.getAdminCertificates(
         search: query.search,
         issuanceSource: query.issuanceSource,
+        courseId: query.courseId,
+        dateFrom: query.dateFrom,
+        dateTo: query.dateTo,
       );
     });

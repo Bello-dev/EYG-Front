@@ -1,13 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/main_shell_scaffold.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../providers/shop_provider.dart';
-import 'package:omundu/core/neo/neo_page.dart';
 
 /// Events View — lists upcoming events from GET /shop/events/
 class EventsView extends ConsumerStatefulWidget {
@@ -31,7 +31,10 @@ class _EventsViewState extends ConsumerState<EventsView> {
     final state = ref.watch(shopProvider);
 
     return MainShellScaffold(
-      appBar: NeoAppBar(eyebrow: 'Découvrir', title: Text(tr('shop.events_title'))),
+      appBar: NeoAppBar(
+        eyebrow: tr('shop.discover'),
+        title: Text(tr('shop.events_title')),
+      ),
       body: DecoratedBox(
         decoration: const BoxDecoration(color: Color(0xFFF2F5FA)),
         child: _buildBody(context, state),

@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/layout/responsive.dart';
+import '../../../core/neo/neo_shapes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../repositories/training_repository.dart';
 import '../model/training_models.dart';
@@ -9,7 +10,6 @@ import '../ui/final_exam_copy.dart';
 import '../ui/section_card_v2.dart';
 import '../ui/training_hero.dart';
 import 'module_type_labels.dart';
-import '../../../core/neo/neo_shapes.dart';
 
 /// Shared course structure list (hero + sections + final quiz panel).
 class CourseStructureBody extends StatelessWidget {
@@ -182,7 +182,10 @@ class CourseStructureBody extends StatelessWidget {
                     horizontal: 16,
                     vertical: 12,
                   ),
-                  shape: const NeoLedgeBorder(side: BorderSide(color: Color(0xFFE5EAF2), width: 2), depth: 3),
+                  shape: const NeoLedgeBorder(
+                    side: BorderSide(color: Color(0xFFE5EAF2), width: 2),
+                    depth: 3,
+                  ),
                 ),
               ),
             ),

@@ -88,10 +88,9 @@ void main() {
     test('clears a previously entered age', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      final notifier = container.read(profileSetupProvider.notifier);
-
-      notifier.setEstimatedAge(18);
-      notifier.setEstimatedAge(null);
+      container.read(profileSetupProvider.notifier)
+        ..setEstimatedAge(18)
+        ..setEstimatedAge(null);
 
       expect(container.read(profileSetupProvider).estimatedAge, isNull);
       expect(container.read(profileSetupProvider).isEligibleMenteeAge, isFalse);

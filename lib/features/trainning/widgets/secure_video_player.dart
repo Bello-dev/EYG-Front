@@ -8,9 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:omundu/core/config/env_config.dart';
 import 'package:omundu/core/logging/app_logger.dart';
-import 'package:omundu/core/platform/system_bars.dart';
 import 'package:omundu/core/platform/secure_embed_stub.dart'
     if (dart.library.html) 'package:omundu/core/platform/secure_embed_web.dart';
+import 'package:omundu/core/platform/system_bars.dart';
 import 'package:omundu/core/theme/app_colors.dart';
 import 'package:omundu/features/trainning/training_completion.dart';
 import 'package:omundu/features/trainning/widgets/bunny_player_embed_html.dart';

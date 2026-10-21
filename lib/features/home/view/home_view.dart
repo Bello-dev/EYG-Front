@@ -10,23 +10,23 @@ import '../../../core/layout/responsive.dart';
 import '../../../core/platform/ios_webkit.dart';
 import '../../../core/platform/system_bars.dart';
 import '../../../core/router/app_router.dart';
-import '../../auth/model/user_model.dart';
-import '../widgets/admin_analytics_home.dart';
-import '../widgets/admin_network_home.dart';
-import '../widgets/chief_risks_home.dart';
-import '../widgets/chief_team_home.dart';
 import '../../admin/provider/admin_provider.dart';
+import '../../auth/model/user_model.dart';
 import '../../notifications/providers/notification_provider.dart';
 import '../../trainning/model/training_models.dart';
 import '../../trainning/providers/training_provider.dart';
-import '../widgets/maquette_drawer.dart';
-import '../widgets/maquette_layout.dart';
 import '../providers/home_provider.dart';
+import '../widgets/admin_analytics_home.dart';
+import '../widgets/admin_network_home.dart';
 import '../widgets/become_mentor_home.dart';
 import '../widgets/bottom_nav_bar.dart';
+import '../widgets/chief_risks_home.dart';
+import '../widgets/chief_team_home.dart';
 import '../widgets/home_neo_styles.dart';
 import '../widgets/learner_formation_home.dart';
 import '../widgets/learner_home.dart';
+import '../widgets/maquette_drawer.dart';
+import '../widgets/maquette_layout.dart';
 import '../widgets/mentor_mentees_home.dart';
 import '../widgets/mentor_reports_home.dart';
 import '../widgets/role_homes.dart';
@@ -70,7 +70,9 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
   int? _chiefTeamCount(WidgetRef ref) {
     final role = ref.watch(currentUserProvider).valueOrNull?.role;
-    if (role != UserRole.sectorChief && role != UserRole.regionalDirector) return null;
+    if (role != UserRole.sectorChief && role != UserRole.regionalDirector) {
+      return null;
+    }
     return ref.watch(adminMentorsProvider).valueOrNull?.length;
   }
 
@@ -101,36 +103,31 @@ class _HomeViewState extends ConsumerState<HomeView> {
     await trainingNotifier.loadCourseDetail(course.id);
   }
 
-  Widget _buildHomeShellColumn() {
-    return Column(
-      children: [
-        Expanded(
-          child: SafeArea(
-            bottom: false,
-            child: _buildBody(),
-          ),
-        ),
-        ColoredBox(
-          color: const Color(0xFF073D77),
-          child: SafeArea(
-            top: false,
-            child: BottomNavBar(
-              currentIndex: _currentNavIndex,
-              items: homeNavItems(
-                ref.watch(currentUserProvider).valueOrNull?.role,
-                teamCount: _chiefTeamCount(ref),
-              ),
-              onTap: _onNavTap,
+  Widget _buildHomeShellColumn() => Column(
+    children: [
+      Expanded(child: SafeArea(bottom: false, child: _buildBody())),
+      ColoredBox(
+        color: const Color(0xFF073D77),
+        child: SafeArea(
+          top: false,
+          child: BottomNavBar(
+            currentIndex: _currentNavIndex,
+            items: homeNavItems(
+              ref.watch(currentUserProvider).valueOrNull?.role,
+              teamCount: _chiefTeamCount(ref),
             ),
+            onTap: _onNavTap,
           ),
         ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 
   Widget _maquetteShell(BuildContext context, Widget child) {
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final maxWidth = context.isExpandedWidth ? context.pageMaxWidth : _shellMaxWidth;
+    final maxWidth = context.isExpandedWidth
+        ? context.pageMaxWidth
+        : _shellMaxWidth;
     final shell = ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
       child: child,
@@ -142,12 +139,15 @@ class _HomeViewState extends ConsumerState<HomeView> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: const Color(0xFFF1F5F9)),
-          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 24, offset: Offset(0, 8))],
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x33000000),
+              blurRadius: 24,
+              offset: Offset(0, 8),
+            ),
+          ],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: shell,
-        ),
+        child: ClipRRect(borderRadius: BorderRadius.circular(24), child: shell),
       ),
     );
   }
@@ -156,28 +156,32 @@ class _HomeViewState extends ConsumerState<HomeView> {
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: systemBarsOnDarkNav,
     child: Scaffold(
-    backgroundColor: _shellBackground,
-    resizeToAvoidBottomInset: true,
-    body: DecoratedBox(
-      decoration: const BoxDecoration(color: _shellBackground),
-      child: Center(child: _maquetteShell(context, _buildHomeShellColumn())),
-    ),
+      backgroundColor: _shellBackground,
+      resizeToAvoidBottomInset: true,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(color: _shellBackground),
+        child: Center(child: _maquetteShell(context, _buildHomeShellColumn())),
+      ),
     ),
   );
 
-  String _roleBadge(UserRole? role, {required bool certified}) {
-    return switch (role) {
-      UserRole.mentor => certified ? 'Mentore certifiée' : 'Mentore',
-      UserRole.sectorChief => 'Chef Secteur',
-      UserRole.regionalDirector => 'Directeur régional',
-      UserRole.adminHq || UserRole.superAdmin => 'Admin HQ',
-      _ => 'Mentorée',
-    };
-  }
+  String _roleBadge(UserRole? role, {required bool certified}) =>
+      switch (role) {
+        UserRole.mentor =>
+          certified ? tr('home.role_certified_mentor') : tr('home.role_mentor'),
+        UserRole.sectorChief => tr('home.role_sector_chief'),
+        UserRole.regionalDirector => tr('home.role_regional_director'),
+        UserRole.adminHq || UserRole.superAdmin => tr('home.role_admin_hq'),
+        _ => tr('home.role_mentee'),
+      };
 
-  bool _showsGerms(UserRole? role) => role == UserRole.mentee || role == UserRole.mentor || role == null;
+  bool _showsGerms(UserRole? role) =>
+      role == UserRole.mentee || role == UserRole.mentor || role == null;
 
-  CourseModel? _visibleCourse(TrainingState trainingState, HomeState homeState) {
+  CourseModel? _visibleCourse(
+    TrainingState trainingState,
+    HomeState homeState,
+  ) {
     final selected = trainingState.selectedCourse;
     if (selected != null && selected.sections.isNotEmpty) return selected;
     if (trainingState.courses.isEmpty) return selected;
@@ -192,14 +196,22 @@ class _HomeViewState extends ConsumerState<HomeView> {
     return listed;
   }
 
-  Widget _roleHome(BuildContext context, TrainingState trainingState, HomeState homeState) {
+  Widget _roleHome(
+    BuildContext context,
+    TrainingState trainingState,
+    HomeState homeState,
+  ) {
     final user = ref.watch(currentUserProvider).valueOrNull;
     final currentQuote = homeState.currentQuote;
     final quote = currentQuote?.displayText(context.locale.languageCode);
     final author = currentQuote?.author;
     final role = user?.role;
     final course = _visibleCourse(trainingState, homeState);
-    final modules = course == null ? 0 : (course.moduleCount > 0 ? course.moduleCount : course.sections.length);
+    final modules = course == null
+        ? 0
+        : (course.moduleCount > 0
+              ? course.moduleCount
+              : course.sections.length);
     if (role == UserRole.adminHq || role == UserRole.superAdmin) {
       return AdminHome(
         moduleCount: modules,
@@ -209,10 +221,19 @@ class _HomeViewState extends ConsumerState<HomeView> {
       );
     }
     if (role == UserRole.sectorChief || role == UserRole.regionalDirector) {
-      return ChiefHome(refreshToken: _refreshToken, quote: quote, quoteAuthor: author);
+      return ChiefHome(
+        refreshToken: _refreshToken,
+        quote: quote,
+        quoteAuthor: author,
+      );
     }
-    if (role == UserRole.mentor && homeState.mentorStatus?.isCertified == true) {
-      return MentorCertifiedHome(quote: quote, quoteAuthor: author, refreshToken: _refreshToken);
+    if (role == UserRole.mentor &&
+        homeState.mentorStatus?.isCertified == true) {
+      return MentorCertifiedHome(
+        quote: quote,
+        quoteAuthor: author,
+        refreshToken: _refreshToken,
+      );
     }
     return LearnerHome(
       course: course,
@@ -240,22 +261,28 @@ class _HomeViewState extends ConsumerState<HomeView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _homeTopBar(user),
-        Expanded(child: SizedBox(width: double.infinity, child: tab)),
+        Expanded(
+          child: SizedBox(width: double.infinity, child: tab),
+        ),
       ],
     );
   }
 
   Widget _homeTopBar(UserModel? user) => HomeTopBar(
-        germs: _showsGerms(user?.role) ? user?.germsBalance : null,
-        onNotifications: () async {
-          await context.push(RoutePaths.notifications);
-          if (mounted) {
-            await ref.read(notificationProvider.notifier).loadUnreadCount();
-          }
-        },
-        onProfile: () => context.push(RoutePaths.editProfile),
-        onGerms: () => showGermsSheet(context, ref, onShop: () => context.push(RoutePaths.shop)),
-      );
+    germs: _showsGerms(user?.role) ? user?.germsBalance : null,
+    onNotifications: () async {
+      await context.push(RoutePaths.notifications);
+      if (mounted) {
+        await ref.read(notificationProvider.notifier).loadUnreadCount();
+      }
+    },
+    onProfile: () => context.push(RoutePaths.editProfile),
+    onGerms: () => showGermsSheet(
+      context,
+      ref,
+      onShop: () => context.push(RoutePaths.shop),
+    ),
+  );
 
   Widget _secondTab(UserRole? role) {
     if (role != UserRole.adminHq &&
@@ -273,30 +300,47 @@ class _HomeViewState extends ConsumerState<HomeView> {
       );
     }
     return switch (role) {
-      UserRole.adminHq || UserRole.superAdmin => AdminHqAnalyticsHome(refreshToken: _refreshToken),
-      UserRole.sectorChief || UserRole.regionalDirector => ChiefTeamHome(refreshToken: _refreshToken),
+      UserRole.adminHq ||
+      UserRole.superAdmin => AdminHqAnalyticsHome(refreshToken: _refreshToken),
+      UserRole.sectorChief ||
+      UserRole.regionalDirector => ChiefTeamHome(refreshToken: _refreshToken),
       UserRole.mentor => MentorReportsHome(refreshToken: _refreshToken),
       _ => const SizedBox.shrink(),
     };
   }
 
-  Widget _thirdTab(UserRole? role) {
-    return switch (role) {
-      UserRole.adminHq || UserRole.superAdmin => AdminNetworkHome(refreshToken: _refreshToken),
-      UserRole.sectorChief || UserRole.regionalDirector => ChiefRisksHome(refreshToken: _refreshToken),
-      UserRole.mentor => MentorMenteesHome(refreshToken: _refreshToken),
-      _ => _becomeMentorTab(),
-    };
-  }
+  Widget _thirdTab(UserRole? role) => switch (role) {
+    UserRole.adminHq ||
+    UserRole.superAdmin => AdminNetworkHome(refreshToken: _refreshToken),
+    UserRole.sectorChief ||
+    UserRole.regionalDirector => ChiefRisksHome(refreshToken: _refreshToken),
+    UserRole.mentor => MentorMenteesHome(refreshToken: _refreshToken),
+    _ => _becomeMentorTab(),
+  };
 
   Widget _becomeMentorTab() {
     final trainingState = ref.watch(trainingProvider);
     final homeState = ref.watch(homeDashboardProvider);
     final course = _visibleCourse(trainingState, homeState);
     final sections = [...?course?.sections];
-    final completed = sections.where((section) => section.modules.isNotEmpty && section.modules.every((module) => trainingState.completedModuleIds.contains(module.id))).length;
-    final total = sections.isNotEmpty ? sections.length : (course?.moduleCount ?? course?.sectionCount ?? 0);
-    return BecomeMentorHome(courseId: course?.id, completed: completed, total: total);
+    final completed = sections
+        .where(
+          (section) =>
+              section.modules.isNotEmpty &&
+              section.modules.every(
+                (module) =>
+                    trainingState.completedModuleIds.contains(module.id),
+              ),
+        )
+        .length;
+    final total = sections.isNotEmpty
+        ? sections.length
+        : (course?.moduleCount ?? course?.sectionCount ?? 0);
+    return BecomeMentorHome(
+      courseId: course?.id,
+      completed: completed,
+      total: total,
+    );
   }
 
   String _helloName(UserModel? user) {
@@ -329,8 +373,13 @@ class _HomeViewState extends ConsumerState<HomeView> {
                     padding: MaquetteLayout.homeContentPaddingFor(context),
                     child: NeoHomeHeader(
                       name: _helloName(user),
-                      badge: _roleBadge(user?.role, certified: homeState.mentorStatus?.isCertified == true),
-                      offlineReady: ref.watch(offlineCacheReadyProvider).valueOrNull == true,
+                      badge: _roleBadge(
+                        user?.role,
+                        certified: homeState.mentorStatus?.isCertified == true,
+                      ),
+                      offlineReady:
+                          ref.watch(offlineCacheReadyProvider).valueOrNull ==
+                          true,
                     ),
                   ),
                   const SizedBox(height: MaquetteLayout.sectionGap),

@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
@@ -13,7 +14,6 @@ import '../../admin/services/certificate_share.dart';
 import '../model/training_models.dart';
 import '../providers/training_provider.dart';
 import '../services/pdf_download_open.dart';
-import 'package:omundu/core/neo/neo_page.dart';
 
 /// Certificates View — lists user's earned certificates
 class CertificatesView extends ConsumerStatefulWidget {
@@ -41,7 +41,10 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: NeoAppBar(eyebrow: 'Formation', title: Text(tr('training.certificates_title'))),
+      appBar: NeoAppBar(
+        eyebrow: tr('formation_map.eyebrow'),
+        title: Text(tr('training.certificates_title')),
+      ),
       body: DecoratedBox(
         decoration: const BoxDecoration(color: Color(0xFFF2F5FA)),
         child: _buildBody(state, currentUser),
@@ -71,13 +74,15 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
               icon: Icons.emoji_events_outlined,
             )
           else
-            ...state.certificates.map(_buildCertificate),
+            ...state.certificates.map(
+              (cert) => _buildCertificate(cert, currentUser.valueOrNull),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildCertificate(CertificateModel cert) => Padding(
+  Widget _buildCertificate(CertificateModel cert, dynamic user) => Padding(
     padding: const EdgeInsets.only(bottom: 1),
     child: Material(
       color: AppColors.surface,
@@ -89,18 +94,10 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppColors.equality.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: const Icon(
-                Icons.workspace_premium_rounded,
-                color: AppColors.equalityDark,
-                size: 28,
-              ),
+            NeoInitials(
+              '${user?.displayName ?? user?.fullName ?? ''}',
+              photoUrl: user?.photoUrl as String?,
+              size: 48,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -325,7 +322,11 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Enregistré dans $location')),
+        SnackBar(
+          content: Text(
+            tr('training.saved_to', namedArgs: {'location': location}),
+          ),
+        ),
       );
     } catch (error, stackTrace) {
       AppLogger.e('Certificate download failed', error, stackTrace);

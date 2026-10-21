@@ -19,24 +19,34 @@ abstract class AppTheme {
   static const _ledgeOrange = Color(0xFFB23B10);
   static const _bg = Color(0xFFF2F5FA);
 
-  static const _buttonLabel = TextStyle(fontFamily: _outfit, fontWeight: FontWeight.w800, fontSize: 14, letterSpacing: 0.4);
+  static const _buttonLabel = TextStyle(
+    fontFamily: _outfit,
+    fontWeight: FontWeight.w800,
+    fontSize: 14,
+    letterSpacing: 0.4,
+  );
 
   static WidgetStateProperty<OutlinedBorder> _ledgeShape({
     Color ledge = _ledgeBlue,
     BorderSide side = BorderSide.none,
     double radius = 12,
     double depth = 4,
-  }) =>
-      WidgetStateProperty.resolveWith(
-        (states) => NeoLedgeBorder(
-          side: side,
-          borderRadius: BorderRadius.circular(radius),
-          ledgeColor: states.contains(WidgetState.disabled) ? const Color(0xFF94A3B8) : ledge,
-          depth: states.contains(WidgetState.pressed) ? 1 : depth,
-        ),
-      );
+  }) => WidgetStateProperty.resolveWith(
+    (states) => NeoLedgeBorder(
+      side: side,
+      borderRadius: BorderRadius.circular(radius),
+      ledgeColor: states.contains(WidgetState.disabled)
+          ? const Color(0xFF94A3B8)
+          : ledge,
+      depth: states.contains(WidgetState.pressed) ? 1 : depth,
+    ),
+  );
 
-  static TextStyle _title(TextStyle base) => base.copyWith(fontFamily: _outfit, fontWeight: FontWeight.w800, color: _ink);
+  static TextStyle _title(TextStyle base) => base.copyWith(
+    fontFamily: _outfit,
+    fontWeight: FontWeight.w800,
+    color: _ink,
+  );
 
   static ThemeData get lightTheme => ThemeData(
     useMaterial3: true,
@@ -58,7 +68,6 @@ abstract class AppTheme {
       error: AppColors.orange,
       errorContainer: Color(0xFFFFF7ED),
       onErrorContainer: AppColors.orange,
-      surface: AppColors.white,
       onSurface: _ink,
       surfaceContainerLowest: AppColors.white,
       surfaceContainerLow: AppColors.white,
@@ -83,7 +92,12 @@ abstract class AppTheme {
       centerTitle: false,
       surfaceTintColor: Colors.transparent,
       shape: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 2)),
-      titleTextStyle: TextStyle(fontFamily: _outfit, fontWeight: FontWeight.w800, fontSize: 18, color: _ink),
+      titleTextStyle: TextStyle(
+        fontFamily: _outfit,
+        fontWeight: FontWeight.w800,
+        fontSize: 18,
+        color: _ink,
+      ),
       iconTheme: IconThemeData(color: AppColors.primary),
       actionsIconTheme: IconThemeData(color: AppColors.primary),
     ),
@@ -110,24 +124,46 @@ abstract class AppTheme {
 
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? const Color(0xFFCBD5E1) : AppColors.primary),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled)
+              ? const Color(0xFFCBD5E1)
+              : AppColors.primary,
+        ),
         foregroundColor: const WidgetStatePropertyAll(AppColors.white),
         elevation: const WidgetStatePropertyAll(0),
         shadowColor: const WidgetStatePropertyAll(Colors.transparent),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        ),
         textStyle: const WidgetStatePropertyAll(_buttonLabel),
-        shape: _ledgeShape(side: BorderSide(color: Colors.white.withValues(alpha: 0.25), width: 1.5)),
+        shape: _ledgeShape(
+          side: BorderSide(
+            color: Colors.white.withValues(alpha: 0.25),
+            width: 1.5,
+          ),
+        ),
       ),
     ),
 
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? const Color(0xFFCBD5E1) : AppColors.primary),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled)
+              ? const Color(0xFFCBD5E1)
+              : AppColors.primary,
+        ),
         foregroundColor: const WidgetStatePropertyAll(AppColors.white),
         elevation: const WidgetStatePropertyAll(0),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        ),
         textStyle: const WidgetStatePropertyAll(_buttonLabel),
-        shape: _ledgeShape(side: BorderSide(color: Colors.white.withValues(alpha: 0.25), width: 1.5)),
+        shape: _ledgeShape(
+          side: BorderSide(
+            color: Colors.white.withValues(alpha: 0.25),
+            width: 1.5,
+          ),
+        ),
       ),
     ),
 
@@ -137,9 +173,15 @@ abstract class AppTheme {
         foregroundColor: const WidgetStatePropertyAll(AppColors.primary),
         elevation: const WidgetStatePropertyAll(0),
         side: const WidgetStatePropertyAll(BorderSide.none),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        ),
         textStyle: const WidgetStatePropertyAll(_buttonLabel),
-        shape: _ledgeShape(ledge: _ledge, side: const BorderSide(color: _edge, width: 2), depth: 3),
+        shape: _ledgeShape(
+          ledge: _ledge,
+          side: const BorderSide(color: _edge, width: 2),
+          depth: 3,
+        ),
       ),
     ),
 
@@ -147,7 +189,11 @@ abstract class AppTheme {
       style: TextButton.styleFrom(
         foregroundColor: AppColors.primary,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        textStyle: const TextStyle(fontFamily: _outfit, fontWeight: FontWeight.w700, fontSize: 13.5),
+        textStyle: const TextStyle(
+          fontFamily: _outfit,
+          fontWeight: FontWeight.w700,
+          fontSize: 13.5,
+        ),
       ),
     ),
 
@@ -162,7 +208,10 @@ abstract class AppTheme {
       focusElevation: 0,
       hoverElevation: 0,
       highlightElevation: 0,
-      shape: NeoLedgeBorder(ledgeColor: _ledgeOrange, borderRadius: BorderRadius.all(Radius.circular(16))),
+      shape: NeoLedgeBorder(
+        ledgeColor: _ledgeOrange,
+        borderRadius: BorderRadius.all(Radius.circular(16)),
+      ),
     ),
 
     inputDecorationTheme: const InputDecorationTheme(
@@ -172,14 +221,41 @@ abstract class AppTheme {
       contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: NeoInputBorder(),
       enabledBorder: NeoInputBorder(),
-      disabledBorder: NeoInputBorder(borderSide: BorderSide(color: _edge, width: 2), depth: 0),
-      focusedBorder: NeoInputBorder(borderSide: BorderSide(color: AppColors.primary, width: 2), ledgeColor: Color(0xFFBFDBFE)),
-      errorBorder: NeoInputBorder(borderSide: BorderSide(color: AppColors.orange, width: 2), ledgeColor: Color(0xFFFED7AA)),
-      focusedErrorBorder: NeoInputBorder(borderSide: BorderSide(color: AppColors.orange, width: 2), ledgeColor: Color(0xFFFED7AA)),
-      hintStyle: TextStyle(fontFamily: 'Inter', fontSize: 13, color: Color(0xFF94A3B8)),
-      labelStyle: TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600, color: _muted),
-      floatingLabelStyle: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, color: AppColors.primary),
-      errorStyle: TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.orange),
+      disabledBorder: NeoInputBorder(depth: 0),
+      focusedBorder: NeoInputBorder(
+        borderSide: BorderSide(color: AppColors.primary, width: 2),
+        ledgeColor: Color(0xFFBFDBFE),
+      ),
+      errorBorder: NeoInputBorder(
+        borderSide: BorderSide(color: AppColors.orange, width: 2),
+        ledgeColor: Color(0xFFFED7AA),
+      ),
+      focusedErrorBorder: NeoInputBorder(
+        borderSide: BorderSide(color: AppColors.orange, width: 2),
+        ledgeColor: Color(0xFFFED7AA),
+      ),
+      hintStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13,
+        color: Color(0xFF94A3B8),
+      ),
+      labelStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: _muted,
+      ),
+      floatingLabelStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w700,
+        color: AppColors.primary,
+      ),
+      errorStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        color: AppColors.orange,
+      ),
       prefixIconColor: AppColors.primary,
       suffixIconColor: _muted,
     ),
@@ -190,12 +266,21 @@ abstract class AppTheme {
         fillColor: AppColors.white,
         border: NeoInputBorder(),
         enabledBorder: NeoInputBorder(),
-        focusedBorder: NeoInputBorder(borderSide: BorderSide(color: AppColors.primary, width: 2), ledgeColor: Color(0xFFBFDBFE)),
+        focusedBorder: NeoInputBorder(
+          borderSide: BorderSide(color: AppColors.primary, width: 2),
+          ledgeColor: Color(0xFFBFDBFE),
+        ),
       ),
       menuStyle: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(AppColors.white),
         elevation: WidgetStatePropertyAll(0),
-        shape: WidgetStatePropertyAll(NeoLedgeBorder(side: BorderSide(color: _edge, width: 2), borderRadius: BorderRadius.all(Radius.circular(14)), depth: 3)),
+        shape: WidgetStatePropertyAll(
+          NeoLedgeBorder(
+            side: BorderSide(color: _edge, width: 2),
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            depth: 3,
+          ),
+        ),
       ),
     ),
 
@@ -203,7 +288,13 @@ abstract class AppTheme {
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(AppColors.white),
         elevation: WidgetStatePropertyAll(0),
-        shape: WidgetStatePropertyAll(NeoLedgeBorder(side: BorderSide(color: _edge, width: 2), borderRadius: BorderRadius.all(Radius.circular(14)), depth: 3)),
+        shape: WidgetStatePropertyAll(
+          NeoLedgeBorder(
+            side: BorderSide(color: _edge, width: 2),
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            depth: 3,
+          ),
+        ),
       ),
     ),
 
@@ -211,17 +302,40 @@ abstract class AppTheme {
       color: AppColors.white,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      shape: NeoLedgeBorder(side: BorderSide(color: _edge, width: 2), borderRadius: BorderRadius.all(Radius.circular(14)), depth: 3),
-      textStyle: TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600, color: _ink),
+      shape: NeoLedgeBorder(
+        side: BorderSide(color: _edge, width: 2),
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+        depth: 3,
+      ),
+      textStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: _ink,
+      ),
     ),
 
     dialogTheme: const DialogThemeData(
       backgroundColor: AppColors.white,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      shape: NeoLedgeBorder(side: BorderSide(color: _edge, width: 2), borderRadius: BorderRadius.all(Radius.circular(24)), depth: 5),
-      titleTextStyle: TextStyle(fontFamily: _outfit, fontWeight: FontWeight.w800, fontSize: 18, color: _ink),
-      contentTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 1.45, color: _ink),
+      shape: NeoLedgeBorder(
+        side: BorderSide(color: _edge, width: 2),
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+        depth: 5,
+      ),
+      titleTextStyle: TextStyle(
+        fontFamily: _outfit,
+        fontWeight: FontWeight.w800,
+        fontSize: 18,
+        color: _ink,
+      ),
+      contentTextStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13,
+        height: 1.45,
+        color: _ink,
+      ),
       barrierColor: Color(0x8C0A2540),
     ),
 
@@ -243,13 +357,21 @@ abstract class AppTheme {
     tabBarTheme: const TabBarThemeData(
       indicator: ShapeDecoration(
         color: AppColors.primary,
-        shape: NeoLedgeBorder(ledgeColor: _ledgeBlue, borderRadius: BorderRadius.all(Radius.circular(12)), depth: 3),
+        shape: NeoLedgeBorder(ledgeColor: _ledgeBlue, depth: 3),
       ),
       indicatorSize: TabBarIndicatorSize.tab,
       labelColor: AppColors.white,
       unselectedLabelColor: _muted,
-      labelStyle: TextStyle(fontFamily: _outfit, fontWeight: FontWeight.w800, fontSize: 13),
-      unselectedLabelStyle: TextStyle(fontFamily: _outfit, fontWeight: FontWeight.w700, fontSize: 13),
+      labelStyle: TextStyle(
+        fontFamily: _outfit,
+        fontWeight: FontWeight.w800,
+        fontSize: 13,
+      ),
+      unselectedLabelStyle: TextStyle(
+        fontFamily: _outfit,
+        fontWeight: FontWeight.w700,
+        fontSize: 13,
+      ),
       dividerColor: Colors.transparent,
       overlayColor: WidgetStatePropertyAll(Colors.transparent),
       splashFactory: NoSplash.splashFactory,
@@ -257,10 +379,24 @@ abstract class AppTheme {
 
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.primary : AppColors.white),
-        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.white : AppColors.primary),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? AppColors.primary
+              : AppColors.white,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? AppColors.white
+              : AppColors.primary,
+        ),
         side: const WidgetStatePropertyAll(BorderSide(color: _edge, width: 2)),
-        textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: _outfit, fontWeight: FontWeight.w800, fontSize: 13)),
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(
+            fontFamily: _outfit,
+            fontWeight: FontWeight.w800,
+            fontSize: 13,
+          ),
+        ),
       ),
     ),
 
@@ -269,17 +405,33 @@ abstract class AppTheme {
       selectedColor: Color(0xFFEFF6FF),
       disabledColor: Color(0xFFF8FAFC),
       side: BorderSide(color: _edge, width: 2),
-      labelStyle: TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary),
-      shape: NeoLedgeBorder(borderRadius: BorderRadius.all(Radius.circular(12)), depth: 2.5),
+      labelStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        color: AppColors.primary,
+      ),
+      shape: NeoLedgeBorder(depth: 2.5),
       elevation: 0,
       pressElevation: 0,
     ),
 
     listTileTheme: const ListTileThemeData(
       iconColor: AppColors.primary,
-      titleTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w700, color: _ink),
-      subtitleTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 12, color: _muted),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+      titleTextStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: _ink,
+      ),
+      subtitleTextStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 12,
+        color: _muted,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
     ),
 
     expansionTileTheme: const ExpansionTileThemeData(
@@ -291,18 +443,30 @@ abstract class AppTheme {
 
     switchTheme: SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll(AppColors.white),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.impact : const Color(0xFFCBD5E1)),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? AppColors.impact
+            : const Color(0xFFCBD5E1),
+      ),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
 
     checkboxTheme: CheckboxThemeData(
-      fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.impact : AppColors.white),
+      fillColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? AppColors.impact
+            : AppColors.white,
+      ),
       checkColor: const WidgetStatePropertyAll(AppColors.white),
       side: const BorderSide(color: _edge, width: 2),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(6))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(6)),
+      ),
     ),
 
-    radioTheme: const RadioThemeData(fillColor: WidgetStatePropertyAll(AppColors.primary)),
+    radioTheme: const RadioThemeData(
+      fillColor: WidgetStatePropertyAll(AppColors.primary),
+    ),
 
     sliderTheme: const SliderThemeData(
       activeTrackColor: AppColors.primary,
@@ -324,39 +488,74 @@ abstract class AppTheme {
       behavior: SnackBarBehavior.floating,
       elevation: 0,
       actionTextColor: Color(0xFFFFB804),
-      contentTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.white),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14))),
+      contentTextStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: AppColors.white,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+      ),
     ),
 
     tooltipTheme: const TooltipThemeData(
-      decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.all(Radius.circular(8))),
-      textStyle: TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.white),
+      decoration: BoxDecoration(
+        color: _ink,
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+      ),
+      textStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        color: AppColors.white,
+      ),
     ),
 
     datePickerTheme: const DatePickerThemeData(
       backgroundColor: AppColors.white,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: NeoLedgeBorder(side: BorderSide(color: _edge, width: 2), borderRadius: BorderRadius.all(Radius.circular(24)), depth: 5),
+      shape: NeoLedgeBorder(
+        side: BorderSide(color: _edge, width: 2),
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+        depth: 5,
+      ),
       headerBackgroundColor: AppColors.primary,
       headerForegroundColor: AppColors.white,
-      headerHeadlineStyle: TextStyle(fontFamily: _outfit, fontWeight: FontWeight.w800, fontSize: 22),
+      headerHeadlineStyle: TextStyle(
+        fontFamily: _outfit,
+        fontWeight: FontWeight.w800,
+        fontSize: 22,
+      ),
       todayBorder: BorderSide(color: AppColors.primary, width: 2),
     ),
 
     timePickerTheme: const TimePickerThemeData(
       backgroundColor: AppColors.white,
       elevation: 0,
-      shape: NeoLedgeBorder(side: BorderSide(color: _edge, width: 2), borderRadius: BorderRadius.all(Radius.circular(24)), depth: 5),
+      shape: NeoLedgeBorder(
+        side: BorderSide(color: _edge, width: 2),
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+        depth: 5,
+      ),
       dialBackgroundColor: Color(0xFFEFF6FF),
-      hourMinuteShape: NeoLedgeBorder(side: BorderSide(color: _edge, width: 2), depth: 3),
-      dayPeriodShape: NeoLedgeBorder(side: BorderSide(color: _edge, width: 2), depth: 3),
+      hourMinuteShape: NeoLedgeBorder(
+        side: BorderSide(color: _edge, width: 2),
+        depth: 3,
+      ),
+      dayPeriodShape: NeoLedgeBorder(
+        side: BorderSide(color: _edge, width: 2),
+        depth: 3,
+      ),
     ),
 
     searchBarTheme: const SearchBarThemeData(
       elevation: WidgetStatePropertyAll(0),
       backgroundColor: WidgetStatePropertyAll(AppColors.white),
-      shape: WidgetStatePropertyAll(NeoLedgeBorder(side: BorderSide(color: _edge, width: 2), depth: 3)),
+      shape: WidgetStatePropertyAll(
+        NeoLedgeBorder(side: BorderSide(color: _edge, width: 2), depth: 3),
+      ),
     ),
 
     navigationBarTheme: const NavigationBarThemeData(
@@ -377,7 +576,10 @@ abstract class AppTheme {
       bodyMedium: AppTextStyles.bodyMedium,
       bodyLarge: AppTextStyles.bodyLarge,
       bodySmall: AppTextStyles.bodySmall,
-      labelLarge: AppTextStyles.labelLarge.copyWith(fontFamily: _outfit, fontWeight: FontWeight.w800),
+      labelLarge: AppTextStyles.labelLarge.copyWith(
+        fontFamily: _outfit,
+        fontWeight: FontWeight.w800,
+      ),
       labelMedium: AppTextStyles.labelMedium,
       labelSmall: AppTextStyles.labelSmall,
     ),

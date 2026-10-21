@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
@@ -10,7 +11,6 @@ import '../../../core/network/api_exceptions.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/model/user_model.dart';
-import 'package:omundu/core/neo/neo_page.dart';
 
 class DeleteAccountView extends ConsumerStatefulWidget {
   const DeleteAccountView({super.key});
@@ -97,7 +97,10 @@ class _DeleteAccountViewState extends ConsumerState<DeleteAccountView> {
     final userAsync = ref.watch(currentUserProvider);
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: NeoAppBar(eyebrow: 'Mon compte', title: Text(tr('account_deletion.title'))),
+      appBar: NeoAppBar(
+        eyebrow: 'Mon compte',
+        title: Text(tr('account_deletion.title')),
+      ),
       body: SafeArea(
         child: userAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),

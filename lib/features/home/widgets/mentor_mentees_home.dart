@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/neo/neo_form.dart';
 import '../../../core/neo/neo_page.dart';
+import '../../../core/neo/neo_tokens.dart';
 import '../../../core/router/app_router.dart';
 import '../../mentees/model/mentee_model.dart';
 import '../../mentorship/providers/mentorship_provider.dart';
@@ -50,19 +52,28 @@ class _MentorMenteesHomeState extends ConsumerState<MentorMenteesHome> {
   }
 
   bool _matches(MenteeModel m) => switch (_filter) {
-        _MenteeFilter.all => true,
-        _MenteeFilter.enrolled => m.schoolStatus == SchoolStatus.enrolled,
-        _MenteeFilter.atRisk => m.schoolStatus == SchoolStatus.dropoutRisk || m.schoolStatus == SchoolStatus.droppedOut,
-        _MenteeFilter.offline => m.isOfflineManaged,
-      };
+    _MenteeFilter.all => true,
+    _MenteeFilter.enrolled => m.schoolStatus == SchoolStatus.enrolled,
+    _MenteeFilter.atRisk =>
+      m.schoolStatus == SchoolStatus.dropoutRisk ||
+          m.schoolStatus == SchoolStatus.droppedOut,
+    _MenteeFilter.offline => m.isOfflineManaged,
+  };
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(mentorshipProvider);
     final own = state.mentees.where((m) => m.isOwn).toList();
-    final mentees = state.filteredMentees.where((m) => m.isOwn && _matches(m)).toList()
-      ..sort((a, b) => a.fullName.compareTo(b.fullName));
-    final atRiskCount = own.where((m) => m.schoolStatus == SchoolStatus.dropoutRisk || m.schoolStatus == SchoolStatus.droppedOut).length;
+    final mentees =
+        state.filteredMentees.where((m) => m.isOwn && _matches(m)).toList()
+          ..sort((a, b) => a.fullName.compareTo(b.fullName));
+    final atRiskCount = own
+        .where(
+          (m) =>
+              m.schoolStatus == SchoolStatus.dropoutRisk ||
+              m.schoolStatus == SchoolStatus.droppedOut,
+        )
+        .length;
     final offlineCount = own.where((m) => m.isOfflineManaged).length;
 
     return RefreshIndicator(
@@ -83,7 +94,10 @@ class _MentorMenteesHomeState extends ConsumerState<MentorMenteesHome> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Bénéficiaires Suivis (${own.length})',
+                            context.tr(
+                              'home.followed_mentees_count',
+                              namedArgs: {'count': '${own.length}'},
+                            ),
                             style: const TextStyle(
                               fontFamily: 'Outfit',
                               fontWeight: FontWeight.w800,
@@ -93,16 +107,20 @@ class _MentorMenteesHomeState extends ConsumerState<MentorMenteesHome> {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
-                            'Jeunes sous votre mentorat bienveillant',
-                            style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70)),
+                          Text(
+                            context.tr('home.mentees_intro'),
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11,
+                              color: Color(0xFF5B6A70),
+                            ),
                           ),
                         ],
                       ),
                     ),
                     LedgeButton(
                       compact: true,
-                      label: '+ Ajouter',
+                      label: context.tr('home.add_mentee_short'),
                       onPressed: _openAddMentee,
                     ),
                   ],
@@ -110,9 +128,11 @@ class _MentorMenteesHomeState extends ConsumerState<MentorMenteesHome> {
                 if (own.length > 3) ...[
                   const SizedBox(height: 10),
                   NeoSearchField(
-                    hint: 'Nom ou établissement…',
+                    hint: context.tr('home.mentee_search'),
                     initial: state.searchQuery,
-                    onChanged: ref.read(mentorshipProvider.notifier).setSearchQuery,
+                    onChanged: ref
+                        .read(mentorshipProvider.notifier)
+                        .setSearchQuery,
                   ),
                 ],
                 if (own.isNotEmpty) ...[
@@ -120,10 +140,19 @@ class _MentorMenteesHomeState extends ConsumerState<MentorMenteesHome> {
                   NeoFilterChips<_MenteeFilter>(
                     value: _filter,
                     options: {
-                      _MenteeFilter.all: 'Toutes',
-                      _MenteeFilter.enrolled: 'Scolarisées',
-                      _MenteeFilter.atRisk: 'À risque ($atRiskCount)',
-                      if (offlineCount > 0) _MenteeFilter.offline: 'Hors ligne ($offlineCount)',
+                      _MenteeFilter.all: context.tr('admin.mentees_filter_all'),
+                      _MenteeFilter.enrolled: context.tr(
+                        'home.filter_enrolled',
+                      ),
+                      _MenteeFilter.atRisk: context.tr(
+                        'home.filter_at_risk',
+                        namedArgs: {'count': '$atRiskCount'},
+                      ),
+                      if (offlineCount > 0)
+                        _MenteeFilter.offline: context.tr(
+                          'home.filter_offline',
+                          namedArgs: {'count': '$offlineCount'},
+                        ),
                     },
                     onChanged: (v) => setState(() => _filter = v),
                   ),
@@ -136,23 +165,35 @@ class _MentorMenteesHomeState extends ConsumerState<MentorMenteesHome> {
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       state.errorMessage!,
-                      style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF5B6A70)),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        color: Color(0xFF5B6A70),
+                      ),
                     ),
                   )
                 else if (own.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      'Aucune bénéficiaire enregistrée.',
-                      style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF5B6A70)),
+                      context.tr('home.no_registered_mentee'),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        color: Color(0xFF5B6A70),
+                      ),
                     ),
                   )
                 else if (mentees.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      'Aucune bénéficiaire ne correspond à cette recherche.',
-                      style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF5B6A70)),
+                      context.tr('home.no_mentee_search_match'),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        color: Color(0xFF5B6A70),
+                      ),
                     ),
                   )
                 else
@@ -167,9 +208,14 @@ class _MentorMenteesHomeState extends ConsumerState<MentorMenteesHome> {
           NeoCard(
             child: NeoListRow(
               showDivider: false,
-              leading: const Icon(Icons.cloud_off_outlined, size: 22, color: Color(0xFF1758A6)),
+              leading: const Icon(
+                Icons.cloud_off_outlined,
+                size: 22,
+                color: Color(0xFF1758A6),
+              ),
               title: 'Apprenantes hors ligne',
-              subtitle: 'Filles sans smartphone : comptes, modules et examen suivis par vous',
+              subtitle:
+                  'Filles sans smartphone : comptes, modules et examen suivis par vous',
               onTap: () => context.push(RoutePaths.offlineLearners),
             ),
           ),
@@ -186,16 +232,24 @@ class _MenteeRosterRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final atRisk = mentee.schoolStatus == SchoolStatus.dropoutRisk || mentee.schoolStatus == SchoolStatus.droppedOut;
+    final atRisk =
+        mentee.schoolStatus == SchoolStatus.dropoutRisk ||
+        mentee.schoolStatus == SchoolStatus.droppedOut;
     final (bg, border) = atRisk
-        ? (const Color(0xFFFFF7ED).withValues(alpha: 0.6), const Color(0xFFFFEDD5))
+        ? (
+            const Color(0xFFFFF7ED).withValues(alpha: 0.6),
+            const Color(0xFFFFEDD5),
+          )
         : (const Color(0xFFF8FAFC), const Color(0xFFE5EAF2));
 
     final agePart = mentee.age != null ? ' (${mentee.age} ans)' : '';
     final school = (mentee.schoolName ?? '').trim();
     final subtitle = atRisk
         ? _riskSubtitle(mentee)
-        : [if (school.isNotEmpty) school, mentee.schoolStatus.label].where((s) => s.isNotEmpty).join(' · ');
+        : [
+            if (school.isNotEmpty) school,
+            mentee.schoolStatus.label,
+          ].where((s) => s.isNotEmpty).join(' · ');
 
     final phone = _phoneDigits(mentee.phone);
 
@@ -211,13 +265,25 @@ class _MenteeRosterRow extends StatelessWidget {
         ),
         child: Row(
           children: [
+            NeoInitials(
+              mentee.fullName,
+              photoUrl: mentee.photoUrl,
+              size: 32,
+              color: atRisk ? NeoColors.accent : NeoColors.primary,
+            ),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     '${mentee.fullName}$agePart',
-                    style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF0A2540)),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                      color: Color(0xFF0A2540),
+                    ),
                   ),
                   if (subtitle.isNotEmpty)
                     Text(
@@ -228,7 +294,9 @@ class _MenteeRosterRow extends StatelessWidget {
                         fontFamily: 'Inter',
                         fontSize: 10,
                         fontWeight: atRisk ? FontWeight.w600 : FontWeight.w500,
-                        color: atRisk ? const Color(0xFFEC5B27) : const Color(0xFF5B6A70),
+                        color: atRisk
+                            ? const Color(0xFFEC5B27)
+                            : const Color(0xFF5B6A70),
                       ),
                     ),
                 ],

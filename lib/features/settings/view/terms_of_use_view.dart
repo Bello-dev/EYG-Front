@@ -1,10 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
-import 'package:omundu/core/neo/neo_page.dart';
 
 class TermsOfUseView extends StatelessWidget {
   const TermsOfUseView({super.key});

@@ -102,9 +102,7 @@ class _CountrySelectorBottomSheetState
             decoration: InputDecoration(
               hintText: tr('auth.country_search_hint'),
               prefixIcon: const Icon(Icons.search),
-              border: NeoInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              border: NeoInputBorder(borderRadius: BorderRadius.circular(12)),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
             ),
           ),
@@ -138,9 +136,7 @@ class _CountrySelectorBottomSheetState
                     ? Text(
                         '+${country.dialCode}',
                         style: TextStyle(
-                          color: isSelected
-                              ? AppColors.primary
-                              : Colors.grey,
+                          color: isSelected ? AppColors.primary : Colors.grey,
                           fontWeight: isSelected
                               ? FontWeight.bold
                               : FontWeight.normal,

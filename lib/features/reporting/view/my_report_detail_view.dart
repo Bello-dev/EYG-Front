@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,7 +34,9 @@ class _MyReportDetailViewState extends ConsumerState<MyReportDetailView> {
       _error = null;
     });
     try {
-      final report = await ref.read(reportRepositoryProvider).getMyReport(widget.reportId);
+      final report = await ref
+          .read(reportRepositoryProvider)
+          .getMyReport(widget.reportId);
       if (!mounted) return;
       setState(() {
         _report = report;
@@ -58,13 +61,13 @@ class _MyReportDetailViewState extends ConsumerState<MyReportDetailView> {
   Widget build(BuildContext context) {
     final report = _report;
     return NeoPageScaffold(
-      eyebrow: 'Mes rapports',
-      title: 'Rapport de séance',
+      eyebrow: context.tr('reporting.reports_title'),
+      title: context.tr('reporting.report_detail_title'),
       navIndex: 1,
       onRefresh: _load,
       children: [
         if (_loading && report == null)
-          const NeoLoadingState(label: 'Chargement du rapport…')
+          NeoLoadingState(label: context.tr('reporting.report_loading'))
         else if (_error != null && report == null)
           NeoErrorState(message: _error!, onRetry: _load)
         else if (report != null)

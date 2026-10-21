@@ -36,6 +36,7 @@ class MenteeModel {
     this.isOfflineManaged = false,
     this.isOwn = true,
     this.mentorName,
+    this.photoUrl = '',
     required this.mentorId,
     required this.createdAt,
     required this.updatedAt,
@@ -76,8 +77,12 @@ class MenteeModel {
       email: json['email']?.toString(),
       userId: (userId == null || userId.isEmpty) ? null : userId,
       isOfflineManaged: isOfflineManaged,
-      isOwn: json['is_own'] == true || json['isOwn'] == true || json['is_own'] == null && json['isOwn'] == null,
+      isOwn:
+          json['is_own'] == true ||
+          json['isOwn'] == true ||
+          json['is_own'] == null && json['isOwn'] == null,
       mentorName: (json['mentor_name'] ?? json['mentorName'])?.toString(),
+      photoUrl: (json['photo_url'] ?? json['photoUrl'] ?? '').toString(),
       mentorId:
           (json['mentorId'] ??
                   json['mentor'] ??
@@ -133,6 +138,9 @@ class MenteeModel {
   /// Name of her mentor, when she belongs to someone the chief supervises.
   final String? mentorName;
 
+  /// Profile photo of the linked account, when she has one.
+  final String photoUrl;
+
   /// ID of the assigned mentor
   final String mentorId;
 
@@ -154,6 +162,9 @@ class MenteeModel {
     'email': email,
     'userId': userId,
     'isOfflineManaged': isOfflineManaged,
+    'isOwn': isOwn,
+    'mentorName': mentorName,
+    'photoUrl': photoUrl,
     'mentorId': mentorId,
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
@@ -170,6 +181,9 @@ class MenteeModel {
     String? email,
     String? userId,
     bool? isOfflineManaged,
+    bool? isOwn,
+    String? mentorName,
+    String? photoUrl,
   }) => MenteeModel(
     id: id,
     fullName: fullName ?? this.fullName,
@@ -182,6 +196,9 @@ class MenteeModel {
     email: email ?? this.email,
     userId: userId ?? this.userId,
     isOfflineManaged: isOfflineManaged ?? this.isOfflineManaged,
+    mentorName: mentorName ?? this.mentorName,
+    photoUrl: photoUrl ?? this.photoUrl,
+    isOwn: isOwn ?? this.isOwn,
     mentorId: mentorId,
     createdAt: createdAt,
     updatedAt: DateTime.now(),

@@ -196,30 +196,28 @@ class ReportDecisionActions extends StatelessWidget {
   final VoidCallback? onMention;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _DecisionButton(
-                label: approveLabel,
-                onPressed: onApprove,
-                filled: true,
-              ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: _DecisionButton(
+              label: approveLabel,
+              onPressed: onApprove,
+              filled: true,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _DecisionButton(label: rejectLabel, onPressed: onReject),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        _DecisionButton(label: mentionLabel, onPressed: onMention),
-      ],
-    );
-  }
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _DecisionButton(label: rejectLabel, onPressed: onReject),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      _DecisionButton(label: mentionLabel, onPressed: onMention),
+    ],
+  );
 }
 
 class _DecisionButton extends StatelessWidget {
@@ -236,9 +234,9 @@ class _DecisionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final child = Text(label, textAlign: TextAlign.center);
-    final style = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size.fromHeight(48)),
-      padding: const WidgetStatePropertyAll(
+    const style = ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size.fromHeight(48)),
+      padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       ),
     );

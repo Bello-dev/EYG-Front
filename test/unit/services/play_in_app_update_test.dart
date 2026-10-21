@@ -53,7 +53,10 @@ void main() {
   });
 
   test('recognizes the app update push payload', () {
-    expect(isAppUpdatePush({'type': 'app_update', 'version': '1.0.10'}), isTrue);
+    expect(
+      isAppUpdatePush({'type': 'app_update', 'version': '1.0.10'}),
+      isTrue,
+    );
     expect(isAppUpdatePush({'type': 'report'}), isFalse);
   });
 }

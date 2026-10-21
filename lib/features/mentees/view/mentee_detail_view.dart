@@ -1,7 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/service_locator.dart';
@@ -14,9 +14,10 @@ import '../../reporting/model/report_model.dart';
 import '../../reporting/providers/reporting_provider.dart';
 import '../widgets/mentee_form_drawer.dart';
 
-final _menteeDetailProvider = FutureProvider.autoDispose.family<MenteeModel, String>(
-  (ref, id) => ref.watch(mentorRepositoryProvider).getMenteeDetail(id),
-);
+final _menteeDetailProvider = FutureProvider.autoDispose
+    .family<MenteeModel, String>(
+      (ref, id) => ref.watch(mentorRepositoryProvider).getMenteeDetail(id),
+    );
 
 /// Fiche bénéficiaire 3D : identité, scolarité, contact, présences, actions.
 class MenteeDetailView extends ConsumerStatefulWidget {
@@ -57,20 +58,26 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
 
   @override
   Widget build(BuildContext context) {
-    final fromList = ref.watch(mentorshipProvider).mentees.where((m) => m.id == widget.menteeId).firstOrNull;
-    final remote = fromList == null ? ref.watch(_menteeDetailProvider(widget.menteeId)) : null;
+    final fromList = ref
+        .watch(mentorshipProvider)
+        .mentees
+        .where((m) => m.id == widget.menteeId)
+        .firstOrNull;
+    final remote = fromList == null
+        ? ref.watch(_menteeDetailProvider(widget.menteeId))
+        : null;
     final mentee = fromList ?? remote?.valueOrNull;
 
     if (mentee == null) {
       return NeoPageScaffold(
-        eyebrow: 'Bénéficiaire',
-        title: 'Fiche bénéficiaire',
+        eyebrow: context.tr('mentee_detail.eyebrow'),
+        title: context.tr('mentee_detail.profile_title'),
         navIndex: 2,
         children: [
           if (remote?.hasError ?? false)
             NeoErrorState(message: '${remote!.error}', onRetry: _refresh)
           else
-            const NeoLoadingState(label: 'Chargement de la fiche…'),
+            NeoLoadingState(label: context.tr('mentee_detail.loading')),
         ],
       );
     }
@@ -78,22 +85,40 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
     final reports = ref.watch(reportingProvider).myReports;
     final attendance = _attendanceFor(mentee.id, reports);
     final phone = (mentee.phone ?? '').replaceAll(RegExp('[^0-9]'), '');
-    final atRisk = mentee.schoolStatus == SchoolStatus.dropoutRisk || mentee.schoolStatus == SchoolStatus.droppedOut;
+    final atRisk =
+        mentee.schoolStatus == SchoolStatus.dropoutRisk ||
+        mentee.schoolStatus == SchoolStatus.droppedOut;
 
     return NeoPageScaffold(
-      eyebrow: 'Bénéficiaire',
+      eyebrow: context.tr('mentee_detail.eyebrow'),
       title: mentee.fullName,
-      subtitle: [if (mentee.age != null) '${mentee.age} ans', mentee.schoolStatus.label].join(' · '),
+      subtitle: [
+        if (mentee.age != null)
+          context.tr(
+            'mentee_detail.age_years',
+            namedArgs: {'age': '${mentee.age}'},
+          ),
+        mentee.schoolStatus.label,
+      ].join(' · '),
       navIndex: 2,
       onRefresh: _refresh,
       actions: [
-        NeoIconButton(icon: Icons.edit_outlined, tooltip: 'Modifier', onTap: () => _edit(mentee)),
+        NeoIconButton(
+          icon: Icons.edit_outlined,
+          tooltip: context.tr('common.edit'),
+          onTap: () => _edit(mentee),
+        ),
       ],
       children: [
         NeoCard(
           child: Row(
             children: [
-              NeoInitials(mentee.fullName, size: 54, color: atRisk ? NeoColors.accent : NeoColors.primary),
+              NeoInitials(
+                mentee.fullName,
+                photoUrl: mentee.photoUrl,
+                size: 54,
+                color: atRisk ? NeoColors.accent : NeoColors.primary,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -105,10 +130,23 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
                       spacing: 6,
                       runSpacing: 4,
                       children: [
-                        NeoStatusPill(label: mentee.schoolStatus.label, tone: _tone(mentee.schoolStatus)),
-                        if (mentee.isOfflineManaged) const NeoStatusPill(label: 'Hors ligne', tone: NeoTone.info),
-                        if (!mentee.isOwn && (mentee.mentorName ?? '').isNotEmpty)
-                          NeoStatusPill(label: 'Mentore : ${mentee.mentorName}', tone: NeoTone.neutral),
+                        NeoStatusPill(
+                          label: mentee.schoolStatus.label,
+                          tone: _tone(mentee.schoolStatus),
+                        ),
+                        if (mentee.isOfflineManaged)
+                          NeoStatusPill(
+                            label: context.tr('admin.users_filter_offline_yes'),
+                            tone: NeoTone.info,
+                          ),
+                        if (!mentee.isOwn &&
+                            (mentee.mentorName ?? '').isNotEmpty)
+                          NeoStatusPill(
+                            label: context.tr(
+                              'mentee_detail.mentor_named',
+                              namedArgs: {'name': '${mentee.mentorName}'},
+                            ),
+                          ),
                       ],
                     ),
                   ],
@@ -120,10 +158,15 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
         Row(
           children: [
             if (phone.isNotEmpty) ...[
-              WhatsAppButton(onPressed: () => launchUrl(Uri.parse('https://wa.me/$phone'), mode: LaunchMode.externalApplication)),
+              WhatsAppButton(
+                onPressed: () => launchUrl(
+                  Uri.parse('https://wa.me/$phone'),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
               const SizedBox(width: 8),
               NeoChip(
-                label: 'Appeler',
+                label: context.tr('mentee_detail.call'),
                 icon: Icons.call_outlined,
                 onTap: () => launchUrl(Uri(scheme: 'tel', path: phone)),
               ),
@@ -131,10 +174,11 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
             ],
             Expanded(
               child: NeoChip(
-                label: 'Signaler',
+                label: context.tr('mentee_detail.report_risk'),
                 icon: Icons.warning_amber_rounded,
                 signal: true,
-                onTap: () => showMaquetteRiskDrawer(context, ref, menteeId: mentee.id),
+                onTap: () =>
+                    showMaquetteRiskDrawer(context, ref, menteeId: mentee.id),
               ),
             ),
           ],
@@ -144,12 +188,24 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const NeoSectionTitle('Scolarité', icon: Icons.school_outlined),
+              NeoSectionTitle(
+                context.tr('mentee_detail.school_info'),
+                icon: Icons.school_outlined,
+              ),
               const SizedBox(height: 6),
-              NeoInfoLine(label: 'Situation', value: mentee.schoolStatus.label),
+              NeoInfoLine(
+                label: context.tr('mentee_detail.school_status'),
+                value: mentee.schoolStatus.label,
+              ),
               if (mentee.schoolStatus == SchoolStatus.enrolled) ...[
-                NeoInfoLine(label: 'Établissement', value: mentee.schoolName ?? ''),
-                NeoInfoLine(label: 'Classe', value: mentee.grade ?? ''),
+                NeoInfoLine(
+                  label: context.tr('mentee_detail.school_name'),
+                  value: mentee.schoolName ?? '',
+                ),
+                NeoInfoLine(
+                  label: context.tr('mentee_detail.grade'),
+                  value: mentee.grade ?? '',
+                ),
               ],
             ],
           ),
@@ -158,7 +214,10 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const NeoSectionTitle('Contact', icon: Icons.contact_phone_outlined),
+              NeoSectionTitle(
+                context.tr('mentee_detail.contact'),
+                icon: Icons.contact_phone_outlined,
+              ),
               const SizedBox(height: 6),
               NeoInfoLine(label: 'WhatsApp', value: mentee.phone ?? ''),
               NeoInfoLine(label: 'E-mail', value: mentee.email ?? ''),
@@ -170,7 +229,10 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const NeoSectionTitle('Notes', icon: Icons.notes_outlined),
+                NeoSectionTitle(
+                  context.tr('mentee_detail.notes'),
+                  icon: Icons.notes_outlined,
+                ),
                 const SizedBox(height: 6),
                 Text(mentee.notes!.trim(), style: NeoText.body),
               ],
@@ -180,27 +242,40 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
           NeoCard(
             child: NeoListRow(
               showDivider: false,
-              leading: const MaquetteDrawerIconBadge(icon: Icons.cloud_off_outlined),
-              title: 'Formation hors ligne',
-              subtitle: 'Progression des modules suivis avec vous',
-              onTap: () => context.push(RoutePaths.offlineLearnerDetailPath(mentee.userId!)),
+              leading: const MaquetteDrawerIconBadge(
+                icon: Icons.cloud_off_outlined,
+              ),
+              title: context.tr('mentee_detail.offline_training'),
+              subtitle: context.tr('mentee_detail.offline_training_hint'),
+              onTap: () => context.push(
+                RoutePaths.offlineLearnerDetailPath(mentee.userId!),
+              ),
             ),
           ),
         NeoCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const NeoSectionTitle('Historique', icon: Icons.event_note_outlined),
+              NeoSectionTitle(
+                context.tr('mentee_detail.history'),
+                icon: Icons.event_note_outlined,
+              ),
               const SizedBox(height: 6),
-              NeoInfoLine(label: 'Ajoutée le', value: _date(mentee.createdAt)),
-              NeoInfoLine(label: 'Mise à jour', value: _date(mentee.updatedAt)),
+              NeoInfoLine(
+                label: context.tr('mentee_detail.added_on'),
+                value: _date(context, mentee.createdAt),
+              ),
+              NeoInfoLine(
+                label: context.tr('mentee_detail.last_updated'),
+                value: _date(context, mentee.updatedAt),
+              ),
             ],
           ),
         ),
         LedgeButton(
           expand: true,
           icon: Icons.edit_outlined,
-          label: 'Modifier la fiche',
+          label: context.tr('mentee_detail.edit_title'),
           color: NeoColors.primary,
           ledge: NeoColors.ledgeBlue,
           onPressed: () => _edit(mentee),
@@ -211,13 +286,14 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
 }
 
 NeoTone _tone(SchoolStatus status) => switch (status) {
-      SchoolStatus.enrolled => NeoTone.success,
-      SchoolStatus.dropoutRisk => NeoTone.warning,
-      SchoolStatus.droppedOut => NeoTone.danger,
-      SchoolStatus.graduated => NeoTone.info,
-    };
+  SchoolStatus.enrolled => NeoTone.success,
+  SchoolStatus.dropoutRisk => NeoTone.warning,
+  SchoolStatus.droppedOut => NeoTone.danger,
+  SchoolStatus.graduated => NeoTone.info,
+};
 
-String _date(DateTime value) => DateFormat('d MMM yyyy', 'fr').format(value.toLocal());
+String _date(BuildContext context, DateTime value) =>
+    DateFormat('d MMM yyyy', context.locale.toString()).format(value.toLocal());
 
 class _Attendance {
   const _Attendance(this.date, this.present);
@@ -231,7 +307,12 @@ List<_Attendance> _attendanceFor(String menteeId, List<ReportModel> reports) {
   for (final report in reports) {
     for (final session in report.sessions) {
       if (session.menteeId != menteeId) continue;
-      items.add(_Attendance(report.weekStartDate ?? report.createdAt, session.status == 'PRESENT'));
+      items.add(
+        _Attendance(
+          report.weekStartDate ?? report.createdAt,
+          session.status == 'PRESENT',
+        ),
+      );
     }
   }
   items.sort((a, b) => b.date.compareTo(a.date));
@@ -252,23 +333,54 @@ class _AttendanceCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           NeoSectionTitle(
-            'Présences aux séances',
+            context.tr('mentee_detail.attendance_title'),
             icon: Icons.fact_check_outlined,
-            trailing: attendance.isEmpty ? null : Text('${(rate * 100).round()} %', style: NeoText.heading.copyWith(color: NeoColors.green)),
+            trailing: attendance.isEmpty
+                ? null
+                : Text(
+                    '${(rate * 100).round()} %',
+                    style: NeoText.heading.copyWith(color: NeoColors.green),
+                  ),
           ),
           const SizedBox(height: 8),
           if (attendance.isEmpty)
-            Text('Aucune séance enregistrée pour elle dans vos rapports.', style: NeoText.muted)
+            Text(
+              context.tr('mentee_detail.attendance_empty'),
+              style: NeoText.muted,
+            )
           else ...[
             NeoBar3DTrack(progress: rate, color: NeoColors.green),
             const SizedBox(height: 6),
-            Text('$present présence${present > 1 ? 's' : ''} sur ${attendance.length} séance${attendance.length > 1 ? 's' : ''}', style: NeoText.muted),
+            Text(
+              context.tr(
+                'mentee_detail.attendance_summary',
+                namedArgs: {
+                  'present': '$present',
+                  'total': '${attendance.length}',
+                },
+              ),
+              style: NeoText.muted,
+            ),
             const SizedBox(height: 8),
             for (final item in attendance.take(8))
               NeoListRow(
-                title: DateFormat('EEEE d MMMM', 'fr').format(item.date.toLocal()),
-                leading: Icon(item.present ? Icons.check_circle : Icons.cancel_outlined, size: 20, color: item.present ? NeoColors.green : NeoColors.faint),
-                trailing: NeoStatusPill(label: item.present ? 'Présente' : 'Absente', tone: item.present ? NeoTone.success : NeoTone.neutral),
+                title: DateFormat(
+                  'EEEE d MMMM',
+                  context.locale.toString(),
+                ).format(item.date.toLocal()),
+                leading: Icon(
+                  item.present ? Icons.check_circle : Icons.cancel_outlined,
+                  size: 20,
+                  color: item.present ? NeoColors.green : NeoColors.faint,
+                ),
+                trailing: NeoStatusPill(
+                  label: context.tr(
+                    item.present
+                        ? 'reporting.session_present'
+                        : 'reporting.session_absent',
+                  ),
+                  tone: item.present ? NeoTone.success : NeoTone.neutral,
+                ),
                 showDivider: item != attendance.take(8).last,
               ),
           ],

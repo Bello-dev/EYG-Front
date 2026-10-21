@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/di/service_locator.dart';
 import 'package:omundu/core/router/app_router.dart';
 import 'package:omundu/core/theme/app_colors.dart';
 import 'package:omundu/core/theme/app_text_styles.dart';
@@ -62,6 +63,9 @@ class OnboardingView extends ConsumerWidget {
                       onPressed: () async {
                         await ref.read(onboardingProvider.notifier).complete();
                         if (context.mounted) {
+                          ref
+                              .read(authStateProvider.notifier)
+                              .setUnauthenticated();
                           context.go(RoutePaths.register);
                         }
                       },
@@ -70,7 +74,9 @@ class OnboardingView extends ConsumerWidget {
                           horizontal: 32,
                           vertical: 16,
                         ),
-                        shape: const NeoLedgeBorder(ledgeColor: Color(0xFF0A3A6E)),
+                        shape: const NeoLedgeBorder(
+                          ledgeColor: Color(0xFF0A3A6E),
+                        ),
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
                       ),
@@ -85,6 +91,9 @@ class OnboardingView extends ConsumerWidget {
                     onPressed: () async {
                       await ref.read(onboardingProvider.notifier).complete();
                       if (context.mounted) {
+                        ref
+                            .read(authStateProvider.notifier)
+                            .setUnauthenticated();
                         context.go(RoutePaths.login);
                       }
                     },

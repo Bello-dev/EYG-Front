@@ -45,6 +45,9 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
     if (!mounted) return;
 
     if (success) {
+      await ref.read(storageServiceProvider).setOnboardingComplete();
+      if (!mounted) return;
+
       final otpState = ref.read(otpProvider);
       final profileComplete = otpState.user?.profileComplete ?? false;
 
@@ -383,7 +386,9 @@ class _OTPVerificationViewState extends ConsumerState<OTPVerificationView> {
                               padding: EdgeInsets.symmetric(
                                 vertical: compactVertical ? 12 : 16,
                               ),
-                              shape: const NeoLedgeBorder(ledgeColor: Color(0xFF0A3A6E)),
+                              shape: const NeoLedgeBorder(
+                                ledgeColor: Color(0xFF0A3A6E),
+                              ),
                               textStyle: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,

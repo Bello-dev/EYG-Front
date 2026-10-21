@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -11,7 +12,10 @@ import '../../reporting/widgets/session_proofs.dart';
 import '../supervision_providers.dart';
 
 /// Rapport de séance saisi par le chef pour une mentore (procuration).
-Future<bool> showProxyReportDrawer(BuildContext context, {String? mentorId}) async {
+Future<bool> showProxyReportDrawer(
+  BuildContext context, {
+  String? mentorId,
+}) async {
   final sent = await showMaquetteDrawer<bool>(
     context,
     builder: (ctx) => _ProxyReportBody(initialMentorId: mentorId),
@@ -45,18 +49,19 @@ class _ProxyReportBodyState extends ConsumerState<_ProxyReportBody> {
 
   Future<void> _submit() async {
     if (_mentorId == null) {
-      setState(() => _error = 'Choisissez la mentore.');
+      setState(() => _error = context.tr('admin.proxy_select_required'));
       return;
     }
     final sessions = [
-      for (final entry in _status.entries) ReportSessionInputModel(menteeId: entry.key, status: entry.value),
+      for (final entry in _status.entries)
+        ReportSessionInputModel(menteeId: entry.key, status: entry.value),
     ];
     if (sessions.isEmpty) {
-      setState(() => _error = 'Cette mentore n’a aucune bénéficiaire.');
+      setState(() => _error = context.tr('admin.proxy_no_mentees'));
       return;
     }
     if (_notes.text.trim().isEmpty) {
-      setState(() => _error = 'Racontez le déroulement de la séance.');
+      setState(() => _error = context.tr('admin.proxy_notes_required'));
       return;
     }
     setState(() {
@@ -67,9 +72,15 @@ class _ProxyReportBodyState extends ConsumerState<_ProxyReportBody> {
       final repo = ref.read(reportRepositoryProvider);
       final keys = <String>[
         for (final file in _proofs)
-          await repo.uploadSessionProof(bytes: await file.readAsBytes(), filename: file.name, mimeType: sessionProofMimeType(file.name)),
+          await repo.uploadSessionProof(
+            bytes: await file.readAsBytes(),
+            filename: file.name,
+            mimeType: sessionProofMimeType(file.name),
+          ),
       ];
-      final ok = await ref.read(reportingProvider.notifier).submitProxySessionReport(
+      final ok = await ref
+          .read(reportingProvider.notifier)
+          .submitProxySessionReport(
             authorMentorId: _mentorId!,
             weekStartDate: _sessionAt,
             sessions: sessions,
@@ -80,9 +91,17 @@ class _ProxyReportBodyState extends ConsumerState<_ProxyReportBody> {
       if (ok) {
         ref.invalidate(sectorReportsProvider);
         Navigator.pop(context, true);
-        showMaquetteToast(context, 'Rapport enregistré pour la mentore.', icon: Icons.task_alt);
+        showMaquetteToast(
+          context,
+          context.tr('admin.proxy_submit_success'),
+          icon: Icons.task_alt,
+        );
       } else {
-        setState(() => _error = ref.read(reportingProvider).errorMessage ?? 'Envoi impossible.');
+        setState(
+          () => _error =
+              ref.read(reportingProvider).errorMessage ??
+              context.tr('admin.proxy_submit_failed'),
+        );
       }
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -94,7 +113,9 @@ class _ProxyReportBodyState extends ConsumerState<_ProxyReportBody> {
   @override
   Widget build(BuildContext context) {
     final mentors = ref.watch(adminMentorsProvider).valueOrNull ?? const [];
-    final menteesAsync = _mentorId == null ? null : ref.watch(mentorMenteesProvider(_mentorId!));
+    final menteesAsync = _mentorId == null
+        ? null
+        : ref.watch(mentorMenteesProvider(_mentorId!));
     final mentees = menteesAsync?.valueOrNull ?? const <Map<String, dynamic>>[];
     for (final row in mentees) {
       _status.putIfAbsent('${row['id']}', () => 'ABSENT');
@@ -106,18 +127,19 @@ class _ProxyReportBodyState extends ConsumerState<_ProxyReportBody> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const NeoDrawerHeader(
-              eyebrow: 'Procuration',
+            NeoDrawerHeader(
+              eyebrow: context.tr('admin.proxy_eyebrow'),
               eyebrowColor: NeoColors.primary,
-              title: 'Rapport pour une mentore',
-              message: 'Saisissez une séance tenue par une mentore qui ne peut pas envoyer elle-même.',
+              title: context.tr('admin.proxy_report_title'),
+              message: context.tr('admin.proxy_report_subtitle'),
             ),
             NeoDropdown<String>(
-              label: '1. Mentore :',
-              hint: 'Choisir la mentore…',
+              label: context.tr('admin.proxy_select_mentor'),
+              hint: context.tr('admin.proxy_choose_mentor'),
               value: _mentorId,
               items: [for (final m in mentors) m.mentorId],
-              labelBuilder: (id) => mentors.firstWhere((m) => m.mentorId == id).name,
+              labelBuilder: (id) =>
+                  mentors.firstWhere((m) => m.mentorId == id).name,
               onChanged: (v) => setState(() {
                 _mentorId = v;
                 _status.clear();
@@ -125,31 +147,47 @@ class _ProxyReportBodyState extends ConsumerState<_ProxyReportBody> {
             ),
             const SizedBox(height: 10),
             NeoDateField(
-              label: '2. Date de la séance :',
+              label: context.tr('admin.proxy_session_date'),
               value: _sessionAt,
               firstDate: DateTime.now().subtract(const Duration(days: 60)),
               lastDate: DateTime.now(),
               onChanged: (v) => setState(() => _sessionAt = v),
             ),
             const SizedBox(height: 10),
-            const NeoFieldLabel('3. Présences :'),
+            NeoFieldLabel(context.tr('admin.proxy_attendance')),
             if (_mentorId == null)
-              Text('Choisissez d’abord la mentore.', style: NeoText.muted)
+              Text(
+                context.tr('admin.proxy_choose_mentor_first'),
+                style: NeoText.muted,
+              )
             else if (menteesAsync?.isLoading ?? false)
               const LinearProgressIndicator(minHeight: 3)
             else if (mentees.isEmpty)
-              Text('Aucune bénéficiaire pour cette mentore.', style: NeoText.muted)
+              Text(context.tr('admin.proxy_no_mentees'), style: NeoText.muted)
             else
               for (final row in mentees)
                 NeoCheckTile(
                   label: '${row['name'] ?? ''}',
                   value: _status['${row['id']}'] == 'PRESENT',
-                  onChanged: (v) => setState(() => _status['${row['id']}'] = v ? 'PRESENT' : 'ABSENT'),
+                  onChanged: (v) => setState(
+                    () => _status['${row['id']}'] = v ? 'PRESENT' : 'ABSENT',
+                  ),
                 ),
             const SizedBox(height: 10),
-            NeoTextField(controller: _notes, label: '4. Récit de la séance :', hint: 'Ce qui a été fait, qui était là…', minLines: 3, maxLines: 5),
+            NeoTextField(
+              controller: _notes,
+              label: context.tr('admin.proxy_notes'),
+              hint: context.tr('admin.proxy_notes_hint'),
+              minLines: 3,
+              maxLines: 5,
+            ),
             const SizedBox(height: 10),
-            NeoPhotoPicker(files: _proofs, enabled: !_sending, label: '5. Photos (facultatif)', onChanged: (f) => setState(() => _proofs = f)),
+            NeoPhotoPicker(
+              files: _proofs,
+              enabled: !_sending,
+              label: context.tr('admin.proxy_photos'),
+              onChanged: (f) => setState(() => _proofs = f),
+            ),
             if (_error != null) ...[
               const SizedBox(height: 10),
               NeoStatusPill(label: _error!, tone: NeoTone.danger),
@@ -158,7 +196,9 @@ class _ProxyReportBodyState extends ConsumerState<_ProxyReportBody> {
             LedgeButton(
               expand: true,
               icon: Icons.send,
-              label: _sending ? 'ENVOI…' : 'Enregistrer le rapport',
+              label: _sending
+                  ? context.tr('admin.proxy_sending')
+                  : context.tr('admin.proxy_submit'),
               color: NeoColors.primary,
               ledge: NeoColors.ledgeBlue,
               onPressed: _sending ? () {} : _submit,

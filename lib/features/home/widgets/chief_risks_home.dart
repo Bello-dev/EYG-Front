@@ -8,10 +8,11 @@ import 'maquette_layout.dart';
 import 'maquette_role_drawers.dart';
 import 'risk_board.dart';
 
-final chiefSectorRisksProvider = FutureProvider.autoDispose<List<RiskFlagModel>>((ref) async {
-  final repository = ref.watch(adminRepositoryProvider);
-  return repository.getRiskFlags(statusFilter: 'all');
-});
+final chiefSectorRisksProvider =
+    FutureProvider.autoDispose<List<RiskFlagModel>>((ref) async {
+      final repository = ref.watch(adminRepositoryProvider);
+      return repository.getRiskFlags(statusFilter: 'all');
+    });
 
 /// Chef de secteur — onglet Risques (maquette page 9) avec suivi complet.
 class ChiefRisksHome extends ConsumerStatefulWidget {
@@ -46,7 +47,10 @@ class _ChiefRisksHomeState extends ConsumerState<ChiefRisksHome> {
         children: [
           risksAsync.when(
             loading: () => const NeoLoadingState(),
-            error: (e, _) => NeoErrorState(message: 'Impossible de charger les signalements.', onRetry: () => ref.invalidate(chiefSectorRisksProvider)),
+            error: (e, _) => NeoErrorState(
+              message: 'Impossible de charger les signalements.',
+              onRetry: () => ref.invalidate(chiefSectorRisksProvider),
+            ),
             data: (risks) => RiskBoard(
               risks: risks,
               onChanged: () => ref.invalidate(chiefSectorRisksProvider),

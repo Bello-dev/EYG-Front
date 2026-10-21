@@ -154,7 +154,9 @@ class ReportRepository {
       if (notes != null && notes.trim().isNotEmpty) {
         body['notes'] = notes.trim();
       }
-      if (sessionType != null && sessionType.isNotEmpty) body['session_type'] = sessionType;
+      if (sessionType != null && sessionType.isNotEmpty) {
+        body['session_type'] = sessionType;
+      }
       if (durationMinutes != null) body['duration_minutes'] = durationMinutes;
       if (gpsLat != null) body['gps_lat'] = gpsLat;
       if (gpsLong != null) body['gps_long'] = gpsLong;

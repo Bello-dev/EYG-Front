@@ -46,10 +46,9 @@ class _SetPasswordViewState extends ConsumerState<SetPasswordView> {
       _error = null;
     });
     try {
-      await ref.read(apiClientProvider).post(
-        ApiEndpoints.passwordSetup,
-        data: {'password': password},
-      );
+      await ref
+          .read(apiClientProvider)
+          .post(ApiEndpoints.passwordSetup, data: {'password': password});
       if (!mounted) return;
       final user = ref.read(currentUserProvider).valueOrNull;
       if (user == null || !user.profileComplete) {
@@ -69,15 +68,25 @@ class _SetPasswordViewState extends ConsumerState<SetPasswordView> {
   @override
   Widget build(BuildContext context) {
     final eye = IconButton(
-      icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility, size: 18, color: NeoColors.muted),
+      icon: Icon(
+        _obscure ? Icons.visibility_off : Icons.visibility,
+        size: 18,
+        color: NeoColors.muted,
+      ),
       onPressed: () => setState(() => _obscure = !_obscure),
     );
     return NeoAuthScaffold(
-      step: 'Sécurité',
+      step: context.tr('common.security'),
       title: 'v2.create_password'.tr(),
       subtitle: 'v2.create_password_help'.tr(),
       children: [
-        NeoTextField(controller: _controller, label: 'v2.password'.tr(), obscure: _obscure, prefixIcon: Icons.lock_outline, suffix: eye),
+        NeoTextField(
+          controller: _controller,
+          label: 'v2.password'.tr(),
+          obscure: _obscure,
+          prefixIcon: Icons.lock_outline,
+          suffix: eye,
+        ),
         const SizedBox(height: 12),
         NeoTextField(
           controller: _confirm,
@@ -108,7 +117,8 @@ class PasswordSettingsView extends ConsumerStatefulWidget {
   const PasswordSettingsView({super.key});
 
   @override
-  ConsumerState<PasswordSettingsView> createState() => _PasswordSettingsViewState();
+  ConsumerState<PasswordSettingsView> createState() =>
+      _PasswordSettingsViewState();
 }
 
 class _PasswordSettingsViewState extends ConsumerState<PasswordSettingsView> {
@@ -139,11 +149,14 @@ class _PasswordSettingsViewState extends ConsumerState<PasswordSettingsView> {
 
   Future<void> _load() async {
     try {
-      final response = await ref.read(apiClientProvider).get(ApiEndpoints.passwordStatus);
+      final response = await ref
+          .read(apiClientProvider)
+          .get(ApiEndpoints.passwordStatus);
       final data = Map<String, dynamic>.from(response.data as Map);
       if (!mounted) return;
       setState(() {
-        _hasPassword = data['passwordIsSet'] == true || data['password_is_set'] == true;
+        _hasPassword =
+            data['passwordIsSet'] == true || data['password_is_set'] == true;
         _loading = false;
         _loadError = null;
       });
@@ -175,13 +188,15 @@ class _PasswordSettingsViewState extends ConsumerState<PasswordSettingsView> {
     }
     setState(() => _saving = true);
     try {
-      await ref.read(apiClientProvider).post(
-        ApiEndpoints.passwordChange,
-        data: {
-          if (_hasPassword) 'current_password': _current.text,
-          'password': next,
-        },
-      );
+      await ref
+          .read(apiClientProvider)
+          .post(
+            ApiEndpoints.passwordChange,
+            data: {
+              if (_hasPassword) 'current_password': _current.text,
+              'password': next,
+            },
+          );
       _password.clear();
       _confirm.clear();
       _current.clear();
@@ -203,21 +218,28 @@ class _PasswordSettingsViewState extends ConsumerState<PasswordSettingsView> {
   @override
   Widget build(BuildContext context) {
     final eye = IconButton(
-      icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility, size: 18, color: NeoColors.muted),
+      icon: Icon(
+        _obscure ? Icons.visibility_off : Icons.visibility,
+        size: 18,
+        color: NeoColors.muted,
+      ),
       onPressed: () => setState(() => _obscure = !_obscure),
     );
     return NeoPageScaffold(
-      eyebrow: 'Paramètres',
+      eyebrow: context.tr('settings.title'),
       title: 'v2.password_settings'.tr(),
       navIndex: 3,
       children: [
         if (_loading)
           const NeoLoadingState()
         else if (_loadError != null)
-          NeoErrorState(message: _loadError!, onRetry: () {
-            setState(() => _loading = true);
-            _load();
-          })
+          NeoErrorState(
+            message: _loadError!,
+            onRetry: () {
+              setState(() => _loading = true);
+              _load();
+            },
+          )
         else
           NeoCard(
             child: Column(
@@ -227,20 +249,42 @@ class _PasswordSettingsViewState extends ConsumerState<PasswordSettingsView> {
                   children: [
                     const MaquetteDrawerIconBadge(icon: Icons.lock_outline),
                     const SizedBox(width: 10),
-                    Expanded(child: Text('v2.password_change_help'.tr(), style: NeoText.muted)),
+                    Expanded(
+                      child: Text(
+                        'v2.password_change_help'.tr(),
+                        style: NeoText.muted,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 14),
                 if (_hasPassword) ...[
-                  NeoTextField(controller: _current, label: 'v2.current_password'.tr(), obscure: _obscure, suffix: eye),
+                  NeoTextField(
+                    controller: _current,
+                    label: 'v2.current_password'.tr(),
+                    obscure: _obscure,
+                    suffix: eye,
+                  ),
                   const SizedBox(height: 10),
                 ],
-                NeoTextField(controller: _password, label: 'v2.new_password'.tr(), obscure: _obscure, suffix: _hasPassword ? null : eye),
+                NeoTextField(
+                  controller: _password,
+                  label: 'v2.new_password'.tr(),
+                  obscure: _obscure,
+                  suffix: _hasPassword ? null : eye,
+                ),
                 const SizedBox(height: 10),
-                NeoTextField(controller: _confirm, label: 'v2.confirm_password'.tr(), obscure: _obscure),
+                NeoTextField(
+                  controller: _confirm,
+                  label: 'v2.confirm_password'.tr(),
+                  obscure: _obscure,
+                ),
                 if (_message != null) ...[
                   const SizedBox(height: 10),
-                  NeoStatusPill(label: _message!, tone: _success ? NeoTone.success : NeoTone.danger),
+                  NeoStatusPill(
+                    label: _message!,
+                    tone: _success ? NeoTone.success : NeoTone.danger,
+                  ),
                 ],
                 const SizedBox(height: 14),
                 LedgeButton(

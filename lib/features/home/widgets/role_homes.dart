@@ -13,19 +13,27 @@ import '../../admin/model/admin_models.dart';
 import '../../admin/provider/admin_provider.dart';
 import '../../admin/utils/export_saver.dart';
 import '../../hq/hq_common.dart';
+import '../../supervision/supervision_providers.dart';
 import 'home_neo_styles.dart';
 import 'maquette_role_drawers.dart';
 import 'mentor_ranking_card.dart';
+import 'training_home_entry.dart';
 
 class MentorCertifiedHome extends ConsumerStatefulWidget {
-  const MentorCertifiedHome({super.key, this.quote, this.quoteAuthor, this.refreshToken = 0});
+  const MentorCertifiedHome({
+    super.key,
+    this.quote,
+    this.quoteAuthor,
+    this.refreshToken = 0,
+  });
 
   final String? quote;
   final String? quoteAuthor;
   final int refreshToken;
 
   @override
-  ConsumerState<MentorCertifiedHome> createState() => _MentorCertifiedHomeState();
+  ConsumerState<MentorCertifiedHome> createState() =>
+      _MentorCertifiedHomeState();
 }
 
 class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
@@ -49,15 +57,22 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
 
   Future<void> _load() async {
     try {
-      final response = await ref.read(apiClientProvider).get(ApiEndpoints.v2Home);
+      final response = await ref
+          .read(apiClientProvider)
+          .get(ApiEndpoints.v2Home);
       if (!mounted) return;
       setState(() => _home = Map<String, dynamic>.from(response.data as Map));
     } catch (_) {}
     try {
-      final mentees = await ref.read(mentorRepositoryProvider).getMentees(pageSize: 50);
+      final mentees = await ref
+          .read(mentorRepositoryProvider)
+          .getMentees(pageSize: 50);
       if (!mounted) return;
       setState(() {
-        _names = mentees.items.map((mentee) => mentee.fullName.trim()).where((name) => name.isNotEmpty).toList();
+        _names = mentees.items
+            .map((mentee) => mentee.fullName.trim())
+            .where((name) => name.isNotEmpty)
+            .toList();
       });
     } catch (_) {}
   }
@@ -66,39 +81,81 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
   Widget build(BuildContext context) {
     final today = Map<String, dynamic>.from(_home?['today'] as Map? ?? {});
     final score = Map<String, dynamic>.from(_home?['scorecard'] as Map? ?? {});
-    final reportDue = '${today['actionCode'] ?? today['action_code'] ?? ''}' == 'report';
+    final reportDue =
+        '${today['actionCode'] ?? today['action_code'] ?? ''}' == 'report';
     final mentees = (score['mentees'] as num?)?.toInt() ?? _names.length;
-    final panel = Map<String, dynamic>.from(_home?['mentor_home'] as Map? ?? _home?['mentorHome'] as Map? ?? {});
-    final rawAssiduity = panel['assiduity_percent'] ?? panel['assiduityPercent'];
+    final panel = Map<String, dynamic>.from(
+      _home?['mentor_home'] as Map? ?? _home?['mentorHome'] as Map? ?? {},
+    );
+    final rawAssiduity =
+        panel['assiduity_percent'] ?? panel['assiduityPercent'];
     final assiduity = rawAssiduity is num ? rawAssiduity.toInt() : null;
-    final presencesReady = panel['presences_ready'] == true || panel['presencesReady'] == true;
-    final nextSession = (panel['next_session_hint'] ?? panel['nextSessionHint'])?.toString() ?? '';
+    final presencesReady =
+        panel['presences_ready'] == true || panel['presencesReady'] == true;
+    final nextSession =
+        (panel['next_session_hint'] ?? panel['nextSessionHint'])?.toString() ??
+        '';
     final names = _names.isEmpty ? '' : _names.join(', ');
     final prompt = today['prompt']?.toString() ?? '';
-    final reward = (today['reportRewardGerms'] as num?)?.toInt() ?? (today['report_reward_germs'] as num?)?.toInt() ?? 0;
+    final reward =
+        (today['reportRewardGerms'] as num?)?.toInt() ??
+        (today['report_reward_germs'] as num?)?.toInt() ??
+        0;
     final deadline = _sundayLabel(today['date']?.toString());
     return Column(
       children: [
         if (reportDue)
           NeoCard(
             borderColor: const Color(0xFFEC5B27).withValues(alpha: 0.4),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF6F1), Colors.white]),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFFFF6F1), Colors.white],
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const NeoChip(label: 'Priorité 1 · Rapport dû', alert: true, compact: true),
+                    NeoChip(
+                      label: context.tr('home.priority_report_due'),
+                      alert: true,
+                      compact: true,
+                    ),
                     const Spacer(),
                     if (deadline != null)
-                      Text(deadline, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFEC5B27))),
+                      Text(
+                        deadline,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFFEC5B27),
+                        ),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Text('Soumettre le rapport de semaine', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, height: 1.15, color: Color(0xFF0A2540))),
+                const Text(
+                  'Soumettre le rapport de semaine',
+                  style: TextStyle(
+                    fontFamily: 'Outfit',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                    height: 1.15,
+                    color: Color(0xFF0A2540),
+                  ),
+                ),
                 if (prompt.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(prompt, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF5B6A70))),
+                  Text(
+                    prompt,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      color: Color(0xFF5B6A70),
+                    ),
+                  ),
                 ],
                 if (names.isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -111,10 +168,28 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.groups, color: Color(0xFF1758A6), size: 18),
+                        const Icon(
+                          Icons.groups,
+                          color: Color(0xFF1758A6),
+                          size: 18,
+                        ),
                         const SizedBox(width: 8),
-                        Expanded(child: Text(names, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF0A2540)))),
-                        if (presencesReady) const NeoChip(label: 'Présences prêtes', done: true, compact: true),
+                        Expanded(
+                          child: Text(
+                            names,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              color: Color(0xFF0A2540),
+                            ),
+                          ),
+                        ),
+                        if (presencesReady)
+                          NeoChip(
+                            label: context.tr('home.attendance_ready'),
+                            done: true,
+                            compact: true,
+                          ),
                       ],
                     ),
                   ),
@@ -123,7 +198,9 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
                 LedgeButton(
                   expand: true,
                   icon: Icons.assignment_turned_in,
-                  label: reward > 0 ? 'REMPLIR LE RAPPORT (+$reward GERMS)' : 'REMPLIR LE RAPPORT',
+                  label: reward > 0
+                      ? 'REMPLIR LE RAPPORT (+$reward GERMS)'
+                      : 'REMPLIR LE RAPPORT',
                   onPressed: () => showMaquetteReportDrawer(
                     context,
                     ref,
@@ -144,37 +221,67 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
                   Expanded(
                     child: Text(
                       mentees == 0
-                          ? 'Aucune bénéficiaire active pour l’instant.'
+                          ? context.tr('home.no_active_mentee')
                           : mentees == 1
-                          ? 'Ma bénéficiaire active'
-                          : 'Mes $mentees Bénéficiaires actifs',
-                      style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0A2540)),
+                          ? context.tr('home.my_active_mentee')
+                          : context.tr(
+                              'home.my_active_mentees',
+                              namedArgs: {'count': '$mentees'},
+                            ),
+                      style: const TextStyle(
+                        fontFamily: 'Outfit',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: Color(0xFF0A2540),
+                      ),
                     ),
                   ),
                   if (mentees > 0 && assiduity != null)
-                    NeoChip(label: '$assiduity% Assiduité', done: assiduity >= 80, compact: true),
+                    NeoChip(
+                      label: context.tr(
+                        'home.attendance_percent',
+                        namedArgs: {'percent': '$assiduity'},
+                      ),
+                      done: assiduity >= 80,
+                      compact: true,
+                    ),
                 ],
               ),
               if (nextSession.isNotEmpty) ...[
                 const SizedBox(height: 6),
-                Text(nextSession, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70))),
+                Text(
+                  nextSession,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    color: Color(0xFF5B6A70),
+                  ),
+                ),
               ] else if (mentees > 0 && names.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(
-                  'Bénéficiaires suivies : $names',
-                  style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF5B6A70)),
+                  context.tr(
+                    'home.followed_mentees_names',
+                    namedArgs: {'names': names},
+                  ),
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    color: Color(0xFF5B6A70),
+                  ),
                 ),
               ],
               if (mentees == 0) ...[
                 const SizedBox(height: 10),
                 LedgeButton(
                   compact: true,
-                  label: 'AJOUTER UNE BÉNÉFICIAIRE',
+                  label: context.tr('home.add_mentee').toUpperCase(),
                   icon: Icons.person_add,
                   color: const Color(0xFF1758A6),
                   ledge: const Color(0xFF0A3A6E),
                   expand: true,
-                  onPressed: () => showMaquetteAddMenteeDrawer(context, ref, onAdded: _load),
+                  onPressed: () =>
+                      showMaquetteAddMenteeDrawer(context, ref, onAdded: _load),
                 ),
               ],
             ],
@@ -187,8 +294,7 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
           wide: true,
           signal: true,
           icon: Icons.warning_amber_rounded,
-          iconSize: 16,
-          label: 'Signaler une situation à risque pour un jeune',
+          label: context.tr('home.report_youth_risk'),
           onTap: () => showMaquetteRiskDrawer(context, ref),
         ),
         HomeQuoteFooter(quote: widget.quote, author: widget.quoteAuthor),
@@ -198,7 +304,12 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
 }
 
 class ChiefHome extends ConsumerStatefulWidget {
-  const ChiefHome({super.key, this.refreshToken = 0, this.quote, this.quoteAuthor});
+  const ChiefHome({
+    super.key,
+    this.refreshToken = 0,
+    this.quote,
+    this.quoteAuthor,
+  });
 
   final int refreshToken;
   final String? quote;
@@ -228,7 +339,9 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
 
   Future<void> _load() async {
     try {
-      final response = await ref.read(apiClientProvider).get(ApiEndpoints.v2Home);
+      final response = await ref
+          .read(apiClientProvider)
+          .get(ApiEndpoints.v2Home);
       if (!mounted) return;
       setState(() => _home = Map<String, dynamic>.from(response.data as Map));
     } catch (_) {}
@@ -237,12 +350,17 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
   @override
   Widget build(BuildContext context) {
     final score = Map<String, dynamic>.from(_home?['scorecard'] as Map? ?? {});
-    final calls = (_home?['toCall'] as List?) ?? (_home?['to_call'] as List?) ?? const [];
+    final calls =
+        (_home?['toCall'] as List?) ?? (_home?['to_call'] as List?) ?? const [];
     final city = ref.watch(currentUserProvider).valueOrNull?.city.trim() ?? '';
     final active = score['active7d'] ?? score['active_7d'] ?? 0;
     final mentors = score['mentors'] ?? 0;
-    final weekPercents = _weekPercents(score['reportsByWeek'] ?? score['reports_by_week']);
-    final weekLabels = _weekLabels(score['reportsByWeek'] ?? score['reports_by_week']);
+    final weekPercents = _weekPercents(
+      score['reportsByWeek'] ?? score['reports_by_week'],
+    );
+    final weekLabels = _weekLabels(
+      score['reportsByWeek'] ?? score['reports_by_week'],
+    );
     return Column(
       children: [
         NeoCard(
@@ -255,30 +373,74 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Scorecard Équipe', style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: Color(0xFF1758A6))),
+                        Text(
+                          context.tr('home.team_scorecard'),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                            color: Color(0xFF1758A6),
+                          ),
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           _chiefSectorTitle(city, score),
-                          style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, height: 1.15, color: Color(0xFF0A2540)),
+                          style: const TextStyle(
+                            fontFamily: 'Outfit',
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            height: 1.15,
+                            color: Color(0xFF0A2540),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  NeoChip(label: '${score['activePercent'] ?? score['active_percent'] ?? 0}% Actives', done: true, compact: true),
+                  NeoChip(
+                    label: context.tr(
+                      'home.active_percent',
+                      namedArgs: {
+                        'percent':
+                            '${score['activePercent'] ?? score['active_percent'] ?? 0}',
+                      },
+                    ),
+                    done: true,
+                    compact: true,
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  _stat('$active/$mentors', 'Mentores actives', const Color(0xFF1758A6)),
+                  _stat(
+                    '$active/$mentors',
+                    context.tr('home.active_mentors'),
+                    const Color(0xFF1758A6),
+                  ),
                   const SizedBox(width: 8),
-                  _stat('${score['reportsPercent'] ?? score['reports_percent'] ?? 0}%', "Rapports à l'heure", const Color(0xFF259F4A)),
+                  _stat(
+                    '${score['reportsPercent'] ?? score['reports_percent'] ?? 0}%',
+                    context.tr('home.on_time_reports'),
+                    const Color(0xFF259F4A),
+                  ),
                   const SizedBox(width: 8),
-                  _stat('${score['mentees'] ?? 0}', 'Bénéficiaires', const Color(0xFF0A2540)),
+                  _stat(
+                    '${score['mentees'] ?? 0}',
+                    context.tr('nav.beneficiaries'),
+                    const Color(0xFF0A2540),
+                  ),
                 ],
               ),
             ],
           ),
+        ),
+        const SizedBox(height: 14),
+        const TrainingHomeEntry(),
+        const SizedBox(height: 14),
+        _ReportsShortcutCard(
+          title: context.tr('home.team_reports'),
+          subtitle: context.tr('home.team_reports_hint'),
         ),
         if (weekPercents.isNotEmpty) ...[
           const SizedBox(height: 14),
@@ -288,13 +450,22 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Rapports remis à l’heure (6 semaines)',
-                        style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14),
+                        context.tr('home.on_time_reports_six_weeks'),
+                        style: const TextStyle(
+                          fontFamily: 'Outfit',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
-                    if (_weekTrendLabel(weekPercents) != null) NeoChip(label: _weekTrendLabel(weekPercents)!, done: true, compact: true),
+                    if (_weekTrendLabel(weekPercents) != null)
+                      NeoChip(
+                        label: _weekTrendLabel(weekPercents)!,
+                        done: true,
+                        compact: true,
+                      ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -304,7 +475,11 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
           ),
         ],
         const SizedBox(height: 14),
-        const MentorRankingCard(title: 'Meilleures mentores du secteur', showPeriods: false, maxRows: 3),
+        MentorRankingCard(
+          title: context.tr('home.top_sector_mentors'),
+          showPeriods: false,
+          maxRows: 3,
+        ),
         const SizedBox(height: 14),
         NeoCard(
           borderColor: const Color(0xFFEC5B27).withValues(alpha: 0.4),
@@ -313,20 +488,39 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.priority_high, size: 16, color: Color(0xFFEC5B27)),
+                  const Icon(
+                    Icons.priority_high,
+                    size: 16,
+                    color: Color(0xFFEC5B27),
+                  ),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      '${calls.length} Mentores à relancer (Critères du Dashboard)',
-                      style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFFEC5B27)),
+                      context.tr(
+                        'home.mentors_to_remind',
+                        namedArgs: {'count': '${calls.length}'},
+                      ),
+                      style: const TextStyle(
+                        fontFamily: 'Outfit',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: Color(0xFFEC5B27),
+                      ),
                     ),
                   ),
                 ],
               ),
               if (calls.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text('Aucune mentore à relancer.', style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF5B6A70))),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    context.tr('home.no_mentor_to_remind'),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      color: Color(0xFF5B6A70),
+                    ),
+                  ),
                 ),
               for (final row in calls) ...[
                 const SizedBox(height: 8),
@@ -340,25 +534,41 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
     );
   }
 
-  Widget _stat(String value, String label, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE5EAF2)),
-        ),
-        child: Column(
-          children: [
-            Text(value, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w900, fontSize: 16, color: color)),
-            const SizedBox(height: 2),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'Inter', fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF5B6A70))),
-          ],
-        ),
+  Widget _stat(String value, String label, Color color) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5EAF2)),
       ),
-    );
-  }
+      child: Column(
+        children: [
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Outfit',
+              fontWeight: FontWeight.w900,
+              fontSize: 16,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF5B6A70),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _callRow(Map<String, dynamic> row) {
     final phone = '${row['phone'] ?? ''}'.trim();
@@ -375,14 +585,25 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${row['name'] ?? ''}', style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF0A2540))),
+                Text(
+                  '${row['name'] ?? ''}',
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    color: Color(0xFF0A2540),
+                  ),
+                ),
                 Text(
                   'Motif : ${row['reason'] ?? ''}',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: (row['reason'] ?? '').toString().toLowerCase().contains('inactive')
+                    color:
+                        (row['reason'] ?? '').toString().toLowerCase().contains(
+                          'inactive',
+                        )
                         ? const Color(0xFF64748B)
                         : const Color(0xFFEC5B27),
                   ),
@@ -394,8 +615,11 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
             WhatsAppButton(
               compact: true,
               onPressed: () {
-                final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
-                launchUrl(Uri.parse('https://wa.me/$digits'), mode: LaunchMode.externalApplication);
+                final digits = phone.replaceAll(RegExp('[^0-9]'), '');
+                launchUrl(
+                  Uri.parse('https://wa.me/$digits'),
+                  mode: LaunchMode.externalApplication,
+                );
               },
             ),
         ],
@@ -441,12 +665,16 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
 
   Future<void> _load() async {
     try {
-      final response = await ref.read(apiClientProvider).get(ApiEndpoints.v2Home);
+      final response = await ref
+          .read(apiClientProvider)
+          .get(ApiEndpoints.v2Home);
       if (!mounted) return;
       setState(() => _home = Map<String, dynamic>.from(response.data as Map));
     } catch (_) {}
     try {
-      final risks = await ref.read(adminRepositoryProvider).getRiskFlags(statusFilter: 'pending');
+      final risks = await ref
+          .read(adminRepositoryProvider)
+          .getRiskFlags(statusFilter: 'pending');
       if (!mounted) return;
       setState(() => _risks = risks);
     } catch (_) {}
@@ -456,17 +684,23 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
     if (_exporting) return;
     setState(() => _exporting = true);
     try {
-      final bytes = await ref.read(adminRepositoryProvider).downloadExport(type: 'mentors');
+      final bytes = await ref
+          .read(adminRepositoryProvider)
+          .downloadExport(type: 'mentors');
       final saved = await saveCsvExport(type: 'mentors', bytes: bytes);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('admin.export_saved', namedArgs: {'path': saved.location}))),
+        SnackBar(
+          content: Text(
+            tr('admin.export_saved', namedArgs: {'path': saved.location}),
+          ),
+        ),
       );
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr('admin.export_failed'))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(tr('admin.export_failed'))));
       }
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -476,16 +710,41 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
   @override
   Widget build(BuildContext context) {
     final score = Map<String, dynamic>.from(_home?['scorecard'] as Map? ?? {});
-    final openRisks = (score['openRisks'] as num?)?.toInt() ?? (score['open_risks'] as num?)?.toInt() ?? _risks.length;
+    final openRisks =
+        (score['openRisks'] as num?)?.toInt() ??
+        (score['open_risks'] as num?)?.toInt() ??
+        _risks.length;
     final shown = _risks.take(3).toList();
     final enrolled = score['menteesEnrolled'] ?? score['mentees_enrolled'];
-    final graduated = score['menteesGraduated'] ?? score['mentees_graduated'] ?? score['menteesReintegrated'] ?? score['mentees_reintegrated'];
+    final graduated =
+        score['menteesGraduated'] ??
+        score['mentees_graduated'] ??
+        score['menteesReintegrated'] ??
+        score['mentees_reintegrated'];
     final menteesDetail = enrolled != null && graduated != null
-        ? '$enrolled scolarisés · $graduated diplômées'
-        : '${score['menteesTouched'] ?? score['mentees_touched'] ?? 0} touchées';
-    final chiefCities = (score['sectorChiefCities'] ?? score['sector_chief_cities'] ?? '').toString().trim();
-    final chiefDetail = chiefCities.isNotEmpty ? chiefCities : 'Chefs actifs';
-    final modules = (score['level1Modules'] ?? score['level1_modules'] ?? widget.moduleCount).toString();
+        ? context.tr(
+            'home.mentees_school_detail',
+            namedArgs: {'enrolled': '$enrolled', 'graduated': '$graduated'},
+          )
+        : context.tr(
+            'home.mentees_reached',
+            namedArgs: {
+              'count':
+                  '${score['menteesTouched'] ?? score['mentees_touched'] ?? 0}',
+            },
+          );
+    final chiefCities =
+        (score['sectorChiefCities'] ?? score['sector_chief_cities'] ?? '')
+            .toString()
+            .trim();
+    final chiefDetail = chiefCities.isNotEmpty
+        ? chiefCities
+        : context.tr('home.active_chiefs');
+    final modules =
+        (score['level1Modules'] ??
+                score['level1_modules'] ??
+                widget.moduleCount)
+            .toString();
     return Column(
       children: [
         NeoCard(
@@ -495,24 +754,36 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          "Vue d'ensemble terrain",
-                          style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: Color(0xFF1758A6)),
+                          context.tr('home.field_overview'),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                            color: Color(0xFF1758A6),
+                          ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
-                          'Les 4 Piliers du Réseau',
-                          style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, height: 1.15, color: Color(0xFF0A2540)),
+                          context.tr('home.network_four_pillars'),
+                          style: const TextStyle(
+                            fontFamily: 'Outfit',
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            height: 1.15,
+                            color: Color(0xFF0A2540),
+                          ),
                         ),
                       ],
                     ),
                   ),
                   NeoPrimaryChip(
-                    label: 'Export CSV',
+                    label: context.tr('home.export_csv'),
                     onTap: _exporting ? () {} : _exportCsv,
                   ),
                 ],
@@ -520,21 +791,62 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  _pillar(Icons.groups, const Color(0xFF1758A6), '${score['mentors'] ?? 0}', 'Mentores formées', '${score['active7d'] ?? score['active_7d'] ?? 0} actives cette semaine', const Color(0xFF259F4A)),
+                  _pillar(
+                    Icons.groups,
+                    const Color(0xFF1758A6),
+                    '${score['mentors'] ?? 0}',
+                    context.tr('home.trained_mentors'),
+                    context.tr(
+                      'home.active_this_week',
+                      namedArgs: {
+                        'count':
+                            '${score['active7d'] ?? score['active_7d'] ?? 0}',
+                      },
+                    ),
+                    const Color(0xFF259F4A),
+                  ),
                   const SizedBox(width: 8),
-                  _pillar(Icons.school, const Color(0xFF259F4A), '${score['mentees'] ?? 0}', 'Bénéficiaires suivis', menteesDetail, const Color(0xFF5B6A70)),
+                  _pillar(
+                    Icons.school,
+                    const Color(0xFF259F4A),
+                    '${score['mentees'] ?? 0}',
+                    context.tr('home.followed_mentees'),
+                    menteesDetail,
+                    const Color(0xFF5B6A70),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
-                  _pillar(Icons.map, const Color(0xFFEC5B27), '${score['sectorChiefs'] ?? score['sector_chiefs'] ?? 0}', 'Chefs de Secteur', chiefDetail, const Color(0xFF5B6A70)),
+                  _pillar(
+                    Icons.map,
+                    const Color(0xFFEC5B27),
+                    '${score['sectorChiefs'] ?? score['sector_chiefs'] ?? 0}',
+                    context.tr('home.sector_chiefs'),
+                    chiefDetail,
+                    const Color(0xFF5B6A70),
+                  ),
                   const SizedBox(width: 8),
-                  _pillar(Icons.menu_book, const Color(0xFF1758A6), modules, 'Modules du cursus', 'Parcours de certification', const Color(0xFF5B6A70)),
+                  _pillar(
+                    Icons.menu_book,
+                    const Color(0xFF1758A6),
+                    modules,
+                    context.tr('home.course_modules'),
+                    context.tr('home.certification_path'),
+                    const Color(0xFF5B6A70),
+                  ),
                 ],
               ),
             ],
           ),
+        ),
+        const SizedBox(height: 14),
+        const TrainingHomeEntry(),
+        const SizedBox(height: 14),
+        _ReportsShortcutCard(
+          title: context.tr('home.network_reports'),
+          subtitle: context.tr('home.network_reports_hint'),
         ),
         const SizedBox(height: 14),
         NeoCard(
@@ -544,21 +856,45 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.crisis_alert, size: 16, color: Color(0xFFEC5B27)),
+                  const Icon(
+                    Icons.crisis_alert,
+                    size: 16,
+                    color: Color(0xFFEC5B27),
+                  ),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      '$openRisks Alertes protection en attente',
-                      style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFFEC5B27)),
+                      context.tr(
+                        'home.pending_safeguarding_alerts',
+                        namedArgs: {'count': '$openRisks'},
+                      ),
+                      style: const TextStyle(
+                        fontFamily: 'Outfit',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: Color(0xFFEC5B27),
+                      ),
                     ),
                   ),
-                  if (openRisks > 0) const NeoChip(label: 'Urgent', alert: true, compact: true),
+                  if (openRisks > 0)
+                    NeoChip(
+                      label: context.tr('home.urgent'),
+                      alert: true,
+                      compact: true,
+                    ),
                 ],
               ),
               if (shown.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text('Aucune alerte ouverte.', style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF5B6A70))),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    context.tr('home.no_open_alert'),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      color: Color(0xFF5B6A70),
+                    ),
+                  ),
                 ),
               for (final risk in shown) ...[
                 const SizedBox(height: 6),
@@ -575,12 +911,24 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
                     children: [
                       Text(
                         _adminRiskHeadline(risk),
-                        style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFF0A2540)),
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: Color(0xFF0A2540),
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        (risk.notes ?? '').trim().isEmpty ? risk.typeLabel : risk.notes!.trim(),
-                        style: const TextStyle(fontFamily: 'Inter', fontSize: 11, height: 1.35, color: Color(0xFF475569)),
+                        (risk.notes ?? '').trim().isEmpty
+                            ? risk.typeLabel
+                            : risk.notes!.trim(),
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11,
+                          height: 1.35,
+                          color: Color(0xFF475569),
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Align(
@@ -595,7 +943,12 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
                 ),
               ],
               const SizedBox(height: 8),
-              NeoChip(label: 'Ouvrir le tableau des alertes', icon: Icons.crisis_alert, wide: true, onTap: () => context.push(RoutePaths.hqRisks)),
+              NeoChip(
+                label: context.tr('home.open_alert_board'),
+                icon: Icons.crisis_alert,
+                wide: true,
+                onTap: () => context.push(RoutePaths.hqRisks),
+              ),
             ],
           ),
         ),
@@ -604,38 +957,69 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Pilotage HQ',
-                style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF0A2540)),
+              Text(
+                context.tr('home.hq_management'),
+                style: const TextStyle(
+                  fontFamily: 'Outfit',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  color: Color(0xFF0A2540),
+                ),
               ),
               const SizedBox(height: 4),
               NeoListRow(
-                leading: const Icon(Icons.fact_check_outlined, size: 22, color: Color(0xFF1758A6)),
-                title: 'Rapports à valider',
-                subtitle: 'Approuver, rejeter ou répondre aux mentores',
-                onTap: () => context.push(RoutePaths.sectorReports),
+                leading: const Icon(
+                  Icons.fact_check_outlined,
+                  size: 22,
+                  color: Color(0xFF1758A6),
+                ),
+                title: context.tr('home.reports_to_review'),
+                subtitle: context.tr('home.reports_to_review_hint'),
+                onTap: () => context.push(
+                  RoutePaths.sectorReportsPath(pendingOnly: true),
+                ),
               ),
               NeoListRow(
-                leading: const Icon(Icons.menu_book_outlined, size: 22, color: Color(0xFF1758A6)),
-                title: 'Cours et modules',
-                subtitle: 'Créer, modifier et publier les contenus',
+                leading: const Icon(
+                  Icons.menu_book_outlined,
+                  size: 22,
+                  color: Color(0xFF1758A6),
+                ),
+                title: context.tr('home.courses_modules'),
+                subtitle: context.tr('home.courses_modules_hint'),
                 onTap: () => context.push(RoutePaths.adminCourses),
               ),
               NeoListRow(
-                leading: const Icon(Icons.format_quote, size: 22, color: Color(0xFF1758A6)),
-                title: 'Citations du jour',
-                subtitle: 'Ajouter, activer ou retirer une citation',
+                leading: const Icon(
+                  Icons.format_quote,
+                  size: 22,
+                  color: Color(0xFF1758A6),
+                ),
+                title: context.tr('admin.quotes_title'),
+                subtitle: context.tr('home.quotes_manage_hint'),
                 onTap: () => context.push(RoutePaths.hqQuotes),
               ),
               NeoListRow(
                 showDivider: false,
-                leading: const Icon(Icons.insights, size: 22, color: Color(0xFF1758A6)),
-                title: 'Séances et suivi',
-                subtitle: 'Détail des séances, taux et tendances',
+                leading: const Icon(
+                  Icons.insights,
+                  size: 22,
+                  color: Color(0xFF1758A6),
+                ),
+                title: context.tr('home.sessions_follow_up'),
+                subtitle: context.tr('home.sessions_follow_up_hint'),
                 onTap: () => context.push(RoutePaths.hqSessions),
               ),
               const SizedBox(height: 8),
-              const Text('Exports CSV', style: TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF0A2540))),
+              Text(
+                context.tr('admin.exports_csv'),
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0A2540),
+                ),
+              ),
               const SizedBox(height: 6),
               const HqExportChips(),
             ],
@@ -646,33 +1030,64 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
     );
   }
 
-  Widget _pillar(IconData icon, Color color, String value, String title, String detail, Color detailColor) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE5EAF2)),
-        ),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 17, color: color),
-                const SizedBox(width: 4),
-                Text(value, style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w900, fontSize: 20, color: color)),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(title, textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF5B6A70))),
-            Text(detail, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Inter', fontSize: 9, fontWeight: FontWeight.w600, color: detailColor)),
-          ],
-        ),
+  Widget _pillar(
+    IconData icon,
+    Color color,
+    String value,
+    String title,
+    String detail,
+    Color detailColor,
+  ) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5EAF2)),
       ),
-    );
-  }
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: color),
+              const SizedBox(width: 4),
+              Text(
+                value,
+                style: TextStyle(
+                  fontFamily: 'Outfit',
+                  fontWeight: FontWeight.w900,
+                  fontSize: 20,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF5B6A70),
+            ),
+          ),
+          Text(
+            detail,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 9,
+              fontWeight: FontWeight.w600,
+              color: detailColor,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 String _adminRiskHeadline(RiskFlagModel risk) {
@@ -680,14 +1095,25 @@ String _adminRiskHeadline(RiskFlagModel risk) {
   final city = (risk.menteeCity ?? '').trim();
   final beneficiary = name.isEmpty ? '' : _adminBeneficiaryLabel(name);
   if (city.isNotEmpty && beneficiary.isNotEmpty) {
-    return 'Signalement $city · Bénéficiaire $beneficiary';
+    return tr(
+      'home.risk_headline_city',
+      namedArgs: {'city': city, 'beneficiary': beneficiary},
+    );
   }
-  if (beneficiary.isNotEmpty) return 'Bénéficiaire $beneficiary';
+  if (beneficiary.isNotEmpty) {
+    return tr(
+      'home.risk_headline_mentee',
+      namedArgs: {'beneficiary': beneficiary},
+    );
+  }
   return risk.typeLabel;
 }
 
 String _adminBeneficiaryLabel(String fullName) {
-  final parts = fullName.split(RegExp(r'\s+')).where((part) => part.isNotEmpty).toList();
+  final parts = fullName
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
+      .toList();
   if (parts.isEmpty) return fullName;
   if (parts.length == 1) return parts.first;
   final last = parts.last;
@@ -698,12 +1124,12 @@ String _adminBeneficiaryLabel(String fullName) {
 String _adminRiskActionLabel(String type) {
   switch (type) {
     case 'DROPOUT':
-      return 'DÉCLENCHER VISITE À DOMICILE';
+      return tr('home.risk_action_home_visit').toUpperCase();
     case 'ABSENTEEISM':
     case 'MENTEE_ABSENT':
-      return 'PLANIFIER UN APPEL';
+      return tr('home.risk_action_call').toUpperCase();
     default:
-      return 'ALERTER LA CELLULE PROTECTION';
+      return tr('home.risk_action_alert_team').toUpperCase();
   }
 }
 
@@ -711,8 +1137,12 @@ String? _sundayLabel(String? iso) {
   final date = DateTime.tryParse(iso ?? '');
   if (date == null) return null;
   final sunday = date.add(Duration(days: DateTime.sunday - date.weekday));
-  const months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-  return 'Avant dimanche ${sunday.day} ${months[sunday.month - 1]}';
+  return tr(
+    'home.before_sunday',
+    namedArgs: {
+      'date': DateFormat('d MMMM', Intl.getCurrentLocale()).format(sunday),
+    },
+  );
 }
 
 List<String> _weekLabels(Object? raw) {
@@ -727,12 +1157,17 @@ String _isoWeekLabel(DateTime? date) {
   if (date == null) return '';
   final thursday = date.add(Duration(days: DateTime.thursday - date.weekday));
   final firstThursday = DateTime(thursday.year, 1, 4);
-  final firstMonday = firstThursday.subtract(Duration(days: firstThursday.weekday - DateTime.monday));
+  final firstMonday = firstThursday.subtract(
+    Duration(days: firstThursday.weekday - DateTime.monday),
+  );
   return 'S${1 + thursday.difference(firstMonday).inDays ~/ 7}';
 }
 
 String _chiefSectorTitle(String city, Map<String, dynamic> score) {
-  final region = (score['regionLabel'] ?? score['region_label'] ?? score['region'] ?? '').toString().trim();
+  final region =
+      (score['regionLabel'] ?? score['region_label'] ?? score['region'] ?? '')
+          .toString()
+          .trim();
   final place = _chiefCityLabel(city);
   if (region.isNotEmpty && place.isNotEmpty) return 'Secteur $region ($place)';
   if (place.isNotEmpty) return 'Secteur $place';
@@ -743,7 +1178,7 @@ String _chiefCityLabel(String city) {
   final trimmed = city.trim();
   if (trimmed.isEmpty) return '';
   final lower = trimmed.toLowerCase();
-  if (lower.contains('yaound')) return 'Ydé';
+  if (lower.contains('yaound')) return tr('home.yaounde_short');
   if (lower.contains('douala')) return 'Dla';
   return trimmed;
 }
@@ -765,4 +1200,136 @@ String? _weekTrendLabel(List<int> weeks) {
   if (delta == 0) return null;
   final sign = delta > 0 ? '+' : '';
   return '$sign$delta pts';
+}
+
+/// Accès bien visible aux rapports (admin : tout le réseau ; chef : ses mentores).
+class _ReportsShortcutCard extends ConsumerWidget {
+  const _ReportsShortcutCard({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rows = ref.watch(sectorReportsProvider(null)).valueOrNull;
+    final pending = rows?.where(reportNeedsReview).length;
+    final today = DateTime.now();
+    final thisWeek = rows?.where((r) {
+      final date = DateTime.tryParse(
+        '${r['weekStartDate'] ?? r['week_start_date'] ?? ''}',
+      );
+      return date != null && today.difference(date).inDays < 7;
+    }).length;
+    return NeoCard(
+      borderColor: const Color(0xFFBFDBFE),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFBFDBFE), width: 2),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0xFFBFDBFE), offset: Offset(0, 3)),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.description_outlined,
+                  color: Color(0xFF1758A6),
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontFamily: 'Outfit',
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                        color: Color(0xFF0A2540),
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        height: 1.35,
+                        color: Color(0xFF5B6A70),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (rows != null) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                NeoChip(
+                  label: context.tr(
+                    'home.report_count',
+                    namedArgs: {'count': '${rows.length}'},
+                  ),
+                  compact: true,
+                ),
+                NeoChip(
+                  label: context.tr(
+                    'home.this_week_count',
+                    namedArgs: {'count': '$thisWeek'},
+                  ),
+                  compact: true,
+                  done: true,
+                ),
+                NeoChip(
+                  label: context.tr(
+                    'home.pending_review_count',
+                    namedArgs: {'count': '$pending'},
+                  ),
+                  compact: true,
+                  alert: (pending ?? 0) > 0,
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          LedgeButton(
+            expand: true,
+            icon: Icons.manage_search,
+            label: context.tr('home.view_reports').toUpperCase(),
+            color: const Color(0xFF1758A6),
+            ledge: const Color(0xFF0A3A6E),
+            onPressed: () => context.push(RoutePaths.sectorReports),
+          ),
+          if ((pending ?? 0) > 0) ...[
+            const SizedBox(height: 8),
+            NeoChip(
+              label: context.tr(
+                'home.review_pending_reports',
+                namedArgs: {'count': '$pending'},
+              ),
+              icon: Icons.fact_check_outlined,
+              wide: true,
+              alert: true,
+              onTap: () =>
+                  context.push(RoutePaths.sectorReportsPath(pendingOnly: true)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

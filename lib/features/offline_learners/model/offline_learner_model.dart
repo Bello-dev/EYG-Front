@@ -31,6 +31,7 @@ class OfflineLearnerModel {
     required this.firstName,
     required this.lastName,
     required this.displayName,
+    this.photoUrl = '',
     required this.role,
     this.managedById,
     this.managedByName = '',
@@ -67,18 +68,22 @@ class OfflineLearnerModel {
       return text == 'true' || text == '1';
     }
 
-    final modules = (pick(['incomplete_modules', 'incompleteModules'])
-                as List<dynamic>? ??
-            const [])
-        .whereType<Map>()
-        .map((e) => OfflineLearnerModule.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    final modules =
+        (pick(['incomplete_modules', 'incompleteModules']) as List<dynamic>? ??
+                const [])
+            .whereType<Map>()
+            .map(
+              (e) =>
+                  OfflineLearnerModule.fromJson(Map<String, dynamic>.from(e)),
+            )
+            .toList();
 
     return OfflineLearnerModel(
       id: pick(['id'])?.toString() ?? '',
       firstName: (pick(['first_name', 'firstName']) ?? '').toString(),
       lastName: (pick(['last_name', 'lastName']) ?? '').toString(),
       displayName: (pick(['display_name', 'displayName']) ?? '').toString(),
+      photoUrl: (pick(['photo_url', 'photoUrl']) ?? '').toString(),
       role: (pick(['role']) ?? 'MENTEE').toString(),
       managedById: pick(['managed_by_id', 'managedById'])?.toString(),
       managedByName: (pick(['managed_by_name', 'managedByName']) ?? '')
@@ -107,6 +112,7 @@ class OfflineLearnerModel {
   final String firstName;
   final String lastName;
   final String displayName;
+  final String photoUrl;
   final String role;
   final String? managedById;
   final String managedByName;

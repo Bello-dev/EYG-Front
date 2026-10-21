@@ -75,29 +75,26 @@ BigTextStyleInformation bigTextStyleForPush({
   return BigTextStyleInformation(
     expanded,
     contentTitle: heading.isEmpty ? null : heading,
-    htmlFormatBigText: false,
-    htmlFormatContentTitle: false,
   );
 }
 
 @visibleForTesting
-NotificationDetails notificationDetailsForPush(LocalPushContent content) {
-  return NotificationDetails(
-    android: AndroidNotificationDetails(
-      kOmunduNotificationChannelId,
-      kOmunduNotificationChannelName,
-      channelDescription: 'Notifications mentorat, formations et alertes',
-      importance: Importance.high,
-      priority: Priority.high,
-      icon: '@mipmap/ic_launcher',
-      category: AndroidNotificationCategory.message,
-      styleInformation: bigTextStyleForPush(
-        title: content.title,
-        body: content.body,
+NotificationDetails notificationDetailsForPush(LocalPushContent content) =>
+    NotificationDetails(
+      android: AndroidNotificationDetails(
+        kOmunduNotificationChannelId,
+        kOmunduNotificationChannelName,
+        channelDescription: 'Notifications mentorat, formations et alertes',
+        importance: Importance.high,
+        priority: Priority.high,
+        icon: '@mipmap/ic_launcher',
+        category: AndroidNotificationCategory.message,
+        styleInformation: bigTextStyleForPush(
+          title: content.title,
+          body: content.body,
+        ),
       ),
-    ),
-  );
-}
+    );
 
 /// Registers the high-importance Android channel (sound + vibration) and
 /// prepares local notifications for foreground FCM messages.

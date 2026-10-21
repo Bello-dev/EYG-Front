@@ -18,7 +18,8 @@ class NeoLedgeBorder extends OutlinedBorder {
   final Color ledgeColor;
   final double depth;
 
-  RRect _rrect(Rect rect, TextDirection? textDirection) => borderRadius.resolve(textDirection).toRRect(rect);
+  RRect _rrect(Rect rect, TextDirection? textDirection) =>
+      borderRadius.resolve(textDirection).toRRect(rect);
 
   @override
   EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.strokeInset);
@@ -28,10 +29,16 @@ class NeoLedgeBorder extends OutlinedBorder {
       Path()..addRRect(_rrect(rect, textDirection).deflate(side.strokeInset));
 
   @override
-  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => Path()..addRRect(_rrect(rect, textDirection));
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      Path()..addRRect(_rrect(rect, textDirection));
 
   @override
-  void paintInterior(Canvas canvas, Rect rect, Paint paint, {TextDirection? textDirection}) {
+  void paintInterior(
+    Canvas canvas,
+    Rect rect,
+    Paint paint, {
+    TextDirection? textDirection,
+  }) {
     canvas.drawRRect(_rrect(rect, textDirection), paint);
   }
 
@@ -55,27 +62,36 @@ class NeoLedgeBorder extends OutlinedBorder {
   }
 
   @override
-  NeoLedgeBorder copyWith({BorderSide? side, BorderRadiusGeometry? borderRadius, Color? ledgeColor, double? depth}) => NeoLedgeBorder(
-        side: side ?? this.side,
-        borderRadius: borderRadius ?? this.borderRadius,
-        ledgeColor: ledgeColor ?? this.ledgeColor,
-        depth: depth ?? this.depth,
-      );
+  NeoLedgeBorder copyWith({
+    BorderSide? side,
+    BorderRadiusGeometry? borderRadius,
+    Color? ledgeColor,
+    double? depth,
+  }) => NeoLedgeBorder(
+    side: side ?? this.side,
+    borderRadius: borderRadius ?? this.borderRadius,
+    ledgeColor: ledgeColor ?? this.ledgeColor,
+    depth: depth ?? this.depth,
+  );
 
   @override
   ShapeBorder scale(double t) => NeoLedgeBorder(
-        side: side.scale(t),
-        borderRadius: borderRadius * t,
-        ledgeColor: ledgeColor,
-        depth: depth * t,
-      );
+    side: side.scale(t),
+    borderRadius: borderRadius * t,
+    ledgeColor: ledgeColor,
+    depth: depth * t,
+  );
 
   @override
   ShapeBorder? lerpFrom(ShapeBorder? a, double t) {
     if (a is NeoLedgeBorder) {
       return NeoLedgeBorder(
         side: BorderSide.lerp(a.side, side, t),
-        borderRadius: BorderRadiusGeometry.lerp(a.borderRadius, borderRadius, t)!,
+        borderRadius: BorderRadiusGeometry.lerp(
+          a.borderRadius,
+          borderRadius,
+          t,
+        )!,
         ledgeColor: Color.lerp(a.ledgeColor, ledgeColor, t)!,
         depth: lerpDouble(a.depth, depth, t)!,
       );
@@ -114,13 +130,18 @@ class NeoInputBorder extends OutlineInputBorder {
   final double depth;
 
   @override
-  NeoInputBorder copyWith({BorderSide? borderSide, BorderRadius? borderRadius, double? gapPadding, Color? ledgeColor, double? depth}) =>
-      NeoInputBorder(
-        borderSide: borderSide ?? this.borderSide,
-        borderRadius: borderRadius ?? this.borderRadius,
-        ledgeColor: ledgeColor ?? this.ledgeColor,
-        depth: depth ?? this.depth,
-      );
+  NeoInputBorder copyWith({
+    BorderSide? borderSide,
+    BorderRadius? borderRadius,
+    double? gapPadding,
+    Color? ledgeColor,
+    double? depth,
+  }) => NeoInputBorder(
+    borderSide: borderSide ?? this.borderSide,
+    borderRadius: borderRadius ?? this.borderRadius,
+    ledgeColor: ledgeColor ?? this.ledgeColor,
+    depth: depth ?? this.depth,
+  );
 
   @override
   void paint(
@@ -140,11 +161,22 @@ class NeoInputBorder extends OutlineInputBorder {
       );
       canvas.drawPath(ledge, Paint()..color = ledgeColor);
     }
-    super.paint(canvas, rect, gapStart: gapStart, gapExtent: gapExtent, gapPercentage: gapPercentage, textDirection: textDirection);
+    super.paint(
+      canvas,
+      rect,
+      gapStart: gapStart,
+      gapExtent: gapExtent,
+      gapPercentage: gapPercentage,
+      textDirection: textDirection,
+    );
   }
 
   @override
-  bool operator ==(Object other) => other is NeoInputBorder && super == other && other.ledgeColor == ledgeColor && other.depth == depth;
+  bool operator ==(Object other) =>
+      other is NeoInputBorder &&
+      super == other &&
+      other.ledgeColor == ledgeColor &&
+      other.depth == depth;
 
   @override
   int get hashCode => Object.hash(super.hashCode, ledgeColor, depth);

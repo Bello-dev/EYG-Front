@@ -17,7 +17,38 @@ abstract final class AccessControl {
   static bool hasAdminWorkspace(UserModel user) =>
       user.role == UserRole.adminHq || user.role == UserRole.superAdmin;
 
+  /// Every signed-in product role may follow the learner LMS.
+  static bool canFollowTraining(UserModel user) => switch (user.role) {
+    UserRole.mentee ||
+    UserRole.mentor ||
+    UserRole.sectorChief ||
+    UserRole.regionalDirector ||
+    UserRole.adminHq ||
+    UserRole.superAdmin => true,
+  };
+
+  /// Home and settings entry for roles whose tabs are supervision, not formation.
+  static bool showsOwnTrainingEntry(UserModel user) =>
+      user.role == UserRole.sectorChief ||
+      user.role == UserRole.regionalDirector ||
+      user.role == UserRole.adminHq ||
+      user.role == UserRole.superAdmin;
+
+  /// Learner catalog, course, module, quiz, exam, and personal certificates.
+  static bool isLearnerTrainingRoute(String path) {
+    final normalized = path.split('?').first;
+    if (normalized == '/courses' || normalized.startsWith('/courses/')) {
+      return true;
+    }
+    if (normalized == '/formation') return true;
+    return normalized == '/certificates' ||
+        normalized.startsWith('/certificates/');
+  }
+
   static bool canAccessPath(UserModel user, String matchedLocation) {
+    if (isLearnerTrainingRoute(matchedLocation)) {
+      return canFollowTraining(user);
+    }
     if (_isAdminOnlyRoute(matchedLocation)) {
       return hasAdminWorkspace(user);
     }
@@ -39,6 +70,7 @@ abstract final class AccessControl {
     if (path.startsWith('/admin/certificates')) return true;
     if (path.startsWith('/admin/courses')) return true;
     if (path.startsWith('/hq/users')) return true;
+    if (path.startsWith('/hq/imports')) return true;
     if (path.startsWith('/hq/quotes')) return true;
     if (path.startsWith('/hq/certificates')) return true;
     return false;
@@ -69,7 +101,9 @@ abstract final class AccessControl {
       '/admin/analytics',
       '/admin/proxy-report',
     ];
-    return prefixes.any((prefix) => path == prefix || path.startsWith('$prefix/'));
+    return prefixes.any(
+      (prefix) => path == prefix || path.startsWith('$prefix/'),
+    );
   }
 
   static bool _isMentorRoute(String path) {

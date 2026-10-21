@@ -1,5 +1,5 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -35,21 +35,35 @@ Future<String?> ensureAdminStepUp(
   // admin workspace offline-capable without leaving first-time setup hidden.
   try {
     final status = await pinService.getStatus();
+    if (!context.mounted) return null;
     if (!status.pinSet) {
-      final from = Uri.encodeComponent(GoRouterState.of(context).uri.toString());
-      if (context.mounted) {
-        context.go('/admin/pin-setup?from=$from');
-      }
+      final from = Uri.encodeComponent(
+        GoRouterState.of(context).uri.toString(),
+      );
+      context.go('/admin/pin-setup?from=$from');
       return null;
     }
   } on DioException {
-    if (context.mounted) showMaquetteToast(context, tr('common.network_error'), icon: Icons.error_outline);
+    if (context.mounted) {
+      showMaquetteToast(
+        context,
+        tr('common.network_error'),
+        icon: Icons.error_outline,
+      );
+    }
     return null;
   } catch (_) {
-    if (context.mounted) showMaquetteToast(context, tr('admin.unlock_pin_status_failed'), icon: Icons.error_outline);
+    if (context.mounted) {
+      showMaquetteToast(
+        context,
+        tr('admin.unlock_pin_status_failed'),
+        icon: Icons.error_outline,
+      );
+    }
     return null;
   }
 
+  if (!context.mounted) return null;
   final pin = await showAdminPinDialog(
     context,
     title: title,
@@ -60,7 +74,13 @@ Future<String?> ensureAdminStepUp(
   try {
     return await pinService.verifyPin(pin);
   } catch (e) {
-    if (context.mounted) showMaquetteToast(context, tr('admin.pin_verify_failed'), icon: Icons.error_outline);
+    if (context.mounted) {
+      showMaquetteToast(
+        context,
+        tr('admin.pin_verify_failed'),
+        icon: Icons.error_outline,
+      );
+    }
     return null;
   }
 }

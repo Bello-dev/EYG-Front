@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,7 +29,13 @@ class _HqUsersViewState extends ConsumerState<HqUsersView> {
   late String? _city = widget.initialCity;
   String? _busyId;
 
-  AdminUsersQuery get _query => (search: _search, role: _role, status: _status, offlineManaged: _offline, city: _city);
+  AdminUsersQuery get _query => (
+    search: _search,
+    role: _role,
+    status: _status,
+    offlineManaged: _offline,
+    city: _city,
+  );
 
   void _refresh() {
     ref
@@ -45,39 +52,107 @@ class _HqUsersViewState extends ConsumerState<HqUsersView> {
     final suspend = !user.isSuspended;
     final ok = await showNeoConfirm(
       context,
-      title: suspend ? 'Suspendre ${user.title} ?' : 'Réactiver ${user.title} ?',
-      message: suspend ? 'Le compte ne pourra plus se connecter.' : 'Le compte pourra de nouveau se connecter.',
+      title: context.tr(
+        suspend ? 'admin.users_suspend_named' : 'admin.users_reactivate_named',
+        namedArgs: {'name': user.title},
+      ),
+      message: context.tr(
+        suspend
+            ? 'admin.users_suspend_message'
+            : 'admin.users_reactivate_message',
+      ),
       danger: suspend,
-      confirmLabel: suspend ? 'Suspendre' : 'Réactiver',
+      confirmLabel: context.tr(
+        suspend ? 'admin.users_suspend' : 'admin.users_reactivate',
+      ),
       icon: Icons.lock_open,
     );
     if (!ok || !mounted) return;
-    final token = await hqStepUp(context, ref, title: suspend ? 'Suspendre le compte' : 'Réactiver le compte');
+    final token = await hqStepUp(
+      context,
+      ref,
+      title: context.tr(
+        suspend ? 'admin.users_suspend' : 'admin.users_reactivate',
+      ),
+    );
     if (token == null || !mounted) return;
     setState(() => _busyId = user.id);
     try {
-      await ref.read(adminRepositoryProvider).updateAdminUser(user.id, isBanned: suspend, isActive: !suspend, stepUpToken: token);
+      await ref
+          .read(adminRepositoryProvider)
+          .updateAdminUser(
+            user.id,
+            isBanned: suspend,
+            isActive: !suspend,
+            stepUpToken: token,
+          );
       _refresh();
-      if (mounted) showMaquetteToast(context, suspend ? 'Compte suspendu.' : 'Compte réactivé.', icon: Icons.task_alt);
+      if (mounted) {
+        showMaquetteToast(
+          context,
+          context.tr(
+            suspend
+                ? 'admin.users_suspended_success'
+                : 'admin.users_reactivated_success',
+          ),
+          icon: Icons.task_alt,
+        );
+      }
     } catch (e) {
-      if (mounted) showMaquetteToast(context, 'Action impossible : $e', icon: Icons.error_outline);
+      if (mounted) {
+        showMaquetteToast(
+          context,
+          context.tr(
+            'admin.users_action_error_details',
+            namedArgs: {'error': '$e'},
+          ),
+          icon: Icons.error_outline,
+        );
+      }
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
   }
 
   Future<void> _delete(AdminUserModel user) async {
-    final ok = await showNeoConfirm(context, title: 'Supprimer ${user.title} ?', message: 'Cette action est définitive.', danger: true, confirmLabel: 'Supprimer le compte');
+    final ok = await showNeoConfirm(
+      context,
+      title: context.tr(
+        'admin.users_delete_named',
+        namedArgs: {'name': user.title},
+      ),
+      message: context.tr('admin.users_delete_permanent_message'),
+      danger: true,
+      confirmLabel: context.tr('admin.users_delete_confirm_action'),
+    );
     if (!ok || !mounted) return;
-    final token = await hqStepUp(context, ref, title: 'Supprimer le compte');
+    final token = await hqStepUp(
+      context,
+      ref,
+      title: context.tr('admin.users_delete_confirm_action'),
+    );
     if (token == null || !mounted) return;
     setState(() => _busyId = user.id);
     try {
-      await ref.read(adminRepositoryProvider).deleteAdminUser(user.id, stepUpToken: token);
+      await ref
+          .read(adminRepositoryProvider)
+          .deleteAdminUser(user.id, stepUpToken: token);
       _refresh();
-      if (mounted) showMaquetteToast(context, 'Compte supprimé.', icon: Icons.delete_outline);
+      if (mounted) {
+        showMaquetteToast(
+          context,
+          context.tr('admin.users_deleted_permanently'),
+          icon: Icons.delete_outline,
+        );
+      }
     } catch (e) {
-      if (mounted) showMaquetteToast(context, 'Suppression impossible : $e', icon: Icons.error_outline);
+      if (mounted) {
+        showMaquetteToast(
+          context,
+          context.tr('admin.users_delete_failed', namedArgs: {'error': '$e'}),
+          icon: Icons.error_outline,
+        );
+      }
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -86,20 +161,37 @@ class _HqUsersViewState extends ConsumerState<HqUsersView> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(adminUsersProvider(_query));
-    final cities = ref.watch(adminUserCitiesProvider).valueOrNull ?? const <String>[];
+    final cities =
+        ref.watch(adminUserCitiesProvider).valueOrNull ?? const <String>[];
     final users = async.valueOrNull ?? const <AdminUserModel>[];
     return NeoPageScaffold(
-      eyebrow: 'Réseau',
-      title: 'Comptes',
-      subtitle: async.hasValue ? '${users.length} compte${users.length > 1 ? 's' : ''}' : null,
+      eyebrow: context.tr('admin.users_network'),
+      title: context.tr('admin.users_title'),
+      subtitle: async.hasValue
+          ? context.tr(
+              'admin.users_count',
+              namedArgs: {'count': '${users.length}'},
+            )
+          : null,
       navIndex: 2,
       onRefresh: () async => _refresh(),
       actions: [
-        NeoIconButton(icon: Icons.cloud_off_outlined, tooltip: 'Apprenantes hors ligne', onTap: () => context.push(RoutePaths.offlineLearners)),
-        NeoIconButton(icon: Icons.person_add_alt_1, tooltip: 'Créer un compte', onTap: _edit),
+        NeoIconButton(
+          icon: Icons.cloud_off_outlined,
+          tooltip: context.tr('admin.mentees_offline_title'),
+          onTap: () => context.push(RoutePaths.offlineLearners),
+        ),
+        NeoIconButton(
+          icon: Icons.person_add_alt_1,
+          tooltip: context.tr('admin.users_create_title'),
+          onTap: _edit,
+        ),
       ],
       children: [
-        NeoSearchField(hint: 'Nom, téléphone ou e-mail…', onChanged: (v) => setState(() => _search = v.trim())),
+        NeoSearchField(
+          hint: context.tr('admin.users_search_hint'),
+          onChanged: (v) => setState(() => _search = v.trim()),
+        ),
         NeoCard(
           padding: const EdgeInsets.all(10),
           child: Column(
@@ -109,8 +201,10 @@ class _HqUsersViewState extends ConsumerState<HqUsersView> {
                   Expanded(
                     child: NeoDropdown<UserRole?>(
                       value: _role,
-                      items: [null, ...UserRole.values],
-                      labelBuilder: (r) => r == null ? 'Tous les rôles' : r.label,
+                      items: const [null, ...UserRole.values],
+                      labelBuilder: (r) => r == null
+                          ? context.tr('admin.users_filter_all_roles')
+                          : r.label,
                       onChanged: (v) => setState(() => _role = v),
                     ),
                   ),
@@ -119,7 +213,8 @@ class _HqUsersViewState extends ConsumerState<HqUsersView> {
                     child: NeoDropdown<String?>(
                       value: _city,
                       items: [null, ...cities],
-                      labelBuilder: (c) => c ?? 'Toutes les villes',
+                      labelBuilder: (c) =>
+                          c ?? context.tr('admin.users_filter_all_cities'),
                       onChanged: (v) => setState(() => _city = v),
                     ),
                   ),
@@ -128,13 +223,22 @@ class _HqUsersViewState extends ConsumerState<HqUsersView> {
               const SizedBox(height: 8),
               NeoFilterChips<String?>(
                 value: _status,
-                options: const {null: 'Tous', 'active': 'Actifs', 'suspended': 'Suspendus', 'inactive': 'Inactifs'},
+                options: {
+                  null: context.tr('admin.users_filter_all_statuses'),
+                  'active': context.tr('admin.users_status_active'),
+                  'suspended': context.tr('admin.users_status_suspended'),
+                  'inactive': context.tr('admin.users_status_inactive'),
+                },
                 onChanged: (v) => setState(() => _status = v),
               ),
               const SizedBox(height: 6),
               NeoFilterChips<bool?>(
                 value: _offline,
-                options: const {null: 'Tous modes', true: 'Hors ligne', false: 'Avec smartphone'},
+                options: {
+                  null: context.tr('admin.users_filter_all_offline'),
+                  true: context.tr('admin.users_filter_offline_yes'),
+                  false: context.tr('admin.users_filter_offline_no'),
+                },
                 onChanged: (v) => setState(() => _offline = v),
               ),
             ],
@@ -145,7 +249,11 @@ class _HqUsersViewState extends ConsumerState<HqUsersView> {
         else if (async.hasError && users.isEmpty)
           NeoErrorState(message: '${async.error}', onRetry: _refresh)
         else if (users.isEmpty)
-          const NeoEmptyState(icon: Icons.person_search, title: 'Aucun compte', message: 'Aucun compte ne correspond à ces filtres.')
+          NeoEmptyState(
+            icon: Icons.person_search,
+            title: context.tr('admin.users_empty_title'),
+            message: context.tr('admin.users_empty'),
+          )
         else
           for (final user in users)
             NeoCard(
@@ -155,7 +263,13 @@ class _HqUsersViewState extends ConsumerState<HqUsersView> {
                 children: [
                   Row(
                     children: [
-                      NeoInitials(user.title, color: user.isSuspended ? NeoColors.faint : NeoColors.primary),
+                      NeoInitials(
+                        user.title,
+                        photoUrl: user.photoUrl,
+                        color: user.isSuspended
+                            ? NeoColors.faint
+                            : NeoColors.primary,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -163,7 +277,11 @@ class _HqUsersViewState extends ConsumerState<HqUsersView> {
                           children: [
                             Text(user.title, style: NeoText.strong),
                             Text(
-                              [user.phoneNumber, if (user.email.isNotEmpty) user.email, if (user.city.isNotEmpty) user.city].join(' · '),
+                              [
+                                user.phoneNumber,
+                                if (user.email.isNotEmpty) user.email,
+                                if (user.city.isNotEmpty) user.city,
+                              ].join(' · '),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: NeoText.muted,
@@ -179,10 +297,38 @@ class _HqUsersViewState extends ConsumerState<HqUsersView> {
                     runSpacing: 4,
                     children: [
                       NeoStatusPill(label: user.role.label, tone: NeoTone.info),
-                      NeoStatusPill(label: user.isSuspended ? 'Suspendu' : (user.isActive ? 'Actif' : 'Inactif'), tone: user.isSuspended ? NeoTone.danger : (user.isActive ? NeoTone.success : NeoTone.warning)),
-                      if (user.isOfflineManaged) const NeoStatusPill(label: 'Hors ligne', tone: NeoTone.neutral),
-                      if (!user.profileComplete) const NeoStatusPill(label: 'Profil incomplet', tone: NeoTone.warning),
-                      if (user.supervisedMentorIds.isNotEmpty) NeoStatusPill(label: '${user.supervisedMentorIds.length} mentores suivies', tone: NeoTone.neutral),
+                      NeoStatusPill(
+                        label: context.tr(
+                          user.isSuspended
+                              ? 'admin.users_status_suspended'
+                              : (user.isActive
+                                    ? 'admin.users_status_active'
+                                    : 'admin.users_status_inactive'),
+                        ),
+                        tone: user.isSuspended
+                            ? NeoTone.danger
+                            : (user.isActive
+                                  ? NeoTone.success
+                                  : NeoTone.warning),
+                      ),
+                      if (user.isOfflineManaged)
+                        NeoStatusPill(
+                          label: context.tr('admin.users_filter_offline_yes'),
+                        ),
+                      if (!user.profileComplete)
+                        NeoStatusPill(
+                          label: context.tr('admin.users_status_incomplete'),
+                          tone: NeoTone.warning,
+                        ),
+                      if (user.supervisedMentorIds.isNotEmpty)
+                        NeoStatusPill(
+                          label: context.tr(
+                            'admin.users_supervised_mentors_count',
+                            namedArgs: {
+                              'count': '${user.supervisedMentorIds.length}',
+                            },
+                          ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -193,15 +339,32 @@ class _HqUsersViewState extends ConsumerState<HqUsersView> {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        NeoChip(label: 'Modifier', icon: Icons.edit_outlined, compact: true, onTap: () => _edit(user)),
                         NeoChip(
-                          label: user.isSuspended ? 'Réactiver' : 'Suspendre',
-                          icon: user.isSuspended ? Icons.lock_open : Icons.block,
+                          label: context.tr('common.edit'),
+                          icon: Icons.edit_outlined,
+                          compact: true,
+                          onTap: () => _edit(user),
+                        ),
+                        NeoChip(
+                          label: context.tr(
+                            user.isSuspended
+                                ? 'admin.users_reactivate'
+                                : 'admin.users_suspend',
+                          ),
+                          icon: user.isSuspended
+                              ? Icons.lock_open
+                              : Icons.block,
                           compact: true,
                           alert: !user.isSuspended,
                           onTap: () => _toggleSuspension(user),
                         ),
-                        NeoChip(label: 'Supprimer', icon: Icons.delete_outline, compact: true, signal: true, onTap: () => _delete(user)),
+                        NeoChip(
+                          label: context.tr('common.delete'),
+                          icon: Icons.delete_outline,
+                          compact: true,
+                          signal: true,
+                          onTap: () => _delete(user),
+                        ),
                       ],
                     ),
                 ],

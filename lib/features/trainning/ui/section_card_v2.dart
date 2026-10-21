@@ -1,13 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/neo/neo_shapes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../model/training_models.dart';
 import 'locked_overlay.dart';
 import 'module_row_v2.dart';
 import 'training_tokens.dart';
-import '../../../core/neo/neo_shapes.dart';
 
 class SectionCardV2 extends StatefulWidget {
   const SectionCardV2({
@@ -298,7 +298,13 @@ class _SectionCardV2State extends State<SectionCardV2> {
                                   horizontal: compact ? 10 : 14,
                                 ),
                                 minimumSize: Size(0, compact ? 40 : 44),
-                                shape: const NeoLedgeBorder(side: BorderSide(color: Color(0xFFE5EAF2), width: 2), depth: 3),
+                                shape: const NeoLedgeBorder(
+                                  side: BorderSide(
+                                    color: Color(0xFFE5EAF2),
+                                    width: 2,
+                                  ),
+                                  depth: 3,
+                                ),
                               ),
                             ),
                           ),
@@ -334,7 +340,9 @@ class _SectionCardV2State extends State<SectionCardV2> {
                                 visualDensity: compact
                                     ? VisualDensity.compact
                                     : VisualDensity.standard,
-                                shape: const NeoLedgeBorder(ledgeColor: Color(0xFF0A3A6E)),
+                                shape: const NeoLedgeBorder(
+                                  ledgeColor: Color(0xFF0A3A6E),
+                                ),
                               ),
                             ),
                           ),

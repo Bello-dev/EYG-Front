@@ -16,20 +16,20 @@ class NeoCard extends StatelessWidget {
   final Gradient? gradient;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: gradient == null ? Colors.white : null,
-        gradient: gradient,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderColor, width: 2),
-        boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 4))],
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: padding,
+    decoration: BoxDecoration(
+      color: gradient == null ? Colors.white : null,
+      gradient: gradient,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: borderColor, width: 2),
+      boxShadow: const [
+        BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 4)),
+      ],
+    ),
+    child: child,
+  );
 }
 
 class NeoChip extends StatefulWidget {
@@ -117,7 +117,9 @@ class _NeoChipState extends State<NeoChip> {
         : const Color(0xFF1758A6);
     final restShadow = widget.done || widget.locked || widget.alert ? 2.0 : 2.5;
     return GestureDetector(
-      onTapDown: widget.onTap == null ? null : (_) => setState(() => _down = true),
+      onTapDown: widget.onTap == null
+          ? null
+          : (_) => setState(() => _down = true),
       onTapCancel: () => setState(() => _down = false),
       onTapUp: widget.onTap == null
           ? null
@@ -137,14 +139,23 @@ class _NeoChipState extends State<NeoChip> {
           color: bg,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: edge, width: 2),
-          boxShadow: [BoxShadow(color: shadow, offset: Offset(0, _down ? 0.5 : restShadow))],
+          boxShadow: [
+            BoxShadow(
+              color: shadow,
+              offset: Offset(0, _down ? 0.5 : restShadow),
+            ),
+          ],
         ),
         child: Row(
           mainAxisSize: widget.wide ? MainAxisSize.max : MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (widget.icon != null) ...[
-              Icon(widget.icon, size: widget.iconSize, color: widget.iconColor ?? ink),
+              Icon(
+                widget.icon,
+                size: widget.iconSize,
+                color: widget.iconColor ?? ink,
+              ),
               const SizedBox(width: 5),
             ],
             Flexible(
@@ -154,9 +165,17 @@ class _NeoChipState extends State<NeoChip> {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: widget.labelFamily ?? (widget.compact ? 'Outfit' : 'Inter'),
-                  fontSize: widget.labelSize ?? (widget.wide ? 12 : (widget.compact ? (widget.primary ? 9 : 10) : 11)),
-                  fontWeight: widget.wide || widget.primary ? FontWeight.w800 : FontWeight.w700,
+                  fontFamily:
+                      widget.labelFamily ??
+                      (widget.compact ? 'Outfit' : 'Inter'),
+                  fontSize:
+                      widget.labelSize ??
+                      (widget.wide
+                          ? 12
+                          : (widget.compact ? (widget.primary ? 9 : 10) : 11)),
+                  fontWeight: widget.wide || widget.primary
+                      ? FontWeight.w800
+                      : FontWeight.w700,
                   color: ink,
                 ),
               ),
@@ -189,52 +208,61 @@ class NeoDay extends StatelessWidget {
   final double diameter;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        if (showLabel) ...[
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 9,
-              fontWeight: today ? FontWeight.w800 : (done ? FontWeight.w600 : FontWeight.w400),
-              color: today ? const Color(0xFF1758A6) : (done ? const Color(0xFF5B6A70) : const Color(0xFF94A3B8)),
-            ),
+  Widget build(BuildContext context) => Column(
+    children: [
+      if (showLabel) ...[
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 9,
+            fontWeight: today
+                ? FontWeight.w800
+                : (done ? FontWeight.w600 : FontWeight.w400),
+            color: today
+                ? const Color(0xFF1758A6)
+                : (done ? const Color(0xFF5B6A70) : const Color(0xFF94A3B8)),
           ),
-          const SizedBox(height: 2),
-        ],
-        Container(
-          width: diameter,
-          height: diameter,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: done || today ? const Color(0xFF1758A6) : Colors.white,
-            shape: BoxShape.circle,
-            border: Border.all(color: done || today ? const Color(0xFF1758A6) : const Color(0xFFE5EAF2), width: 2),
-            boxShadow: [
-              BoxShadow(
-                color: done || today ? const Color(0xFF0A3A6E) : const Color(0xFFC5D0E0),
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: done
-              ? const Icon(Icons.check, size: 13, color: Colors.white)
-              : icon != null
-              ? Icon(icon, size: 12, color: const Color(0xFF94A3B8))
-              : Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: today ? Colors.white : const Color(0xFF94A3B8),
-                  ),
-                ),
         ),
+        const SizedBox(height: 2),
       ],
-    );
-  }
+      Container(
+        width: diameter,
+        height: diameter,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: done || today ? const Color(0xFF1758A6) : Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: done || today
+                ? const Color(0xFF1758A6)
+                : const Color(0xFFE5EAF2),
+            width: 2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: done || today
+                  ? const Color(0xFF0A3A6E)
+                  : const Color(0xFFC5D0E0),
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: done
+            ? const Icon(Icons.check, size: 13, color: Colors.white)
+            : icon != null
+            ? Icon(icon, size: 12, color: const Color(0xFF94A3B8))
+            : Text(
+                value,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  color: today ? Colors.white : const Color(0xFF94A3B8),
+                ),
+              ),
+      ),
+    ],
+  );
 }
 
 class NeoProgress extends StatelessWidget {
@@ -243,39 +271,40 @@ class NeoProgress extends StatelessWidget {
   final double value;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 9,
-      decoration: BoxDecoration(
-        color: const Color(0xFFE8EEF6),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
-        boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 2))],
-      ),
-      alignment: Alignment.centerLeft,
-      clipBehavior: Clip.none,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(end: value.clamp(0, 1)),
-        duration: const Duration(milliseconds: 600),
-        curve: const Cubic(0.34, 1.56, 0.64, 1),
-        builder: (context, widthFactor, _) {
-          if (widthFactor <= 0) return const SizedBox.shrink();
-          return FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: widthFactor.clamp(0.001, 1),
-            heightFactor: 1,
-            child: const DecoratedBox(
-              decoration: BoxDecoration(
-                color: Color(0xFF1758A6),
-                borderRadius: BorderRadius.all(Radius.circular(999)),
-                boxShadow: [BoxShadow(color: Color(0xFF0A3A6E), offset: Offset(0, 2))],
-              ),
+  Widget build(BuildContext context) => Container(
+    height: 9,
+    decoration: BoxDecoration(
+      color: const Color(0xFFE8EEF6),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: const Color(0xFFE5EAF2), width: 2),
+      boxShadow: const [
+        BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 2)),
+      ],
+    ),
+    alignment: Alignment.centerLeft,
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(end: value.clamp(0, 1)),
+      duration: const Duration(milliseconds: 600),
+      curve: const Cubic(0.34, 1.56, 0.64, 1),
+      builder: (context, widthFactor, _) {
+        if (widthFactor <= 0) return const SizedBox.shrink();
+        return FractionallySizedBox(
+          alignment: Alignment.centerLeft,
+          widthFactor: widthFactor.clamp(0.001, 1),
+          heightFactor: 1,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              color: Color(0xFF1758A6),
+              borderRadius: BorderRadius.all(Radius.circular(999)),
+              boxShadow: [
+                BoxShadow(color: Color(0xFF0A3A6E), offset: Offset(0, 2)),
+              ],
             ),
-          );
-        },
-      ),
-    );
-  }
+          ),
+        );
+      },
+    ),
+  );
 }
 
 class NeoPrimaryChip extends StatefulWidget {
@@ -298,38 +327,49 @@ class _NeoPrimaryChipState extends State<NeoPrimaryChip> {
   var _down = false;
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _down = true),
-      onTapCancel: () => setState(() => _down = false),
-      onTapUp: (_) {
-        setState(() => _down = false);
-        widget.onTap();
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 80),
-        transform: Matrix4.translationValues(0, _down ? 1.5 : 0, 0),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: const Color(0xFF1758A6),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.2), width: 1.5),
-          boxShadow: [BoxShadow(color: const Color(0xFF073D77), offset: Offset(0, _down ? 0.5 : 2.5))],
+  Widget build(BuildContext context) => GestureDetector(
+    onTapDown: (_) => setState(() => _down = true),
+    onTapCancel: () => setState(() => _down = false),
+    onTapUp: (_) {
+      setState(() => _down = false);
+      widget.onTap();
+    },
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 80),
+      transform: Matrix4.translationValues(0, _down ? 1.5 : 0, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1758A6),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.2),
+          width: 1.5,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(widget.icon, size: 13, color: Colors.white),
-            const SizedBox(width: 3),
-            Text(
-              widget.label,
-              style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 10, color: Colors.white),
-            ),
-          ],
-        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF073D77),
+            offset: Offset(0, _down ? 0.5 : 2.5),
+          ),
+        ],
       ),
-    );
-  }
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(widget.icon, size: 13, color: Colors.white),
+          const SizedBox(width: 3),
+          Text(
+            widget.label,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w700,
+              fontSize: 10,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class LedgeButton extends StatefulWidget {
@@ -381,15 +421,24 @@ class _LedgeButtonState extends State<LedgeButton> {
         decoration: BoxDecoration(
           color: widget.color,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.5),
-          boxShadow: [BoxShadow(color: widget.ledge, offset: Offset(0, shadow))],
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.25),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(color: widget.ledge, offset: Offset(0, shadow)),
+          ],
         ),
         child: Row(
           mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (widget.icon != null) ...[
-              Icon(widget.icon, color: Colors.white, size: widget.compact ? 14 : 16),
+              Icon(
+                widget.icon,
+                color: Colors.white,
+                size: widget.compact ? 14 : 16,
+              ),
               const SizedBox(width: 4),
             ],
             Flexible(
@@ -413,7 +462,11 @@ class _LedgeButtonState extends State<LedgeButton> {
 }
 
 class WhatsAppButton extends StatefulWidget {
-  const WhatsAppButton({super.key, required this.onPressed, this.compact = false});
+  const WhatsAppButton({
+    super.key,
+    required this.onPressed,
+    this.compact = false,
+  });
 
   final VoidCallback onPressed;
   final bool compact;
@@ -426,44 +479,57 @@ class _WhatsAppButtonState extends State<WhatsAppButton> {
   var _down = false;
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _down = true),
-      onTapCancel: () => setState(() => _down = false),
-      onTapUp: (_) {
-        setState(() => _down = false);
-        widget.onPressed();
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 80),
-        transform: Matrix4.translationValues(0, _down ? 2.5 : 0, 0),
-        padding: EdgeInsets.symmetric(horizontal: widget.compact ? 10 : 12, vertical: widget.compact ? 5 : 6),
-        decoration: BoxDecoration(
-          color: const Color(0xFF25D366),
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.5),
-          boxShadow: [BoxShadow(color: const Color(0xFF1B8A44), offset: Offset(0, _down ? 0.5 : 3))],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.chat_bubble, color: Colors.white, size: widget.compact ? 12 : 13),
-            const SizedBox(width: 5),
-            Text(
-              'WhatsApp',
-              style: TextStyle(
-                fontFamily: 'Outfit',
-                fontWeight: FontWeight.w800,
-                fontSize: widget.compact ? 10 : 11,
-                letterSpacing: 0.3,
-                color: Colors.white,
-              ),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => GestureDetector(
+    onTapDown: (_) => setState(() => _down = true),
+    onTapCancel: () => setState(() => _down = false),
+    onTapUp: (_) {
+      setState(() => _down = false);
+      widget.onPressed();
+    },
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 80),
+      transform: Matrix4.translationValues(0, _down ? 2.5 : 0, 0),
+      padding: EdgeInsets.symmetric(
+        horizontal: widget.compact ? 10 : 12,
+        vertical: widget.compact ? 5 : 6,
       ),
-    );
-  }
+      decoration: BoxDecoration(
+        color: const Color(0xFF25D366),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.25),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF1B8A44),
+            offset: Offset(0, _down ? 0.5 : 3),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.chat_bubble,
+            color: Colors.white,
+            size: widget.compact ? 12 : 13,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            'WhatsApp',
+            style: TextStyle(
+              fontFamily: 'Outfit',
+              fontWeight: FontWeight.w800,
+              fontSize: widget.compact ? 10 : 11,
+              letterSpacing: 0.3,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Barre de progression « bar3d » (piste inset + fill 3D) style maquette neo.
@@ -502,7 +568,10 @@ class NeoBar3DTrack extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.center,
-                  colors: [Colors.black.withValues(alpha: 0.06), Colors.transparent],
+                  colors: [
+                    Colors.black.withValues(alpha: 0.06),
+                    Colors.transparent,
+                  ],
                 ),
               ),
             ),
@@ -549,7 +618,10 @@ class NeoCol3D extends StatelessWidget {
     return Container(
       height: h,
       decoration: BoxDecoration(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(8), bottom: Radius.circular(3)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(8),
+          bottom: Radius.circular(3),
+        ),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -560,7 +632,10 @@ class NeoCol3D extends StatelessWidget {
         ],
       ),
       foregroundDecoration: BoxDecoration(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(8), bottom: Radius.circular(3)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(8),
+          bottom: Radius.circular(3),
+        ),
         gradient: LinearGradient(
           begin: Alignment.bottomCenter,
           end: Alignment.center,

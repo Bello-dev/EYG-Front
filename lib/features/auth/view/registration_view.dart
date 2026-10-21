@@ -170,9 +170,9 @@ class _AuthPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => NeoActionButton(
-        label: label,
-        loading: loading,
-        enabled: enabled,
-        onPressed: onPressed,
-      );
+    label: label,
+    loading: loading,
+    enabled: enabled,
+    onPressed: onPressed,
+  );
 }

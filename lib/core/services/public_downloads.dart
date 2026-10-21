@@ -6,5 +6,6 @@ export 'public_downloads_stub.dart'
 abstract final class DownloadMime {
   static const pdf = 'application/pdf';
   static const csv = 'text/csv';
-  static const xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  static const xlsx =
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 }

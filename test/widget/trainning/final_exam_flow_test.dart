@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:omundu/features/trainning/ui/primary_cta_bar.dart';
 import 'package:omundu/core/theme/app_colors.dart';
 import 'package:omundu/features/trainning/model/training_models.dart';
 import 'package:omundu/features/trainning/ui/final_exam/exam_sound_service.dart';
 import 'package:omundu/features/trainning/ui/final_exam/final_exam_constants.dart';
 import 'package:omundu/features/trainning/ui/final_exam/final_exam_onboarding.dart';
 import 'package:omundu/features/trainning/ui/final_exam/final_exam_question_screen.dart';
+import 'package:omundu/features/trainning/ui/primary_cta_bar.dart';
 
 const _sampleQuestions = [
   QuizQuestionModel(

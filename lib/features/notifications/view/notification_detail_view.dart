@@ -2,9 +2,11 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/layout/responsive.dart';
+import '../../../core/neo/neo_shapes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/main_shell_scaffold.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
@@ -12,8 +14,6 @@ import '../../auth/model/user_model.dart';
 import '../model/notification_model.dart';
 import '../providers/notification_provider.dart';
 import '../utils/notification_navigation.dart';
-import 'package:omundu/core/neo/neo_page.dart';
-import '../../../core/neo/neo_shapes.dart';
 
 /// Full notification detail with body text and contextual action button.
 class NotificationDetailView extends ConsumerStatefulWidget {
@@ -58,7 +58,10 @@ class _NotificationDetailViewState
     final user = ref.watch(currentUserProvider).value;
 
     return MainShellScaffold(
-      appBar: NeoAppBar(eyebrow: 'Notifications', title: Text(tr('notifications.detail_title'))),
+      appBar: NeoAppBar(
+        eyebrow: 'Notifications',
+        title: Text(tr('notifications.detail_title')),
+      ),
       body: DecoratedBox(
         decoration: const BoxDecoration(color: Color(0xFFF2F5FA)),
         child: _buildBody(context, state, notification, user),

@@ -35,7 +35,8 @@ abstract final class MaquetteLayout {
   );
 
   /// `px-3.5` avec repli très étroit (< 360px).
-  static double horizontalFor(double width) => width < 360 ? 12.0 : contentPaddingH;
+  static double horizontalFor(double width) =>
+      width < 360 ? 12.0 : contentPaddingH;
 
   static EdgeInsets scrollPaddingFor(BuildContext context) {
     final h = horizontalFor(MediaQuery.sizeOf(context).width);

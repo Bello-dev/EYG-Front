@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,7 +37,9 @@ class _ReportReviewViewState extends ConsumerState<ReportReviewView> {
       _error = null;
     });
     try {
-      final raw = await ref.read(adminRepositoryProvider).getSectorReport(widget.reportId);
+      final raw = await ref
+          .read(adminRepositoryProvider)
+          .getSectorReport(widget.reportId);
       if (!mounted) return;
       setState(() {
         _report = reportFromDashboard(raw);
@@ -55,15 +58,33 @@ class _ReportReviewViewState extends ConsumerState<ReportReviewView> {
     final report = _report;
     if (report == null || _sending) return;
     final (title, hint, color, ledge, label) = switch (status) {
-      'APPROVED' => ('Approuver le rapport', 'Bravo, merci pour…', NeoColors.green, NeoColors.ledgeGreen, 'Approuver'),
-      'REJECTED' => ('Rejeter le rapport', 'Ce qu’il faut corriger…', NeoColors.accent, NeoColors.ledgeOrange, 'Rejeter'),
-      _ => ('Mentionner la mentore', 'Votre message à la mentore…', NeoColors.primary, NeoColors.ledgeBlue, 'Envoyer'),
+      'APPROVED' => (
+        context.tr('admin.report_approve_title'),
+        context.tr('admin.report_approve_hint'),
+        NeoColors.green,
+        NeoColors.ledgeGreen,
+        context.tr('admin.report_approve'),
+      ),
+      'REJECTED' => (
+        context.tr('admin.report_reject_title'),
+        context.tr('admin.report_reject_hint'),
+        NeoColors.accent,
+        NeoColors.ledgeOrange,
+        context.tr('admin.report_reject'),
+      ),
+      _ => (
+        context.tr('admin.report_mention'),
+        context.tr('admin.report_reply_hint'),
+        NeoColors.primary,
+        NeoColors.ledgeBlue,
+        context.tr('admin.report_send'),
+      ),
     };
     final text = await showNeoTextPrompt(
       context,
-      eyebrow: report.mentorName ?? 'Rapport',
+      eyebrow: report.mentorName ?? context.tr('admin.report_fallback'),
       title: title,
-      message: 'La mentore reçoit votre réponse dans l’application.',
+      message: context.tr('admin.report_reply_delivery'),
       hint: hint,
       initial: report.reviewNotes ?? '',
       minLength: 2,
@@ -74,13 +95,29 @@ class _ReportReviewViewState extends ConsumerState<ReportReviewView> {
     if (text == null || !mounted) return;
     setState(() => _sending = true);
     try {
-      final raw = await ref.read(adminRepositoryProvider).reviewSectorReport(widget.reportId, status: status, responseText: text);
+      final raw = await ref
+          .read(adminRepositoryProvider)
+          .reviewSectorReport(
+            widget.reportId,
+            status: status,
+            responseText: text,
+          );
       ref.invalidate(sectorReportsProvider);
       if (!mounted) return;
       setState(() => _report = reportFromDashboard(raw));
-      showMaquetteToast(context, 'Réponse envoyée à la mentore.', icon: Icons.send);
+      showMaquetteToast(
+        context,
+        context.tr('admin.report_reply_sent'),
+        icon: Icons.send,
+      );
     } catch (error) {
-      if (mounted) showMaquetteToast(context, error is ApiException ? error.message : '$error', icon: Icons.error_outline);
+      if (mounted) {
+        showMaquetteToast(
+          context,
+          error is ApiException ? error.message : '$error',
+          icon: Icons.error_outline,
+        );
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -90,47 +127,52 @@ class _ReportReviewViewState extends ConsumerState<ReportReviewView> {
   Widget build(BuildContext context) {
     final report = _report;
     return NeoPageScaffold(
-      eyebrow: 'Relecture',
-      title: report?.mentorName ?? 'Rapport de séance',
+      eyebrow: context.tr('admin.review'),
+      title: report?.mentorName ?? context.tr('admin.report_detail_title'),
       navIndex: 1,
       onRefresh: _load,
       bottomBar: report == null
           ? null
           : _sending
-              ? const LinearProgressIndicator(minHeight: 4)
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
+          ? const LinearProgressIndicator(minHeight: 4)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: LedgeButton(
-                            expand: true,
-                            icon: Icons.check,
-                            label: 'Approuver',
-                            color: NeoColors.green,
-                            ledge: NeoColors.ledgeGreen,
-                            onPressed: () => _decide('APPROVED'),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: LedgeButton(
-                            expand: true,
-                            icon: Icons.close,
-                            label: 'Rejeter',
-                            onPressed: () => _decide('REJECTED'),
-                          ),
-                        ),
-                      ],
+                    Expanded(
+                      child: LedgeButton(
+                        expand: true,
+                        icon: Icons.check,
+                        label: context.tr('admin.report_approve'),
+                        color: NeoColors.green,
+                        ledge: NeoColors.ledgeGreen,
+                        onPressed: () => _decide('APPROVED'),
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    NeoChip(label: 'Mentionner avec un message', icon: Icons.alternate_email, wide: true, onTap: () => _decide('MENTION')),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: LedgeButton(
+                        expand: true,
+                        icon: Icons.close,
+                        label: context.tr('admin.report_reject'),
+                        onPressed: () => _decide('REJECTED'),
+                      ),
+                    ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                NeoChip(
+                  label: context.tr('admin.report_mention'),
+                  icon: Icons.alternate_email,
+                  wide: true,
+                  onTap: () => _decide('MENTION'),
+                ),
+              ],
+            ),
       children: [
         if (_loading && report == null)
-          const NeoLoadingState(label: 'Chargement du rapport…')
+          NeoLoadingState(label: context.tr('admin.sector_reports_loading'))
         else if (_error != null && report == null)
           NeoErrorState(message: _error!, onRetry: _load)
         else if (report != null)

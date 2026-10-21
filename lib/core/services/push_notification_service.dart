@@ -60,11 +60,7 @@ class PushRegistrationGate {
     closed = false;
   }
 
-  bool shouldSendToBackend(
-    String token,
-    DateTime now, {
-    required bool force,
-  }) {
+  bool shouldSendToBackend(String token, DateTime now, {required bool force}) {
     if (closed) return false;
     if (!force &&
         lastRegisteredToken == token &&
@@ -257,11 +253,7 @@ class PushNotificationService with WidgetsBindingObserver {
         return;
       }
       _currentToken = token;
-      if (!_gate.shouldSendToBackend(
-        token,
-        DateTime.now(),
-        force: force,
-      )) {
+      if (!_gate.shouldSendToBackend(token, DateTime.now(), force: force)) {
         return;
       }
       await _registerTokenWithRetry(token);

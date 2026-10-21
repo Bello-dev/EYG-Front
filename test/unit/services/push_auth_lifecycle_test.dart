@@ -37,7 +37,10 @@ void main() {
 
   test('explicit logout suspends instead of unregistering again', () {
     final lifecycle = PushAuthLifecycle();
-    lifecycle.transition(AppAuthState.authenticated);
+    expect(
+      lifecycle.transition(AppAuthState.authenticated),
+      PushAuthCommand.initialize,
+    );
 
     expect(
       lifecycle.transition(AppAuthState.unauthenticated),
@@ -47,7 +50,10 @@ void main() {
 
   test('banned session unregisters while still authenticated', () {
     final lifecycle = PushAuthLifecycle();
-    lifecycle.transition(AppAuthState.authenticated);
+    expect(
+      lifecycle.transition(AppAuthState.authenticated),
+      PushAuthCommand.initialize,
+    );
 
     expect(
       lifecycle.transition(AppAuthState.banned),
@@ -57,8 +63,14 @@ void main() {
 
   test('login after logout opens a new registration session', () {
     final lifecycle = PushAuthLifecycle();
-    lifecycle.transition(AppAuthState.authenticated);
-    lifecycle.transition(AppAuthState.unauthenticated);
+    expect(
+      lifecycle.transition(AppAuthState.authenticated),
+      PushAuthCommand.initialize,
+    );
+    expect(
+      lifecycle.transition(AppAuthState.unauthenticated),
+      PushAuthCommand.suspend,
+    );
 
     expect(
       lifecycle.transition(AppAuthState.authenticated),

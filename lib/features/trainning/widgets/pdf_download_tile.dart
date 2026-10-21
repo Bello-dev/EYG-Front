@@ -154,7 +154,16 @@ class _PdfDownloadTileState extends ConsumerState<PdfDownloadTile> {
         _savedToDownloads = true;
         opened = saved.opened;
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Enregistré dans ${saved.location}')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                tr(
+                  'training.saved_to',
+                  namedArgs: {'location': saved.location},
+                ),
+              ),
+            ),
+          );
         }
       } else {
         opened = await openLocalPdf(localPath);
@@ -187,7 +196,7 @@ class _PdfDownloadTileState extends ConsumerState<PdfDownloadTile> {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: context.pageHorizontalPadding),
       child: Material(
-        color: AppColors.surface,
+        color: const Color(0xFFFFFCF5),
         shape: const NeoLedgeBorder(
           side: BorderSide(color: Color(0xFFE5EAF2), width: 2),
           borderRadius: BorderRadius.all(Radius.circular(18)),

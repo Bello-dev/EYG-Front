@@ -687,6 +687,7 @@ class MentorStatsModel {
     this.phone,
     this.villageName = '',
     this.city = '',
+    this.photoUrl = '',
     required this.isCertified,
     required this.totalReports,
     required this.reportsThisWeek,
@@ -719,10 +720,9 @@ class MentorStatsModel {
         ),
         email: _asString(_get(json, ['email', 'phone_number', 'phoneNumber'])),
         phone: _asString(_get(json, ['phone', 'phone_number', 'phoneNumber'])),
-        villageName: _asString(
-          _get(json, ['village_name', 'villageName']),
-        ),
+        villageName: _asString(_get(json, ['village_name', 'villageName'])),
         city: _asString(_get(json, ['city'])),
+        photoUrl: _asString(_get(json, ['photo_url', 'photoUrl'])),
         isCertified: _asBool(
           _get(json, ['is_certified_active', 'isCertifiedActive']),
         ),
@@ -782,6 +782,7 @@ class MentorStatsModel {
   final String? phone;
   final String villageName;
   final String city;
+  final String photoUrl;
   final bool isCertified;
 
   String get placeLabel {
@@ -789,6 +790,7 @@ class MentorStatsModel {
     if (village.isNotEmpty) return village;
     return city.trim();
   }
+
   final int totalReports;
   final int reportsThisWeek;
   final int totalMentees;
@@ -831,6 +833,7 @@ class MenteeStatsModel {
   MenteeStatsModel({
     required this.menteeId,
     required this.name,
+    this.photoUrl = '',
     this.phone,
     this.age,
     required this.schoolStatus,
@@ -850,6 +853,7 @@ class MenteeStatsModel {
       _get(json, ['name', 'full_name', 'display_name', 'displayName']),
       fallback: tr('admin.unknown_mentee'),
     ),
+    photoUrl: _asString(_get(json, ['photo_url', 'photoUrl'])),
     phone: _asString(_get(json, ['phone', 'phone_number', 'phoneNumber'])),
     age: _get(json, ['age']) == null ? null : _asInt(_get(json, ['age'])),
     schoolStatus: _asString(
@@ -881,6 +885,7 @@ class MenteeStatsModel {
   );
   final String menteeId;
   final String name;
+  final String photoUrl;
   final String? phone;
   final int? age;
   final String schoolStatus;
@@ -925,7 +930,9 @@ class RiskFlagModel {
     this.reportId,
     this.notes,
     this.menteeName,
+    this.menteePhotoUrl = '',
     this.reporterName,
+    this.reporterPhotoUrl = '',
     this.menteeCity,
     required this.createdAt,
     this.resolvedAt,
@@ -954,7 +961,13 @@ class RiskFlagModel {
       _get(json, ['details', 'notes', 'resolution_notes', 'resolutionNotes']),
     ),
     menteeName: _asString(_get(json, ['mentee_name', 'menteeName'])),
+    menteePhotoUrl: _asString(
+      _get(json, ['mentee_photo_url', 'menteePhotoUrl']),
+    ),
     reporterName: _asString(_get(json, ['reporter_name', 'reporterName'])),
+    reporterPhotoUrl: _asString(
+      _get(json, ['reporter_photo_url', 'reporterPhotoUrl']),
+    ),
     menteeCity: _asString(_get(json, ['mentee_city', 'menteeCity', 'city'])),
     createdAt:
         _asDateTime(_get(json, ['created_at', 'createdAt'])) ?? DateTime.now(),
@@ -962,7 +975,10 @@ class RiskFlagModel {
     resolution: _asString(
       _get(json, ['resolution', 'resolution_notes', 'resolutionNotes']),
     ),
-    progress: _asString(_get(json, ['progress']), fallback: 'OPEN').toUpperCase(),
+    progress: _asString(
+      _get(json, ['progress']),
+      fallback: 'OPEN',
+    ).toUpperCase(),
     progressNotes: _asString(_get(json, ['progress_notes', 'progressNotes'])),
     events: [
       for (final raw in (_get(json, ['events']) as List<dynamic>? ?? const []))
@@ -982,7 +998,9 @@ class RiskFlagModel {
   final String? reportId;
   final String? notes;
   final String? menteeName;
+  final String menteePhotoUrl;
   final String? reporterName;
+  final String reporterPhotoUrl;
   final String? menteeCity;
   final DateTime createdAt;
   final DateTime? resolvedAt;
@@ -1348,39 +1366,46 @@ class AdminIssuedCertificateModel {
     required this.issuanceSource,
     required this.userId,
     required this.status,
+    this.recipientPhotoUrl = '',
+    this.recipientCity = '',
+    this.mentorName = '',
   });
 
-  factory AdminIssuedCertificateModel.fromJson(Map<String, dynamic> json) =>
-      AdminIssuedCertificateModel(
-        id: _asString(json['id']),
-        certificateNumber: _asString(
-          _get(json, ['certificate_number', 'certificateNumber']),
-        ),
-        recipientName: _asString(
-          _get(json, ['recipient_name', 'recipientName']),
-        ),
-        courseId: _asString(_get(json, ['course_id', 'courseId'])),
-        courseTitle: _asString(_get(json, ['course_title', 'courseTitle'])),
-        scorePercent: () {
-          final raw = _get(json, ['score_percent', 'scorePercent']);
-          if (raw == null) return null;
-          return _asInt(raw);
-        }(),
-        issuedAt: _asString(_get(json, ['issued_at', 'issuedAt'])),
-        accessUrl: _asString(_get(json, ['access_url', 'accessUrl'])),
-        verifyUrl: _asString(_get(json, ['verify_url', 'verifyUrl'])),
-        issuanceSource: _asString(
-          _get(json, ['issuance_source', 'issuanceSource']),
-          fallback: 'ADMIN_MANUAL',
-        ),
-        userId: () {
-          final raw = _get(json, ['user_id', 'userId']);
-          if (raw == null) return null;
-          final value = raw.toString().trim();
-          return value.isEmpty ? null : value;
-        }(),
-        status: _asString(json['status'], fallback: 'ACTIVE'),
-      );
+  factory AdminIssuedCertificateModel.fromJson(
+    Map<String, dynamic> json,
+  ) => AdminIssuedCertificateModel(
+    id: _asString(json['id']),
+    certificateNumber: _asString(
+      _get(json, ['certificate_number', 'certificateNumber']),
+    ),
+    recipientName: _asString(_get(json, ['recipient_name', 'recipientName'])),
+    courseId: _asString(_get(json, ['course_id', 'courseId'])),
+    courseTitle: _asString(_get(json, ['course_title', 'courseTitle'])),
+    scorePercent: () {
+      final raw = _get(json, ['score_percent', 'scorePercent']);
+      if (raw == null) return null;
+      return _asInt(raw);
+    }(),
+    issuedAt: _asString(_get(json, ['issued_at', 'issuedAt'])),
+    accessUrl: _asString(_get(json, ['access_url', 'accessUrl'])),
+    verifyUrl: _asString(_get(json, ['verify_url', 'verifyUrl'])),
+    issuanceSource: _asString(
+      _get(json, ['issuance_source', 'issuanceSource']),
+      fallback: 'ADMIN_MANUAL',
+    ),
+    userId: () {
+      final raw = _get(json, ['user_id', 'userId']);
+      if (raw == null) return null;
+      final value = raw.toString().trim();
+      return value.isEmpty ? null : value;
+    }(),
+    status: _asString(json['status'], fallback: 'ACTIVE'),
+    recipientPhotoUrl: _asString(
+      _get(json, ['recipient_photo_url', 'recipientPhotoUrl']),
+    ),
+    recipientCity: _asString(_get(json, ['recipient_city', 'recipientCity'])),
+    mentorName: _asString(_get(json, ['mentor_name', 'mentorName'])),
+  );
 
   final String id;
   final String certificateNumber;
@@ -1394,17 +1419,29 @@ class AdminIssuedCertificateModel {
   final String issuanceSource;
   final String? userId;
   final String status;
+  final String recipientPhotoUrl;
+  final String recipientCity;
+  final String mentorName;
 }
 
 /// One step taken on a risk flag (follow-up, intervention, resolution).
 class RiskEventModel {
-  const RiskEventModel({required this.progress, required this.notes, required this.authorName, required this.createdAt});
+  const RiskEventModel({
+    required this.progress,
+    required this.notes,
+    required this.authorName,
+    required this.createdAt,
+  });
 
   factory RiskEventModel.fromJson(Map<String, dynamic> json) => RiskEventModel(
-    progress: _asString(_get(json, ['progress']), fallback: 'OPEN').toUpperCase(),
+    progress: _asString(
+      _get(json, ['progress']),
+      fallback: 'OPEN',
+    ).toUpperCase(),
     notes: _asString(_get(json, ['notes'])),
     authorName: _asString(_get(json, ['author_name', 'authorName'])),
-    createdAt: _asDateTime(_get(json, ['created_at', 'createdAt'])) ?? DateTime.now(),
+    createdAt:
+        _asDateTime(_get(json, ['created_at', 'createdAt'])) ?? DateTime.now(),
   );
 
   final String progress;

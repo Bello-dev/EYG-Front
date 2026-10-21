@@ -34,6 +34,24 @@ void main() {
       // Always enable web semantics so Playwright/a11y can drive UI.
       // Production packaging still uses FLAVOR=prod; this only exposes the
       // accessibility tree (no auth impact). Gate can be tightened later if needed.
+      if (kIsWeb && EnvConfig.isDev) {
+        ErrorWidget.builder = (details) => Material(
+          color: const Color(0xFFFFFBEB),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                details.exceptionAsString(),
+                style: const TextStyle(
+                  color: Color(0xFFB45309),
+                  fontSize: 14,
+                  height: 1.35,
+                ),
+              ),
+            ),
+          ),
+        );
+      }
       if (kIsWeb) {
         SemanticsBinding.instance.ensureSemantics();
       }

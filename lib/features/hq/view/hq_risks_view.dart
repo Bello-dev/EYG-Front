@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,26 +21,37 @@ class HqRisksView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(hqRisksProvider);
     return NeoPageScaffold(
-      eyebrow: 'Protection',
-      title: 'Alertes du réseau',
+      eyebrow: context.tr('admin.risks_eyebrow'),
+      title: context.tr('admin.risks_network_title'),
       navIndex: 0,
       onRefresh: () async {
         ref.invalidate(hqRisksProvider);
         await ref.read(hqRisksProvider.future);
       },
       actions: [
-        NeoIconButton(icon: Icons.file_download_outlined, tooltip: 'Exporter', onTap: () => hqExportCsv(context, ref, 'risks')),
+        NeoIconButton(
+          icon: Icons.file_download_outlined,
+          tooltip: context.tr('admin.export_risks'),
+          onTap: () => hqExportCsv(context, ref, 'risks'),
+        ),
       ],
       children: [
         async.when(
           loading: () => const NeoLoadingState(),
-          error: (e, _) => NeoErrorState(message: '$e', onRetry: () => ref.invalidate(hqRisksProvider)),
+          error: (e, _) => NeoErrorState(
+            message: '$e',
+            onRetry: () => ref.invalidate(hqRisksProvider),
+          ),
           data: (risks) => RiskBoard(
-            title: 'Signalements du réseau',
+            title: context.tr('admin.risks_board_title'),
             risks: risks,
             showCity: true,
             onChanged: () => ref.invalidate(hqRisksProvider),
-            onNew: () => showMaquetteRiskDrawer(context, ref, onSubmitted: () => ref.invalidate(hqRisksProvider)),
+            onNew: () => showMaquetteRiskDrawer(
+              context,
+              ref,
+              onSubmitted: () => ref.invalidate(hqRisksProvider),
+            ),
           ),
         ),
       ],

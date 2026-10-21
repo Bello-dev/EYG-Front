@@ -6,17 +6,22 @@ void main() {
     final gate = PushRegistrationGate();
     final now = DateTime(2026, 8, 29, 8);
 
-    expect(
-      gate.shouldSendToBackend('tok', now, force: true),
-      isTrue,
-    );
+    expect(gate.shouldSendToBackend('tok', now, force: true), isTrue);
     gate.markRegistered('tok', now);
     expect(
-      gate.shouldSendToBackend('tok', now.add(const Duration(hours: 1)), force: false),
+      gate.shouldSendToBackend(
+        'tok',
+        now.add(const Duration(hours: 1)),
+        force: false,
+      ),
       isFalse,
     );
     expect(
-      gate.shouldSendToBackend('tok', now.add(const Duration(hours: 6)), force: false),
+      gate.shouldSendToBackend(
+        'tok',
+        now.add(const Duration(hours: 6)),
+        force: false,
+      ),
       isTrue,
     );
   });
@@ -37,8 +42,9 @@ void main() {
     final now = DateTime(2026, 8, 29, 8);
 
     expect(gate.shouldSendToBackend('tok', now, force: true), isFalse);
-    gate.openSession();
-    gate.forgetRegistration();
+    gate
+      ..openSession()
+      ..forgetRegistration();
     expect(gate.shouldSendToBackend('tok', now, force: true), isTrue);
   });
 }

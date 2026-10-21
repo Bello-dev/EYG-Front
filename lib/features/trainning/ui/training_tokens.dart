@@ -23,7 +23,9 @@ abstract class TrainingTokens {
     color: backgroundColor,
     borderRadius: BorderRadius.circular(radiusCard),
     border: Border.all(color: borderColor ?? const Color(0xFFE5EAF2), width: 2),
-    boxShadow: const [BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 4))],
+    boxShadow: const [
+      BoxShadow(color: Color(0xFFC5D0E0), offset: Offset(0, 4)),
+    ],
   );
 
   static LinearGradient inkGradient({double intensity = 1}) => LinearGradient(

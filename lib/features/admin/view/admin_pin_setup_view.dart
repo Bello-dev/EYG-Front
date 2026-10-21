@@ -49,36 +49,38 @@ class _AdminPinSetupViewState extends ConsumerState<AdminPinSetupView> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return NeoFormTheme(
-      child: NeoPageScaffold(
-        eyebrow: 'Sécurité',
-        title: tr('admin.pin_setup_appbar'),
-        showNav: false,
-        onBack: () => context.go(RoutePaths.home),
-        children: [
-          if (_loading)
-            const NeoLoadingState()
-          else if (_error != null)
-            NeoErrorState(message: _error!, onRetry: _loadStatus)
-          else
-            NeoCard(
-              child: AdminPinSetupForm(
-                requireCurrentPin: _pinSet,
-                onSubmit: (pin, {currentPin}) async {
-                  final service = ref.read(adminPinServiceProvider);
-                  await service.setupPin(pin: pin, currentPin: currentPin);
-                  ref.read(adminBiometricGateProvider).setPinSet(true);
-                  if (!context.mounted) return;
-                  final dest = (widget.redirectTo != null && widget.redirectTo!.isNotEmpty && (widget.redirectTo!.startsWith('/admin') || widget.redirectTo!.startsWith('/hq')))
-                      ? widget.redirectTo!
-                      : RoutePaths.home;
-                  context.go(dest);
-                },
-              ),
+  Widget build(BuildContext context) => NeoFormTheme(
+    child: NeoPageScaffold(
+      eyebrow: context.tr('common.security'),
+      title: tr('admin.pin_setup_appbar'),
+      showNav: false,
+      onBack: () => context.go(RoutePaths.home),
+      children: [
+        if (_loading)
+          const NeoLoadingState()
+        else if (_error != null)
+          NeoErrorState(message: _error!, onRetry: _loadStatus)
+        else
+          NeoCard(
+            child: AdminPinSetupForm(
+              requireCurrentPin: _pinSet,
+              onSubmit: (pin, {currentPin}) async {
+                final service = ref.read(adminPinServiceProvider);
+                await service.setupPin(pin: pin, currentPin: currentPin);
+                ref.read(adminBiometricGateProvider).setPinSet(true);
+                if (!context.mounted) return;
+                final dest =
+                    (widget.redirectTo != null &&
+                        widget.redirectTo!.isNotEmpty &&
+                        (widget.redirectTo!.startsWith('/admin') ||
+                            widget.redirectTo!.startsWith('/hq')))
+                    ? widget.redirectTo!
+                    : RoutePaths.home;
+                context.go(dest);
+              },
             ),
-        ],
-      ),
-    );
-  }
+          ),
+      ],
+    ),
+  );
 }

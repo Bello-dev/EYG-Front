@@ -21,6 +21,5 @@ const SystemUiOverlayStyle systemBarsOnDarkNav = SystemUiOverlayStyle(
   systemNavigationBarContrastEnforced: false,
 );
 
-Future<void> enableAppEdgeToEdge() {
-  return SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-}
+Future<void> enableAppEdgeToEdge() =>
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

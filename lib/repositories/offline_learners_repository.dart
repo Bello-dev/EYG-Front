@@ -116,12 +116,17 @@ class OfflineLearnersRepository {
   }
 }
 
-final offlineLearnersRepositoryProvider = Provider<OfflineLearnersRepository>((
-  ref,
-) => OfflineLearnersRepository(apiClient: ref.watch(apiClientProvider)));
+final offlineLearnersRepositoryProvider = Provider<OfflineLearnersRepository>(
+  (ref) => OfflineLearnersRepository(apiClient: ref.watch(apiClientProvider)),
+);
 
 final offlineLearnersProvider =
-    FutureProvider.autoDispose<List<OfflineLearnerModel>>((ref) async => ref.watch(offlineLearnersRepositoryProvider).list());
+    FutureProvider.autoDispose<List<OfflineLearnerModel>>(
+      (ref) async => ref.watch(offlineLearnersRepositoryProvider).list(),
+    );
 
 final offlineLearnerDetailProvider = FutureProvider.autoDispose
-    .family<OfflineLearnerModel, String>((ref, userId) async => ref.watch(offlineLearnersRepositoryProvider).getDetail(userId));
+    .family<OfflineLearnerModel, String>(
+      (ref, userId) async =>
+          ref.watch(offlineLearnersRepositoryProvider).getDetail(userId),
+    );

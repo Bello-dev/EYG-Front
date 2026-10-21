@@ -6,10 +6,7 @@ void main() {
     final result = VersionCheckResult.fromJson({
       'update_available': true,
       'update_required': false,
-      'latest_version': {
-        'version_code': '1.0.8',
-        'is_mandatory': false,
-      },
+      'latest_version': {'version_code': '1.0.8', 'is_mandatory': false},
     });
 
     expect(result.updateAvailable, isTrue);

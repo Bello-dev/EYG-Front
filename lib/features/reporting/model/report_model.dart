@@ -34,6 +34,7 @@ class ReportSessionModel {
     required this.id,
     required this.menteeId,
     this.menteeName,
+    this.menteePhotoUrl = '',
     required this.status,
   });
 
@@ -43,12 +44,15 @@ class ReportSessionModel {
     id: json['id'] as String,
     menteeId: json['mentee'] as String? ?? json['menteeId'] as String? ?? '',
     menteeName: json['mentee_name'] as String? ?? json['menteeName'] as String?,
+    menteePhotoUrl: (json['mentee_photo_url'] ?? json['menteePhotoUrl'] ?? '')
+        .toString(),
     status: json['status'] as String? ?? 'PRESENT',
   );
 
   final String id;
   final String menteeId;
   final String? menteeName;
+  final String menteePhotoUrl;
   final String status;
 }
 
@@ -57,6 +61,7 @@ class ReportModel {
     required this.id,
     required this.mentorId,
     this.mentorName,
+    this.mentorPhotoUrl = '',
     this.week,
     this.weekStartDate,
     this.sessionsCount = 0,
@@ -84,6 +89,12 @@ class ReportModel {
         json['author_mentor'] as String? ??
         '',
     mentorName: json['mentorName'] as String? ?? json['author_name'] as String?,
+    mentorPhotoUrl:
+        (json['mentorPhotoUrl'] ??
+                json['mentor_photo_url'] ??
+                json['author_photo_url'] ??
+                '')
+            .toString(),
     week: json['week'] as String?,
     weekStartDate: json['week_start_date'] != null
         ? DateTime.parse(json['week_start_date'] as String)
@@ -105,8 +116,12 @@ class ReportModel {
     summary: json['summary'] as String? ?? json['notes'] as String?,
     challenges: json['challenges'] as String?,
     highlights: json['highlights'] as String?,
-    sessionModeLabel: json['sessionModeLabel'] as String? ?? json['session_mode_label'] as String?,
-    sessionDurationLabel: json['sessionDurationLabel'] as String? ?? json['session_duration_label'] as String?,
+    sessionModeLabel:
+        json['sessionModeLabel'] as String? ??
+        json['session_mode_label'] as String?,
+    sessionDurationLabel:
+        json['sessionDurationLabel'] as String? ??
+        json['session_duration_label'] as String?,
     notes: json['notes'] as String?,
     status: json['status'] as String? ?? '',
     reviewNotes:
@@ -117,8 +132,7 @@ class ReportModel {
         (json['proofs'] as List<dynamic>?)
             ?.whereType<Map>()
             .map(
-              (item) =>
-                  ReportProofModel.fromJson(item.cast<String, dynamic>()),
+              (item) => ReportProofModel.fromJson(item.cast<String, dynamic>()),
             )
             .where((proof) => proof.imageUrl.isNotEmpty)
             .toList() ??
@@ -140,6 +154,9 @@ class ReportModel {
 
   /// Display name of mentor (from list response)
   final String? mentorName;
+
+  /// Profile photo of the mentor who wrote the report.
+  final String mentorPhotoUrl;
 
   /// ISO week string (e.g., "2025-W03")
   final String? week;

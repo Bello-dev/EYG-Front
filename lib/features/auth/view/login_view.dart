@@ -89,13 +89,22 @@ class _LoginViewState extends ConsumerState<LoginView> {
         : '+${_selectedCountry.dialCode}${_phoneController.text.replaceAll(RegExp(r'\D'), '')}';
     if (password.length >= 8 && identifier.isNotEmpty) {
       try {
-        final result = await ref.read(authRepositoryProvider).loginWithPassword(
-          identifier: identifier,
-          password: password,
-          isEmail: _useEmail,
-        );
+        final result = await ref
+            .read(authRepositoryProvider)
+            .loginWithPassword(
+              identifier: identifier,
+              password: password,
+              isEmail: _useEmail,
+            );
         if (!mounted) return;
-        ref.invalidate(currentUserProvider);
+        await ref.read(storageServiceProvider).setOnboardingComplete();
+        try {
+          await ref.refresh(currentUserProvider.future);
+        } catch (_) {
+          // The login response still contains the authenticated user. A
+          // transient profile refresh must not discard a successful login.
+          ref.invalidate(currentUserProvider);
+        }
         if (result.user != null && !result.user!.profileComplete) {
           ref.read(authStateProvider.notifier).setNeedsProfileSetup();
           context.go(RoutePaths.profile);
@@ -107,12 +116,15 @@ class _LoginViewState extends ConsumerState<LoginView> {
       } on ApiException catch (error) {
         if (!mounted) return;
         if (error.message == 'password_not_set') {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('v2.password_missing'.tr())),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('v2.password_missing'.tr())));
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(error.message), backgroundColor: AppColors.error),
+            SnackBar(
+              content: Text(error.message),
+              backgroundColor: AppColors.error,
+            ),
           );
         }
         return;
@@ -195,7 +207,9 @@ class _LoginViewState extends ConsumerState<LoginView> {
           _AuthPrimaryButton(
             label: 'v2.login_password'.tr(),
             loading: otpState.isLoading,
-            enabled: _passwordController.text.length >= 8 && (_canSendCode || _phoneController.text.trim().length >= 6),
+            enabled:
+                _passwordController.text.length >= 8 &&
+                (_canSendCode || _phoneController.text.trim().length >= 6),
             onPressed: _login,
           ),
           TextButton(
@@ -231,9 +245,9 @@ class _AuthPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => NeoActionButton(
-        label: label,
-        loading: loading,
-        enabled: enabled,
-        onPressed: onPressed,
-      );
+    label: label,
+    loading: loading,
+    enabled: enabled,
+    onPressed: onPressed,
+  );
 }

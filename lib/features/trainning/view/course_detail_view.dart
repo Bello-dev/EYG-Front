@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:omundu/core/config/env_config.dart';
 import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/neo/neo_page.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -13,7 +14,6 @@ import '../model/training_models.dart';
 import '../providers/training_provider.dart';
 import '../ui/course_structure_body.dart';
 import '../ui/final_exam_copy.dart';
-import 'package:omundu/core/neo/neo_page.dart';
 
 /// Course Detail View — shows course modules & quiz info
 class CourseDetailView extends ConsumerStatefulWidget {
@@ -95,10 +95,12 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Réinitialiser la progression ?'),
+        title: Text(tr('training.reset_progress_title')),
         content: Text(
-          'Remet à zéro modules, quizzes et certificat pour « ${course.title} ». '
-          'Action réservée au dev.',
+          tr(
+            'training.reset_progress_message',
+            namedArgs: {'course': course.title},
+          ),
         ),
         actions: [
           TextButton(
@@ -107,7 +109,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Réinitialiser'),
+            child: Text(tr('training.reset_progress_action')),
           ),
         ],
       ),
@@ -125,9 +127,9 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
       SnackBar(
         content: Text(
           success
-              ? 'Progression réinitialisée.'
+              ? tr('training.reset_progress_success')
               : ref.read(trainingProvider).errorMessage ??
-                    'Échec de la réinitialisation.',
+                    tr('training.reset_progress_failed'),
         ),
       ),
     );
@@ -162,13 +164,12 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: NeoAppBar(
-        eyebrow: 'Formation',
         title: Text(course?.title ?? tr('training.course_fallback')),
         fallbackRoute: RoutePaths.courses,
         actions: [
           if (EnvConfig.isDev && course != null)
             IconButton(
-              tooltip: 'Réinitialiser progression (dev)',
+              tooltip: tr('training.reset_progress_tooltip'),
               onPressed: _isResettingProgress
                   ? null
                   : () => _confirmResetCourseProgress(course),
@@ -224,7 +225,7 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
               .toDouble(),
           sectionQuizzesPassedCount:
               state.progress?.sectionQuizzesPassed.values
-                  .where((v) => v)
+                  .where((passed) => passed)
                   .length ??
               0,
           finalUnlocked:
@@ -247,16 +248,14 @@ class _CourseDetailViewState extends ConsumerState<CourseDetailView> {
             sectionLocked: _isSectionLocked(
               state,
               course,
-              course.sections.indexWhere((s) => s.id == section.id),
+              course.sections.indexWhere((item) => item.id == section.id),
             ),
           ),
-          onQuizTap: (course, section) {
-            _openSectionQuiz(
-              course: course,
-              section: section,
-              quizUnlocked: _hasCompletedSectionModules(state, section),
-            );
-          },
+          onQuizTap: (course, section) => _openSectionQuiz(
+            course: course,
+            section: section,
+            quizUnlocked: _hasCompletedSectionModules(state, section),
+          ),
           onFinalQuizTap: state.courseCompleted
               ? () => context.push(RoutePaths.certificates)
               : state.finalUnlockResult?.canUnlock == true

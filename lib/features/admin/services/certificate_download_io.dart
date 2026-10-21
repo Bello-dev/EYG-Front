@@ -35,7 +35,11 @@ Future<String> downloadCertificate({
   }
 
   if (!forSharing) {
-    final saved = await saveBytesToDownloads(bytes: bytes, filename: safeName, mimeType: DownloadMime.pdf);
+    final saved = await saveBytesToDownloads(
+      bytes: bytes,
+      filename: safeName,
+      mimeType: DownloadMime.pdf,
+    );
     return saved.location;
   }
 

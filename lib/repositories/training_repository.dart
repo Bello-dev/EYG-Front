@@ -233,7 +233,20 @@ class TrainingRepository {
       await _deriveCourseProgress(courseId, persist: true);
       return progress;
     } on Object catch (error) {
-      throw _toApiException(error, fallbackMessage: 'Network error');
+      if (!_canQueue(error)) {
+        throw _toApiException(error, fallbackMessage: 'Network error');
+      }
+      final progress = await _saveLocalProgress(
+        courseId: courseId,
+        moduleId: moduleId,
+        forceComplete: true,
+      );
+      await _enqueue(
+        endpoint: ApiEndpoints.markModuleComplete(courseId, moduleId),
+        method: 'POST',
+        payload: const <String, dynamic>{},
+      );
+      return progress;
     }
   }
 
@@ -492,6 +505,7 @@ class TrainingRepository {
     List<int>? pagesViewed,
     int? scrollPercent,
     int? timeSpentSeconds,
+    bool forceComplete = false,
   }) async {
     final now = DateTime.now();
     final existing = await _readCachedModuleProgress(moduleId);
@@ -515,6 +529,7 @@ class TrainingRepository {
     );
     final mergedSpent = _maxInt(existing?.timeSpentSeconds, timeSpentSeconds);
     final completed =
+        forceComplete ||
         existing?.isCompleted == true ||
         _isContentComplete(
           moduleType: module?.type ?? existing?.moduleType ?? '',
