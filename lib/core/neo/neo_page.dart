@@ -29,6 +29,8 @@ class NeoPageScaffold extends ConsumerWidget {
     this.navIndex = -1,
     this.onBack,
     this.showBack = true,
+    this.sectionGap = MaquetteLayout.sectionGap,
+    this.maxWidth = MaquetteLayout.shellMaxWidth,
   }) : assert(children != null || body != null);
 
   final String title;
@@ -43,6 +45,8 @@ class NeoPageScaffold extends ConsumerWidget {
   final int navIndex;
   final VoidCallback? onBack;
   final bool showBack;
+  final double sectionGap;
+  final double maxWidth;
 
   void _back(BuildContext context) {
     if (onBack != null) return onBack!();
@@ -64,7 +68,7 @@ class NeoPageScaffold extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(h, 12, h, bottomBar == null ? 28 : 12),
           children: [
             for (var i = 0; i < children!.length; i++) ...[
-              if (i > 0) const SizedBox(height: MaquetteLayout.sectionGap),
+              if (i > 0) SizedBox(height: sectionGap),
               children![i],
             ],
           ],
@@ -97,9 +101,7 @@ class NeoPageScaffold extends ConsumerWidget {
           bottom: !showNav,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: MaquetteLayout.shellMaxWidth,
-              ),
+              constraints: BoxConstraints(maxWidth: maxWidth),
               child: Column(
                 children: [
                   _NeoPageHeader(

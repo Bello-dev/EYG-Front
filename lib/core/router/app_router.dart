@@ -279,7 +279,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         final stayingOnUnlock = state.matchedLocation.startsWith(
           RoutePaths.adminUnlock,
         );
-        if (!stayingOnUnlock && (isLoading || currentUserAsync.isLoading)) {
+        // A background refresh retains the last user. Do not discard the
+        // current page; permissions are checked again when fresh data arrives.
+        if (!stayingOnUnlock &&
+            (isLoading ||
+                (currentUserAsync.isLoading && !currentUserAsync.hasValue))) {
           return RoutePaths.splash;
         }
 

@@ -166,8 +166,8 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
     return flat[idx - 1];
   }
 
-  Future<void> loadCourses() async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+  Future<void> loadCourses({bool silent = false}) async {
+    if (!silent) state = state.copyWith(isLoading: true, errorMessage: null);
 
     try {
       final courses = await _repository.getCourses();
@@ -188,9 +188,9 @@ class TrainingNotifier extends StateNotifier<TrainingState> {
     return course.sections.isNotEmpty ? course.sections.first.id : null;
   }
 
-  Future<void> loadCourseDetail(String courseId) async {
+  Future<void> loadCourseDetail(String courseId, {bool silent = false}) async {
     final requestGen = ++_courseDetailRequestGen;
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    if (!silent) state = state.copyWith(isLoading: true, errorMessage: null);
 
     try {
       final course = await _repository.getCourseDetail(courseId);

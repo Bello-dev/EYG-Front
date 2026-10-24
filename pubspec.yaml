@@ -1,7 +1,7 @@
 name: omundu
 description: "Omundu - Where mentorship meets your next step."
 publish_to: 'none'
-version: 2.0.0+23
+version: 2.0.1+24
 
 environment:
   sdk: ^3.10.4
@@ -21,6 +21,7 @@ dependencies:
 
   # HTTP Client
   dio: ^5.4.0
+  web_socket_channel: ^3.0.3
   crypto: ^3.0.7
   cryptography: ^2.7.0
 

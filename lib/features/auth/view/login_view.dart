@@ -98,13 +98,16 @@ class _LoginViewState extends ConsumerState<LoginView> {
             );
         if (!mounted) return;
         await ref.read(storageServiceProvider).setOnboardingComplete();
+        if (!mounted) return;
         try {
-          await ref.refresh(currentUserProvider.future);
+          ref.invalidate(currentUserProvider);
+          await ref.read(currentUserProvider.future);
         } catch (_) {
           // The login response still contains the authenticated user. A
           // transient profile refresh must not discard a successful login.
-          ref.invalidate(currentUserProvider);
+          if (mounted) ref.invalidate(currentUserProvider);
         }
+        if (!mounted) return;
         if (result.user != null && !result.user!.profileComplete) {
           ref.read(authStateProvider.notifier).setNeedsProfileSetup();
           context.go(RoutePaths.profile);

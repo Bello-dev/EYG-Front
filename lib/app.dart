@@ -9,7 +9,9 @@ import 'core/constants/app_constants.dart';
 import 'core/di/service_locator.dart';
 import 'core/platform/system_bars.dart';
 import 'core/router/app_router.dart';
+import 'core/services/application_realtime.dart';
 import 'core/services/push_notification_service.dart';
+import 'core/services/realtime_refresh.dart';
 import 'core/services/version_check_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/notifications/providers/notification_provider.dart';
@@ -53,6 +55,7 @@ class _OmunduAppState extends ConsumerState<OmunduApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      ref.read(applicationRealtimeProvider).reconnect();
       unawaited(VersionCheckService.checkForUpdates());
     }
   }
@@ -81,7 +84,9 @@ class _OmunduAppState extends ConsumerState<OmunduApp>
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
-    ref.watch(syncServiceProvider);
+    ref
+      ..watch(syncServiceProvider)
+      ..watch(realtimeRefreshProvider);
 
     return MaterialApp.router(
       // App Info
