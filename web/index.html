@@ -12,7 +12,7 @@
   <meta name="description" content="Omundu — where mentorship meets your next step. Learn. Grow. Guide.">
   <meta name="keywords" content="mentorship, education, Omundu, Educate Young Girls">
   <meta name="author" content="EducateYoungGirls">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <!-- Let the Bunny player see this site when the video frame is loaded. -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <!-- CanvasKit is Flutter's browser renderer and is loaded from this exact CDN. -->
@@ -37,11 +37,29 @@
 
   <!-- Loading indicator styles -->
   <style>
+    html,
     body {
+      width: 100%;
+      height: 100%;
       margin: 0;
       padding: 0;
+      overflow: hidden;
       background-color: #1758A6;
       font-family: Outfit, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      /* Prevent Safari from inflating the entire Flutter surface on iPhone. */
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+    /*
+      Flutter < 3.50 can expose a sub-16px hidden editing element. Safari then
+      zooms the whole page when a field receives focus and can retain that zoom.
+      Keep only native editing elements at the iOS-safe minimum; Flutter still
+      paints the visible field at the size defined by the application theme.
+    */
+    input,
+    textarea,
+    [contenteditable="true"] {
+      font-size: 16px !important;
     }
     .loading {
       display: flex;
