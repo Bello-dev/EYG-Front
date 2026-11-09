@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/notifications/providers/notification_provider.dart';
+import '../../features/notifications/utils/notification_navigation.dart';
 import '../di/service_locator.dart';
 import '../firebase/firebase_app_init.dart';
 import '../logging/app_logger.dart';
@@ -363,6 +364,13 @@ class PushNotificationService with WidgetsBindingObserver {
     );
     if (navigationData == null) {
       AppLogger.d('Push navigation deferred until app is ready');
+      return;
+    }
+    final learningRoute = NotificationNavigation.courseReminderPushRoute(
+      navigationData,
+    );
+    if (learningRoute != null) {
+      unawaited(_ref.read(routerProvider).push(learningRoute));
       return;
     }
     try {

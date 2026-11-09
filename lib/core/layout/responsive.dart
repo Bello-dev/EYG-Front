@@ -7,6 +7,22 @@ abstract final class AppBreakpoints {
   static const double expanded = 1200;
 }
 
+/// Modest large-screen typography growth, composed with accessibility scaling.
+class ResponsiveTextScaler extends TextScaler {
+  const ResponsiveTextScaler({required this.system, required this.width});
+
+  final TextScaler system;
+  final double width;
+
+  double get _factor => 1 + ((width - 600) / 2400).clamp(0.0, 0.35);
+
+  @override
+  double scale(double fontSize) => system.scale(fontSize) * _factor;
+
+  @override
+  double get textScaleFactor => scale(14) / 14;
+}
+
 extension ResponsiveContext on BuildContext {
   Size get screenSize => MediaQuery.sizeOf(this);
 
@@ -28,19 +44,11 @@ extension ResponsiveContext on BuildContext {
 
   bool get isCompactHeight => screenHeight < 640;
 
-  /// Max readable width for form-heavy screens.
-  double get contentMaxWidth {
-    if (screenWidth >= AppBreakpoints.expanded) return 560;
-    if (screenWidth >= AppBreakpoints.medium) return 520;
-    return screenWidth;
-  }
+  /// Pages fill their available space; reading columns can opt into a cap.
+  double get contentMaxWidth => double.infinity;
 
   /// Max width for list/dashboard pages on tablet and desktop.
-  double get pageMaxWidth {
-    if (screenWidth >= AppBreakpoints.expanded) return 960;
-    if (screenWidth >= AppBreakpoints.medium) return 720;
-    return double.infinity;
-  }
+  double get pageMaxWidth => double.infinity;
 
   double get pageHorizontalPadding {
     if (screenWidth < 360) return 16;
@@ -88,7 +96,7 @@ extension ResponsiveContext on BuildContext {
   }
 }
 
-/// Centers page content and caps width on larger screens.
+/// Fills available page width unless a reading-width cap is explicitly supplied.
 class ResponsiveContent extends StatelessWidget {
   const ResponsiveContent({
     super.key,
@@ -108,12 +116,12 @@ class ResponsiveContent extends StatelessWidget {
       constraints: BoxConstraints(
         maxWidth: maxWidth ?? context.contentMaxWidth,
       ),
-      child: child,
+      child: SizedBox(width: double.infinity, child: child),
     ),
   );
 }
 
-/// Limits width on tablets/desktops without adding padding.
+/// Full-width page body with an optional explicit reading-width cap.
 class ResponsiveWidthLimiter extends StatelessWidget {
   const ResponsiveWidthLimiter({super.key, required this.child, this.maxWidth});
 
@@ -125,7 +133,7 @@ class ResponsiveWidthLimiter extends StatelessWidget {
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth ?? context.pageMaxWidth),
-      child: child,
+      child: SizedBox(width: double.infinity, child: child),
     ),
   );
 }
@@ -272,6 +280,7 @@ class ResponsiveWrapGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      if (children.isEmpty) return const SizedBox.shrink();
       final availableWidth = constraints.maxWidth.isFinite
           ? constraints.maxWidth
           : context.screenWidth - (context.pageHorizontalPadding * 2);

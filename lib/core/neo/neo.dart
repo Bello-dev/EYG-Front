@@ -1,3 +1,4 @@
+export '../layout/horizontal_menu.dart';
 export 'neo_dialogs.dart';
 export 'neo_drawer.dart';
 export 'neo_form.dart';

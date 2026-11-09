@@ -200,7 +200,13 @@ class _ImportLivePanelState extends State<ImportLivePanel> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(context.tr('field_import.status_$status')),
+                Text(
+                  context.tr(
+                    job['kind'] == 'MENTEE_ASSIGNMENT' && status == 'RUNNING'
+                        ? 'field_import.mentee_running'
+                        : 'field_import.status_$status',
+                  ),
+                ),
                 const SizedBox(height: 20),
                 TweenAnimationBuilder<double>(
                   tween: Tween(end: progress),
@@ -335,7 +341,7 @@ class _ActivityRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '#${row['number']} · ${data['prenom'] ?? ''} ${data['nom'] ?? ''}',
+                    '#${row['number']} · ${data['mentee_prenom'] ?? data['prenom'] ?? ''} ${data['mentee_nom'] ?? data['nom'] ?? ''}',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 4),

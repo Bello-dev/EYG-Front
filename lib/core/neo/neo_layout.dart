@@ -34,9 +34,13 @@ abstract final class MaquetteLayout {
     contentPaddingBottom,
   );
 
-  /// `px-3.5` avec repli très étroit (< 360px).
-  static double horizontalFor(double width) =>
-      width < 360 ? 12.0 : contentPaddingH;
+  /// Interior gutters grow modestly, without constraining the page itself.
+  static double horizontalFor(double width) {
+    if (width < 360) return 12;
+    if (width < 600) return contentPaddingH;
+    if (width < 1200) return 24;
+    return 32;
+  }
 
   static EdgeInsets scrollPaddingFor(BuildContext context) {
     final h = horizontalFor(MediaQuery.sizeOf(context).width);
@@ -67,6 +71,6 @@ abstract final class MaquetteLayout {
 
   static double shellWidthFor(BuildContext context) {
     final w = MediaQuery.sizeOf(context).width;
-    return w > shellMaxWidth ? shellMaxWidth : w;
+    return w;
   }
 }

@@ -236,9 +236,8 @@ class _SectorReportsViewState extends ConsumerState<SectorReportsView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 NeoFieldLabel(context.tr('admin.sector_reports_period')),
-                Wrap(
+                HorizontalMenuBar(
                   spacing: 6,
-                  runSpacing: 6,
                   children: [
                     for (final entry in periodLabels.entries)
                       NeoChip(

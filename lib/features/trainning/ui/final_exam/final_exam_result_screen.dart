@@ -71,7 +71,6 @@ class _FinalExamResultScreenState extends State<FinalExamResultScreen> {
                 child: Center(
                   child: Container(
                     width: double.infinity,
-                    constraints: const BoxConstraints(maxWidth: 440),
                     padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
                     decoration: TrainingTokens.editorialCardDecoration(
                       backgroundColor: AppColors.surface,

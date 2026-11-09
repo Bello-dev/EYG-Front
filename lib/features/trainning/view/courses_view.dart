@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:omundu/core/layout/horizontal_menu.dart';
 import 'package:omundu/core/layout/responsive.dart';
 import 'package:omundu/core/neo/neo_page.dart';
 
@@ -172,44 +173,25 @@ class _CoursesFilterBar extends StatelessWidget {
   final ValueChanged<_CoursesFilter> onFilterChanged;
 
   @override
-  Widget build(BuildContext context) {
-    final compact = context.screenWidth < 380;
-    final gap = compact ? 6.0 : 8.0;
-    final certificationLabel = compact
-        ? context.tr('training.course_type_certification')
-        : context.tr('training.certification_path');
-
-    return Row(
-      children: [
-        Expanded(
-          child: _FilterChip(
-            label: context.tr('courses.title'),
-            selected: filter == _CoursesFilter.all,
-            compact: compact,
-            onTap: () => onFilterChanged(_CoursesFilter.all),
-          ),
-        ),
-        SizedBox(width: gap),
-        Expanded(
-          child: _FilterChip(
-            label: certificationLabel,
-            selected: filter == _CoursesFilter.certification,
-            compact: compact,
-            onTap: () => onFilterChanged(_CoursesFilter.certification),
-          ),
-        ),
-        SizedBox(width: gap),
-        Expanded(
-          child: _FilterChip(
-            label: context.tr('courses.filter_other'),
-            selected: filter == _CoursesFilter.other,
-            compact: compact,
-            onTap: () => onFilterChanged(_CoursesFilter.other),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => HorizontalMenuBar(
+    children: [
+      _FilterChip(
+        label: context.tr('courses.title'),
+        selected: filter == _CoursesFilter.all,
+        onTap: () => onFilterChanged(_CoursesFilter.all),
+      ),
+      _FilterChip(
+        label: context.tr('training.certification_path'),
+        selected: filter == _CoursesFilter.certification,
+        onTap: () => onFilterChanged(_CoursesFilter.certification),
+      ),
+      _FilterChip(
+        label: context.tr('courses.filter_other'),
+        selected: filter == _CoursesFilter.other,
+        onTap: () => onFilterChanged(_CoursesFilter.other),
+      ),
+    ],
+  );
 }
 
 class _FilterChip extends StatelessWidget {
@@ -217,12 +199,10 @@ class _FilterChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.compact = false,
   });
 
   final String label;
   final bool selected;
-  final bool compact;
   final VoidCallback onTap;
 
   @override
@@ -237,10 +217,7 @@ class _FilterChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
       child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 6 : 10,
-          vertical: compact ? 8 : 10,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(999),
@@ -250,19 +227,13 @@ class _FilterChip extends StatelessWidget {
         child: Text(
           label,
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           softWrap: false,
-          style:
-              (compact
-                      ? Theme.of(context).textTheme.labelMedium
-                      : Theme.of(context).textTheme.labelLarge)
-                  ?.copyWith(
-                    color: fg,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: compact ? 0 : 0.2,
-                    fontSize: compact ? 11.5 : null,
-                  ),
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: fg,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.2,
+          ),
         ),
       ),
     );

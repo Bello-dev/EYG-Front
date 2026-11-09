@@ -29,6 +29,17 @@ enum NotificationActionIcon {
 
 /// Maps backend notification types to contextual navigation targets.
 abstract final class NotificationNavigation {
+  static String? courseReminderPushRoute(Map<String, dynamic> data) {
+    if ('${data['type'] ?? ''}'.toUpperCase() != 'COURSE_REMINDER') return null;
+    final reference = '${data['reference_id'] ?? data['referenceId'] ?? ''}';
+    final validId = RegExp(
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+    ).hasMatch(reference);
+    return validId
+        ? RoutePaths.courseDetailPath(reference)
+        : RoutePaths.courses;
+  }
+
   static NotificationAction? resolve(
     NotificationModel notification, {
     UserModel? user,

@@ -146,13 +146,18 @@ class BottomNavBar extends StatelessWidget {
     final isActive = currentIndex == index;
     final color = Colors.white.withValues(alpha: isActive ? 1 : 0.64);
     final width = MediaQuery.sizeOf(context).width;
-    final compact = width < 430 || items.length > 3;
+    final compact = width < 600;
+    final expanded = width >= 900;
 
     final navChild = AnimatedContainer(
       duration: const Duration(milliseconds: 80),
       padding: EdgeInsets.symmetric(
         horizontal: width < 360 ? 2 : 6,
-        vertical: compact ? 5 : 6,
+        vertical: compact
+            ? 5
+            : expanded
+            ? 12
+            : 8,
       ),
       decoration: isActive
           ? BoxDecoration(
@@ -173,19 +178,27 @@ class BottomNavBar extends StatelessWidget {
           Icon(
             isActive ? activeIcon : icon,
             color: color,
-            size: width < 360 ? 20 : 22,
+            size: width < 360
+                ? 20
+                : expanded
+                ? 28
+                : 24,
             fill: isActive ? 1.0 : 0.0,
             weight: isActive ? 700 : 500,
           ),
           const SizedBox(height: 4),
           Text(
             label,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: color,
-              fontSize: compact ? 10 : 11,
+              fontSize: compact
+                  ? 10
+                  : expanded
+                  ? 14
+                  : 12,
               fontWeight: isActive ? FontWeight.w900 : FontWeight.w700,
             ),
           ),

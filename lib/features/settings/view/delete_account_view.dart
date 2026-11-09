@@ -132,8 +132,8 @@ class _DeleteAccountViewState extends ConsumerState<DeleteAccountView> {
         40,
       ),
       child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
+        child: SizedBox(
+          width: double.infinity,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

@@ -44,8 +44,8 @@ Future<void> hqExportCsv(
   try {
     final bytes = await ref
         .read(adminRepositoryProvider)
-        .downloadExport(type: type);
-    final saved = await saveCsvExport(type: type, bytes: bytes);
+        .downloadExport(type: type, format: 'xlsx');
+    final saved = await saveXlsxExport(type: type, bytes: bytes);
     if (context.mounted) {
       showMaquetteToast(
         context,
@@ -69,9 +69,8 @@ class HqExportChips extends ConsumerWidget {
   const HqExportChips({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Wrap(
+  Widget build(BuildContext context, WidgetRef ref) => HorizontalMenuBar(
     spacing: 6,
-    runSpacing: 6,
     children: [
       for (final entry in hqExportTypes.entries)
         NeoChip(

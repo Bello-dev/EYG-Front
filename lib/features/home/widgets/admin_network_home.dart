@@ -119,6 +119,41 @@ class _NetworkBody extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
+                context.tr('home_updates.assignments_capacity'),
+                style: const TextStyle(
+                  fontFamily: 'Outfit',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        context.push(RoutePaths.mentorAssignmentRequests),
+                    icon: const Icon(Icons.person_add_alt),
+                    label: Text(context.tr('mentor_requests.title')),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        context.push('/review/mentoring-analytics'),
+                    icon: const Icon(Icons.groups_outlined),
+                    label: Text(context.tr('mentor_activity.title')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
                 context.tr('home.network_imports_title'),
                 style: const TextStyle(
                   fontFamily: 'Outfit',
@@ -142,6 +177,12 @@ class _NetworkBody extends StatelessWidget {
                 onPressed: () => context.push('/hq/imports'),
                 icon: const Icon(Icons.upload_file),
                 label: Text(context.tr('field_import.title')),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => context.push(RoutePaths.hqMenteeImports),
+                icon: const Icon(Icons.group_add_outlined),
+                label: Text(context.tr('field_import.mentee_title')),
               ),
               const SizedBox(height: 10),
               Opacity(

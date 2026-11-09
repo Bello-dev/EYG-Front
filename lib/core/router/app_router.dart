@@ -39,7 +39,9 @@ import '../../features/settings/view/terms_of_use_view.dart';
 import '../../features/shop/view/event_detail_view.dart';
 import '../../features/shop/view/events_view.dart';
 import '../../features/shop/view/shop_view.dart';
+import '../../features/supervision/view/mentor_assignment_requests_view.dart';
 import '../../features/supervision/view/mentor_profile_view.dart';
+import '../../features/supervision/view/missing_reports_view.dart';
 import '../../features/supervision/view/report_review_view.dart';
 import '../../features/supervision/view/sector_reports_view.dart';
 import '../../features/trainning/view/certificates_view.dart';
@@ -100,6 +102,8 @@ abstract class RoutePaths {
   // Supervision (chef de secteur, directeur régional, admin)
   static const String teamMentor = '/team/:mentorId';
   static const String sectorReports = '/review/reports';
+  static const String missingReports = '/review/reports/missing';
+  static const String mentorAssignmentRequests = '/review/mentor-requests';
   static const String reviewReport = '/review/reports/:reportId';
   static String teamMentorPath(String mentorId) => '/team/$mentorId';
   static String reviewReportPath(String reportId) =>
@@ -163,6 +167,7 @@ abstract class RoutePaths {
   static const String hqMentors = '/hq/mentors';
   static const String hqCertificates = '/hq/certificates';
   static const String hqSessions = '/hq/sessions';
+  static const String hqMenteeImports = '/hq/imports/mentees';
   static const String adminCourseFinalQuiz =
       '/admin/courses/:courseId/final-quiz';
 
@@ -572,6 +577,19 @@ final routerProvider = Provider<GoRouter>((ref) {
             MentorProfileView(mentorId: state.pathParameters['mentorId']!),
       ),
       GoRoute(
+        path: RoutePaths.missingReports,
+        builder: (context, state) => const MissingReportsView(),
+      ),
+      GoRoute(
+        path: '/review/mentoring-analytics',
+        builder: (context, state) =>
+            const MissingReportsView(analyticsMode: true),
+      ),
+      GoRoute(
+        path: RoutePaths.mentorAssignmentRequests,
+        builder: (context, state) => const MentorAssignmentRequestsView(),
+      ),
+      GoRoute(
         path: RoutePaths.sectorReports,
         builder: (context, state) => SectorReportsView(
           mentorId: state.uri.queryParameters['mentor'],
@@ -743,6 +761,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/hq/imports',
         builder: (context, state) => const HqImportsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.hqMenteeImports,
+        builder: (context, state) => const HqImportsView(menteeMode: true),
       ),
       GoRoute(
         path: RoutePaths.hqMentees,

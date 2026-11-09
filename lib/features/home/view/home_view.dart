@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
-import '../../../core/layout/responsive.dart';
 import '../../../core/platform/ios_webkit.dart';
 import '../../../core/platform/system_bars.dart';
 import '../../../core/router/app_router.dart';
@@ -22,6 +21,7 @@ import '../widgets/become_mentor_home.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/chief_risks_home.dart';
 import '../widgets/chief_team_home.dart';
+import '../widgets/course_daily_actions.dart';
 import '../widgets/home_neo_styles.dart';
 import '../widgets/learner_formation_home.dart';
 import '../widgets/learner_home.dart';
@@ -44,9 +44,8 @@ class HomeView extends ConsumerStatefulWidget {
 }
 
 class _HomeViewState extends ConsumerState<HomeView> {
-  /// Fond et largeur max de la coque mobile (équivalent `max-w-md` / 28rem).
+  /// Shared page background, without a simulated phone shell.
   static const _shellBackground = MaquetteLayout.shellBackground;
-  static const _shellMaxWidth = MaquetteLayout.shellMaxWidth;
 
   late int _currentNavIndex;
   var _refreshToken = 0;
@@ -123,45 +122,13 @@ class _HomeViewState extends ConsumerState<HomeView> {
     ],
   );
 
-  Widget _maquetteShell(BuildContext context, Widget child) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final maxWidth = context.isExpandedWidth
-        ? context.pageMaxWidth
-        : _shellMaxWidth;
-    final shell = ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maxWidth),
-      child: child,
-    );
-    if (screenWidth <= _shellMaxWidth + 24) return shell;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFFF1F5F9)),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x33000000),
-              blurRadius: 24,
-              offset: Offset(0, 8),
-            ),
-          ],
-        ),
-        child: ClipRRect(borderRadius: BorderRadius.circular(24), child: shell),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: systemBarsOnDarkNav,
     child: Scaffold(
       backgroundColor: _shellBackground,
       resizeToAvoidBottomInset: true,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(color: _shellBackground),
-        child: Center(child: _maquetteShell(context, _buildHomeShellColumn())),
-      ),
+      body: _buildHomeShellColumn(),
     ),
   );
 
@@ -383,6 +350,20 @@ class _HomeViewState extends ConsumerState<HomeView> {
                     ),
                   ),
                   const SizedBox(height: MaquetteLayout.sectionGap),
+                  Padding(
+                    padding: MaquetteLayout.homeContentPaddingFor(context),
+                    child: HomeQuoteFooter(
+                      quote: homeState.currentQuote?.displayText(
+                        context.locale.languageCode,
+                      ),
+                      author: homeState.currentQuote?.author,
+                    ),
+                  ),
+                  const SizedBox(height: MaquetteLayout.sectionGap),
+                  Padding(
+                    padding: MaquetteLayout.homeContentPaddingFor(context),
+                    child: const CourseDailyActions(),
+                  ),
                   Padding(
                     padding: MaquetteLayout.homeContentPaddingFor(context),
                     child: _roleHome(context, trainingState, homeState),

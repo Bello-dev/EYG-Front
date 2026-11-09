@@ -33,7 +33,9 @@ dynamic _importData(dynamic value) {
 }
 
 class HqImportsView extends ConsumerStatefulWidget {
-  const HqImportsView({super.key});
+  const HqImportsView({super.key, this.menteeMode = false});
+
+  final bool menteeMode;
 
   @override
   ConsumerState<HqImportsView> createState() => _HqImportsViewState();
@@ -60,6 +62,37 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
   int? _editingRow;
   final _fields = <String, TextEditingController>{};
 
+  String get _basePath =>
+      widget.menteeMode ? '/admin/imports/mentees' : '/admin/imports';
+
+  List<String> get _fieldNames => widget.menteeMode
+      ? const [
+          'mentor_tel',
+          'mentor_email',
+          'mentee_prenom',
+          'mentee_nom',
+          'mentee_tel',
+          'mentee_email',
+          'age',
+          'ecole',
+          'classe',
+          'ville',
+        ]
+      : const [
+          'prenom',
+          'nom',
+          'tel',
+          'email',
+          'role',
+          'pays',
+          'ville',
+          'cert',
+          'score',
+          'date_exam',
+          'cs_tel',
+          'cs_email',
+        ];
+
   void _clearEditor() {
     for (final controller in _fields.values) {
       controller.dispose();
@@ -82,7 +115,7 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
           .read(apiClientProvider)
           .dio
           .patch<dynamic>(
-            '/admin/imports/$id/rows/$number/',
+            '$_basePath/$id/rows/$number/',
             data: _fields.map(
               (key, controller) => MapEntry(key, controller.text),
             ),
@@ -169,11 +202,11 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
     final id = _selected?['id'];
     final client = ref.read(apiClientProvider);
     try {
-      final response = await client.get<List<dynamic>>('/admin/imports/');
+      final response = await client.get<List<dynamic>>('$_basePath/');
       final detail = id == null
           ? null
           : await client.get<Map<String, dynamic>>(
-              '/admin/imports/$id/?page=$page&status=$filter',
+              '$_basePath/$id/?page=$page&status=$filter',
             );
       if (!mounted || version != _requestVersion) return;
       setState(() {
@@ -226,7 +259,7 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
       final response = await ref
           .read(apiClientProvider)
           .get<Map<String, dynamic>>(
-            '/admin/imports/$id/?page=$page&status=$status',
+            '$_basePath/$id/?page=$page&status=$status',
           );
       if (!mounted || version != _requestVersion) return;
       final data = Map<String, dynamic>.from(_importData(response.data) as Map);
@@ -302,15 +335,15 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
   Future<void> _upload() async {
     final file = _file;
     final courseId = _courseId;
-    if (file == null || courseId == null) return;
+    if (file == null || (!widget.menteeMode && courseId == null)) return;
     final client = ref.read(apiClientProvider);
     // A picked stream can only be consumed once; a failed upload needs reselection.
     setState(() => _file = null);
     await _perform(() async {
       final response = await client.dio.post<Map<String, dynamic>>(
-        '/admin/imports/',
+        '$_basePath/',
         data: FormData.fromMap({
-          'course_id': courseId,
+          if (!widget.menteeMode) 'course_id': courseId,
           'file': MultipartFile.fromStream(
             () => file.readStream!,
             file.size,
@@ -339,7 +372,7 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
     final client = ref.read(apiClientProvider);
     await _perform(() async {
       await client.post(
-        '/admin/imports/$id/$action/',
+        '$_basePath/$id/$action/',
         options: Options(headers: {'X-Admin-Step-Up': token}),
       );
     });
@@ -354,36 +387,47 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
     final status = selected?['status']?.toString() ?? '';
     final verification = ['UPLOADED', 'VALIDATING', 'READY'].contains(status);
     return NeoPageScaffold(
-      title: context.tr('field_import.title'),
+      title: context.tr(
+        widget.menteeMode ? 'field_import.mentee_title' : 'field_import.title',
+      ),
       sectionGap: 8,
-      maxWidth: 960,
       navIndex: 2,
       onRefresh: _refresh,
       children: [
         if (selected == null || _newImport) ...[
-          Text(context.tr('field_import.instructions')),
-          const SizedBox(height: 16),
-          courses.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (_, _) => Text(context.tr('field_import.load_failed')),
-            data: (items) => DropdownButtonFormField<String>(
-              initialValue: _courseId,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: context.tr('field_import.course'),
-              ),
-              items: [
-                for (final course in items)
-                  DropdownMenuItem(
-                    value: course.id,
-                    child: Text(course.title, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: _busy
-                  ? null
-                  : (value) => setState(() => _courseId = value),
+          Text(
+            context.tr(
+              widget.menteeMode
+                  ? 'field_import.mentee_instructions'
+                  : 'field_import.instructions',
             ),
           ),
+          const SizedBox(height: 16),
+          if (!widget.menteeMode)
+            courses.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (_, _) => Text(context.tr('field_import.load_failed')),
+              data: (items) => DropdownButtonFormField<String>(
+                initialValue: _courseId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: context.tr('field_import.course'),
+                ),
+                items: [
+                  for (final course in items)
+                    DropdownMenuItem(
+                      value: course.id,
+                      child: Text(
+                        course.title,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _busy
+                    ? null
+                    : (value) => setState(() => _courseId = value),
+              ),
+            ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 12,
@@ -395,7 +439,21 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
                     : () {
                         final client = ref.read(apiClientProvider);
                         _perform(() async {
-                          await saveOmunduImportTemplateXlsx(client);
+                          if (widget.menteeMode) {
+                            final response = await client.get<List<int>>(
+                              '$_basePath/template/',
+                              options: Options(
+                                responseType: ResponseType.bytes,
+                              ),
+                            );
+                            await saveBytesToDownloads(
+                              bytes: response.data!,
+                              filename: 'omundu-mentor-mentees.xlsx',
+                              mimeType: DownloadMime.xlsx,
+                            );
+                          } else {
+                            await saveOmunduImportTemplateXlsx(client);
+                          }
                         });
                       },
                 icon: const Icon(Icons.download),
@@ -407,7 +465,10 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
                 label: Text(context.tr('field_import.choose_file')),
               ),
               FilledButton.icon(
-                onPressed: _busy || _courseId == null || _file == null
+                onPressed:
+                    _busy ||
+                        (!widget.menteeMode && _courseId == null) ||
+                        _file == null
                     ? null
                     : _upload,
                 icon: const Icon(Icons.fact_check_outlined),
@@ -475,7 +536,7 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
                         final client = ref.read(apiClientProvider);
                         _perform(() async {
                           final response = await client.get<List<int>>(
-                            '/admin/imports/${selected['id']}/errors.xlsx',
+                            '$_basePath/${selected['id']}/errors.xlsx',
                             options: Options(responseType: ResponseType.bytes),
                           );
                           await saveBytesToDownloads(
@@ -509,8 +570,7 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
             ),
           if (_showHistory) ...[
             Text(context.tr('field_import.preview')),
-            Wrap(
-              spacing: 8,
+            HorizontalMenuBar(
               children: [
                 for (final value in ['', 'VALID', 'INVALID', 'DONE', 'FAILED'])
                   ChoiceChip(
@@ -532,13 +592,13 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
             for (final row in (selected['preview'] as List? ?? [])) ...[
               const Divider(),
               Text(
-                '#${row['number']} · ${(row['data'] as Map?)?['prenom'] ?? ''} ${(row['data'] as Map?)?['nom'] ?? ''}',
+                '#${row['number']} · ${(row['data'] as Map?)?[widget.menteeMode ? 'mentee_prenom' : 'prenom'] ?? ''} ${(row['data'] as Map?)?[widget.menteeMode ? 'mentee_nom' : 'nom'] ?? ''}',
               ),
               Text(
                 '${context.tr('field_import.row_${row['status']}')} · ${row['error'] ?? ''}',
                 softWrap: true,
               ),
-              if (row['user_id'] != null)
+              if (!widget.menteeMode && row['user_id'] != null)
                 Text(
                   context.tr(
                     row['created_account'] == true
@@ -546,7 +606,7 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
                         : 'field_import.account_reused',
                   ),
                 ),
-              if (row['certificate_id'] != null)
+              if (!widget.menteeMode && row['certificate_id'] != null)
                 Text(context.tr('field_import.certificate_registered')),
               if (row['delivery_status'] != null)
                 Text(context.tr('field_import.mail_${row['delivery_status']}')),
@@ -554,8 +614,9 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
                 Text('${row['delivery_error']}'),
               if (['READY', 'FINISHED'].contains(status) &&
                   ['INVALID', 'FAILED'].contains(row['status']) &&
-                  row['user_id'] == null &&
-                  row['certificate_id'] == null)
+                  (widget.menteeMode ||
+                      (row['user_id'] == null &&
+                          row['certificate_id'] == null)))
                 TextButton.icon(
                   icon: const Icon(Icons.edit_outlined),
                   label: Text(context.tr('field_import.correct_row')),
@@ -565,20 +626,7 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
                           setState(() {
                             _clearEditor();
                             _editingRow = row['number'] as int;
-                            for (final key in [
-                              'prenom',
-                              'nom',
-                              'tel',
-                              'email',
-                              'role',
-                              'pays',
-                              'ville',
-                              'cert',
-                              'score',
-                              'date_exam',
-                              'cs_tel',
-                              'cs_email',
-                            ]) {
+                            for (final key in _fieldNames) {
                               _fields[key] = TextEditingController(
                                 text: '${(row['data'] as Map?)?[key] ?? ''}',
                               );

@@ -161,6 +161,14 @@ abstract class ApiEndpoints {
   /// Onboarding assignment status for current user
   /// GET /mentors/onboarding/status/
   static const String onboardingStatus = '/mentors/onboarding/status/';
+  static const String mentorAssignmentRequests =
+      '/mentors/assignment-requests/';
+  static String assignMentorRequest(String requestId) =>
+      '/mentors/assignment-requests/$requestId/assign/';
+  static String cancelMentorRequest(String requestId) =>
+      '/mentors/assignment-requests/$requestId/cancel/';
+  static const String reportCompliance = '/reports/compliance/';
+  static const String menteeImports = '/admin/imports/mentees/';
 
   /// Mentor certification status for current user
   /// GET /mentors/status/

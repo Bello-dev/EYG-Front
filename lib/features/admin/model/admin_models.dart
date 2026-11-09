@@ -693,6 +693,12 @@ class MentorStatsModel {
     required this.reportsThisWeek,
     required this.totalMentees,
     required this.activeMentees,
+    this.capacity = 5,
+    this.reportComplianceRate = 0,
+    this.sessions = 0,
+    this.present = 0,
+    this.absent = 0,
+    this.menteeActivity = const [],
     this.lastReportDate,
     this.lastActive,
     required this.totalHours,
@@ -700,80 +706,89 @@ class MentorStatsModel {
     this.riskFlags = const [],
   });
 
-  factory MentorStatsModel.fromJson(Map<String, dynamic> json) =>
-      MentorStatsModel(
-        mentorId: _asString(
-          _get(json, ['mentor_id', 'id']),
-          fallback: 'unknown',
-        ),
-        userId: _asString(_get(json, ['user_id', 'userId'])),
-        role: _asString(json['role']),
-        name: _asString(
-          _get(json, [
-            'name',
-            'display_name',
-            'displayName',
-            'phone_number',
-            'phoneNumber',
-          ]),
-          fallback: tr('admin.unknown_mentor'),
-        ),
-        email: _asString(_get(json, ['email', 'phone_number', 'phoneNumber'])),
-        phone: _asString(_get(json, ['phone', 'phone_number', 'phoneNumber'])),
-        villageName: _asString(_get(json, ['village_name', 'villageName'])),
-        city: _asString(_get(json, ['city'])),
-        photoUrl: _asString(_get(json, ['photo_url', 'photoUrl'])),
-        isCertified: _asBool(
-          _get(json, ['is_certified_active', 'isCertifiedActive']),
-        ),
-        totalReports: _asInt(
-          _get(json, [
-            'total_reports_submitted',
-            'totalReportsSubmitted',
-            'report_count',
-            'reportCount',
-          ]),
-        ),
-        reportsThisWeek: _asInt(
-          _get(json, ['reports_this_week', 'reportsThisWeek']),
-        ),
-        totalMentees: _asInt(
-          _get(json, [
-            'total_mentees_served',
-            'totalMenteesServed',
-            'mentee_count',
-            'menteeCount',
-          ]),
-        ),
-        activeMentees: _asInt(
-          _get(json, [
-            'active_mentees',
-            'activeMentees',
-            'mentee_count',
-            'menteeCount',
-          ]),
-        ),
-        lastReportDate: _asDateTime(
-          _get(json, ['last_report_date', 'lastReportDate']),
-        ),
-        lastActive: _asDateTime(
-          _get(json, [
-            'last_active',
-            'lastActive',
-            'updated_at',
-            'updatedAt',
-            'created_at',
-            'createdAt',
-          ]),
-        ),
-        totalHours: _asDouble(_get(json, ['total_hours', 'totalHours'])),
-        xpBalance: _asInt(_get(json, ['xp_balance', 'xpBalance'])),
-        riskFlags:
-            (_get(json, ['risk_flags', 'riskFlags']) as List<dynamic>?)
-                ?.map((r) => RiskFlagModel.fromJson(r as Map<String, dynamic>))
-                .toList() ??
-            [],
-      );
+  factory MentorStatsModel.fromJson(
+    Map<String, dynamic> json,
+  ) => MentorStatsModel(
+    mentorId: _asString(_get(json, ['mentor_id', 'id']), fallback: 'unknown'),
+    userId: _asString(_get(json, ['user_id', 'userId'])),
+    role: _asString(json['role']),
+    name: _asString(
+      _get(json, [
+        'name',
+        'display_name',
+        'displayName',
+        'phone_number',
+        'phoneNumber',
+      ]),
+      fallback: tr('admin.unknown_mentor'),
+    ),
+    email: _asString(_get(json, ['email', 'phone_number', 'phoneNumber'])),
+    phone: _asString(_get(json, ['phone', 'phone_number', 'phoneNumber'])),
+    villageName: _asString(_get(json, ['village_name', 'villageName'])),
+    city: _asString(_get(json, ['city'])),
+    photoUrl: _asString(_get(json, ['photo_url', 'photoUrl'])),
+    isCertified: _asBool(
+      _get(json, ['is_certified_active', 'isCertifiedActive']),
+    ),
+    totalReports: _asInt(
+      _get(json, [
+        'total_reports_submitted',
+        'totalReportsSubmitted',
+        'report_count',
+        'reportCount',
+      ]),
+    ),
+    reportsThisWeek: _asInt(
+      _get(json, ['reports_this_week', 'reportsThisWeek']),
+    ),
+    totalMentees: _asInt(
+      _get(json, [
+        'total_mentees_served',
+        'totalMenteesServed',
+        'mentee_count',
+        'menteeCount',
+      ]),
+    ),
+    activeMentees: _asInt(
+      _get(json, [
+        'active_mentees',
+        'activeMentees',
+        'mentee_count',
+        'menteeCount',
+      ]),
+    ),
+    capacity: _asInt(json['capacity'], fallback: 5),
+    reportComplianceRate: _asInt(
+      _get(json, ['report_compliance_rate', 'reportComplianceRate']),
+    ),
+    sessions: _asInt(json['sessions']),
+    present: _asInt(json['present']),
+    absent: _asInt(json['absent']),
+    menteeActivity:
+        (_get(json, ['mentee_activity', 'menteeActivity']) as List? ?? const [])
+            .map((value) => Map<String, dynamic>.from(value as Map))
+            .toList(),
+    lastReportDate: _asDateTime(
+      _get(json, ['last_report_date', 'lastReportDate']),
+    ),
+    lastActive: _asDateTime(
+      _get(json, [
+        'last_active',
+        'lastActive',
+        'updated_at',
+        'updatedAt',
+        'created_at',
+        'createdAt',
+      ]),
+    ),
+    totalHours: _asDouble(_get(json, ['total_hours', 'totalHours'])),
+    xpBalance: _asInt(_get(json, ['xp_balance', 'xpBalance'])),
+    riskFlags:
+        (_get(json, ['risk_flags', 'riskFlags']) as List<dynamic>?)
+            ?.map((r) => RiskFlagModel.fromJson(r as Map<String, dynamic>))
+            .toList() ??
+        [],
+  );
   final String mentorId;
   final String userId;
   final String role;
@@ -795,6 +810,12 @@ class MentorStatsModel {
   final int reportsThisWeek;
   final int totalMentees;
   final int activeMentees;
+  final int capacity;
+  final int reportComplianceRate;
+  final int sessions;
+  final int present;
+  final int absent;
+  final List<Map<String, dynamic>> menteeActivity;
   final DateTime? lastReportDate;
   final DateTime? lastActive;
   final double totalHours;
@@ -811,6 +832,12 @@ class MentorStatsModel {
     'reports_this_week': reportsThisWeek,
     'total_mentees_served': totalMentees,
     'active_mentees': activeMentees,
+    'capacity': capacity,
+    'report_compliance_rate': reportComplianceRate,
+    'sessions': sessions,
+    'present': present,
+    'absent': absent,
+    'mentee_activity': menteeActivity,
     'last_report_date': lastReportDate?.toIso8601String(),
     'last_active': lastActive?.toIso8601String(),
     'total_hours': totalHours,

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/home/widgets/bottom_nav_bar.dart';
 import '../di/current_user_provider.dart';
+import '../layout/horizontal_menu.dart';
 import '../platform/system_bars.dart';
 import '../router/app_router.dart';
 import '../widgets/local_cached_image.dart';
@@ -13,7 +14,7 @@ import 'neo_layout.dart';
 import 'neo_primitives.dart';
 import 'neo_tokens.dart';
 
-/// Sous-page 3D : en-tête avec retour, contenu centré 448 px, nav du bas.
+/// Full-width subpage with shared header, content and bottom navigation.
 class NeoPageScaffold extends ConsumerWidget {
   const NeoPageScaffold({
     super.key,
@@ -30,7 +31,7 @@ class NeoPageScaffold extends ConsumerWidget {
     this.onBack,
     this.showBack = true,
     this.sectionGap = MaquetteLayout.sectionGap,
-    this.maxWidth = MaquetteLayout.shellMaxWidth,
+    this.maxWidth = double.infinity,
   }) : assert(children != null || body != null);
 
   final String title;
@@ -58,81 +59,83 @@ class NeoPageScaffold extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final width = MediaQuery.sizeOf(context).width;
-    final h = MaquetteLayout.horizontalFor(width);
-    var content =
-        body ??
-        ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(h, 12, h, bottomBar == null ? 28 : 12),
-          children: [
-            for (var i = 0; i < children!.length; i++) ...[
-              if (i > 0) SizedBox(height: sectionGap),
-              children![i],
+  Widget build(BuildContext context, WidgetRef ref) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final h = MaquetteLayout.horizontalFor(width);
+      var content =
+          body ??
+          ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(h, 12, h, bottomBar == null ? 28 : 12),
+            children: [
+              for (var i = 0; i < children!.length; i++) ...[
+                if (i > 0) SizedBox(height: sectionGap),
+                children![i],
+              ],
             ],
-          ],
+          );
+      if (onRefresh != null) {
+        content = RefreshIndicator(
+          color: NeoColors.primary,
+          onRefresh: onRefresh!,
+          child: content,
         );
-    if (onRefresh != null) {
-      content = RefreshIndicator(
-        color: NeoColors.primary,
-        onRefresh: onRefresh!,
-        child: content,
-      );
-    }
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: systemBarsOnDarkNav,
-      child: Scaffold(
-        backgroundColor: NeoColors.bg,
-        bottomNavigationBar: showNav
-            ? BottomNavBar(
-                currentIndex: navIndex,
-                items: homeNavItems(
-                  ref.watch(currentUserProvider).valueOrNull?.role,
-                ),
-                onTap: (index) => context.go(
-                  index == 0
-                      ? RoutePaths.home
-                      : '${RoutePaths.home}?tab=$index',
-                ),
-              )
-            : null,
-        body: SafeArea(
-          bottom: !showNav,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxWidth),
-              child: Column(
-                children: [
-                  _NeoPageHeader(
-                    title: title,
-                    eyebrow: eyebrow,
-                    subtitle: subtitle,
-                    actions: actions,
-                    showBack: showBack,
-                    onBack: () => _back(context),
-                    horizontal: h,
+      }
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: systemBarsOnDarkNav,
+        child: Scaffold(
+          backgroundColor: NeoColors.bg,
+          bottomNavigationBar: showNav
+              ? BottomNavBar(
+                  currentIndex: navIndex,
+                  items: homeNavItems(
+                    ref.watch(currentUserProvider).valueOrNull?.role,
                   ),
-                  Expanded(child: content),
-                  if (bottomBar != null)
-                    Container(
-                      padding: EdgeInsets.fromLTRB(h, 10, h, 12),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        border: Border(
-                          top: BorderSide(color: NeoColors.edge, width: 2),
-                        ),
-                      ),
-                      child: bottomBar,
+                  onTap: (index) => context.go(
+                    index == 0
+                        ? RoutePaths.home
+                        : '${RoutePaths.home}?tab=$index',
+                  ),
+                )
+              : null,
+          body: SafeArea(
+            bottom: !showNav,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: Column(
+                  children: [
+                    _NeoPageHeader(
+                      title: title,
+                      eyebrow: eyebrow,
+                      subtitle: subtitle,
+                      actions: actions,
+                      showBack: showBack,
+                      onBack: () => _back(context),
+                      horizontal: h,
                     ),
-                ],
+                    Expanded(child: content),
+                    if (bottomBar != null)
+                      Container(
+                        padding: EdgeInsets.fromLTRB(h, 10, h, 12),
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          border: Border(
+                            top: BorderSide(color: NeoColors.edge, width: 2),
+                          ),
+                        ),
+                        child: bottomBar,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
+    },
+  );
 }
 
 class _NeoPageHeader extends StatelessWidget {
@@ -260,7 +263,8 @@ class NeoAppBar extends StatelessWidget implements PreferredSizeWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if ((eyebrow ?? '').isNotEmpty)
+                  if ((eyebrow ?? '').isNotEmpty &&
+                      MediaQuery.textScalerOf(context).scale(16) <= 24)
                     Text(eyebrow!.toUpperCase(), style: NeoText.eyebrow),
                   DefaultTextStyle.merge(
                     style: NeoText.title.copyWith(fontSize: 16),
@@ -878,21 +882,16 @@ class NeoFilterChips<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    clipBehavior: Clip.none,
-    child: Row(
-      children: [
-        for (final entry in options.entries) ...[
-          NeoChip(
-            label: entry.value,
-            primary: entry.key == value,
-            onTap: () => onChanged(entry.key),
-          ),
-          const SizedBox(width: 6),
-        ],
-      ],
-    ),
+  Widget build(BuildContext context) => HorizontalMenuBar(
+    spacing: 6,
+    children: [
+      for (final entry in options.entries)
+        NeoChip(
+          label: entry.value,
+          primary: entry.key == value,
+          onTap: () => onChanged(entry.key),
+        ),
+    ],
   );
 }
 

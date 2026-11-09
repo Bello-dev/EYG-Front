@@ -1025,8 +1025,9 @@ class AdminRepository {
     required String type,
     DateTime? startDate,
     DateTime? endDate,
+    String format = 'csv',
   }) async {
-    final params = <String, dynamic>{'type': type};
+    final params = <String, dynamic>{'type': type, 'file_format': format};
     if (startDate != null) {
       params['start_date'] = startDate.toIso8601String().split('T').first;
     }

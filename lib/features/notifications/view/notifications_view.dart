@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:omundu/core/neo/neo_page.dart';
 
+import '../../../core/layout/horizontal_menu.dart';
 import '../../../core/layout/responsive.dart';
+import '../../../core/neo/neo_dialogs.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/main_shell_scaffold.dart';
@@ -21,11 +23,40 @@ class NotificationsView extends ConsumerStatefulWidget {
 }
 
 class _NotificationsViewState extends ConsumerState<NotificationsView> {
+  String _category = 'priority';
+  bool _clearing = false;
+
+  Future<void> _clearAll() async {
+    if (_clearing) return;
+    final confirmed = await showNeoConfirm(
+      context,
+      title: tr('home_updates.clear_notifications'),
+      message: tr('home_updates.clear_confirm'),
+      confirmLabel: tr('home_updates.clear_notifications'),
+      danger: true,
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _clearing = true);
+    try {
+      await ref.read(notificationProvider.notifier).clearAll();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(tr('common.network_error'))));
+      }
+    } finally {
+      if (mounted) setState(() => _clearing = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     Future.microtask(() {
-      ref.read(notificationProvider.notifier).loadNotifications();
+      ref
+          .read(notificationProvider.notifier)
+          .loadNotifications(category: _category);
       ref.read(notificationProvider.notifier).loadUnreadCount();
     });
   }
@@ -39,17 +70,52 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
         eyebrow: 'Notifications',
         title: Text(tr('notifications.title')),
         actions: [
+          IconButton(
+            tooltip: tr('home_updates.clear_notifications'),
+            onPressed: _clearing ? null : _clearAll,
+            icon: const Icon(Icons.delete_sweep_outlined),
+          ),
           if (state.unreadCount > 0)
-            TextButton(
+            IconButton(
+              tooltip: tr('notifications.mark_all_read'),
               onPressed: () =>
                   ref.read(notificationProvider.notifier).markAllAsRead(),
-              child: Text(tr('notifications.mark_all_read')),
+              icon: const Icon(Icons.done_all),
             ),
         ],
       ),
       body: DecoratedBox(
         decoration: const BoxDecoration(color: Color(0xFFF2F5FA)),
-        child: _buildBody(context, state),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: HorizontalMenuBar(
+                children: [
+                  for (final category in [
+                    'priority',
+                    'all',
+                    'reports',
+                    'mentoring',
+                    'learning',
+                    'unread',
+                  ])
+                    ChoiceChip(
+                      label: Text(tr('home_updates.filter_$category')),
+                      selected: _category == category,
+                      onSelected: (_) {
+                        setState(() => _category = category);
+                        ref
+                            .read(notificationProvider.notifier)
+                            .loadNotifications(category: category);
+                      },
+                    ),
+                ],
+              ),
+            ),
+            Expanded(child: _buildBody(context, state)),
+          ],
+        ),
       ),
     );
   }
@@ -68,10 +134,20 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
     }
 
     if (state.notifications.isEmpty) {
-      return EmptyStateWidget(
-        title: tr('notifications.empty_title'),
-        subtitle: tr('notifications.empty_subtitle'),
-        icon: Icons.notifications_none_rounded,
+      return SingleChildScrollView(
+        child: EmptyStateWidget(
+          title: tr(
+            _category == 'all'
+                ? 'notifications.empty_title'
+                : 'home_updates.empty_filter',
+          ),
+          subtitle: tr(
+            _category == 'all'
+                ? 'notifications.empty_subtitle'
+                : 'home_updates.empty_filter_hint',
+          ),
+          icon: Icons.notifications_none_rounded,
+        ),
       );
     }
 
@@ -82,9 +158,17 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
       },
       child: ListView.separated(
         padding: EdgeInsets.zero,
-        itemCount: state.notifications.length,
+        itemCount: state.notifications.length + (state.hasNextPage ? 1 : 0),
         separatorBuilder: (_, _) => const SizedBox(height: 1),
         itemBuilder: (context, index) {
+          if (index == state.notifications.length) {
+            return TextButton(
+              onPressed: state.isLoading
+                  ? null
+                  : ref.read(notificationProvider.notifier).loadMore,
+              child: Text(tr('home_updates.load_more')),
+            );
+          }
           final notif = state.notifications[index];
           final isRead = notif.isRead;
 

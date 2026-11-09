@@ -13,11 +13,12 @@ import '../../admin/model/admin_models.dart';
 import '../../admin/provider/admin_provider.dart';
 import '../../admin/utils/export_saver.dart';
 import '../../hq/hq_common.dart';
+import '../../supervision/supervision_cache.dart';
 import '../../supervision/supervision_providers.dart';
+import '../providers/home_provider.dart';
 import 'home_neo_styles.dart';
 import 'maquette_role_drawers.dart';
 import 'mentor_ranking_card.dart';
-import 'training_home_entry.dart';
 
 class MentorCertifiedHome extends ConsumerStatefulWidget {
   const MentorCertifiedHome({
@@ -38,6 +39,7 @@ class MentorCertifiedHome extends ConsumerStatefulWidget {
 
 class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
   Map<String, dynamic>? _home;
+  Future<void>? _pendingLoad;
   List<String> _names = const [];
 
   @override
@@ -55,13 +57,16 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
     }
   }
 
-  Future<void> _load() async {
+  Future<void> _load() =>
+      _pendingLoad ??= _fetch().whenComplete(() => _pendingLoad = null);
+
+  Future<void> _fetch() async {
     try {
-      final response = await ref
-          .read(apiClientProvider)
-          .get(ApiEndpoints.v2Home);
+      final response = await loadSupervisionSnapshot(ref, ApiEndpoints.v2Home);
       if (!mounted) return;
-      setState(() => _home = Map<String, dynamic>.from(response.data as Map));
+      setState(
+        () => _home = Map<String, dynamic>.from(response['payload'] as Map),
+      );
     } catch (_) {}
     try {
       final mentees = await ref
@@ -79,6 +84,11 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(homeDashboardProvider, (previous, next) {
+      if (previous?.isLoading == true && !next.isLoading) {
+        Future.microtask(_load);
+      }
+    });
     final today = Map<String, dynamic>.from(_home?['today'] as Map? ?? {});
     final score = Map<String, dynamic>.from(_home?['scorecard'] as Map? ?? {});
     final reportDue =
@@ -90,19 +100,16 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
     final rawAssiduity =
         panel['assiduity_percent'] ?? panel['assiduityPercent'];
     final assiduity = rawAssiduity is num ? rawAssiduity.toInt() : null;
-    final presencesReady =
-        panel['presences_ready'] == true || panel['presencesReady'] == true;
     final nextSession =
         (panel['next_session_hint'] ?? panel['nextSessionHint'])?.toString() ??
         '';
     final names = _names.isEmpty ? '' : _names.join(', ');
-    final prompt = today['prompt']?.toString() ?? '';
     final reward =
         (today['reportRewardGerms'] as num?)?.toInt() ??
         (today['report_reward_germs'] as num?)?.toInt() ??
         0;
     final deadline = _sundayLabel(today['date']?.toString());
-    return Column(
+    return HomeSectionLayout(
       children: [
         if (reportDue)
           NeoCard(
@@ -135,72 +142,27 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Soumettre le rapport de semaine',
-                  style: TextStyle(
+                const SizedBox(height: 8),
+                Text(
+                  context.tr('home.submit_weekly_report'),
+                  style: const TextStyle(
                     fontFamily: 'Outfit',
                     fontWeight: FontWeight.w800,
-                    fontSize: 16,
+                    fontSize: 15,
                     height: 1.15,
                     color: Color(0xFF0A2540),
                   ),
                 ),
-                if (prompt.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    prompt,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 12,
-                      color: Color(0xFF5B6A70),
-                    ),
-                  ),
-                ],
-                if (names.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE5EAF2)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.groups,
-                          color: Color(0xFF1758A6),
-                          size: 18,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            names,
-                            style: const TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 12,
-                              color: Color(0xFF0A2540),
-                            ),
-                          ),
-                        ),
-                        if (presencesReady)
-                          NeoChip(
-                            label: context.tr('home.attendance_ready'),
-                            done: true,
-                            compact: true,
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 LedgeButton(
                   expand: true,
                   icon: Icons.assignment_turned_in,
                   label: reward > 0
-                      ? 'REMPLIR LE RAPPORT (+$reward GERMS)'
-                      : 'REMPLIR LE RAPPORT',
+                      ? context.tr(
+                          'home.fill_report_reward',
+                          namedArgs: {'reward': '$reward'},
+                        )
+                      : context.tr('home.fill_report'),
                   onPressed: () => showMaquetteReportDrawer(
                     context,
                     ref,
@@ -297,7 +259,6 @@ class _MentorCertifiedHomeState extends ConsumerState<MentorCertifiedHome> {
           label: context.tr('home.report_youth_risk'),
           onTap: () => showMaquetteRiskDrawer(context, ref),
         ),
-        HomeQuoteFooter(quote: widget.quote, author: widget.quoteAuthor),
       ],
     );
   }
@@ -321,6 +282,7 @@ class ChiefHome extends ConsumerStatefulWidget {
 
 class _ChiefHomeState extends ConsumerState<ChiefHome> {
   Map<String, dynamic>? _home;
+  Future<void>? _pendingLoad;
 
   @override
   void initState() {
@@ -337,18 +299,26 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
     }
   }
 
-  Future<void> _load() async {
+  Future<void> _load() =>
+      _pendingLoad ??= _fetch().whenComplete(() => _pendingLoad = null);
+
+  Future<void> _fetch() async {
     try {
-      final response = await ref
-          .read(apiClientProvider)
-          .get(ApiEndpoints.v2Home);
+      final response = await loadSupervisionSnapshot(ref, ApiEndpoints.v2Home);
       if (!mounted) return;
-      setState(() => _home = Map<String, dynamic>.from(response.data as Map));
+      setState(
+        () => _home = Map<String, dynamic>.from(response['payload'] as Map),
+      );
     } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(homeDashboardProvider, (previous, next) {
+      if (previous?.isLoading == true && !next.isLoading) {
+        Future.microtask(_load);
+      }
+    });
     final score = Map<String, dynamic>.from(_home?['scorecard'] as Map? ?? {});
     final calls =
         (_home?['toCall'] as List?) ?? (_home?['to_call'] as List?) ?? const [];
@@ -361,7 +331,11 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
     final weekLabels = _weekLabels(
       score['reportsByWeek'] ?? score['reports_by_week'],
     );
-    return Column(
+    final missingReports =
+        (_home?['missingReportsCount'] as num?)?.toInt() ??
+        (_home?['missing_reports_count'] as num?)?.toInt() ??
+        0;
+    return HomeSectionLayout(
       children: [
         NeoCard(
           child: Column(
@@ -436,12 +410,14 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
           ),
         ),
         const SizedBox(height: 14),
-        const TrainingHomeEntry(),
         const SizedBox(height: 14),
         _ReportsShortcutCard(
           title: context.tr('home.team_reports'),
           subtitle: context.tr('home.team_reports_hint'),
+          missingCount: missingReports,
         ),
+        const SizedBox(height: 14),
+        const _MentorRequestsShortcut(),
         if (weekPercents.isNotEmpty) ...[
           const SizedBox(height: 14),
           NeoCard(
@@ -529,7 +505,6 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
             ],
           ),
         ),
-        HomeQuoteFooter(quote: widget.quote, author: widget.quoteAuthor),
       ],
     );
   }
@@ -648,6 +623,7 @@ class AdminHome extends ConsumerStatefulWidget {
 
 class _AdminHomeState extends ConsumerState<AdminHome> {
   Map<String, dynamic>? _home;
+  Future<void>? _pendingLoad;
   List<RiskFlagModel> _risks = const [];
   var _exporting = false;
 
@@ -663,13 +639,16 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
     if (oldWidget.refreshToken != widget.refreshToken) _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() =>
+      _pendingLoad ??= _fetch().whenComplete(() => _pendingLoad = null);
+
+  Future<void> _fetch() async {
     try {
-      final response = await ref
-          .read(apiClientProvider)
-          .get(ApiEndpoints.v2Home);
+      final response = await loadSupervisionSnapshot(ref, ApiEndpoints.v2Home);
       if (!mounted) return;
-      setState(() => _home = Map<String, dynamic>.from(response.data as Map));
+      setState(
+        () => _home = Map<String, dynamic>.from(response['payload'] as Map),
+      );
     } catch (_) {}
     try {
       final risks = await ref
@@ -686,8 +665,8 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
     try {
       final bytes = await ref
           .read(adminRepositoryProvider)
-          .downloadExport(type: 'mentors');
-      final saved = await saveCsvExport(type: 'mentors', bytes: bytes);
+          .downloadExport(type: 'mentors', format: 'xlsx');
+      final saved = await saveXlsxExport(type: 'mentors', bytes: bytes);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -709,6 +688,11 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(homeDashboardProvider, (previous, next) {
+      if (previous?.isLoading == true && !next.isLoading) {
+        Future.microtask(_load);
+      }
+    });
     final score = Map<String, dynamic>.from(_home?['scorecard'] as Map? ?? {});
     final openRisks =
         (score['openRisks'] as num?)?.toInt() ??
@@ -745,7 +729,11 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
                 score['level1_modules'] ??
                 widget.moduleCount)
             .toString();
-    return Column(
+    final missingReports =
+        (_home?['missingReportsCount'] as num?)?.toInt() ??
+        (_home?['missing_reports_count'] as num?)?.toInt() ??
+        0;
+    return HomeSectionLayout(
       children: [
         NeoCard(
           child: Column(
@@ -842,12 +830,14 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
           ),
         ),
         const SizedBox(height: 14),
-        const TrainingHomeEntry(),
         const SizedBox(height: 14),
         _ReportsShortcutCard(
           title: context.tr('home.network_reports'),
           subtitle: context.tr('home.network_reports_hint'),
+          missingCount: missingReports,
         ),
+        const SizedBox(height: 14),
+        const _MentorRequestsShortcut(),
         const SizedBox(height: 14),
         NeoCard(
           borderColor: const Color(0xFFEC5B27).withValues(alpha: 0.4),
@@ -1025,7 +1015,6 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
             ],
           ),
         ),
-        HomeQuoteFooter(quote: widget.quote, author: widget.quoteAuthor),
       ],
     );
   }
@@ -1204,10 +1193,15 @@ String? _weekTrendLabel(List<int> weeks) {
 
 /// Accès bien visible aux rapports (admin : tout le réseau ; chef : ses mentores).
 class _ReportsShortcutCard extends ConsumerWidget {
-  const _ReportsShortcutCard({required this.title, required this.subtitle});
+  const _ReportsShortcutCard({
+    required this.title,
+    required this.subtitle,
+    required this.missingCount,
+  });
 
   final String title;
   final String subtitle;
+  final int missingCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1314,6 +1308,17 @@ class _ReportsShortcutCard extends ConsumerWidget {
             ledge: const Color(0xFF0A3A6E),
             onPressed: () => context.push(RoutePaths.sectorReports),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => context.push(RoutePaths.missingReports),
+            icon: const Icon(Icons.notification_important_outlined),
+            label: Text(
+              context.tr(
+                'reports_missing.shortcut_count',
+                namedArgs: {'count': '$missingCount'},
+              ),
+            ),
+          ),
           if ((pending ?? 0) > 0) ...[
             const SizedBox(height: 8),
             NeoChip(
@@ -1332,4 +1337,31 @@ class _ReportsShortcutCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _MentorRequestsShortcut extends StatelessWidget {
+  const _MentorRequestsShortcut();
+
+  @override
+  Widget build(BuildContext context) => NeoCard(
+    child: Column(
+      children: [
+        NeoListRow(
+          leading: const Icon(
+            Icons.handshake_outlined,
+            color: Color(0xFF1758A6),
+          ),
+          title: context.tr('mentor_requests.shortcut'),
+          subtitle: context.tr('mentor_requests.shortcut_hint'),
+          onTap: () => context.push(RoutePaths.mentorAssignmentRequests),
+        ),
+        NeoListRow(
+          showDivider: false,
+          leading: const Icon(Icons.query_stats, color: Color(0xFF1758A6)),
+          title: context.tr('mentor_activity.title'),
+          onTap: () => context.push('/review/mentoring-analytics'),
+        ),
+      ],
+    ),
+  );
 }

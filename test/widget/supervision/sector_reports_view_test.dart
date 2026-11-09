@@ -80,6 +80,8 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, '');
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('7 derniers jours'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('7 derniers jours'));
       await tester.pumpAndSettle();
       expect(find.text('Kelly Fon'), findsOneWidget);

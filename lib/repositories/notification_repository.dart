@@ -14,15 +14,24 @@ class NotificationRepository {
     : _apiClient = apiClient;
   final ApiClient _apiClient;
 
+  Future<void> clearAll() async {
+    await _apiClient.post('${ApiEndpoints.notifications}clear-all/');
+  }
+
   /// List my notifications (GET /notifications/)
   Future<PaginatedResult<NotificationModel>> getNotifications({
     int page = 1,
     int pageSize = 20,
+    String category = 'all',
   }) async {
     try {
       final response = await _apiClient.get(
         ApiEndpoints.notifications,
-        queryParameters: {'page': page, 'page_size': pageSize},
+        queryParameters: {
+          'page': page,
+          'page_size': pageSize,
+          'category': category,
+        },
       );
 
       final data = response.data;

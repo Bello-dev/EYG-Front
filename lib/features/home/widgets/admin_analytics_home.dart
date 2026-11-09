@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/neo/neo_page.dart';
 import '../../../core/router/app_router.dart';
 import '../../admin/provider/admin_provider.dart';
@@ -192,19 +193,83 @@ class _AnalyticsBody extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
-                  childAspectRatio: 1.28,
-                ),
-                itemCount: kpis.length,
-                itemBuilder: (context, index) =>
-                    _KpiTile(map: Map<String, dynamic>.from(kpis[index])),
+              ResponsiveWrapGrid(
+                minItemWidth: 210,
+                maxColumns: 4,
+                children: [
+                  for (final kpi in kpis)
+                    _KpiTile(map: Map<String, dynamic>.from(kpi)),
+                ],
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.tr('home_updates.assignments_capacity'),
+                style: const TextStyle(
+                  fontFamily: 'Outfit',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ResponsiveWrapGrid(
+                minItemWidth: 180,
+                children: [
+                  for (final entry in {
+                    'available': 'home_updates.available_mentors',
+                    'full': 'home_updates.full_mentors',
+                    'historical_overflow': 'home_updates.overflow_mentors',
+                    'pending_requests': 'home_updates.pending_requests',
+                  }.entries)
+                    _KpiTile(
+                      map: {
+                        'value':
+                            (data['mentoring_capacity'] as Map?)?[entry.key] ??
+                            0,
+                        'label': context.tr(entry.value),
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                context.tr('home_updates.course_progress'),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              for (final course
+                  in (data['learning_progress'] as List? ?? const [])) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '${course['title']}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  context.tr(
+                    'home_updates.course_numbers',
+                    namedArgs: {
+                      'active': '${course['in_progress']}',
+                      'done': '${course['completed']}',
+                    },
+                  ),
+                ),
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  value:
+                      (_int(course['completed']) /
+                              math.max(
+                                1,
+                                _int(course['completed']) +
+                                    _int(course['in_progress']),
+                              ))
+                          .clamp(0, 1),
+                ),
+              ],
             ],
           ),
         ),
@@ -392,30 +457,63 @@ class _AnalyticsBody extends StatelessWidget {
                   values: [
                     for (final row in weeks) _int(row['certified_total']),
                   ],
-                  labels: [
-                    for (final row in weeks) '${row['week_label'] ?? ''}',
-                  ],
+                  labels: [for (final row in weeks) _weekLabel(row)],
                   color: const Color(0xFF1758A6),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  context.tr('home.analytics_weekly_reports_received'),
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF5B6A70),
-                  ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        NeoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.tr('home.analytics_weekly_reports_received'),
+                style: const TextStyle(
+                  fontFamily: 'Outfit',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
                 ),
+              ),
+              if (weeks.isEmpty)
+                Text(context.tr('home.analytics_no_weekly_history')),
+              if (weeks.isNotEmpty) ...[
                 _NeoColumnChart(
                   values: [for (final row in weeks) _int(row['reports'])],
-                  labels: [
-                    for (final row in weeks) '${row['week_label'] ?? ''}',
-                  ],
+                  labels: [for (final row in weeks) _weekLabel(row)],
                   displayValues: [for (final row in weeks) '${row['reports']}'],
                   lastBarGreen: true,
                   barHeight: 64,
                 ),
+                const SizedBox(height: 16),
+                Text(
+                  context.tr('home_updates.reporting_compliance'),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                Text(context.tr('home_updates.reporting_basis')),
+                for (final row in weeks) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    '${_weekLabel(row).replaceAll('\n', ' ')}${row['is_current'] == true ? ' · ${context.tr('home_updates.current_period')}' : ''}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    context.tr(
+                      'home_updates.reporting_numbers',
+                      namedArgs: {
+                        'submitted': '${row['submitted_mentors'] ?? 0}',
+                        'expected': '${row['expected_mentors'] ?? 0}',
+                        'missing': '${row['missing_mentors'] ?? 0}',
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(
+                    value: (_int(row['compliance_percent']) / 100).clamp(0, 1),
+                  ),
+                ],
               ],
             ],
           ),
@@ -1035,6 +1133,13 @@ class _AnalyticsBody extends StatelessWidget {
   }
 }
 
+String _weekLabel(Map row) {
+  final start = DateTime.tryParse('${row['week'] ?? ''}');
+  final end = DateTime.tryParse('${row['week_end'] ?? ''}');
+  if (start == null) return '${row['week_label'] ?? ''}';
+  return '${DateFormat('dd/MM').format(start)}\n– ${DateFormat('dd/MM').format(end ?? start.add(const Duration(days: 6)))}';
+}
+
 class _KpiTile extends StatelessWidget {
   const _KpiTile({required this.map});
 
@@ -1043,7 +1148,15 @@ class _KpiTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _color(map['color']?.toString());
-    final trend = map['trend']?.toString() ?? map['hint']?.toString() ?? '';
+    final trend = map['trend_key'] == null
+        ? map['trend']?.toString() ?? map['hint']?.toString() ?? ''
+        : context.tr(
+            '${map['trend_key']}',
+            namedArgs: {
+              for (final entry in (map['trend_args'] as Map? ?? {}).entries)
+                '${entry.key}': '${entry.value}',
+            },
+          );
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
       decoration: BoxDecoration(
@@ -1077,8 +1190,6 @@ class _KpiTile extends StatelessWidget {
                     ),
                     child: Text(
                       trend,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 9.5,
@@ -1090,7 +1201,7 @@ class _KpiTile extends StatelessWidget {
                 ),
             ],
           ),
-          const Spacer(),
+          const SizedBox(height: 16),
           Text(
             '${map['value'] ?? ''}',
             style: TextStyle(
@@ -1102,7 +1213,9 @@ class _KpiTile extends StatelessWidget {
             ),
           ),
           Text(
-            '${map['label'] ?? ''}',
+            map['label_key'] == null
+                ? '${map['label'] ?? ''}'
+                : context.tr('${map['label_key']}'),
             style: const TextStyle(
               fontFamily: 'Inter',
               fontSize: 10,
@@ -1745,7 +1858,7 @@ class _NeoColumnChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final maxValue = values.fold<int>(1, (max, v) => v > max ? v : max);
     return SizedBox(
-      height: barHeight + 34,
+      height: barHeight + MediaQuery.textScalerOf(context).scale(9) * 5 + 12,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [

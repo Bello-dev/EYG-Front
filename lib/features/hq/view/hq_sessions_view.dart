@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/neo/neo.dart';
 import '../../admin/model/admin_models.dart';
@@ -29,6 +30,11 @@ class HqSessionsView extends ConsumerWidget {
       navIndex: 1,
       onRefresh: () async => _refresh(ref),
       children: [
+        OutlinedButton.icon(
+          onPressed: () => context.push('/review/mentoring-analytics'),
+          icon: const Icon(Icons.groups_outlined),
+          label: Text(context.tr('mentor_activity.title')),
+        ),
         kpis.when(
           loading: () => const NeoLoadingState(),
           error: (e, _) =>

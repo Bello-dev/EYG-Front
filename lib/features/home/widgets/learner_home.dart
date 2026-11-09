@@ -230,8 +230,7 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
     final dayDiameter = MaquetteLayout.neoDayDiameter(
       MediaQuery.sizeOf(context).width,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return HomeSectionLayout(
       children: [
         NeoCard(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -441,7 +440,6 @@ class _LearnerHomeState extends ConsumerState<LearnerHome> {
           label: context.tr('home.report_difficulty'),
           onTap: () => showMaquetteLearnerHelpDrawer(context),
         ),
-        HomeQuoteFooter(quote: widget.quote, author: widget.quoteAuthor),
       ],
     );
   }

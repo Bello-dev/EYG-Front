@@ -71,6 +71,7 @@ class ProfileSetupState {
       return locality.trim().isNotEmpty ||
           (latitude != null && longitude != null);
     }
+    if (mode == 'request') return true;
     return false;
   }
 
@@ -200,6 +201,10 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
 
   void setAutoMentorAssignment(String locality) {
     state = state.copyWith(mentorSelectionMode: 'auto', locality: locality);
+  }
+
+  void requestMentorAssignment() {
+    state = state.copyWith(mentorSelectionMode: 'request');
   }
 
   void goToNextStep() {

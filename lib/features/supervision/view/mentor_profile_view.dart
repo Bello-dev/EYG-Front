@@ -166,10 +166,21 @@ class MentorProfileView extends ConsumerWidget {
               icon: Icons.description_outlined,
             ),
             NeoStatTile(
-              value: '${mentor.activeMentees}/${mentor.totalMentees}',
+              value: '${mentor.activeMentees}/${mentor.capacity}',
               label: context.tr('admin.mentor_active_mentees'),
               color: NeoColors.green,
               icon: Icons.groups_2_outlined,
+            ),
+            NeoStatTile(
+              value: '${mentor.reportComplianceRate}%',
+              label: context.tr('admin.mentor_report_compliance'),
+              color: NeoColors.green,
+              icon: Icons.fact_check_outlined,
+            ),
+            NeoStatTile(
+              value: '${mentor.sessions}',
+              label: context.tr('admin.mentor_sessions'),
+              icon: Icons.event_available_outlined,
             ),
             NeoStatTile(
               value: '${mentor.totalHours.round()} h',
@@ -197,6 +208,47 @@ class MentorProfileView extends ConsumerWidget {
             }
           },
         ),
+        if (mentor.menteeActivity.isNotEmpty)
+          NeoCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                NeoSectionTitle(context.tr('mentor_activity.title')),
+                for (final activity in mentor.menteeActivity)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${activity['name'] ?? ''}',
+                          style: NeoText.strong,
+                        ),
+                        Text(
+                          context.tr(
+                            'mentor_activity.summary',
+                            namedArgs: {
+                              'sessions': '${activity['sessions'] ?? 0}',
+                              'present': '${activity['present'] ?? 0}',
+                              'absent': '${activity['absent'] ?? 0}',
+                              'risks':
+                                  '${activity['openRisks'] ?? activity['open_risks'] ?? 0}',
+                            },
+                          ),
+                          style: NeoText.muted,
+                        ),
+                        if (activity['lastActivity'] != null ||
+                            activity['last_activity'] != null)
+                          Text(
+                            '${activity['lastActivity'] ?? activity['last_activity']}',
+                            style: NeoText.muted,
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
         NeoCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/di/current_user_provider.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/neo/neo_primitives.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/profile_avatar.dart';
@@ -16,6 +17,37 @@ import 'maquette_layout.dart';
 import 'maquette_motion.dart';
 
 export '../../../core/neo/neo_primitives.dart';
+
+/// Reflows whole home sections instead of stretching phone cards across a desk.
+class HomeSectionLayout extends StatelessWidget {
+  const HomeSectionLayout({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 680) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        );
+      }
+      return ResponsiveWrapGrid(
+        minItemWidth: 320,
+        maxColumns: constraints.maxWidth >= 1800 ? 3 : 2,
+        spacing: 20,
+        runSpacing: 20,
+        children: [
+          for (final child in children.where((child) => child is! SizedBox))
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 140),
+              child: child,
+            ),
+        ],
+      );
+    },
+  );
+}
 
 class StreakFlameMark extends StatefulWidget {
   const StreakFlameMark({super.key});

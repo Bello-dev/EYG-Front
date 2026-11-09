@@ -4,6 +4,10 @@ import 'package:omundu/features/auth/providers/profile_setup_provider.dart';
 
 void main() {
   group('ProfileSetupState mentor selection', () {
+    test('assignment request allows completion without immediate mentor', () {
+      const state = ProfileSetupState(mentorSelectionMode: 'request');
+      expect(state.isMentorSelectionComplete, isTrue);
+    });
     test('manual mode is complete when a mentor is selected', () {
       const state = ProfileSetupState(
         mentorSelectionMode: 'manual',

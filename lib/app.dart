@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/di/service_locator.dart';
+import 'core/layout/responsive.dart';
 import 'core/platform/system_bars.dart';
 import 'core/router/app_router.dart';
 import 'core/services/application_realtime.dart';
@@ -112,8 +113,9 @@ class _OmunduAppState extends ConsumerState<OmunduApp>
         child: VersionUpdateGate(
           child: MediaQuery(
             data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(
-                MediaQuery.of(context).textScaler.scale(1.0).clamp(0.8, 1.3),
+              textScaler: ResponsiveTextScaler(
+                system: MediaQuery.textScalerOf(context),
+                width: MediaQuery.sizeOf(context).width,
               ),
             ),
             child: child ?? const SizedBox.shrink(),

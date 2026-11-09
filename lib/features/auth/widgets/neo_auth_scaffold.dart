@@ -49,9 +49,7 @@ class NeoAuthScaffold extends StatelessWidget {
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: MaquetteLayout.shellMaxWidth,
-              ),
+              constraints: BoxConstraints(minWidth: width),
               child: ListView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,

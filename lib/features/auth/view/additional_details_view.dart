@@ -38,6 +38,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
   Country? _selectedCountry;
   bool _profileLocationInitialized = false;
   bool? _hasMentor;
+  bool _assignmentRequested = false;
   String _mentorSearchQuery = '';
   bool _loadingLocation = false;
   String? _locationMessageKey;
@@ -238,7 +239,10 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
   }
 
   void _applyMentorSelection(bool hasMentor) {
-    setState(() => _hasMentor = hasMentor);
+    setState(() {
+      _hasMentor = hasMentor;
+      _assignmentRequested = false;
+    });
     if (hasMentor) {
       if (_selectedMentorId != null && _selectedMentorId!.isNotEmpty) {
         ref
@@ -250,6 +254,17 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
           .read(profileSetupProvider.notifier)
           .setAutoMentorAssignment(_localityController.text.trim());
     }
+  }
+
+  void _requestMentorAssignment(BuildContext sheetContext) {
+    setState(() {
+      _hasMentor = false;
+      _assignmentRequested = true;
+      _selectedMentorId = null;
+      _selectedMentorName = null;
+    });
+    ref.read(profileSetupProvider.notifier).requestMentorAssignment();
+    Navigator.pop(sheetContext);
   }
 
   Future<List<MentorCandidateModel>> _fetchMentorCandidates({
@@ -547,6 +562,17 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
         ],
       ),
       _buildMentorCandidateList(sheetContext, candidates, loading),
+      const SizedBox(height: 16),
+      SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: () => _requestMentorAssignment(sheetContext),
+          icon: const Icon(Icons.assignment_ind_outlined),
+          label: Text(
+            tr('additional_details.request_assignment_without_choice'),
+          ),
+        ),
+      ),
     ],
   );
 
@@ -653,6 +679,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
       _selectedMentorId = candidate.mentorProfileId;
       _selectedMentorName = candidate.displayName;
       _hasMentor = true;
+      _assignmentRequested = false;
     });
     ref
         .read(profileSetupProvider.notifier)
@@ -881,7 +908,18 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                   ),
                 ),
               ],
+              if (_hasMentor == false && _assignmentRequested) ...[
+                const SizedBox(height: 12),
+                Text(
+                  tr('additional_details.assignment_requested_hint'),
+                  style: TextStyle(
+                    color: Colors.green.shade700,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
               if (_hasMentor == false &&
+                  !_assignmentRequested &&
                   _localityController.text.trim().isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -896,6 +934,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                 ),
               ],
               if (_hasMentor == false &&
+                  !_assignmentRequested &&
                   profileState.latitude != null &&
                   profileState.longitude != null) ...[
                 const SizedBox(height: 12),
