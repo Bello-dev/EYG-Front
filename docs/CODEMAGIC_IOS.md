@@ -72,10 +72,13 @@ cliquer sur Quick Launch a cote de Runner.app dans les artefacts du build reussi
 App Preview est une option d'equipe avec facturation apres essai ; rien n'est
 active par ce depot. Verifier les conditions du compte avant de l'utiliser.
 
-Par defaut, la previsualisation reste sans backend. Pour les futurs tests metier,
-ajouter `IOS_PREVIEW_API_BASE_URL` dans `omundu_ios` avec une API de staging HTTPS
-accessible depuis Codemagic. Une API localhost sur notre PC n'est pas accessible
-depuis leur machine. Ne pas exposer directement notre base locale sur Internet.
+Le workflow App Preview utilise par defaut l'API de production
+`https://backend.educateyounggirls.org/api`, en mode `FLAVOR=prod`. La variable
+`IOS_PREVIEW_API_BASE_URL` du groupe `omundu_ios` peut remplacer cette URL si
+necessaire. Utiliser uniquement des comptes de test autorises : les actions
+effectuees depuis cet apercu touchent les donnees de production. Une API
+localhost sur notre PC n'est pas accessible depuis Codemagic ; ne pas exposer
+directement la base locale sur Internet.
 
 ## Etat de preparation TestFlight
 

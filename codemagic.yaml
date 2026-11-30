@@ -44,13 +44,17 @@ workflows:
         script: bash tool/ci/prepare_ios.sh
       - name: Analyze Dart
         script: flutter analyze --no-pub
+      - name: Verify native startup in an isolated simulator
+        script: |
+          bash tool/ci/select_ios_simulator.sh
+          bash tool/ci/run_ios_smoke.sh
       - name: Compile an unsigned simulator app
         script: |
           #!/usr/bin/env bash
           set -euo pipefail
           flutter build ios --simulator --debug --no-codesign --no-pub \
-            --dart-define=FLAVOR=dev \
-            --dart-define="API_BASE_URL=${IOS_PREVIEW_API_BASE_URL:-http://127.0.0.1:9/api}" \
+            --dart-define=FLAVOR=prod \
+            --dart-define="API_BASE_URL=${IOS_PREVIEW_API_BASE_URL:-https://backend.educateyounggirls.org/api}" \
             2>&1 | tee test-results/ios-preview.log
       - name: Verify the App Preview artifact
         script: |

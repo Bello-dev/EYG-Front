@@ -72,7 +72,16 @@ void main() {
     final config = File('codemagic.yaml').readAsStringSync();
     final preview = config.split('  ios-simulator-preview:').last;
     expect(preview, contains('flutter build ios --simulator'));
+    expect(preview, contains('--dart-define=FLAVOR=prod'));
+    expect(
+      preview,
+      contains(
+        r'API_BASE_URL=${IOS_PREVIEW_API_BASE_URL:-https://backend.educateyounggirls.org/api}',
+      ),
+    );
     expect(preview, contains('Verify the App Preview artifact'));
+    expect(preview, contains('Verify native startup in an isolated simulator'));
+    expect(preview, contains('bash tool/ci/run_ios_smoke.sh'));
     expect(preview, contains('CFBundleSupportedPlatforms:0'));
     expect(preview, contains('iPhoneSimulator'));
     expect(preview, contains('- build/ios/iphonesimulator/Runner.app'));

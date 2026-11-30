@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:omundu/core/di/service_locator.dart';
 import 'package:omundu/features/auth/model/user_model.dart';
@@ -11,6 +13,9 @@ class RecordingAuthRepository extends Fake implements AuthRepository {
   final List<String> calls;
 
   @override
+  Future<UserModel?> getCachedCurrentUser() async => null;
+
+  @override
   Future<void> logout() async {
     calls.add('clear-auth');
   }
@@ -19,6 +24,11 @@ class RecordingAuthRepository extends Fake implements AuthRepository {
 class StubStorageService extends Fake implements StorageService {
   @override
   Future<bool> isOnboardingComplete() async => true;
+}
+
+class HangingOnboardingStorage extends Fake implements StorageService {
+  @override
+  Future<bool> isOnboardingComplete() => Completer<bool>().future;
 }
 
 class RecordingMediaCacheService extends Fake implements MediaCacheService {
@@ -56,6 +66,14 @@ class PersistentAuthRepository extends Fake implements AuthRepository {
     updatedAt: DateTime(2026),
     profileComplete: true,
   );
+}
+
+class HangingCurrentUserRepository extends PersistentAuthRepository {
+  @override
+  Future<UserModel?> getCachedCurrentUser() async => null;
+
+  @override
+  Future<UserModel?> getCurrentUser() => Completer<UserModel?>().future;
 }
 
 void main() {
@@ -110,6 +128,37 @@ void main() {
 
       expect(repo.logoutCalled, isFalse);
       expect(notifier.state, AppAuthState.authenticated);
+    },
+  );
+
+  test('startup exits loading when secure onboarding storage hangs', () async {
+    final notifier = AuthStateNotifier(
+      authRepository: RecordingAuthRepository(<String>[]),
+      storageService: HangingOnboardingStorage(),
+      mediaCacheService: RecordingMediaCacheService(<String>[]),
+      startupOperationTimeout: const Duration(milliseconds: 10),
+    );
+    addTearDown(notifier.dispose);
+
+    await notifier.initialize();
+
+    expect(notifier.state, AppAuthState.unauthenticated);
+  });
+
+  test(
+    'startup falls back instead of waiting forever for the API user',
+    () async {
+      final notifier = AuthStateNotifier(
+        authRepository: HangingCurrentUserRepository(),
+        storageService: StubStorageService(),
+        mediaCacheService: RecordingMediaCacheService(<String>[]),
+        startupOperationTimeout: const Duration(milliseconds: 10),
+      );
+      addTearDown(notifier.dispose);
+
+      await notifier.initialize();
+
+      expect(notifier.state, AppAuthState.unauthenticated);
     },
   );
 }

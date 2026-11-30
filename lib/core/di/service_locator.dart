@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/auth/model/user_model.dart';
 import '../../repositories/auth_repository.dart';
 import '../../repositories/core_repository.dart';
 import '../../repositories/mentor_repository.dart';
@@ -16,6 +17,7 @@ import '../../services/sync_service.dart';
 import '../auth/auth_session_manager.dart';
 import '../config/env_config.dart';
 import '../database/app_database.dart';
+import '../logging/app_logger.dart';
 import '../network/api_client.dart';
 
 /// ============================================
@@ -142,6 +144,7 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
     required AuthRepository authRepository,
     required StorageService storageService,
     required MediaCacheService mediaCacheService,
+    this.startupOperationTimeout = const Duration(seconds: 8),
   }) : _authRepository = authRepository,
        _storageService = storageService,
        _mediaCacheService = mediaCacheService,
@@ -151,6 +154,7 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
   final AuthRepository _authRepository;
   final StorageService _storageService;
   final MediaCacheService _mediaCacheService;
+  final Duration startupOperationTimeout;
   Future<void> Function()? _beforeExplicitLogout;
 
   void setBeforeExplicitLogout(Future<void> Function() handler) {
@@ -162,20 +166,30 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
     state = AppAuthState.loading;
 
     try {
-      final onboardingComplete = await _storageService.isOnboardingComplete();
+      final onboardingComplete = await _storageService
+          .isOnboardingComplete()
+          .timeout(startupOperationTimeout);
       if (!onboardingComplete) {
         state = AppAuthState.needsOnboarding;
         return;
       }
 
-      final isAuthenticated = await _authRepository.isAuthenticated();
+      final isAuthenticated = await _authRepository.isAuthenticated().timeout(
+        startupOperationTimeout,
+      );
       if (!isAuthenticated) {
         state = AppAuthState.unauthenticated;
         return;
       }
 
-      final cachedUser = await _authRepository.getCachedCurrentUser();
-      final user = cachedUser ?? await _authRepository.getCurrentUser();
+      final cachedUser = await _authRepository.getCachedCurrentUser().timeout(
+        startupOperationTimeout,
+      );
+      final user =
+          cachedUser ??
+          await _authRepository.getCurrentUser().timeout(
+            startupOperationTimeout,
+          );
       if (user == null) {
         state = AppAuthState.unauthenticated;
       } else if (user.isBanned) {
@@ -185,8 +199,24 @@ class AuthStateNotifier extends StateNotifier<AppAuthState> {
       } else {
         state = AppAuthState.authenticated;
       }
-    } catch (e) {
-      final cachedUser = await _authRepository.getCachedCurrentUser();
+    } catch (e, stackTrace) {
+      AppLogger.w(
+        'Auth startup check failed; trying cached session',
+        e,
+        stackTrace,
+      );
+      UserModel? cachedUser;
+      try {
+        cachedUser = await _authRepository.getCachedCurrentUser().timeout(
+          startupOperationTimeout,
+        );
+      } catch (cacheError, cacheStackTrace) {
+        AppLogger.w(
+          'Cached auth lookup timed out or failed during startup',
+          cacheError,
+          cacheStackTrace,
+        );
+      }
       if (cachedUser != null) {
         state = cachedUser.isBanned
             ? AppAuthState.banned
