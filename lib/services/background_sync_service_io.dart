@@ -15,6 +15,8 @@ import 'sync_service.dart';
 
 const _backgroundSyncUniqueName = 'mentorher-offline-sync';
 const _backgroundSyncTaskName = 'mentorher.offline.sync';
+const _iosBackgroundSyncIdentifier =
+    'org.educateyounggirls.omundu.offline-sync';
 
 @pragma('vm:entry-point')
 void mentorHerBackgroundSyncDispatcher() {
@@ -30,7 +32,7 @@ void mentorHerBackgroundSyncDispatcher() {
         baseUrl: EnvConfig.apiBaseUrl,
       );
       final syncService = SyncService(database: database, apiClient: apiClient);
-      await syncService.syncPendingItems();
+      await syncService.syncWhenOnline();
       return true;
     } catch (error, stackTrace) {
       AppLogger.w('Background sync failed', error, stackTrace);
@@ -49,14 +51,20 @@ class BackgroundSyncService {
       return;
     }
 
-    await Workmanager().initialize(mentorHerBackgroundSyncDispatcher);
-
-    await Workmanager().registerPeriodicTask(
-      _backgroundSyncUniqueName,
-      _backgroundSyncTaskName,
-      frequency: const Duration(minutes: 15),
-      constraints: Constraints(networkType: NetworkType.connected),
-      existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
-    );
+    try {
+      await Workmanager().initialize(mentorHerBackgroundSyncDispatcher);
+      await Workmanager().registerPeriodicTask(
+        Platform.isIOS
+            ? _iosBackgroundSyncIdentifier
+            : _backgroundSyncUniqueName,
+        Platform.isIOS ? _iosBackgroundSyncIdentifier : _backgroundSyncTaskName,
+        frequency: const Duration(minutes: 15),
+        constraints: Constraints(networkType: NetworkType.connected),
+        existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+      );
+    } catch (error, stackTrace) {
+      // iOS scheduling is best effort; foreground synchronization stays active.
+      AppLogger.w('Background sync scheduling unavailable', error, stackTrace);
+    }
   }
 }

@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/logging/app_logger.dart';
 import '../../../core/neo/neo.dart';
+import '../../../core/services/public_downloads_result.dart';
 import '../../admin/model/admin_models.dart';
 import '../../admin/provider/admin_provider.dart';
 import '../../admin/services/certificate_download.dart';
@@ -153,6 +154,7 @@ class _HqCertificatesViewState extends ConsumerState<HqCertificatesView> {
         );
       }
     } catch (e, s) {
+      if (e is DownloadCancelledException) return;
       AppLogger.e('Certificate download failed', e, s);
       if (mounted) {
         showMaquetteToast(

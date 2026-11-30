@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/neo/neo_page.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/services/public_downloads_result.dart';
 import '../../admin/provider/admin_provider.dart';
 import '../../admin/utils/export_saver.dart';
 import '../../supervision/widgets/proxy_report_drawer.dart';
@@ -51,6 +52,8 @@ class _AdminNetworkHomeState extends ConsumerState<AdminNetworkHome> {
           ),
         ),
       );
+    } on DownloadCancelledException {
+      return;
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

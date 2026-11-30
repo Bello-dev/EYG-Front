@@ -1,0 +1,74 @@
+# Manual workflows only: no webhooks, signing, store publishing or Android builds.
+workflows:
+  ios-simulator-validation:
+    name: iOS - Tests natifs sur simulateur
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment: &ios_environment
+      flutter: 3.47.6
+      xcode: latest
+      groups:
+        - omundu_ios
+    cache:
+      cache_paths:
+        - ~/.pub-cache
+    scripts:
+      - name: Prepare Flutter, Xcode and Firebase
+        script: bash tool/ci/prepare_ios.sh
+      - name: Analyze Dart
+        script: flutter analyze --no-pub
+      - name: Unit and widget tests
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          flutter test --no-pub --concurrency=2 --machine test | tee test-results/flutter.json
+        test_report: test-results/flutter.json
+      - name: Start an available iPhone simulator
+        script: bash tool/ci/select_ios_simulator.sh
+      - name: Native startup, Keychain, SQLite and PDF smoke test
+        script: bash tool/ci/run_ios_smoke.sh
+    artifacts:
+      - test-results/**
+      - /tmp/xcodebuild_logs/*.log
+
+  ios-simulator-preview:
+    name: iOS - Application pour App Preview
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment: *ios_environment
+    cache:
+      cache_paths:
+        - ~/.pub-cache
+    scripts:
+      - name: Prepare Flutter, Xcode and Firebase
+        script: bash tool/ci/prepare_ios.sh
+      - name: Analyze Dart
+        script: flutter analyze --no-pub
+      - name: Compile an unsigned simulator app
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          flutter build ios --simulator --debug --no-codesign --no-pub \
+            --dart-define=FLAVOR=dev \
+            --dart-define="API_BASE_URL=${IOS_PREVIEW_API_BASE_URL:-http://127.0.0.1:9/api}" \
+            2>&1 | tee test-results/ios-preview.log
+      - name: Verify the App Preview artifact
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          app="build/ios/iphonesimulator/Runner.app"
+          test -d "$app"
+          /usr/bin/plutil -lint "$app/Info.plist"
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          platform=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$app/Info.plist")
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
+          [[ "$bundle" == org.educateyounggirls.omundu ]]
+          [[ "$platform" == iPhoneSimulator ]]
+          test -f "$app/$executable"
+          printf 'App Preview ready: %s (%s)\nUse Quick Launch beside Runner.app in Codemagic.\n' "$bundle" "$platform" \
+            | tee test-results/app-preview.txt
+    artifacts:
+      # Codemagic exposes Quick Launch automatically for this simulator artifact.
+      - build/ios/iphonesimulator/Runner.app
+      - test-results/**
+      - /tmp/xcodebuild_logs/*.log

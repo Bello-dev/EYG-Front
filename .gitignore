@@ -37,6 +37,7 @@ migration_guide_to_riverpod.md
 .pub/
 /build/
 /coverage/
+/test-results/
 
 # Symbolication related
 app.*.symbols

@@ -88,7 +88,7 @@ final syncServiceProvider = Provider<SyncService>((ref) {
     database: ref.watch(appDatabaseProvider),
     apiClient: ref.watch(apiClientProvider),
   )..startListening();
-  unawaited(service.syncPendingItems());
+  unawaited(service.syncWhenOnline());
   ref.onDispose(service.dispose);
   return service;
 });

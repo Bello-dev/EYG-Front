@@ -12,6 +12,7 @@ import '../di/service_locator.dart';
 import '../firebase/firebase_app_init.dart';
 import '../logging/app_logger.dart';
 import '../router/app_router.dart';
+import 'apns_token_gate.dart';
 import 'local_notification_service.dart';
 import 'play_in_app_update.dart';
 import 'version_check_service.dart';
@@ -248,7 +249,7 @@ class PushNotificationService with WidgetsBindingObserver {
   Future<void> _registerToken({bool force = false}) async {
     if (_gate.closed || !_authenticated) return;
     try {
-      final token = await FirebaseMessaging.instance.getToken();
+      final token = await _readFirebaseToken();
       if (token == null || token.isEmpty) {
         AppLogger.i('FCM did not provide a device token yet');
         return;
@@ -299,8 +300,7 @@ class PushNotificationService with WidgetsBindingObserver {
 
   Future<void> _deactivateCurrentToken() async {
     try {
-      final token =
-          _currentToken ?? await FirebaseMessaging.instance.getToken();
+      final token = _currentToken ?? await _readFirebaseToken();
       if (token == null || token.isEmpty) return;
       final accessToken = await _ref
           .read(storageServiceProvider)
@@ -439,9 +439,7 @@ class PushNotificationService with WidgetsBindingObserver {
 
     final token =
         _currentToken ??
-        (await _ensureFirebase()
-            ? await FirebaseMessaging.instance.getToken()
-            : null);
+        (await _ensureFirebase() ? await _readFirebaseToken() : null);
 
     if (token != null && token.isNotEmpty) {
       try {
@@ -471,6 +469,23 @@ class PushNotificationService with WidgetsBindingObserver {
       }
     }
     AppLogger.i('Device token cleanup completed');
+  }
+
+  Future<String?> _readFirebaseToken() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      if (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.macOS) {
+        if (!await waitForApnsToken(readToken: messaging.getAPNSToken)) {
+          AppLogger.d('APNs token pending; FCM will retry on refresh/resume');
+          return null;
+        }
+      }
+      return await messaging.getToken();
+    } catch (error) {
+      AppLogger.w('Device push token unavailable', error);
+      return null;
+    }
   }
 
   void dispose() {

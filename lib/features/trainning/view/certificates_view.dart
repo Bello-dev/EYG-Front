@@ -7,6 +7,7 @@ import 'package:omundu/core/neo/neo_page.dart';
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../core/services/public_downloads_result.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer/shimmer_skeletons.dart';
 import '../../admin/services/certificate_download.dart';
@@ -329,6 +330,7 @@ class _CertificatesViewState extends ConsumerState<CertificatesView> {
         ),
       );
     } catch (error, stackTrace) {
+      if (error is DownloadCancelledException) return;
       AppLogger.e('Certificate download failed', error, stackTrace);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

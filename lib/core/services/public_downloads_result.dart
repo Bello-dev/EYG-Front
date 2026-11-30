@@ -1,3 +1,8 @@
+/// The user closed the native export picker without saving a file.
+class DownloadCancelledException implements Exception {
+  const DownloadCancelledException();
+}
+
 /// Résultat d’un téléchargement enregistré pour l’utilisateur.
 class SavedDownload {
   const SavedDownload({required this.location, required this.opened});

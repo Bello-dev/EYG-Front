@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/auth/admin_pin_pad.dart';
 import '../../core/auth/admin_pin_service.dart';
 import '../../core/neo/neo.dart';
+import '../../core/services/public_downloads_result.dart';
 import '../admin/provider/admin_provider.dart';
 import '../admin/utils/export_saver.dart';
 
@@ -53,6 +54,8 @@ Future<void> hqExportCsv(
         icon: Icons.task_alt,
       );
     }
+  } on DownloadCancelledException {
+    return;
   } catch (e) {
     if (context.mounted) {
       showMaquetteToast(

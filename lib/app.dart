@@ -57,6 +57,9 @@ class _OmunduAppState extends ConsumerState<OmunduApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(applicationRealtimeProvider).reconnect();
+      if (ref.read(authStateProvider) == AppAuthState.authenticated) {
+        unawaited(ref.read(syncServiceProvider).syncWhenOnline());
+      }
       unawaited(VersionCheckService.checkForUpdates());
     }
   }

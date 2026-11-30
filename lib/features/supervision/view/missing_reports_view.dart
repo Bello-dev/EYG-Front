@@ -10,6 +10,7 @@ import '../../../core/layout/responsive.dart';
 import '../../../core/neo/neo.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/services/public_downloads_result.dart';
 import '../../admin/model/admin_models.dart';
 import '../../admin/provider/admin_provider.dart';
 import '../../admin/utils/export_saver.dart';
@@ -53,6 +54,8 @@ class _MissingReportsViewState extends ConsumerState<MissingReportsView> {
             options: Options(responseType: ResponseType.bytes),
           );
       await saveXlsxExport(type: 'mentoring', bytes: response.data!);
+    } on DownloadCancelledException {
+      return;
     } on Object {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

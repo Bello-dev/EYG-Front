@@ -11,6 +11,7 @@ import '../constants/app_constants.dart';
 import '../logging/app_logger.dart';
 import '../models/core_models.dart';
 import '../network/api_client.dart';
+import 'ios_store_update.dart';
 import 'play_in_app_update.dart';
 
 /// Checks for available app updates via POST /version/check/.
@@ -53,14 +54,22 @@ class VersionCheckService {
     }
 
     try {
-      final storage = StorageService();
-      final client = ApiClient(
-        storageService: storage,
-        baseUrl: EnvConfig.apiBaseUrl,
-        enableLogging: EnvConfig.enableLogging,
-      );
-      final repo = CoreRepository(apiClient: client);
-      final result = await repo.checkVersion(currentVersion);
+      final VersionCheckResult result;
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        result = await checkIosStoreUpdate(
+          appId: AppConstants.iosAppStoreId,
+          currentVersion: currentVersion,
+        );
+      } else {
+        final client = ApiClient(
+          storageService: StorageService(),
+          baseUrl: EnvConfig.apiBaseUrl,
+          enableLogging: EnvConfig.enableLogging,
+        );
+        result = await CoreRepository(
+          apiClient: client,
+        ).checkVersion(currentVersion);
+      }
       if (result.updateAvailable &&
           result.latestVersion != null &&
           result.latestVersion != _dismissedVersion) {
@@ -81,6 +90,15 @@ class VersionCheckService {
   }
 
   static Future<bool> openPlayStore(VersionCheckResult update) async {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      final uri = Uri.tryParse(update.downloadUrl ?? '');
+      if (uri == null ||
+          uri.scheme != 'https' ||
+          uri.host != 'apps.apple.com') {
+        return false;
+      }
+      return launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
     final started = await PlayInAppUpdate.promptIfAvailable();
     if (started) return true;
     final uri = Uri.tryParse(update.downloadUrl ?? AppConstants.playStoreUrl);

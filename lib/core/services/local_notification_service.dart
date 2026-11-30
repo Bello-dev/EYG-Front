@@ -94,6 +94,11 @@ NotificationDetails notificationDetailsForPush(LocalPushContent content) =>
           body: content.body,
         ),
       ),
+      iOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      ),
     );
 
 /// Registers the high-importance Android channel (sound + vibration) and
@@ -125,7 +130,14 @@ class LocalNotificationService {
     }
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const initSettings = InitializationSettings(android: androidInit);
+    const initSettings = InitializationSettings(
+      android: androidInit,
+      iOS: DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
+    );
     await omunduLocalNotifications.initialize(
       initSettings,
       onDidReceiveNotificationResponse: (response) {

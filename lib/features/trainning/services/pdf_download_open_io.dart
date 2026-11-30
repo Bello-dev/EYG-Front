@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 const _pdfChannel = MethodChannel('org.educateyounggirls.omundu/pdf');
@@ -10,7 +11,8 @@ Future<bool> openLocalPdf(String localPath) async {
     return false;
   }
 
-  if (!Platform.isAndroid) {
+  if (defaultTargetPlatform != TargetPlatform.android &&
+      defaultTargetPlatform != TargetPlatform.iOS) {
     return false;
   }
 

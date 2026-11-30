@@ -5,6 +5,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:omundu/core/services/local_notification_service.dart';
 
 void main() {
+  test('foreground push presentation includes native iOS details', () {
+    final details = notificationDetailsForPush(
+      const LocalPushContent(
+        systemId: 1,
+        title: 'Omundu',
+        body: 'A report is ready.',
+        payload: null,
+      ),
+    );
+    expect(details.iOS, isNotNull);
+    expect(details.iOS!.presentAlert, isTrue);
+    expect(details.iOS!.presentSound, isTrue);
+    expect(details.android, isNotNull);
+  });
+
   group('stableLocalNotificationId', () {
     test('is deterministic and keeps distinct notification UUIDs separate', () {
       const first = '11111111-1111-1111-1111-111111111111';

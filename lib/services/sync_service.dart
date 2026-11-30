@@ -50,6 +50,17 @@ class SyncService {
     _connectivitySubscription = null;
   }
 
+  /// Skip offline launches without spending the queued operations' retries.
+  Future<void> syncWhenOnline() async {
+    try {
+      final connections = await _connectivity.checkConnectivity();
+      if (!connections.any((value) => value != ConnectivityResult.none)) return;
+      await syncPendingItems();
+    } catch (error, stackTrace) {
+      AppLogger.w('Foreground sync unavailable', error, stackTrace);
+    }
+  }
+
   /// Process all pending sync items
   Future<void> syncPendingItems() async {
     final database = _database;

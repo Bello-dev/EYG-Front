@@ -289,6 +289,8 @@ class _HqImportsViewState extends ConsumerState<HqImportsView> {
     });
     try {
       await operation();
+    } on DownloadCancelledException {
+      return;
     } on DioException catch (error) {
       if (mounted) {
         final data = error.response?.data;

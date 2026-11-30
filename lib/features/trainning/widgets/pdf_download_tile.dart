@@ -145,7 +145,9 @@ class _PdfDownloadTileState extends ConsumerState<PdfDownloadTile> {
 
     try {
       var opened = false;
-      if (!kIsWeb && !_savedToDownloads) {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        opened = await openLocalPdf(localPath);
+      } else if (!kIsWeb && !_savedToDownloads) {
         final saved = await saveFileToDownloads(
           path: localPath,
           filename: '${widget.module.title}.pdf',

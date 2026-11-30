@@ -9,6 +9,7 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/neo/neo_page.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/services/public_downloads_result.dart';
 import '../../admin/model/admin_models.dart';
 import '../../admin/provider/admin_provider.dart';
 import '../../admin/utils/export_saver.dart';
@@ -675,6 +676,8 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
           ),
         ),
       );
+    } on DownloadCancelledException {
+      return;
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(

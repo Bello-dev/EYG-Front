@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -42,11 +43,20 @@ Future<SavedDownload> saveFileToDownloads({
   bool open = true,
 }) async {
   final name = _safeName(filename);
-  if (Platform.isAndroid) {
-    final result = await _channel.invokeMapMethod<String, Object?>(
-      'saveToDownloads',
-      {'path': path, 'filename': name, 'mimeType': mimeType, 'open': open},
-    );
+  if (defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS) {
+    final Map<String, Object?>? result;
+    try {
+      result = await _channel.invokeMapMethod<String, Object?>(
+        'saveToDownloads',
+        {'path': path, 'filename': name, 'mimeType': mimeType, 'open': open},
+      );
+    } on PlatformException catch (error) {
+      if (error.code == 'export_cancelled') {
+        throw const DownloadCancelledException();
+      }
+      rethrow;
+    }
     return SavedDownload(
       location:
           '${result?['location'] ?? '${tr('common.downloads_folder')}/Omundu/$name'}',
