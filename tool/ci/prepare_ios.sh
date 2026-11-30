@@ -29,5 +29,5 @@ project=$(/usr/libexec/PlistBuddy -c 'Print :PROJECT_ID' ios/Runner/GoogleServic
 [[ "$project" == mentorher-eyg ]] || { echo 'Wrong Firebase project'; exit 1; }
 
 flutter pub get --enforce-lockfile
-# Flutter performs the SwiftPM migration and CocoaPods fallback when launching iOS.
+# Flutter installs iOS dependencies through CocoaPods when building the app.
 flutter precache --ios

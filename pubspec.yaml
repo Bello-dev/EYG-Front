@@ -118,6 +118,9 @@ dependency_overrides:
 
 # The following section is specific to Flutter packages.
 flutter:
+  config:
+    # Retain the Podfile's foreground-only geolocator_apple build flag.
+    enable-swift-package-manager: false
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

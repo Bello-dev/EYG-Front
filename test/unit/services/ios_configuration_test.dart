@@ -58,21 +58,49 @@ void main() {
     );
   });
 
-  test('push, photo permission, Keychain and privacy resources are included', () {
-    expect(plist, contains('NSPhotoLibraryUsageDescription'));
-    expect(plist, contains('NSFaceIDUsageDescription'));
-    expect(project, contains('PrivacyInfo.xcprivacy in Resources'));
+  test(
+    'push, photo permission, Keychain and privacy resources are included',
+    () {
+      expect(plist, contains('NSPhotoLibraryUsageDescription'));
+      expect(plist, contains('NSFaceIDUsageDescription'));
+      expect(project, contains('PrivacyInfo.xcprivacy in Resources'));
+      expect(
+        'CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;'.allMatches(
+          project,
+        ),
+        hasLength(3),
+      );
+      final entitlements = File(
+        'ios/Runner/Runner.entitlements',
+      ).readAsStringSync();
+      expect(entitlements, contains('<key>aps-environment</key>'));
+      expect(entitlements, contains('<string>development</string>'));
+      expect(entitlements, contains('keychain-access-groups'));
+    },
+  );
+
+  test('iOS declares linked picker APIs and uses foreground-only location', () {
+    for (final key in [
+      'NSCameraUsageDescription',
+      'NSMicrophoneUsageDescription',
+      'NSLocationWhenInUseUsageDescription',
+    ]) {
+      expect(
+        plist,
+        matches(RegExp('<key>$key</key>\\s*<string>[^<]+</string>')),
+      );
+    }
     expect(
-      'CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;'.allMatches(
-        project,
-      ),
-      hasLength(3),
+      plist,
+      isNot(contains('NSLocationAlwaysAndWhenInUseUsageDescription')),
     );
-    final entitlements = File(
-      'ios/Runner/Runner.entitlements',
-    ).readAsStringSync();
-    expect(entitlements, contains('<key>aps-environment</key>'));
-    expect(entitlements, contains('<string>development</string>'));
-    expect(entitlements, contains('keychain-access-groups'));
+    expect(
+      File('ios/Podfile').readAsStringSync(),
+      contains('BYPASS_PERMISSION_LOCATION_ALWAYS=1'),
+    );
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains('enable-swift-package-manager: false'),
+    );
   });
 }

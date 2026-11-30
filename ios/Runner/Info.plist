@@ -30,6 +30,10 @@
 	<string>Omundu uses Face ID to unlock the admin workspace on this device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a profile photo or images to attach to a mentoring report.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Omundu selects profile and mentoring report photos from your library and does not request camera access.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Omundu plays course audio and video and does not record audio or request microphone access.</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
