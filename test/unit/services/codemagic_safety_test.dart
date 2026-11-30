@@ -36,17 +36,37 @@ void main() {
     },
   );
 
-  test('Codemagic workflows do not auto-trigger, publish or build Android', () {
-    final config = File('codemagic.yaml').readAsStringSync();
-    expect(config, contains('ios-simulator-validation:'));
-    expect(config, contains('ios-simulator-preview:'));
-    expect(config, isNot(contains('triggering:')));
-    expect(config, isNot(contains('publishing:')));
-    expect(config, isNot(contains('flutter build apk')));
-    expect(config, isNot(contains('flutter build appbundle')));
-    expect(config, isNot(contains('ios_signing:')));
-    expect(config, contains('test_report: test-results/flutter.json'));
-  });
+  test(
+    'Codemagic release is manual, iOS-only and never publishes to App Store',
+    () {
+      final config = File('codemagic.yaml').readAsStringSync();
+      expect(config, contains('ios-simulator-validation:'));
+      expect(config, contains('ios-simulator-preview:'));
+      expect(config, contains('ios-testflight-upload:'));
+      expect(config, isNot(contains('triggering:')));
+      expect(config, isNot(contains('flutter build apk')));
+      expect(config, isNot(contains('flutter build appbundle')));
+      final release = config.split('  ios-testflight-upload:').last;
+      expect(release, contains('app_store_connect: omundu_iosX'));
+      expect(release, contains('distribution_type: app_store'));
+      expect(
+        release,
+        contains('bundle_identifier: org.educateyounggirls.omundu'),
+      );
+      expect(release, contains('xcode-project use-profiles'));
+      expect(
+        release,
+        contains(r'--export-options-plist="$HOME/export_options.plist"'),
+      );
+      expect(release, contains('--build-name=1.0'));
+      expect(release, contains(r'--build-number="$BUILD_NUMBER"'));
+      expect(release, contains('publishing:'));
+      expect(release, contains('auth: integration'));
+      expect(release, isNot(contains('submit_to_testflight: true')));
+      expect(release, isNot(contains('submit_to_app_store: true')));
+      expect(config, contains('test_report: test-results/flutter.json'));
+    },
+  );
 
   test('App Preview exposes a checked iOS simulator app artifact', () {
     final config = File('codemagic.yaml').readAsStringSync();

@@ -58,7 +58,7 @@ void main() {
     );
   });
 
-  test('photo permission, Keychain and privacy resources are included', () {
+  test('push, photo permission, Keychain and privacy resources are included', () {
     expect(plist, contains('NSPhotoLibraryUsageDescription'));
     expect(plist, contains('NSFaceIDUsageDescription'));
     expect(project, contains('PrivacyInfo.xcprivacy in Resources'));
@@ -68,9 +68,11 @@ void main() {
       ),
       hasLength(3),
     );
-    expect(
-      File('ios/Runner/Runner.entitlements').readAsStringSync(),
-      contains('keychain-access-groups'),
-    );
+    final entitlements = File(
+      'ios/Runner/Runner.entitlements',
+    ).readAsStringSync();
+    expect(entitlements, contains('<key>aps-environment</key>'));
+    expect(entitlements, contains('<string>development</string>'));
+    expect(entitlements, contains('keychain-access-groups'));
   });
 }

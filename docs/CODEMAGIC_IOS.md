@@ -2,8 +2,12 @@
 
 ## Ce qui est prepare
 
-`codemagic.yaml` est a la racine du depot frontend. Les workflows sont manuels,
-sans webhook, compte Apple, signature, publication ou build Android.
+`codemagic.yaml` est a la racine du depot frontend. Les workflows restent
+manuels, sans webhook ni build Android. Le workflow iOS de livraison signe et
+televerse l'IPA vers App Store Connect. Il ne soumet pas automatiquement le
+build a une revue beta externe et ne soumet rien a l'App Store. Apres traitement
+par Apple, l'equipe pourra verifier le build et le distribuer aux testeurs
+internes depuis TestFlight.
 Flutter est fixe a 3.47.6 pour correspondre au poste local ; les dependances
 restent verrouillees par `pubspec.lock`. Xcode utilise l'image maintenue `latest`
 et sa version exacte est conservee dans les resultats.
@@ -73,6 +77,29 @@ ajouter `IOS_PREVIEW_API_BASE_URL` dans `omundu_ios` avec une API de staging HTT
 accessible depuis Codemagic. Une API localhost sur notre PC n'est pas accessible
 depuis leur machine. Ne pas exposer directement notre base locale sur Internet.
 
+## Etat de preparation TestFlight
+
+- L'integration Apple Developer Portal `omundu_iosX` est connectee dans
+  Codemagic. Le profil `Omundu App Store` pour `org.educateyounggirls.omundu`
+  est importe sous la reference `omundu-app-store`. Codemagic confirme qu'il
+  correspond au certificat Apple Distribution de meme reference.
+- Une cle APNs Production est configuree dans Firebase pour l'app iOS Omundu.
+  Cela ne suffit pas a signer l'app ni a prouver la livraison d'une notification.
+- La cle `omundu_ios` (Key ID `CVFDG7NUBC`) a ete revoquee. La cle active
+  `omundu_iosX` (Key ID `4X49F3439D`) est au role `Gestionnaire d'apps`; sa cle
+  privee est conservee localement hors du depot. Apple ne permet le
+  telechargement d'une cle privee qu'une seule fois. Ne jamais transmettre ce
+  secret par chat ni le committer.
+- Ne pas ajouter les fichiers `.p8`, `.p12` ou profils prives au depot.
+- La premiere archive devra utiliser un numero de build inedit, la version
+  marketing voulue et l'ID Apple `6840818369`. L'upload TestFlight et sa
+  distribution aux testeurs seront une action distincte de l'aperçu simulateur.
+- Le workflow `ios-testflight-upload` est configure pour la fiche iOS 1.0, un
+  numero de build Codemagic unique et le backend de production. Il est manuel et
+  ne s'executera pas sur un push. Il reference l'integration Apple `omundu_iosX`
+  et utilise le fichier d'export genere par `xcode-project use-profiles` pour
+  exporter l'IPA avec la signature App Store.
+
 ## Ce qui restera apres la premiere execution
 
 - Corriger les eventuelles erreurs Swift, de liaison native ou de signature du
@@ -80,7 +107,7 @@ depuis leur machine. Ne pas exposer directement notre base locale sur Internet.
   que la compilation macOS est deja passee.
 - Avec un backend staging et des comptes QA : inscription, OTP, profil, imports,
   formation, progression, rapports et certificats de bout en bout.
-- Apres activation Apple Developer : signature, APNs, dSYM Crashlytics,
+- Apres configuration Apple Developer : signature, dSYM Crashlytics,
   TestFlight puis essais sur un vrai iPhone (Face ID, photos HEIC, push,
   telechargement/partage et gros medias hors connexion).
 

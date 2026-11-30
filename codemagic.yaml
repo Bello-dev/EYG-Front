@@ -1,4 +1,4 @@
-# Manual workflows only: no webhooks, signing, store publishing or Android builds.
+# Manual workflows only: no webhooks, no App Store release and no Android builds.
 workflows:
   ios-simulator-validation:
     name: iOS - Tests natifs sur simulateur
@@ -72,3 +72,50 @@ workflows:
       - build/ios/iphonesimulator/Runner.app
       - test-results/**
       - /tmp/xcodebuild_logs/*.log
+
+  ios-testflight-upload:
+    name: iOS - Build signée pour TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    integrations:
+      app_store_connect: omundu_iosX
+    environment:
+      <<: *ios_environment
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: org.educateyounggirls.omundu
+    cache:
+      cache_paths:
+        - ~/.pub-cache
+    scripts:
+      - name: Prepare Flutter, Xcode and Firebase
+        script: bash tool/ci/prepare_ios.sh
+      - name: Apply App Store provisioning profile
+        script: xcode-project use-profiles
+      - name: Analyze Dart
+        script: flutter analyze --no-pub
+      - name: Run unit and widget tests
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          flutter test --no-pub --concurrency=2 --machine test | tee test-results/flutter.json
+        test_report: test-results/flutter.json
+      - name: Archive Omundu for the existing App Store version
+        script: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          : "${BUILD_NUMBER:?Codemagic must provide a unique build number}"
+          flutter build ipa --release --no-pub \
+            --export-options-plist="$HOME/export_options.plist" \
+            --build-name=1.0 \
+            --build-number="$BUILD_NUMBER" \
+            --dart-define=FLAVOR=prod \
+            --dart-define=IOS_APP_STORE_ID=6840818369 \
+            2>&1 | tee test-results/ios-testflight.log
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - test-results/**
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration

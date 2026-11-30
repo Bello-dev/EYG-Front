@@ -31,7 +31,7 @@ L'hote macOS pour la premiere compilation sera Codemagic. Voir
 - Ne pas ajouter une seconde dependance Firebase native depuis l'assistant
   Swift de la console : les plugins Flutter gerent deja le SDK iOS.
 
-## Configuration Apple restante
+## Configuration Apple et TestFlight
 
 Etat verifie dans les portails le 30 novembre 2026 :
 
@@ -39,16 +39,24 @@ Etat verifie dans les portails le 30 novembre 2026 :
 - App ID explicite enregistre : `org.educateyounggirls.omundu`, avec Push Notifications.
 - Fiche App Store Connect creee : Omundu ; Apple ID : `6840818369` ; SKU : `omundu-ios`.
 - Langue principale : anglais Royaume-Uni, comme la fiche Google Play.
-- Le profil connecte est Admin. L'acces API App Store Connect n'est pas encore
-  autorise : Apple demande une intervention du titulaire du compte pour l'activer.
-  Aucune cle API, cle APNs, signature ou livraison TestFlight n'est creee par
-  la creation de la fiche.
+- L'acces API App Store Connect est actif. La cle `omundu_ios` (Key ID
+  `CVFDG7NUBC`, role Admin) a ete revoquee. La cle active `omundu_iosX` (Key ID
+  `4X49F3439D`, role Gestionnaire d'apps) est conservee localement hors du
+  depot; Apple n'autorise qu'un seul telechargement de son fichier prive.
+- La cle APNs `Omundu Firebase Push` a ete creee pour le sujet
+  `org.educateyounggirls.omundu`, environnement Production, puis ajoutee a la
+  configuration Firebase Cloud Messaging de l'application Apple. Key ID :
+  `27BPN39CA5` ; Team ID : `8283YD2LB8`. La cle privee reste hors du depot.
+- Le certificat Apple Distribution et le profil App Store d'Omundu sont
+  associes dans Codemagic sous la reference `omundu-app-store`. Aucun build
+  signe ou envoi TestFlight n'a encore ete valide.
 
-1. Selectionner la vraie equipe Apple dans Xcode et la signature appropriee.
-2. Activer Push Notifications pour l'App ID et le target Runner. Ajouter
-   l'entitlement APNs correspondant au profil, sans inventer de valeur locale.
-3. Charger la cle APNs `.p8`, son Key ID et le Team ID dans Firebase. Ne jamais
-   committer cette cle. Verifier les notifications en developpement et TestFlight.
+1. L'integration Developer Portal de Codemagic est connectee avec la cle
+   `omundu_iosX`. Ne jamais partager sa cle privee par chat ni la committer.
+2. Lancer le workflow manuel `ios-testflight-upload` pour signer et televerser
+   le build de `org.educateyounggirls.omundu` vers App Store Connect.
+3. Verifier que la capability Push Notifications de l'App ID est incluse dans
+   le profil de signature et que l'entitlement APNs est present dans l'archive.
 4. Finaliser Crashlytics dans Xcode, notamment l'envoi des symboles dSYM.
    `uploadDebugSymbols` reste desactive tant que cette etape n'est pas configuree.
 5. Fournir l'ID de la fiche App Store Connect avec
