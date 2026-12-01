@@ -76,7 +76,7 @@ void main() {
     // A separate file, not the application database or an enrolled account.
     final directory = await getTemporaryDirectory();
     final file = File('${directory.path}/omundu-ci-smoke.sqlite');
-    var database = AppDatabase.forTesting(
+    final database = AppDatabase.forTesting(
       NativeDatabase.createInBackground(file),
     );
     try {
@@ -85,10 +85,6 @@ void main() {
           courseId: 'ci-smoke',
           rawJson: '{"title":"Offline"}',
         ),
-      );
-      await database.close();
-      database = AppDatabase.forTesting(
-        NativeDatabase.createInBackground(file),
       );
       expect(
         (await database.getCachedCourseDetail('ci-smoke'))?.rawJson,

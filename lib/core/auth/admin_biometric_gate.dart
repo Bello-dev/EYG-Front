@@ -140,15 +140,13 @@ final adminBiometricGateProvider = ChangeNotifierProvider<AdminBiometricGate>((
   );
   // Fire-and-forget hydrate; redirect waits for isHydrated via notify.
   unawaited(gate.hydrate());
-  ref
-    ..listen<AppAuthState>(authStateProvider, (previous, next) {
-      if (next == AppAuthState.unauthenticated ||
-          next == AppAuthState.banned ||
-          next == AppAuthState.needsOnboarding) {
-        unawaited(gate.lock());
-        ref.read(adminPinServiceProvider).clearStepUp();
-      }
-    })
-    ..onDispose(gate.dispose);
+  ref.listen<AppAuthState>(authStateProvider, (previous, next) {
+    if (next == AppAuthState.unauthenticated ||
+        next == AppAuthState.banned ||
+        next == AppAuthState.needsOnboarding) {
+      unawaited(gate.lock());
+      ref.read(adminPinServiceProvider).clearStepUp();
+    }
+  });
   return gate;
 });
