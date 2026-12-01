@@ -39,7 +39,7 @@ void main() {
 
     final frameworkErrors = FlutterError.onError;
     try {
-      await app.startOmunduApp().timeout(const Duration(seconds: 120));
+      await app.main().timeout(const Duration(seconds: 120));
       final entry = find.byWidgetPredicate(
         (widget) => widget is LoginView || widget is OnboardingView,
       );

@@ -24,10 +24,10 @@ import 'services/background_sync_service.dart';
 ///
 /// Initializes necessary services and runs the app with
 /// Riverpod as the single state management solution.
-void main() {
+Future<void> main() async {
   // Run everything inside runZonedGuarded so bindings and runApp
   // share the same zone (avoids zone mismatch warning).
-  runZonedGuarded(startOmunduApp, (error, stackTrace) {
+  await runZonedGuarded<Future<void>>(startOmunduApp, (error, stackTrace) {
     AppLogger.e('Uncaught error', error, stackTrace);
   });
 }
