@@ -85,17 +85,21 @@ class OnboardingNotifier extends StateNotifier<OnboardingState> {
   /// Skip onboarding
   Future<void> skip() async {
     state = state.copyWith(isLoading: true);
-    await _storageService.setOnboardingComplete();
-    await Future.delayed(const Duration(milliseconds: 300));
-    state = state.copyWith(isLoading: false);
+    try {
+      await _storageService.setOnboardingComplete();
+    } finally {
+      state = state.copyWith(isLoading: false);
+    }
   }
 
   /// Complete onboarding
   Future<void> complete() async {
     state = state.copyWith(isLoading: true);
-    await _storageService.setOnboardingComplete();
-    await Future.delayed(const Duration(milliseconds: 300));
-    state = state.copyWith(isLoading: false);
+    try {
+      await _storageService.setOnboardingComplete();
+    } finally {
+      state = state.copyWith(isLoading: false);
+    }
   }
 }
 

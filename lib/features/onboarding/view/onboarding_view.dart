@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:omundu/core/di/service_locator.dart';
 import 'package:omundu/core/layout/responsive.dart';
+import 'package:omundu/core/logging/app_logger.dart';
 import 'package:omundu/core/router/app_router.dart';
 import 'package:omundu/core/theme/app_colors.dart';
 import 'package:omundu/core/theme/app_text_styles.dart';
@@ -60,15 +63,11 @@ class OnboardingView extends ConsumerWidget {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () async {
-                        await ref.read(onboardingProvider.notifier).complete();
-                        if (context.mounted) {
-                          ref
-                              .read(authStateProvider.notifier)
-                              .setUnauthenticated();
-                          context.go(RoutePaths.register);
-                        }
-                      },
+                      onPressed: () => _completeOnboardingAndNavigate(
+                        context,
+                        ref,
+                        RoutePaths.register,
+                      ),
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 32,
@@ -88,15 +87,11 @@ class OnboardingView extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   TextButton(
-                    onPressed: () async {
-                      await ref.read(onboardingProvider.notifier).complete();
-                      if (context.mounted) {
-                        ref
-                            .read(authStateProvider.notifier)
-                            .setUnauthenticated();
-                        context.go(RoutePaths.login);
-                      }
-                    },
+                    onPressed: () => _completeOnboardingAndNavigate(
+                      context,
+                      ref,
+                      RoutePaths.login,
+                    ),
                     child: Text(tr('onboarding.login_link')),
                   ),
                   SizedBox(height: bottomGap),
@@ -108,4 +103,23 @@ class OnboardingView extends ConsumerWidget {
       ),
     );
   }
+}
+
+void _completeOnboardingAndNavigate(
+  BuildContext context,
+  WidgetRef ref,
+  String destination,
+) {
+  final completion = ref.read(onboardingProvider.notifier).complete();
+  ref.read(authStateProvider.notifier).setUnauthenticated();
+  context.go(destination);
+  unawaited(
+    completion.catchError((Object error, StackTrace stackTrace) {
+      AppLogger.w(
+        'Could not persist onboarding completion; continuing to auth screen',
+        error,
+        stackTrace,
+      );
+    }),
+  );
 }
