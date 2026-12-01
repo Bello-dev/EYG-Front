@@ -33,7 +33,7 @@ workflows:
 
   ios-simulator-preview:
     name: iOS - Application pour App Preview
-    instance_type: mac_mini_m2
+    instance_type: mac_mini_m4
     max_build_duration: 60
     environment: *ios_environment
     cache:
@@ -75,7 +75,7 @@ workflows:
 
   ios-testflight-upload:
     name: iOS - Build signée pour TestFlight
-    instance_type: mac_mini_m2
+    instance_type: mac_mini_m4
     max_build_duration: 90
     integrations:
       app_store_connect: omundu_iosX
