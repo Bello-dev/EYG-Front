@@ -44,11 +44,11 @@ workflows:
         script: bash tool/ci/prepare_ios.sh
       - name: Analyze Dart
         script: flutter analyze --no-pub
-      - name: Compile an unsigned simulator app
+      - name: Compile the simulator app
         script: |
           #!/usr/bin/env bash
           set -euo pipefail
-          flutter build ios --simulator --debug --no-codesign --no-pub \
+          flutter build ios --simulator --debug --no-pub \
             --dart-define=FLAVOR=prod \
             --dart-define="API_BASE_URL=${IOS_PREVIEW_API_BASE_URL:-https://backend.educateyounggirls.org/api}" \
             2>&1 | tee test-results/ios-preview.log

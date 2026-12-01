@@ -59,7 +59,9 @@ le vrai projet configure ; ce n'est pas un test de livraison de push.
 ## Previsualisation interactive, facultative
 
 Le workflow `iOS - Application pour App Preview` compile l'entree normale, pas
-le programme de test. Il expose `build/ios/iphonesimulator/Runner.app` pour le
+le programme de test. Il ne force pas une compilation `--no-codesign`, afin de
+laisser Xcode appliquer sa configuration de signature simulateur. Il expose
+`build/ios/iphonesimulator/Runner.app` pour le
 bouton Quick Launch de Codemagic. Cette application n'est pas une IPA installable
 sur un telephone.
 

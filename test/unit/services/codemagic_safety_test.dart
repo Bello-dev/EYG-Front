@@ -77,6 +77,7 @@ void main() {
         .split('  ios-simulator-preview:')
         .first;
     expect(preview, contains('flutter build ios --simulator'));
+    expect(preview, isNot(contains('--no-codesign')));
     expect(preview, contains('--dart-define=FLAVOR=prod'));
     expect(
       preview,
