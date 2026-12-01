@@ -44,10 +44,6 @@ workflows:
         script: bash tool/ci/prepare_ios.sh
       - name: Analyze Dart
         script: flutter analyze --no-pub
-      - name: Start an iPhone simulator for the startup check
-        script: bash tool/ci/select_ios_simulator.sh
-      - name: Verify native startup in an isolated simulator
-        script: bash tool/ci/run_ios_smoke.sh
       - name: Compile an unsigned simulator app
         script: |
           #!/usr/bin/env bash

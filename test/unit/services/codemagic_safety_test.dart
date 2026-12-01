@@ -71,6 +71,11 @@ void main() {
   test('App Preview exposes a checked iOS simulator app artifact', () {
     final config = File('codemagic.yaml').readAsStringSync();
     final preview = config.split('  ios-simulator-preview:').last;
+    final validation = config
+        .split('  ios-simulator-validation:')
+        .last
+        .split('  ios-simulator-preview:')
+        .first;
     expect(preview, contains('flutter build ios --simulator'));
     expect(preview, contains('--dart-define=FLAVOR=prod'));
     expect(
@@ -80,8 +85,8 @@ void main() {
       ),
     );
     expect(preview, contains('Verify the App Preview artifact'));
-    expect(preview, contains('Verify native startup in an isolated simulator'));
-    expect(preview, contains('bash tool/ci/run_ios_smoke.sh'));
+    expect(preview, isNot(contains('run_ios_smoke.sh')));
+    expect(validation, contains('bash tool/ci/run_ios_smoke.sh'));
     expect(preview, contains('CFBundleSupportedPlatforms:0'));
     expect(preview, contains('iPhoneSimulator'));
     expect(preview, contains('- build/ios/iphonesimulator/Runner.app'));
