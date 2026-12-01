@@ -190,8 +190,19 @@ class OtpNotifier extends StateNotifier<OtpState> {
         isEmail: state.channel == AuthChannel.email,
       );
 
-      // Force a fresh /auth/me/ so role-gated UI (admin, etc.) sees the session.
+      // Confirm the newly issued token against /auth/me/ before routing. A
+      // temporary profile-refresh failure must not undo a valid OTP session.
       _ref.invalidate(currentUserProvider);
+      try {
+        await _ref.read(currentUserProvider.future);
+      } catch (error, stackTrace) {
+        AppLogger.w(
+          'OTP accepted; current-user refresh failed',
+          error,
+          stackTrace,
+        );
+        _ref.invalidate(currentUserProvider);
+      }
 
       state = state.copyWith(
         status: OtpStatus.verified,

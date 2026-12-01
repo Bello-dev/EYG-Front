@@ -75,7 +75,7 @@ void main() {
       ).readAsStringSync();
       expect(entitlements, contains('<key>aps-environment</key>'));
       expect(entitlements, contains('<string>development</string>'));
-      expect(entitlements, contains('keychain-access-groups'));
+      expect(entitlements, isNot(contains('keychain-access-groups')));
     },
   );
 
