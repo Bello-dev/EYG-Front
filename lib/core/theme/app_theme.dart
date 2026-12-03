@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../neo/neo_shapes.dart';
+import '../platform/system_bars.dart';
 import 'app_colors.dart';
 import 'app_text_styles.dart';
 
@@ -85,6 +86,7 @@ abstract class AppTheme {
     canvasColor: _bg,
 
     appBarTheme: const AppBarTheme(
+      systemOverlayStyle: systemBarsOnLight,
       backgroundColor: _bg,
       foregroundColor: _ink,
       elevation: 0,
@@ -625,6 +627,7 @@ abstract class AppTheme {
 
     // AppBar
     appBarTheme: AppBarTheme(
+      systemOverlayStyle: systemBarsOnDark,
       backgroundColor: AppColors.surfaceDark,
       foregroundColor: AppColors.textPrimaryDark,
       elevation: 0,

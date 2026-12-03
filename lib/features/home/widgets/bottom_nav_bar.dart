@@ -117,22 +117,28 @@ class BottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
     decoration: const BoxDecoration(
+      color: Color(0xFF073D77),
       border: Border(top: BorderSide(color: Color(0xFF0E4E96), width: 2)),
       boxShadow: [BoxShadow(color: Color(0xFF04254A), offset: Offset(0, -4))],
     ),
-    child: Row(
-      children: [
-        for (var index = 0; index < items.length; index++)
-          _buildNavItem(
-            context,
-            icon: items[index].icon,
-            activeIcon: items[index].activeIcon,
-            label: items[index].label,
-            index: index,
-          ),
-      ],
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+        child: Row(
+          children: [
+            for (var index = 0; index < items.length; index++)
+              _buildNavItem(
+                context,
+                icon: items[index].icon,
+                activeIcon: items[index].activeIcon,
+                label: items[index].label,
+                index: index,
+              ),
+          ],
+        ),
+      ),
     ),
   );
 

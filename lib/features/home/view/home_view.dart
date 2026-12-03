@@ -107,19 +107,13 @@ class _HomeViewState extends ConsumerState<HomeView> {
   Widget _buildHomeShellColumn() => Column(
     children: [
       Expanded(child: SafeArea(bottom: false, child: _buildBody())),
-      ColoredBox(
-        color: const Color(0xFF073D77),
-        child: SafeArea(
-          top: false,
-          child: BottomNavBar(
-            currentIndex: _currentNavIndex,
-            items: homeNavItems(
-              ref.watch(currentUserProvider).valueOrNull?.role,
-              teamCount: _chiefTeamCount(ref),
-            ),
-            onTap: _onNavTap,
-          ),
+      BottomNavBar(
+        currentIndex: _currentNavIndex,
+        items: homeNavItems(
+          ref.watch(currentUserProvider).valueOrNull?.role,
+          teamCount: _chiefTeamCount(ref),
         ),
+        onTap: _onNavTap,
       ),
     ],
   );

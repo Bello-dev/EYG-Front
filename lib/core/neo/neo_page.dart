@@ -83,7 +83,7 @@ class NeoPageScaffold extends ConsumerWidget {
         );
       }
       return AnnotatedRegion<SystemUiOverlayStyle>(
-        value: systemBarsOnDarkNav,
+        value: showNav ? systemBarsOnDarkNav : systemBarsOnLight,
         child: Scaffold(
           backgroundColor: NeoColors.bg,
           bottomNavigationBar: showNav

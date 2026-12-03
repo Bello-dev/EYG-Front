@@ -739,116 +739,126 @@ class HomeTopBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider).valueOrNull;
     final unreadCount = ref.watch(notificationProvider).unreadCount;
-    final width = MediaQuery.sizeOf(context).width;
-    final logoWidth = width < 360 ? 96.0 : 118.0;
-    final horizontal = MaquetteLayout.horizontalFor(width);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final logoWidth = width < 360 ? 96.0 : 118.0;
+        final horizontal = MaquetteLayout.horizontalFor(width);
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-        child: Container(
-          width: double.infinity,
-          padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 10),
-          decoration: BoxDecoration(
-            color: MaquetteLayout.shellBackground.withValues(alpha: 0.95),
-            border: const Border(
-              bottom: BorderSide(color: Color(0xFFE2E8F0), width: 2),
-            ),
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                height: 28,
-                width: logoWidth,
-                child: SvgPicture.asset(
-                  'assets/images/omundu_logo_horizontal.svg',
-                  alignment: Alignment.centerLeft,
+        return ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 10),
+              decoration: BoxDecoration(
+                color: MaquetteLayout.shellBackground.withValues(alpha: 0.95),
+                border: const Border(
+                  bottom: BorderSide(color: Color(0xFFE2E8F0), width: 2),
                 ),
               ),
-              const SizedBox(width: 8),
-              if (germs != null) ...[
-                Flexible(
-                  child: NeoChip(
-                    icon: Icons.eco,
-                    iconSize: 15,
-                    iconColor: const Color(0xFF259F4A),
-                    labelSize: 12,
-                    labelFamily: 'Outfit',
-                    label: '$germs Germs',
-                    onTap: onGerms,
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ] else
-                const Spacer(),
-              Stack(
-                clipBehavior: Clip.none,
+              child: Row(
                 children: [
-                  _IconNeo(
-                    icon: unreadCount > 0
-                        ? Icons.notifications
-                        : Icons.notifications_none,
-                    onTap: onNotifications,
+                  SizedBox(
+                    height: 28,
+                    width: logoWidth,
+                    child: SvgPicture.asset(
+                      'assets/images/omundu_logo_horizontal.svg',
+                      alignment: Alignment.centerLeft,
+                    ),
                   ),
-                  if (unreadCount > 0)
-                    Positioned(
-                      right: -2,
-                      top: -2,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.error,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.white, width: 1.5),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x66000000),
-                              offset: Offset(0, 1),
-                            ),
-                          ],
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 16,
-                          minHeight: 16,
-                        ),
-                        child: Text(
-                          unreadCount > 9 ? '9+' : '$unreadCount',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            height: 1,
-                          ),
+                  const SizedBox(width: 8),
+                  if (germs != null) ...[
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: NeoChip(
+                          icon: Icons.eco,
+                          iconSize: 15,
+                          iconColor: const Color(0xFF259F4A),
+                          labelSize: 12,
+                          labelFamily: 'Outfit',
+                          label: '$germs Germs',
+                          onTap: onGerms,
                         ),
                       ),
                     ),
+                    const SizedBox(width: 8),
+                  ] else
+                    const Spacer(),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      _IconNeo(
+                        icon: unreadCount > 0
+                            ? Icons.notifications
+                            : Icons.notifications_none,
+                        onTap: onNotifications,
+                      ),
+                      if (unreadCount > 0)
+                        Positioned(
+                          right: -2,
+                          top: -2,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.error,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 1.5,
+                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x66000000),
+                                  offset: Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                            constraints: const BoxConstraints(
+                              minWidth: 16,
+                              minHeight: 16,
+                            ),
+                            child: Text(
+                              unreadCount > 9 ? '9+' : '$unreadCount',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                height: 1,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(width: 8),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFF1758A6).withValues(alpha: 0.22),
+                        width: 2,
+                      ),
+                    ),
+                    child: ProfileAvatar(
+                      size: _avatarSize,
+                      photoUrl: user?.photoUrl,
+                      initials: ProfileAvatar.initialsForUser(user),
+                      onTap: onProfile,
+                      useGradientBackground: false,
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(width: 8),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: const Color(0xFF1758A6).withValues(alpha: 0.22),
-                    width: 2,
-                  ),
-                ),
-                child: ProfileAvatar(
-                  size: _avatarSize,
-                  photoUrl: user?.photoUrl,
-                  initials: ProfileAvatar.initialsForUser(user),
-                  onTap: onProfile,
-                  useGradientBackground: false,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

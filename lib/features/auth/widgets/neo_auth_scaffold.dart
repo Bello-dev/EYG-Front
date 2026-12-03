@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/neo/neo.dart';
+import '../../../core/platform/system_bars.dart';
 import '../../../core/router/app_router.dart';
 
 /// Écran d’authentification 3D : logo, carte formulaire, pied de page.
@@ -43,7 +44,7 @@ class NeoAuthScaffold extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final h = width < 380 ? 16.0 : 20.0;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: systemBarsOnLight,
       child: Scaffold(
         backgroundColor: NeoColors.bg,
         body: SafeArea(

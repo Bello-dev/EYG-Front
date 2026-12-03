@@ -1,22 +1,25 @@
 import 'package:flutter/services.dart';
 
-/// Transparent system bars. Flutter insets keep text out of the status
-/// and gesture areas, which is what Play asks for on Android 15.
+/// Dark icons over light app content. The platform owns bar transparency.
 const SystemUiOverlayStyle systemBarsOnLight = SystemUiOverlayStyle(
-  statusBarColor: Color(0x00000000),
-  systemNavigationBarColor: Color(0x00000000),
   statusBarIconBrightness: Brightness.dark,
   statusBarBrightness: Brightness.light,
   systemNavigationBarIconBrightness: Brightness.dark,
   systemNavigationBarContrastEnforced: false,
 );
 
-/// Same transparent bars, with light icons, when a dark bar fills the bottom inset.
+/// Light navigation icons when the app fills the bottom inset with a dark bar.
 const SystemUiOverlayStyle systemBarsOnDarkNav = SystemUiOverlayStyle(
-  statusBarColor: Color(0x00000000),
-  systemNavigationBarColor: Color(0x00000000),
   statusBarIconBrightness: Brightness.dark,
   statusBarBrightness: Brightness.light,
+  systemNavigationBarIconBrightness: Brightness.light,
+  systemNavigationBarContrastEnforced: false,
+);
+
+/// Light icons over a dark background in the dark Material theme.
+const SystemUiOverlayStyle systemBarsOnDark = SystemUiOverlayStyle(
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
   systemNavigationBarIconBrightness: Brightness.light,
   systemNavigationBarContrastEnforced: false,
 );
