@@ -16,6 +16,7 @@ import 'package:omundu/features/trainning/training_completion.dart';
 import 'package:omundu/features/trainning/widgets/bunny_player_embed_html.dart';
 import 'package:video_player/video_player.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 typedef VideoCompletedCallback =
     Future<bool> Function({
@@ -124,12 +125,14 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   WebViewController? _webViewController;
   StreamSubscription<Map<String, dynamic>>? _webPlayerEventsSub;
   Timer? _directEmbedSync;
+  Timer? _embedStartupTimer;
   final _directEmbedSlotKey = GlobalKey();
   String? _webIframeViewType;
   bool _directWebVideo = false;
   DateTime _openedAt = DateTime.now();
   bool _completed = false;
   bool _embedReady = false;
+  bool _embedStartupFailed = false;
   bool _isFullscreen = false;
   Duration _embedDuration = Duration.zero;
 
@@ -161,6 +164,7 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
   void dispose() {
     widget.controller?.removeListener(_onVideoChanged);
     _directEmbedSync?.cancel();
+    _embedStartupTimer?.cancel();
     _webPlayerEventsSub?.cancel();
     final viewType = _webIframeViewType;
     if (_directWebVideo && viewType != null) {
@@ -263,6 +267,9 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     _openedAt = DateTime.now();
     _completed = false;
     _embedDuration = Duration.zero;
+    _embedStartupTimer?.cancel();
+    _embedStartupFailed = false;
+    _embedReady = false;
     if (kIsWeb) {
       final playerUrl = BunnyPlayerEmbedHtml.ensurePlayerJsUrl(embedUrl);
       final previousView = _webIframeViewType;
@@ -293,30 +300,71 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
       }
       return;
     }
-    late final WebViewController controller;
-    controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.black)
-      ..addJavaScriptChannel(
-        'OmunduPlayer',
-        onMessageReceived: _handlePlayerMessage,
-      )
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onNavigationRequest: _allowEmbedNavigation,
-          onPageFinished: (_) => _injectNativePlayerControls(controller),
-        ),
-      );
+    final params = WebViewPlatform.instance is WebKitWebViewPlatform
+        ? WebKitWebViewControllerCreationParams(allowsInlineMediaPlayback: true)
+        : const PlatformWebViewControllerCreationParams();
+    final controller = WebViewController.fromPlatformCreationParams(params);
     _webViewController = controller;
-    unawaited(
-      controller.loadRequest(
-        Uri.parse(BunnyPlayerEmbedHtml.ensurePlayerJsUrl(embedUrl)),
-      ),
+    _embedStartupTimer = Timer(
+      const Duration(seconds: 20),
+      () => _reportEmbedStartupFailure(controller, 'ready_timeout'),
     );
+    unawaited(_loadNativeEmbed(controller, embedUrl));
   }
 
-  void _injectNativePlayerControls(WebViewController controller) {
-    unawaited(controller.runJavaScript(BunnyPlayerEmbedHtml.injectScript));
+  Future<void> _loadNativeEmbed(
+    WebViewController controller,
+    String embedUrl,
+  ) async {
+    try {
+      await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+      await controller.setBackgroundColor(Colors.black);
+      await controller.addJavaScriptChannel(
+        'OmunduPlayer',
+        onMessageReceived: (message) {
+          if (_webViewController == controller) _handlePlayerMessage(message);
+        },
+      );
+      await controller.setNavigationDelegate(
+        NavigationDelegate(
+          onNavigationRequest: _allowEmbedNavigation,
+          onWebResourceError: (error) {
+            if (error.isForMainFrame == true) {
+              _reportEmbedStartupFailure(
+                controller,
+                'navigation_${error.errorCode}',
+              );
+            }
+          },
+          onPageFinished: (_) async {
+            if (!mounted || _webViewController != controller) return;
+            try {
+              await controller.runJavaScript(BunnyPlayerEmbedHtml.injectScript);
+            } catch (_) {
+              _reportEmbedStartupFailure(controller, 'bridge_setup');
+            }
+          },
+        ),
+      );
+      if (!mounted || _webViewController != controller) return;
+      await controller.loadRequest(
+        Uri.parse(BunnyPlayerEmbedHtml.ensurePlayerJsUrl(embedUrl)),
+      );
+    } catch (_) {
+      _reportEmbedStartupFailure(controller, 'webview_load');
+    }
+  }
+
+  void _reportEmbedStartupFailure(WebViewController controller, String reason) {
+    if (!mounted ||
+        _webViewController != controller ||
+        _embedReady ||
+        _embedStartupFailed) {
+      return;
+    }
+    _embedStartupTimer?.cancel();
+    AppLogger.w('Bunny player startup failed: $reason');
+    setState(() => _embedStartupFailed = true);
   }
 
   NavigationDecision _allowEmbedNavigation(NavigationRequest request) {
@@ -349,11 +397,24 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
       }
       return;
     }
-    if (event == 'ready') {
-      setState(() => _embedReady = true);
+    if (!kIsWeb && event == 'error') {
+      final controller = _webViewController;
+      if (controller != null) {
+        _reportEmbedStartupFailure(controller, 'media_error');
+      }
       return;
     }
-    if (event == 'play' || event == 'pause') {
+    if (event == 'ready' || event == 'play') {
+      _embedStartupTimer?.cancel();
+      if (!_embedReady || _embedStartupFailed) {
+        setState(() {
+          _embedReady = true;
+          _embedStartupFailed = false;
+        });
+      }
+      return;
+    }
+    if (event == 'pause') {
       return;
     }
     if (event == 'fullscreenchange') {
@@ -586,24 +647,34 @@ class _SecureVideoPlayerState extends State<SecureVideoPlayer> {
     if (_isFullscreen) {
       return _buildFullscreenPlaceholder();
     }
-    return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned.fill(
-            child: ColoredBox(
-              color: Colors.black,
-              child: WebViewWidget(controller: controller),
+    return Column(
+      children: [
+        AspectRatio(
+          aspectRatio: 16 / 9,
+          child: ColoredBox(
+            color: Colors.black,
+            child: WebViewWidget(
+              key: ObjectKey(controller),
+              controller: controller,
             ),
           ),
-          if (!_embedReady)
-            const ColoredBox(
-              color: Colors.black54,
-              child: Center(child: CircularProgressIndicator()),
+        ),
+        if (!_embedReady && !_embedStartupFailed)
+          const LinearProgressIndicator(),
+        if (_embedStartupFailed)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                Text(tr('training.module_video_init_error')),
+                TextButton(
+                  onPressed: () => setState(_initWebView),
+                  child: Text(tr('common.retry')),
+                ),
+              ],
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

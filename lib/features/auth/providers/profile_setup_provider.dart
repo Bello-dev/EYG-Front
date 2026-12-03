@@ -71,7 +71,7 @@ class ProfileSetupState {
       return locality.trim().isNotEmpty ||
           (latitude != null && longitude != null);
     }
-    if (mode == 'request') return true;
+    if (mode == 'request' || mode == 'skip') return true;
     return false;
   }
 
@@ -203,8 +203,12 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
     state = state.copyWith(mentorSelectionMode: 'auto', locality: locality);
   }
 
-  void requestMentorAssignment() {
-    state = state.copyWith(mentorSelectionMode: 'request');
+  void requestMentorAssignment({String? locality}) {
+    state = state.copyWith(mentorSelectionMode: 'request', locality: locality);
+  }
+
+  void continueWithoutMentor() {
+    state = state.copyWith(mentorSelectionMode: 'skip');
   }
 
   void goToNextStep() {
@@ -279,14 +283,25 @@ class ProfileSetupNotifier extends StateNotifier<ProfileSetupState> {
         mentorSelectionMode: requiresMentorSelection
             ? state.mentorSelectionMode
             : null,
-        mentorId: requiresMentorSelection ? state.mentorId : null,
-        locality: requiresMentorSelection && state.locality.isNotEmpty
+        mentorId:
+            requiresMentorSelection && state.mentorSelectionMode == 'manual'
+            ? state.mentorId
+            : null,
+        locality:
+            requiresMentorSelection &&
+                state.mentorSelectionMode != 'skip' &&
+                state.locality.isNotEmpty
             ? state.locality
             : null,
         countryCode: state.countryCode,
         city: state.city,
-        latitude: requiresMentorSelection ? state.latitude : null,
-        longitude: requiresMentorSelection ? state.longitude : null,
+        latitude: requiresMentorSelection && state.mentorSelectionMode != 'skip'
+            ? state.latitude
+            : null,
+        longitude:
+            requiresMentorSelection && state.mentorSelectionMode != 'skip'
+            ? state.longitude
+            : null,
         age: requiresMentorSelection ? state.estimatedAge : null,
         email: state.email.isNotEmpty ? state.email : null,
         phone: state.phone.isNotEmpty ? state.phone : null,

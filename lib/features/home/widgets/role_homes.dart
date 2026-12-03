@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
@@ -10,6 +9,7 @@ import '../../../core/neo/neo_page.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/services/public_downloads_result.dart';
+import '../../../core/services/whatsapp_contact.dart';
 import '../../admin/model/admin_models.dart';
 import '../../admin/provider/admin_provider.dart';
 import '../../admin/utils/export_saver.dart';
@@ -590,13 +590,12 @@ class _ChiefHomeState extends ConsumerState<ChiefHome> {
           if (phone.isNotEmpty)
             WhatsAppButton(
               compact: true,
-              onPressed: () {
-                final digits = phone.replaceAll(RegExp('[^0-9]'), '');
-                launchUrl(
-                  Uri.parse('https://wa.me/$digits'),
-                  mode: LaunchMode.externalApplication,
-                );
-              },
+              onPressed: () => openWhatsAppDraft(
+                context,
+                phone: phone,
+                name: '${row['name'] ?? ''}',
+                topic: 'missing_report',
+              ),
             ),
         ],
       ),

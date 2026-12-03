@@ -145,7 +145,9 @@ class BunnyPlayerEmbedHtml {
       post('error', { message: 'video_error' });
     });
 
-    if (video.readyState >= 1) {
+    if (video.error) {
+      post('error', { message: 'video_error' });
+    } else if (video.readyState >= 1) {
       post('ready');
       postProgress();
       ensurePolling();

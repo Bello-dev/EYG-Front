@@ -24,6 +24,20 @@ void main() {
       expect(command, contains('"value":"timeupdate"'));
     });
 
+    test('inline playback preserves the Bunny signature and expiration', () {
+      final url = Uri.parse(
+        BunnyPlayerEmbedHtml.ensurePlayerJsUrl(
+          'https://iframe.mediadelivery.net/embed/123/video'
+          '?token=signature%2Bvalue&expires=1234567890',
+        ),
+      );
+
+      expect(url.path, '/embed/123/video');
+      expect(url.queryParameters, containsPair('token', 'signature+value'));
+      expect(url.queryParameters, containsPair('expires', '1234567890'));
+      expect(url.queryParameters, containsPair('playsinline', 'true'));
+    });
+
     test('injectScript hides native fullscreen only and bridges events', () {
       const script = BunnyPlayerEmbedHtml.injectScript;
 
@@ -34,6 +48,7 @@ void main() {
       expect(script, isNot(contains('plyr__volume')));
       expect(script, contains("post('ended'"));
       expect(script, contains('isAtStreamEnd'));
+      expect(script, contains('if (video.error)'));
     });
   });
 

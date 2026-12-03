@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/admin/provider/admin_provider.dart';
 import '../../features/home/providers/home_provider.dart';
+import '../../features/home/widgets/weekly_guide_card.dart';
 import '../../features/hq/view/hq_risks_view.dart';
 import '../../features/mentorship/providers/mentorship_provider.dart';
 import '../../features/notifications/providers/notification_provider.dart';
@@ -38,6 +39,7 @@ final realtimeRefreshProvider = Provider<void>((ref) {
         ref.invalidate(currentUserProvider);
       }
       if (all || topics.contains('notifications')) {
+        ref.invalidate(weeklyGuidesProvider);
         if (ref.exists(notificationProvider)) {
           final notifier = ref.read(notificationProvider.notifier);
           await notifier.loadNotifications(silent: true);

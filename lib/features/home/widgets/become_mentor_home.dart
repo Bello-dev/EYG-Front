@@ -2,12 +2,12 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/services/whatsapp_contact.dart';
 import '../providers/home_provider.dart';
 import 'home_neo_styles.dart';
 import 'maquette_layout.dart';
@@ -260,9 +260,11 @@ class _ReferentBlock extends StatelessWidget {
           if (phone.isNotEmpty)
             WhatsAppButton(
               compact: true,
-              onPressed: () => launchUrl(
-                Uri.parse('https://wa.me/$phone'),
-                mode: LaunchMode.externalApplication,
+              onPressed: () => openWhatsAppDraft(
+                context,
+                phone: phone,
+                name: name,
+                topic: 'training',
               ),
             ),
         ],

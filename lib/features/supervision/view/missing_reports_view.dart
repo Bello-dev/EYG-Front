@@ -11,6 +11,7 @@ import '../../../core/neo/neo.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/services/public_downloads_result.dart';
+import '../../../core/services/whatsapp_contact.dart';
 import '../../admin/model/admin_models.dart';
 import '../../admin/provider/admin_provider.dart';
 import '../../admin/utils/export_saver.dart';
@@ -29,6 +30,7 @@ class _MissingReportsViewState extends ConsumerState<MissingReportsView> {
   final _search = TextEditingController();
   final _city = TextEditingController();
   DateTime? _week;
+  DateTime? _loadedWeek;
   List<Map<String, dynamic>> _rows = const [];
   bool _loading = true;
   String? _error;
@@ -98,6 +100,9 @@ class _MissingReportsViewState extends ConsumerState<MissingReportsView> {
       if (!mounted) return;
       setState(() {
         _offline = snapshot['offline'] == true;
+        _loadedWeek = DateTime.tryParse(
+          '${data['weekStart'] ?? data['week_start'] ?? ''}',
+        );
         _rows = (data['rows'] as List? ?? const [])
             .map((row) => Map<String, dynamic>.from(row as Map))
             .toList();
@@ -109,6 +114,13 @@ class _MissingReportsViewState extends ConsumerState<MissingReportsView> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  String? _reportWeek(BuildContext context) {
+    final start = _loadedWeek;
+    if (start == null) return null;
+    final format = DateFormat.yMMMd(context.locale.toLanguageTag());
+    return '${format.format(start)} - ${format.format(start.add(const Duration(days: 6)))}';
   }
 
   @override
@@ -295,6 +307,26 @@ class _MissingReportsViewState extends ConsumerState<MissingReportsView> {
                   ),
                 ),
               ),
+              if (row['submitted'] == false &&
+                  whatsappNumber('${row['phone'] ?? ''}') != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: WhatsAppButton(
+                    compact: true,
+                    onPressed: () {
+                      final week = _reportWeek(context);
+                      openWhatsAppDraft(
+                        context,
+                        phone: '${row['phone']}',
+                        name: '${row['name'] ?? ''}',
+                        topic: week == null
+                            ? 'missing_report'
+                            : 'missing_report_week',
+                        week: week,
+                      );
+                    },
+                  ),
+                ),
             ],
           ),
         ),

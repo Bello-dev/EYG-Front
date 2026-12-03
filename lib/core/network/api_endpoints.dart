@@ -548,6 +548,8 @@ abstract class ApiEndpoints {
   /// Quote of the day
   /// GET (auth)
   static const String quoteOfDay = '/quote/today/';
+  static const String weeklyGuides = '/weekly-guides/';
+  static String weeklyGuidePdf(String id) => '$weeklyGuides$id/pdf/';
 
   /// Admin daily quotes
   static const String adminQuotes = '/quote/admin/';

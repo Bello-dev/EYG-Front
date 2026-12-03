@@ -2,12 +2,12 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/neo/neo_form.dart';
 import '../../../core/neo/neo_page.dart';
 import '../../../core/neo/neo_tokens.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/services/whatsapp_contact.dart';
 import '../../mentees/model/mentee_model.dart';
 import '../../mentorship/providers/mentorship_provider.dart';
 import 'home_neo_styles.dart';
@@ -305,9 +305,11 @@ class _MenteeRosterRow extends StatelessWidget {
             if (phone.isNotEmpty)
               WhatsAppButton(
                 compact: true,
-                onPressed: () => launchUrl(
-                  Uri.parse('https://wa.me/$phone'),
-                  mode: LaunchMode.externalApplication,
+                onPressed: () => openWhatsAppDraft(
+                  context,
+                  phone: phone,
+                  name: mentee.fullName,
+                  topic: 'mentee',
                 ),
               ),
             const SizedBox(width: 4),

@@ -30,6 +30,7 @@ import '../widgets/maquette_layout.dart';
 import '../widgets/mentor_mentees_home.dart';
 import '../widgets/mentor_reports_home.dart';
 import '../widgets/role_homes.dart';
+import '../widgets/weekly_guide_card.dart';
 
 /// Home View
 ///
@@ -79,6 +80,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
     final trainingNotifier = ref.read(trainingProvider.notifier);
     final homeNotifier = ref.read(homeDashboardProvider.notifier);
     if (mounted) setState(() => _refreshToken++);
+    ref.invalidate(weeklyGuidesProvider);
     await Future.wait([
       homeNotifier.loadDashboard(),
       trainingNotifier.loadCourses(),
@@ -360,6 +362,16 @@ class _HomeViewState extends ConsumerState<HomeView> {
                     ),
                   ),
                   const SizedBox(height: MaquetteLayout.sectionGap),
+                  if (user != null) ...[
+                    Padding(
+                      padding: MaquetteLayout.homeContentPaddingFor(context),
+                      child: WeeklyGuideCard(
+                        key: ValueKey(user.id),
+                        isAdmin: user.isAdmin,
+                      ),
+                    ),
+                    const SizedBox(height: MaquetteLayout.sectionGap),
+                  ],
                   Padding(
                     padding: MaquetteLayout.homeContentPaddingFor(context),
                     child: const CourseDailyActions(),

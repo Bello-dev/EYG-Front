@@ -144,6 +144,7 @@ abstract final class NotificationNavigation {
           );
         }
         return null;
+      case 'WEEKLY_GUIDE':
       case 'NEW_QUOTE':
         return const NotificationAction(
           labelKey: 'notifications.action_view_home',

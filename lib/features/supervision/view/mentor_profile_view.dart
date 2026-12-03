@@ -8,6 +8,7 @@ import '../../../core/auth/access_control.dart';
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/neo/neo.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/services/whatsapp_contact.dart';
 import '../../admin/provider/admin_provider.dart';
 import '../../home/widgets/maquette_role_drawers.dart';
 import '../../mentorship/providers/mentorship_provider.dart';
@@ -141,9 +142,11 @@ class MentorProfileView extends ConsumerWidget {
                 Row(
                   children: [
                     WhatsAppButton(
-                      onPressed: () => launchUrl(
-                        Uri.parse('https://wa.me/$phone'),
-                        mode: LaunchMode.externalApplication,
+                      onPressed: () => openWhatsAppDraft(
+                        context,
+                        phone: phone,
+                        name: mentor.name,
+                        topic: 'mentor',
                       ),
                     ),
                     const SizedBox(width: 8),

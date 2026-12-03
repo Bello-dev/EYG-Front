@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/current_user_provider.dart';
 import '../../../core/di/service_locator.dart';
@@ -10,6 +9,7 @@ import '../../../core/neo/neo_form.dart';
 import '../../../core/neo/neo_page.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/services/whatsapp_contact.dart';
 import '../../admin/model/admin_models.dart';
 import '../../admin/provider/admin_provider.dart';
 import '../../supervision/supervision_providers.dart';
@@ -302,9 +302,13 @@ class _TeamMentorRow extends StatelessWidget {
             if (phone.isNotEmpty)
               WhatsAppButton(
                 compact: true,
-                onPressed: () => launchUrl(
-                  Uri.parse('https://wa.me/$phone'),
-                  mode: LaunchMode.externalApplication,
+                onPressed: () => openWhatsAppDraft(
+                  context,
+                  phone: phone,
+                  name: mentor.name,
+                  topic: style == _TeamRowStyle.late
+                      ? 'missing_report'
+                      : 'mentor',
                 ),
               ),
             const SizedBox(width: 4),

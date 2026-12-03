@@ -4,6 +4,28 @@ import 'package:omundu/features/auth/providers/profile_setup_provider.dart';
 
 void main() {
   group('ProfileSetupState mentor selection', () {
+    test(
+      'can continue without a mentor and change back to manual selection',
+      () {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container.read(profileSetupProvider.notifier).continueWithoutMentor();
+        expect(
+          container.read(profileSetupProvider).mentorSelectionMode,
+          'skip',
+        );
+        expect(
+          container.read(profileSetupProvider).isMentorSelectionComplete,
+          isTrue,
+        );
+
+        container.read(profileSetupProvider.notifier).setManualMentor('');
+        expect(
+          container.read(profileSetupProvider).isMentorSelectionComplete,
+          isFalse,
+        );
+      },
+    );
     test('assignment request allows completion without immediate mentor', () {
       const state = ProfileSetupState(mentorSelectionMode: 'request');
       expect(state.isMentorSelectionComplete, isTrue);

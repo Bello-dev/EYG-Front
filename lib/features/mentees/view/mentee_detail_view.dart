@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+
+
 import '../../../core/di/service_locator.dart';
 import '../../../core/neo/neo.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/services/whatsapp_contact.dart';
 import '../../home/widgets/maquette_role_drawers.dart';
 import '../../mentees/model/mentee_model.dart';
 import '../../mentorship/providers/mentorship_provider.dart';
@@ -159,9 +162,11 @@ class _MenteeDetailViewState extends ConsumerState<MenteeDetailView> {
           children: [
             if (phone.isNotEmpty) ...[
               WhatsAppButton(
-                onPressed: () => launchUrl(
-                  Uri.parse('https://wa.me/$phone'),
-                  mode: LaunchMode.externalApplication,
+                onPressed: () => openWhatsAppDraft(
+                  context,
+                  phone: phone,
+                  name: mentee.fullName,
+                  topic: 'mentee',
                 ),
               ),
               const SizedBox(width: 8),

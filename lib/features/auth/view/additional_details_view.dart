@@ -178,7 +178,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
             latitude: position.latitude,
             longitude: position.longitude,
           );
-      if (_hasMentor == false) {
+      if (_hasMentor == false && !_assignmentRequested) {
         ref
             .read(profileSetupProvider.notifier)
             .setAutoMentorAssignment(_localityController.text.trim());
@@ -244,11 +244,9 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
       _assignmentRequested = false;
     });
     if (hasMentor) {
-      if (_selectedMentorId != null && _selectedMentorId!.isNotEmpty) {
-        ref
-            .read(profileSetupProvider.notifier)
-            .setManualMentor(_selectedMentorId!);
-      }
+      ref
+          .read(profileSetupProvider.notifier)
+          .setManualMentor(_selectedMentorId ?? '');
     } else {
       ref
           .read(profileSetupProvider.notifier)
@@ -263,8 +261,20 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
       _selectedMentorId = null;
       _selectedMentorName = null;
     });
-    ref.read(profileSetupProvider.notifier).requestMentorAssignment();
+    ref
+        .read(profileSetupProvider.notifier)
+        .requestMentorAssignment(locality: _localityController.text.trim());
     Navigator.pop(sheetContext);
+  }
+
+  void _continueWithoutMentor() {
+    setState(() {
+      _hasMentor = null;
+      _assignmentRequested = false;
+      _selectedMentorId = null;
+      _selectedMentorName = null;
+    });
+    ref.read(profileSetupProvider.notifier).continueWithoutMentor();
   }
 
   Future<List<MentorCandidateModel>> _fetchMentorCandidates({
@@ -283,7 +293,6 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
   }
 
   Future<void> _showMentorDetailsSheet(bool hasMentor) async {
-    _applyMentorSelection(hasMentor);
     final sheetSearchController = TextEditingController(
       text: _mentorSearchController.text,
     );
@@ -526,9 +535,6 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
           fillColor: Colors.grey.shade50,
         ),
         onChanged: (_) {
-          ref
-              .read(profileSetupProvider.notifier)
-              .setAutoMentorAssignment(_localityController.text.trim());
           loadCandidates(sheetSetState, query: _mentorSearchQuery);
         },
       ),
@@ -895,6 +901,11 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
                     ),
                   ],
                 ),
+              const SizedBox(height: 12),
+              _buildOptionButton(
+                tr('additional_details.continue_without_mentor'),
+                null,
+              ),
               if (_hasMentor == true && _selectedMentorName != null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -1019,10 +1030,17 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
     ),
   );
 
-  Widget _buildOptionButton(String label, bool value) {
-    final isSelected = _hasMentor == value;
+  Widget _buildOptionButton(String label, bool? value) {
+    final isSelected = value == null
+        ? ref.watch(
+                profileSetupProvider.select((s) => s.mentorSelectionMode),
+              ) ==
+              'skip'
+        : _hasMentor == value;
     return InkWell(
-      onTap: () => _showMentorDetailsSheet(value),
+      onTap: value == null
+          ? _continueWithoutMentor
+          : () => _showMentorDetailsSheet(value),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
         alignment: Alignment.center,
@@ -1035,6 +1053,7 @@ class _AdditionalDetailsViewState extends ConsumerState<AdditionalDetailsView> {
         ),
         child: Text(
           label,
+          textAlign: TextAlign.center,
           style: TextStyle(
             color: isSelected ? Colors.white : Colors.black,
             fontWeight: FontWeight.bold,
