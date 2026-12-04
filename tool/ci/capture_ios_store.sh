@@ -45,7 +45,7 @@ capture_device() {
   xcrun simctl ui "$device" appearance light
   xcrun simctl status_bar "$device" override --time '9:41' \
     --dataNetwork wifi --wifiMode active --wifiBars 3 \
-    --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+    --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
   xcrun simctl install "$device" "$app"
   container=$(xcrun simctl get_app_container "$device" "$bundle" data)
   for locale in fr-FR en-GB; do
