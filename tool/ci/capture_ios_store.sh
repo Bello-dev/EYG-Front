@@ -36,6 +36,11 @@ flutter build ios --simulator --debug --no-pub \
   --dart-define=FLAVOR=prod \
   --dart-define=API_BASE_URL=http://127.0.0.1:9/api \
   2>&1 | tee "$result/ios-store-build.log"
+kernel="$app/Frameworks/App.framework/flutter_assets/kernel_blob.bin"
+if [[ ! -f "$kernel" ]] || ! LC_ALL=C grep -aq 'Missing Omundu screenshot launch route' "$kernel"; then
+  echo 'The simulator binary does not contain the dedicated screenshot entry point.' >&2
+  exit 1
+fi
 
 capture_device() {
   device=$1
@@ -51,15 +56,15 @@ capture_device() {
   for locale in fr-FR en-GB; do
     mkdir -p "$output/$locale/$family"
     for screen in 01-catalogue 02-course 03-lesson 04-quiz 05-certificate; do
-      token="$locale-$screen-$$"
+      token="$locale-$screen"
       ready="$container/Documents/store-screenshot-$token.ready"
+      rm -f "$ready"
       stdout="$result/ios-store-$family-$locale-$screen.stdout.log"
       stderr="$result/ios-store-$family-$locale-$screen.stderr.log"
-      SIMCTL_CHILD_OMUNDU_SCREENSHOT_LOCALE="$locale" \
-        SIMCTL_CHILD_OMUNDU_SCREENSHOT_SCENE="$screen" \
-        SIMCTL_CHILD_OMUNDU_SCREENSHOT_TOKEN="$token" \
-        xcrun simctl launch --terminate-running-process \
-          --stdout="$stdout" --stderr="$stderr" "$device" "$bundle"
+      xcrun simctl launch --terminate-running-process \
+        --stdout="$stdout" --stderr="$stderr" "$device" "$bundle" \
+        --enable-checked-mode --verify-entry-points \
+        "--route=/omundu-store-screenshot/$locale/$screen"
       for _ in {1..65}; do
         [[ -f "$ready" ]] && break
         sleep 1

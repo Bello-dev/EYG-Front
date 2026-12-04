@@ -26,9 +26,14 @@ Future<void> main() async {
       !const bool.fromEnvironment('OMUNDU_STORE_SCREENSHOTS')) {
     throw StateError('This entry point is for the iOS screenshot job only.');
   }
-  final env = Platform.environment;
-  final scene = env['OMUNDU_SCREENSHOT_SCENE'];
-  final locale = switch (env['OMUNDU_SCREENSHOT_LOCALE']) {
+  WidgetsFlutterBinding.ensureInitialized();
+  final route = PlatformDispatcher.instance.defaultRouteName;
+  final parts = Uri.parse(route).pathSegments;
+  if (parts.length != 3 || parts.first != 'omundu-store-screenshot') {
+    throw StateError('Missing Omundu screenshot launch route: $route');
+  }
+  final scene = parts[2];
+  final locale = switch (parts[1]) {
     'fr-FR' => const Locale('fr'),
     'en-GB' => const Locale('en'),
     _ => throw StateError('Unsupported screenshot locale.'),
@@ -45,12 +50,7 @@ Future<void> main() async {
     '05-certificate' => const CertificatesView(),
     _ => throw StateError('Unsupported screenshot scene.'),
   };
-  final token = env['OMUNDU_SCREENSHOT_TOKEN'] ?? '';
-  if (!RegExp(r'^[a-zA-Z0-9-]+$').hasMatch(token)) {
-    throw StateError('Invalid screenshot token.');
-  }
-
-  WidgetsFlutterBinding.ensureInitialized();
+  final token = '${parts[1]}-$scene';
   // This app does not load a previously saved language from user preferences.
   var renderFailed = false;
   final previousHandler = FlutterError.onError;
@@ -66,6 +66,8 @@ Future<void> main() async {
     return true;
   };
   final router = GoRouter(
+    initialLocation: '/',
+    overridePlatformDefaultLocation: true,
     routes: [
       GoRoute(
         path: '/',
@@ -73,10 +75,7 @@ Future<void> main() async {
           WidgetsBinding.instance.addPostFrameCallback((_) async {
             await Future<void>.delayed(const Duration(seconds: 2));
             if (!renderFailed) {
-              final home = Platform.environment['HOME'];
-              final documents = home == null
-                  ? await getApplicationDocumentsDirectory()
-                  : Directory('$home/Documents');
+              final documents = await getApplicationDocumentsDirectory();
               await documents.create(recursive: true);
               await File(
                 '${documents.path}/store-screenshot-$token.ready',
