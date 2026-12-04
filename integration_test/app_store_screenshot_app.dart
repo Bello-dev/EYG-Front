@@ -50,8 +50,8 @@ Future<void> main() async {
     throw StateError('Invalid screenshot token.');
   }
 
-  final binding = WidgetsFlutterBinding.ensureInitialized();
-  await EasyLocalization.ensureInitialized();
+  WidgetsFlutterBinding.ensureInitialized();
+  // This app does not load a previously saved language from user preferences.
   var renderFailed = false;
   final previousHandler = FlutterError.onError;
   FlutterError.onError = (details) {
@@ -72,9 +72,12 @@ Future<void> main() async {
         builder: (context, state) {
           WidgetsBinding.instance.addPostFrameCallback((_) async {
             await Future<void>.delayed(const Duration(seconds: 2));
-            await binding.endOfFrame;
             if (!renderFailed) {
-              final documents = await getApplicationDocumentsDirectory();
+              final home = Platform.environment['HOME'];
+              final documents = home == null
+                  ? await getApplicationDocumentsDirectory()
+                  : Directory('$home/Documents');
+              await documents.create(recursive: true);
               await File(
                 '${documents.path}/store-screenshot-$token.ready',
               ).writeAsString('ready', flush: true);

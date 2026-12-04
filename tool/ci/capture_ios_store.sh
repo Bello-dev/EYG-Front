@@ -65,6 +65,7 @@ capture_device() {
         sleep 1
       done
       if [[ ! -f "$ready" ]]; then
+        xcrun simctl io "$device" screenshot "$result/ios-store-diagnostic.png" || true
         for log in "$stdout" "$stderr"; do
           if [[ -s "$log" ]]; then tail -120 "$log"; fi
         done

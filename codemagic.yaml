@@ -89,6 +89,7 @@ workflows:
     artifacts:
       - test-results/ios-store-screenshots.zip
       - test-results/ios-store-*.log
+      - test-results/ios-store-diagnostic.png
       - test-results/ios-store-simulators.json
 
   ios-testflight-upload:
