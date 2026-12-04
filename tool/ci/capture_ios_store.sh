@@ -39,7 +39,7 @@ flutter build ios --simulator --debug --no-pub \
 
 capture_device() {
   device=$1
-  local family=$2 dimensions=$3 locale screen container ready path size token
+  local family=$2 dimensions=$3 locale screen container ready path size token stdout stderr
   xcrun simctl boot "$device" || true
   xcrun simctl bootstatus "$device" -b
   xcrun simctl ui "$device" appearance light
@@ -53,17 +53,24 @@ capture_device() {
     for screen in 01-catalogue 02-course 03-lesson 04-quiz 05-certificate; do
       token="$locale-$screen-$$"
       ready="$container/Documents/store-screenshot-$token.ready"
+      stdout="$result/ios-store-$family-$locale-$screen.stdout.log"
+      stderr="$result/ios-store-$family-$locale-$screen.stderr.log"
       SIMCTL_CHILD_OMUNDU_SCREENSHOT_LOCALE="$locale" \
         SIMCTL_CHILD_OMUNDU_SCREENSHOT_SCENE="$screen" \
         SIMCTL_CHILD_OMUNDU_SCREENSHOT_TOKEN="$token" \
-        xcrun simctl launch --terminate-running-process "$device" "$bundle"
-      for _ in {1..45}; do
+        xcrun simctl launch --terminate-running-process \
+          --stdout="$stdout" --stderr="$stderr" "$device" "$bundle"
+      for _ in {1..65}; do
         [[ -f "$ready" ]] && break
         sleep 1
       done
       if [[ ! -f "$ready" ]]; then
+        for log in "$stdout" "$stderr"; do
+          if [[ -s "$log" ]]; then tail -120 "$log"; fi
+        done
         xcrun simctl spawn "$device" log show --last 1m --predicate 'process == "Runner"' \
           > "$result/ios-store-launch.log" 2>&1 || true
+        grep -Ei 'flutter|fatal|error|exception' "$result/ios-store-launch.log" | tail -60 || true
         echo "Omundu did not finish rendering $family/$locale/$screen" >&2
         return 1
       fi
