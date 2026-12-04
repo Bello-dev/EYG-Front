@@ -73,6 +73,24 @@ workflows:
       - test-results/**
       - /tmp/xcodebuild_logs/*.log
 
+  ios-app-store-screenshots:
+    name: iOS - Captures App Store FR et EN
+    instance_type: mac_mini_m4
+    max_build_duration: 45
+    environment: *ios_environment
+    cache:
+      cache_paths:
+        - ~/.pub-cache
+    scripts:
+      - name: Prepare Flutter, Xcode and Firebase
+        script: bash tool/ci/prepare_ios.sh
+      - name: Capture native iPhone and iPad screenshots
+        script: bash tool/ci/capture_ios_store.sh
+    artifacts:
+      - test-results/ios-store-screenshots.zip
+      - test-results/ios-store-*.log
+      - test-results/ios-store-simulators.json
+
   ios-testflight-upload:
     name: iOS - Build signée pour TestFlight
     instance_type: mac_mini_m4
