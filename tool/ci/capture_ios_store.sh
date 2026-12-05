@@ -58,7 +58,8 @@ capture_device() {
     for screen in 00-welcome 00-home 01-catalogue 02-course 03-lesson 04-quiz 05-certificate; do
       token="$locale-$screen"
       ready="$container/Documents/store-screenshot-$token.ready"
-      rm -f "$ready"
+      local issues="$container/Documents/store-screenshot-$token.issues"
+      rm -f "$ready" "$issues"
       stdout="$result/ios-store-$family-$locale-$screen.stdout.log"
       stderr="$result/ios-store-$family-$locale-$screen.stderr.log"
       xcrun simctl launch --terminate-running-process \
@@ -69,6 +70,10 @@ capture_device() {
         [[ -f "$ready" ]] && break
         sleep 1
       done
+      if [[ -s "$issues" ]]; then
+        printf 'Render notes for %s/%s/%s:\n' "$family" "$locale" "$screen"
+        tail -80 "$issues"
+      fi
       if [[ ! -f "$ready" ]]; then
         xcrun simctl io "$device" screenshot "$result/ios-store-diagnostic.png" || true
         for log in "$stdout" "$stderr"; do

@@ -67,13 +67,18 @@ Future<void> main() async {
   final fixtures = _demo(locale.languageCode == 'fr');
   // This app does not load a previously saved language from user preferences.
   var renderFailed = false;
+  final renderNotes = <String>[];
+  final previousBuilder = ErrorWidget.builder;
+  ErrorWidget.builder = (details) {
+    renderFailed = true;
+    return previousBuilder(details);
+  };
   final previousHandler = FlutterError.onError;
   FlutterError.onError = (details) {
-    renderFailed = true;
+    renderNotes.add(details.exceptionAsString());
     previousHandler?.call(details);
   };
   PlatformDispatcher.instance.onError = (error, stack) {
-    renderFailed = true;
     FlutterError.reportError(
       FlutterErrorDetails(exception: error, stack: stack),
     );
@@ -88,9 +93,14 @@ Future<void> main() async {
         builder: (context, state) {
           WidgetsBinding.instance.addPostFrameCallback((_) async {
             await Future<void>.delayed(const Duration(seconds: 2));
+            final documents = await getApplicationDocumentsDirectory();
+            await documents.create(recursive: true);
+            if (renderNotes.isNotEmpty) {
+              await File(
+                '${documents.path}/store-screenshot-$token.issues',
+              ).writeAsString(renderNotes.join('\n'), flush: true);
+            }
             if (!renderFailed) {
-              final documents = await getApplicationDocumentsDirectory();
-              await documents.create(recursive: true);
               await File(
                 '${documents.path}/store-screenshot-$token.ready',
               ).writeAsString('ready', flush: true);
@@ -130,6 +140,9 @@ Future<void> main() async {
           }),
           homeDashboardProvider.overrideWith(_ScreenshotHome.new),
           notificationProvider.overrideWith(_ScreenshotNotifications.new),
+          apiClientProvider.overrideWith(
+            (ref) => throw StateError('No API client in screenshot mode.'),
+          ),
           offlineCacheReadyProvider.overrideWith((ref) async => false),
           weeklyGuidesProvider.overrideWith((ref) async => const {}),
           courseDailyActionsProvider.overrideWith(
