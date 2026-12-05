@@ -439,7 +439,7 @@ class _ContinueButtonState extends State<ContinueButton>
           Transform.translate(
             offset: Offset(0, dy),
             child: Transform.scale(
-              scale: scale,
+              scaleX: scale,
               scaleY: _motion == _ContinueMotion.squash ? 0.86 : scale,
               child: _ContinueFace(
                 key: _key,
