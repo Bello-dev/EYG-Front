@@ -5,8 +5,18 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:omundu/core/di/current_user_provider.dart';
+import 'package:omundu/core/di/service_locator.dart';
+import 'package:omundu/core/models/core_models.dart';
 import 'package:omundu/core/theme/app_theme.dart';
+import 'package:omundu/features/auth/model/user_model.dart';
+import 'package:omundu/features/home/providers/home_provider.dart';
+import 'package:omundu/features/home/view/home_view.dart';
+import 'package:omundu/features/home/widgets/course_daily_actions.dart';
+import 'package:omundu/features/home/widgets/weekly_guide_card.dart';
+import 'package:omundu/features/notifications/providers/notification_provider.dart';
+import 'package:omundu/features/onboarding/view/onboarding_view.dart';
 import 'package:omundu/features/trainning/model/training_models.dart';
 import 'package:omundu/features/trainning/providers/training_provider.dart';
 import 'package:omundu/features/trainning/view/certificates_view.dart';
@@ -39,6 +49,8 @@ Future<void> main() async {
     _ => throw StateError('Unsupported screenshot locale.'),
   };
   final screen = switch (scene) {
+    '00-welcome' => const OnboardingView(),
+    '00-home' => const HomeView(),
     '01-catalogue' => const CoursesView(),
     '02-course' => const CourseDetailView(courseId: _courseId),
     '03-lesson' => const ModuleDetailView(
@@ -51,6 +63,8 @@ Future<void> main() async {
     _ => throw StateError('Unsupported screenshot scene.'),
   };
   final token = '${parts[1]}-$scene';
+  await initializeDateFormatting(locale.languageCode);
+  final fixtures = _demo(locale.languageCode == 'fr');
   // This app does not load a previously saved language from user preferences.
   var renderFailed = false;
   final previousHandler = FlutterError.onError;
@@ -98,10 +112,31 @@ Future<void> main() async {
       child: ProviderScope(
         overrides: [
           trainingProvider.overrideWith(
-            (ref) =>
-                _ScreenshotTraining(ref, _demo(locale.languageCode == 'fr')),
+            (ref) => _ScreenshotTraining(ref, fixtures),
           ),
-          currentUserProvider.overrideWith((ref) async => null),
+          currentUserProvider.overrideWith((ref) async {
+            if (scene != '00-home') return null;
+            final date = DateTime.utc(2026, 11, 9);
+            return UserModel(
+              id: 'store-demo-learner',
+              phone: '',
+              displayName: 'Naya',
+              firstName: 'Naya',
+              role: UserRole.mentee,
+              createdAt: date,
+              updatedAt: date,
+              profileComplete: true,
+            );
+          }),
+          homeDashboardProvider.overrideWith(_ScreenshotHome.new),
+          notificationProvider.overrideWith(_ScreenshotNotifications.new),
+          offlineCacheReadyProvider.overrideWith((ref) async => false),
+          weeklyGuidesProvider.overrideWith((ref) async => const {}),
+          courseDailyActionsProvider.overrideWith(
+            (ref) async => [
+              (course: fixtures.courses.first, progress: fixtures.progress!),
+            ],
+          ),
         ],
         child: Builder(
           builder: (context) => MaterialApp.router(
@@ -116,6 +151,31 @@ Future<void> main() async {
       ),
     ),
   );
+}
+
+class _ScreenshotHome extends HomeNotifier {
+  _ScreenshotHome(super.ref) {
+    state = const HomeState(
+      quotes: [
+        QuoteModel(
+          text: 'Listening is the first step to supporting someone.',
+          textEn: 'Listening is the first step to supporting someone.',
+          textFr: 'Accompagner, c’est d’abord écouter.',
+          author: 'Omundu',
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<void> loadDashboard() async {}
+}
+
+class _ScreenshotNotifications extends NotificationNotifier {
+  _ScreenshotNotifications(super.ref);
+
+  @override
+  Future<void> loadUnreadCount() async {}
 }
 
 class _ScreenshotTraining extends TrainingNotifier {

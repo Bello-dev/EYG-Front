@@ -55,7 +55,7 @@ capture_device() {
   container=$(xcrun simctl get_app_container "$device" "$bundle" data)
   for locale in fr-FR en-GB; do
     mkdir -p "$output/$locale/$family"
-    for screen in 01-catalogue 02-course 03-lesson 04-quiz 05-certificate; do
+    for screen in 00-welcome 00-home 01-catalogue 02-course 03-lesson 04-quiz 05-certificate; do
       token="$locale-$screen"
       ready="$container/Documents/store-screenshot-$token.ready"
       rm -f "$ready"
